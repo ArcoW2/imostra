@@ -13,6 +13,15 @@
   "defaultLayout": {},            // the layout new projects start with (View > Projects > Save layout as default);
                                   // {} is Imostra's own: the tree at the left, its list beside it
 
+  // ---------- Media ----------
+  "mediaStore": "central",        // where what is read of a picture is kept: "central" (one store in the data folder) or "folder" (a hidden .imostra.db next to the images)
+  "mediaStoreMB": 1024,           // the central store at most, in MB (64 to 65536); above it what was used longest ago goes first
+  "mediaGoneDays": 14,            // days the entry of a file gone stays (0 to 365), so a file restored or a drive plugged in again keeps it
+  "mediaThumbMemoryMB": 128,      // memory for the thumbnails shown lately, in MB (8 to 4096)
+  "mediaInfoMemoryMB": 32,        // memory for the information of the files shown lately, in MB (4 to 1024)
+  "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
+  "fullScreenSize": "fit",        // full screen: "enlarge" (only a smaller picture grows), "shrink" (only a larger one), "fit" (both) or "stretch" (to the screen's width and height)
+
   // ---------- Fonts ----------
   "appFont": "",                  // the window: ribbon, pane heads, location, status line; "" is Segoe UI
   "appSize": 10,                  // in points, 4 to 36
@@ -57,10 +66,8 @@
   "focusIntensity": 100,          // the focused item's highlight, 0 to 200 %: 100 the theme's, lower fainter, higher stronger
   "selectIntensity": 100,         // the other selected items' highlight, the same way
   "hoverIntensity": 100,          // the highlight under the mouse, the same way
-  "thumbnailCache": "imostra",      // where thumbnails are kept: "imostra" (Imostra's data folder) or "folder" (hidden, next to the images)
-  "thumbnailCacheMB": 64,         // the thumbnail cache in Imostra's data folder at most, in MB; the ones used longest ago go first
   "thumbInfo": ["System.Photo.DateTaken", "System.Author", "System.Copyright", "System.Title"],   // shown by thumbnails in details and cards
-  "thumbIcons": ["gps", "raw"],   // the icons on thumbnails: "gps" (a GPS location), "raw" (a camera RAW file)
+  "thumbIcons": ["gps", "raw", "video"],   // the icons on thumbnails: "gps" (a GPS location), "raw" (a camera RAW file, or a JPEG with its RAW), "video" (with its duration)
   "previewRemoteImages": true,     // images from the internet shown in a markdown or HTML preview; false: nothing fetched
   "previewTextKB": 256,           // how much of a text-like file a preview reads, in KB (Show all reads the rest)
   "previewViewers": {},           // the viewer kept per extension ({ ".md": "lexpen", ".pdf": "windows", ".log": "lister:LogView" }); others: the first they have

@@ -1,0 +1,157 @@
+'use strict';
+// Imostra's own part of the main page (docs/plans/01-PLAN-foundation.md 3.5, 3.6, 3.12), registered from outside the
+// frame (3.4): it wraps a few of the frame's functions instead of editing them.
+// - A list shows folders and only the files Imostra can show (the host's list, from the codecs present).
+// - A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; it goes along with copy,
+//   cut, drag and delete (rename: the frame's renameCompanions).
+// - A list opens in Mosaic thumbnails; a video carries a mark with its duration.
+// - Enter or a double click on a picture or video: full screen.
+
+// ---------- The types (3.5) ----------
+
+// Until the host's list comes: the common ones, so a folder shown at start is not empty for a moment.
+let mediaTypes = Object.fromEntries([
+  ...['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.ico', '.jxr', '.wdp']
+    .map(e => [e, 'image']),
+  ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.3gp'].map(e => [e, 'video']),
+]);
+let mediaTypesKnown = false;
+
+const extOf = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i).toLowerCase() : ''; };
+const stemOf = name => { const i = name.lastIndexOf('.'); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); };
+const mediaKind = name => mediaTypes[extOf(name)] ?? null;
+const PairTypes = new Set(['.jpg', '.jpeg', '.jpe', '.png']);
+const rawOnce = () => settings.rawWithJpegOnce !== false;
+
+// ---------- The list's filter, and RAW pairs (3.5) ----------
+
+// The pairs of a list: RAW id by the id of the JPEG or PNG it goes with; the RAWs shown as part of one.
+function mediaPairs(view) {
+  const byStem = new Map(), raws = [];
+  for (const x of view.all) {
+    if (x.folder || x.up) continue;
+    const ext = extOf(x.name);
+    if (PairTypes.has(ext)) { if (!byStem.has(stemOf(x.name))) byStem.set(stemOf(x.name), x); }
+    else if (mediaKind(x.name) === 'raw') raws.push(x);
+  }
+  const pairOf = new Map(), hidden = new Set();
+  if (rawOnce())
+    for (const r of raws) {
+      const main = byStem.get(stemOf(r.name));
+      if (!main) continue;
+      pairOf.set(main.id, r.id);
+      hidden.add(r.id);
+    }
+  view.mediaPairs = pairOf;
+  return hidden;
+}
+
+const framePasses = ListView.prototype.passes;
+ListView.prototype.passes = function () {
+  const frame = framePasses.call(this);
+  if (this instanceof ScrapView) return frame;   // a scrap's items are what was put in or found
+  const hidden = mediaPairs(this);
+  return x => frame(x) && (x.up || x.folder || (!!mediaKind(x.name) && !hidden.has(x.id)));
+};
+
+// A JPEG come after its RAW (a listing in parts): the RAW shown meanwhile goes.
+const frameTake = ListView.prototype.take;
+ListView.prototype.take = function (entries, reset) {
+  frameTake.call(this, entries, reset);
+  if (this instanceof ScrapView || !rawOnce()) return;
+  const pairs = this.mediaPairs ?? new Map(), shownIds = new Set(this.entries.map(x => x.id));
+  if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
+};
+
+// A list opens in Mosaic thumbnails (3.6), unless it has a view of its own already.
+const frameLoad = ListView.prototype.load;
+ListView.prototype.load = function (...args) {
+  const pane = layout.pane(this.id);
+  if (pane && pane.view === undefined && !(this instanceof ScrapView)) {
+    pane.view = 'thumbs';
+    pane.thumbLayout ??= 'mosaic';
+    this.colhead.hidden = true;
+  }
+  return frameLoad.apply(this, args);
+};
+
+// ---------- Marks on thumbnails (3.6) ----------
+
+const frameRenderThumbs = ListView.prototype.renderThumbs;
+ListView.prototype.renderThumbs = function () {
+  frameRenderThumbs.call(this);
+  const icons = thumbIcons(), videos = [];
+  for (const el of this.rows.querySelectorAll('.thumb')) {
+    const x = this.entries[+el.dataset.index];
+    if (!x || x.folder) continue;
+    const marks = [];
+    if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
+    if (icons.includes('video') && mediaKind(x.name) === 'video') {
+      const d = columnText(x, 'System.Media.Duration');
+      if (!d && propsToAsk(x, ['System.Media.Duration'])) videos.push(x);
+      marks.push(['video', d ? shortDuration(d) : 'Video', 'A video']);
+    }
+    if (!marks.length) continue;
+    const pic = el.querySelector('.thumb-pic');
+    let bar = pic.querySelector('.thumb-marks');
+    if (!bar) pic.append(bar = Object.assign(document.createElement('div'), { className: 'thumb-marks' }));
+    for (const [cls, text, title] of marks) bar.append(Object.assign(document.createElement('span'), { className: `thumb-mark ${cls}`, textContent: text, title }));
+  }
+  if (videos.length) this.askProps(videos, ['System.Media.Duration']).then(() => this.render());
+};
+
+// "00:01:05" as 1:05, "01:02:03" as 1:02:03.
+function shortDuration(d) {
+  const parts = d.split(':').map(Number);
+  if (parts.some(isNaN)) return d;
+  while (parts.length > 2 && parts[0] === 0) parts.shift();
+  return parts.map((p, i) => (i ? String(p).padStart(2, '0') : String(p))).join(':');
+}
+
+// ---------- A RAW along with its JPEG (3.5) ----------
+
+// Copy, cut, drag out and delete of a JPEG take its RAW too.
+const PairOps = new Set(['clipboard', 'dragOut', 'fileOp']);
+const framePost = post;
+post = function (msg) {
+  if (PairOps.has(msg?.op) && Array.isArray(msg.ids) && rawOnce()) {
+    const v = activeView(), pairs = v?.mediaPairs;
+    if (pairs?.size) {
+      const more = msg.ids.map(id => pairs.get(id)).filter(Boolean);
+      if (more.length) msg = { ...msg, ids: [...msg.ids, ...more.filter(id => !msg.ids.includes(id))] };
+    }
+  }
+  return framePost(msg);
+};
+
+// ---------- Full screen (3.12) ----------
+
+const frameExecute = execute;
+execute = function (paneId, item) {
+  const v = views.get(paneId);
+  const kind = item && !item.folder && !item.up ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
+  if (!kind || !(v instanceof ListView)) return frameExecute(paneId, item);
+  const files = v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name));
+  const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
+  post({ op: 'fullScreen', pane: paneId, index,
+    items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
+};
+
+// ---------- From the host ----------
+
+Object.assign(events, {
+  mediaTypes(m) {
+    mediaTypes = m.types;
+    mediaTypesKnown = true;
+    for (const v of views.values()) if (v instanceof ListView && !(v instanceof ScrapView) && v.location) v.searchChanged();
+  },
+  // Full screen closed: the cursor on the item shown last.
+  fullScreenClosed(m) {
+    const v = views.get(m.pane);
+    if (!(v instanceof ListView) || !m.id) return;
+    const x = v.entries.find(y => same(y.id, m.id));
+    if (x) v.select(x, {});
+  },
+});
+
+post({ op: 'mediaTypes' });

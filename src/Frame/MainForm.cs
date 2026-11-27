@@ -270,6 +270,7 @@ sealed class MainForm : Form
         replyTo.Value = reply;
         if (JsonNode.Parse(json) is not JsonObject msg) return;
         var ids = msg["ids"]?.AsArray().Select(n => n!.GetValue<string>()).ToList() ?? [];
+        if (Imostra.Media.MediaOps.Handle(app, this, msg, Post, Tell)) return;   // Imostra: its own requests (src/Media)
         switch (msg["op"]?.GetValue<string>())
         {
             // The page's look, for Imostra's own windows over this one (AskForm).
@@ -872,7 +873,8 @@ sealed class MainForm : Form
             case "props":
             {
                 var names = msg["names"]!.AsArray().Select(n => n!.GetValue<string>()).ToList();
-                var values = await StaWorker.Once("props", () => ShellProps.Values(ids, names));
+                // Imostra: through the media store: what it has, the rest read and kept (src/Media/Library.cs).
+                var values = await StaWorker.Once("props", () => Imostra.Media.Library.Props(ids, names));
                 Post(new JsonObject { ["event"] = "props", ["req"] = msg["req"]?.DeepClone(), ["values"] = values });
                 break;
             }
@@ -1189,7 +1191,6 @@ sealed class MainForm : Form
     // order asked (what is in view first); a new request for the pane replaces what is left of the old one. They come
     // to the page in small batches; now and then the cache is trimmed back under its size.
     readonly Dictionary<string, CancellationTokenSource> thumbing = [];
-    static int thumbsMade;
 
     void Thumbs(JsonObject msg, List<string> ids)
     {
@@ -1198,8 +1199,6 @@ sealed class MainForm : Form
         if (ids.Count == 0) return;
         var cancel = thumbing[channel] = new CancellationTokenSource();
         var size = msg["size"]?.GetValue<int>() is int s && Shell.Thumbnails.Sizes.Contains(s) ? s : Shell.Thumbnails.Sizes[1];
-        var inFolder = msg["place"]?.GetValue<string>() == "folder";
-        var limit = (long)Math.Max(1, msg["limitMB"]?.GetValue<double>() ?? 64) * 1024 * 1024;
         _ = StaWorker.Once("thumbnails", () =>
         {
             var batch = new JsonArray();
@@ -1215,10 +1214,10 @@ sealed class MainForm : Form
             foreach (var id in ids)
             {
                 if (cancel.IsCancellationRequested) break;
-                var t = Shell.Thumbnails.Get(id, size, AppHost.DataDir, inFolder);
+                // Imostra: from the media store, served by URL (src/Media/MediaServer.cs) instead of base64 in the message.
+                var t = Imostra.Media.MediaServer.Thumb(id, size);
                 batch.Add(new JsonObject { ["id"] = id, ["url"] = t.Url, ["width"] = t.Width, ["height"] = t.Height });
                 if (batch.Count >= 8 || since.ElapsedMilliseconds > 150) Send();
-                if (Interlocked.Increment(ref thumbsMade) % 200 == 0 && !inFolder) Shell.Thumbnails.Trim(AppHost.DataDir, limit);
             }
             Send();
             return 0;

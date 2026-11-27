@@ -274,6 +274,23 @@ document.addEventListener('keydown', e => {
 document.querySelector('[data-open=settings]').addEventListener('click', () => post({ op: 'openSettingsFile' }));
 darkQuery.addEventListener('change', () => look && show());
 
+// Imostra: what the media store holds, under its size's slider, with Clean up now and Empty (plan 01 3.9).
+function mediaStatusShown(s) {
+  const row = rows.find(r => r.def.name === 'mediaStoreMB');
+  if (!row || !s) return;
+  let now = row.el.querySelector('.st-now');
+  if (!now) {
+    now = Object.assign(document.createElement('div'), { className: 'st-hint st-now' });
+    const buttons = Object.assign(document.createElement('div'), { className: 'st-hint' });
+    for (const [label, op] of [['Clean up now', 'mediaClean'], ['Empty', 'mediaEmpty']])
+      buttons.append(Object.assign(document.createElement('button'), { textContent: label, onclick: () => post({ op }) }), ' ');
+    row.el.querySelector('.st-text').append(now, buttons);
+  }
+  now.textContent = `Now: ${(s.bytes / 1048576).toFixed(1)} MB, ${s.files} file(s), ${s.thumbs} thumbnail(s), ${s.gone} gone waiting`
+    + (s.fellBack ? `; ${s.fellBack} folder(s) that cannot be written use this store` : '')
+    + `; in memory: ${(s.thumbMemory / 1048576).toFixed(1)} MB of thumbnails, ${(s.infoMemory / 1048576).toFixed(1)} MB of information.`;
+}
+
 host.addEventListener('message', e => {
   // What the folder cache holds now (plan 24 3.5): under its slider's hint, every few seconds.
   if (e.data.event === 'cacheInfo') {
@@ -282,6 +299,7 @@ host.addEventListener('message', e => {
     let now = row.el.querySelector('.st-now');
     if (!now) row.el.querySelector('.st-text').append(now = Object.assign(document.createElement('div'), { className: 'st-hint st-now' }));
     now.textContent = `In use now: ${(e.data.bytes / 1048576).toFixed(1)} MB, ${e.data.folders} folder(s); read ahead so far: ${e.data.readAhead}.`;
+    mediaStatusShown(e.data.media);   // Imostra
     return;
   }
   if (e.data.event === 'listers') return listersShown(e.data.list ?? []);

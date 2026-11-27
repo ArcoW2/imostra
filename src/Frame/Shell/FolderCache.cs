@@ -338,6 +338,11 @@ sealed class FolderCache : IDisposable
                 var infos = items.Values.Select(i => i.Info).ToList();
                 ThreadPool.QueueUserWorkItem(_ => whole(location, infos));
             }
+            if (target is null && MediaListed is { } listed)   // Imostra: the media store's gone entries
+            {
+                var names = new HashSet<string>(items.Keys, StringComparer.OrdinalIgnoreCase);
+                ThreadPool.QueueUserWorkItem(_ => listed(location, names));
+            }
             lock (gate)
             {
                 f.Items = items;
@@ -426,6 +431,7 @@ sealed class FolderCache : IDisposable
             else Apply(f, kind, path, old);
         }
         Tell(f.Path, old is null ? [Path.GetFileName(path)] : [Path.GetFileName(path), Path.GetFileName(old)]);
+        if (MediaChanged is { } media) ThreadPool.QueueUserWorkItem(_ => media(kind, path, old));   // Imostra: the media store
     }
 
     // One change into a folder's items (under the gate). A folder made or gone in it changes what its own folder's tree
@@ -525,6 +531,11 @@ sealed class FolderCache : IDisposable
     /// <summary>A folder listed whole, read from disk or from the cache, with what is in it (plan 37: its size from it,
     /// FolderSizes.Listed); told on the thread pool, not in the listing's way.</summary>
     public Action<string, IReadOnlyList<FileSystemInfo>>? ReadWhole;
+
+    // Imostra: the media store kept current (docs/plans/01-PLAN-foundation.md 3.9): every change a watcher reports, and
+    // every folder read whole (the names in it), told off the gate, in the background.
+    public static Action<WatcherChangeTypes, string, string?>? MediaChanged;
+    public static Action<string, IReadOnlySet<string>>? MediaListed;
 
     /// <summary>What a folder in the cache read whole holds (plan 37: the size of a folder above one whose size became
     /// known); null when it is not there so.</summary>

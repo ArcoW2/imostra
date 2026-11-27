@@ -105,7 +105,7 @@ static class Thumbnails
 
     // Windows' thumbnail of the item at `size` (the longer side), its proportions kept; null when it has none (no
     // icon in its place: the page shows the icon).
-    static Bitmap? Make(string path, int size)
+    internal static Bitmap? Make(string path, int size)   // Imostra: internal, for the media store (src/Media/Library.cs)
     {
         IShellItemImageFactory? factory = null;
         var hbitmap = IntPtr.Zero;
@@ -157,7 +157,7 @@ static class Thumbnails
     }
 
     // JPEG for an opaque thumbnail (small), PNG for one with transparency.
-    static (byte[] Data, string Ext) Encode(Bitmap bitmap)
+    internal static (byte[] Data, string Ext) Encode(Bitmap bitmap)   // Imostra: internal, as Make
     {
         var opaque = true;
         for (var y = 0; y < bitmap.Height && opaque; y += Math.Max(1, bitmap.Height / 16))

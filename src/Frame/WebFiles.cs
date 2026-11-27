@@ -96,6 +96,7 @@ static class WebFiles
         {
             var uri = new Uri(e.Request.Uri);
             if (!uri.Host.Equals(Host, StringComparison.OrdinalIgnoreCase) && !uri.Host.Equals(PaneHost, StringComparison.OrdinalIgnoreCase)) return;
+            if (Imostra.Media.MediaServer.TryServe(core, e, uri)) return;   // Imostra: thumbnails and pictures by URL
             var path = Uri.UnescapeDataString(uri.AbsolutePath);
             var stream = Open(path);
             e.Response = stream is null

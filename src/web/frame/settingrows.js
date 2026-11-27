@@ -13,6 +13,7 @@ const SETTING_TABS = [
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
+  ['Media', ['Media store', 'Files', 'Full screen']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
 ];
 
 const SETTING_ROWS = [
@@ -78,11 +79,23 @@ const SETTING_ROWS = [
     hint: 'How strong the tree lines are: the dim text colour at that %. On the focused row they take its text colour.' },
   { tab: 'Panes', group: 'Behaviour', name: 'followDelay', kind: 'range', range: [0, 1000, 10], unit: 'ms', title: 'Follow delay',
     hint: 'How long the cursor rests in a pane before its children follow it: a quick walk with the arrows loads nothing on the way.' },
-  { tab: 'Contents', group: 'Thumbnails', name: 'thumbnailCache', kind: 'choice', title: 'Thumbnail cache',
-    options: [['imostra', "In Imostra's data folder"], ['folder', 'Next to the images (hidden)']],
-    hint: 'Where thumbnails are kept once made: one cache in Imostra\u0027s data folder, or a hidden .imostra-thumbs folder in each folder of images (it goes along when the folder is copied).' },
-  { tab: 'Contents', group: 'Thumbnails', name: 'thumbnailCacheMB', kind: 'range', range: [8, 1024, 8], unit: ' MB', title: 'Thumbnail cache size',
-    hint: "The cache in Imostra's data folder at most; above it the thumbnails used longest ago go first." },
+  // Imostra: the media store in place of Foldex's thumbnail cache (docs/plans/01-PLAN-foundation.md 3.7 - 3.9, 3.12).
+  { tab: 'Media', group: 'Media store', name: 'mediaStore', kind: 'choice', title: 'Where it is kept',
+    options: [['central', "One store in Imostra's data folder"], ['folder', 'In each folder, next to the images (hidden)']],
+    hint: 'What is read of a picture once (its thumbnails, dimensions, dates, camera, duration) is kept, so it is not read again. In each folder: a hidden .imostra.db that goes along when the folder is copied; a folder that cannot be written uses the central store. A store found in a folder is read either way, and never changed with the central store set.' },
+  { tab: 'Media', group: 'Media store', name: 'mediaStoreMB', kind: 'range', range: [64, 65536, 64], unit: ' MB', title: 'Central store size',
+    hint: 'The central store at most; above it what was used longest ago goes first.' },
+  { tab: 'Media', group: 'Media store', name: 'mediaGoneDays', kind: 'range', range: [0, 365, 1], unit: ' days', title: 'Keep files gone',
+    hint: 'How long the entry of a file that is gone stays, so a file restored or a drive plugged in again keeps it.' },
+  { tab: 'App', group: 'Memory', name: 'mediaThumbMemoryMB', kind: 'range', range: [8, 4096, 8], unit: ' MB', title: 'Thumbnails in memory',
+    hint: 'The thumbnails shown lately, kept in memory; when Windows runs short of memory, they are let go anyway.' },
+  { tab: 'App', group: 'Memory', name: 'mediaInfoMemoryMB', kind: 'range', range: [4, 1024, 4], unit: ' MB', title: 'Information in memory',
+    hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
+  { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
+    hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
+  { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
+    options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
+    hint: 'How Enter shows a picture full screen. Z there switches it; Left and Right go through the folder, Esc closes.' },
   { tab: 'Contents', group: 'Preview', name: 'previewRemoteImages', kind: 'toggle', title: 'Remote images in previews',
     hint: 'Images from the internet in a markdown or HTML preview are shown; off: nothing is fetched from the network. Scripts never run in a preview.' },
   { tab: 'Contents', group: 'Preview', name: 'previewTextKB', kind: 'range', range: [16, 4096, 16], unit: ' KB', title: 'Text read for a preview',

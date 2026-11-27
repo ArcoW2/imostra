@@ -1,0 +1,426 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using Imostra.Frame;
+using Imostra.Frame.Shell;
+
+namespace Imostra.Media;
+
+/// <summary>
+/// The media store as Imostra uses it (docs/plans/01-PLAN-foundation.md 3.7 - 3.9): which store a file's entry is in
+/// (the central one, a folder's own), read once and found again, thumbnails and property values from memory, the
+/// store or the file, and every write gathered and done in batches by one writer thread. Used off the window's thread
+/// only (3.13).
+/// </summary>
+static class Library
+{
+    public enum Place { Central, Folder }
+
+    // ---------- Settings (Configure, from settings.json) ----------
+
+    public static Place Mode { get; private set; } = Place.Central;
+    public static long StoreBytes { get; private set; } = 1024L * 1024 * 1024;
+    public static TimeSpan Grace { get; private set; } = TimeSpan.FromDays(14);
+
+    static string? dataDir;
+
+    /// <summary>The settings as they are now (AppHost.ConfigureCache, at start and after every change).</summary>
+    public static void Configure(string dataDirectory, JsonNode? values)
+    {
+        dataDir = dataDirectory;
+        Mode = values?["mediaStore"]?.GetValue<string>() == "folder" ? Place.Folder : Place.Central;
+        StoreBytes = (long)(Math.Clamp(values?["mediaStoreMB"]?.GetValue<double>() ?? 1024, 64, 65536) * 1024 * 1024);
+        Grace = TimeSpan.FromDays(Math.Clamp(values?["mediaGoneDays"]?.GetValue<double>() ?? 14, 0, 365));
+        Thumbs.Budget = (long)(Math.Clamp(values?["mediaThumbMemoryMB"]?.GetValue<double>() ?? 128, 8, 4096) * 1024 * 1024);
+        Infos.Budget = (long)(Math.Clamp(values?["mediaInfoMemoryMB"]?.GetValue<double>() ?? 32, 4, 1024) * 1024 * 1024);
+    }
+
+    // ---------- The stores ----------
+
+    static MediaStore? central;
+    static readonly object centralGate = new();
+
+    public static string CentralFile(string data) => Path.Combine(data, "Media", "media.db");
+
+    public static MediaStore Central
+    {
+        get
+        {
+            lock (centralGate) return central ??= MediaStore.OpenCentral(CentralFile(dataDir ?? AppHost.DataDir));
+        }
+    }
+
+    // Folders' stores opened, by folder; null: none there (or it cannot be opened). Closed again when many are open.
+    static readonly Dictionary<string, (MediaStore? Store, long Used)> folders = new(StringComparer.OrdinalIgnoreCase);
+    static readonly object foldersGate = new();
+    const int FoldersOpen = 64;
+
+    /// <summary>Folders whose store could not be written (Mode Folder): they use the central one.</summary>
+    public static int FellBack => fellBack.Count;
+    static readonly ConcurrentDictionary<string, byte> fellBack = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A folder's store, or null when it has none (and, with Mode Folder, none can be made there). With Mode
+    /// Central a folder's store is only read, never written (3.7); with Mode Folder it is written when it can be.</summary>
+    static MediaStore? FolderStore(string folder, bool create)
+    {
+        lock (foldersGate)
+        {
+            if (folders.TryGetValue(folder, out var open) && (open.Store is not null || !create))
+            {
+                folders[folder] = (open.Store, Environment.TickCount64);
+                return open.Store;
+            }
+            var write = Mode == Place.Folder && !fellBack.ContainsKey(folder);
+            var store = MediaStore.OpenFolder(folder, write, create && write);
+            if (store is null && write && (create || File.Exists(Path.Combine(folder, MediaStore.FolderFile))))
+            {
+                fellBack[folder] = 0;   // cannot be written: the central store instead
+                store = MediaStore.OpenFolder(folder, false, false);
+            }
+            if (open.Store is not null && open.Store != store) open.Store.Dispose();
+            folders[folder] = (store, Environment.TickCount64);
+            if (folders.Count > FoldersOpen)
+                foreach (var old in folders.OrderBy(f => f.Value.Used).Take(folders.Count - FoldersOpen).ToList())
+                {
+                    old.Value.Store?.Dispose();
+                    folders.Remove(old.Key);
+                }
+            return store;
+        }
+    }
+
+    /// <summary>Every store closed and forgotten (the tests; another data folder).</summary>
+    internal static void Close()
+    {
+        Writer.Flush();
+        lock (foldersGate)
+        {
+            foreach (var (_, open) in folders) open.Store?.Dispose();
+            folders.Clear();
+        }
+        fellBack.Clear();
+        lock (centralGate)
+        {
+            central?.Dispose();
+            central = null;
+        }
+        LowMemory();
+    }
+
+    /// <summary>The stores to look in for a file, in order, and the one its new data goes to. `create`: a folder's store
+    /// is made when there is none (Mode Folder; only for what is written about a file, never for a folder only read).</summary>
+    internal static (List<MediaStore> Read, MediaStore Write) StoresFor(string path, bool create = false)
+    {
+        var folder = Path.GetDirectoryName(path) ?? "";
+        var own = FolderStore(folder, create && Mode == Place.Folder);
+        var read = new List<MediaStore>(2);
+        if (Mode == Place.Folder)
+        {
+            if (own is not null) read.Add(own);
+            read.Add(Central);
+            return (read, own is { ReadOnly: false } ? own : Central);
+        }
+        read.Add(Central);
+        if (own is not null) read.Add(own);
+        return (read, Central);
+    }
+
+    /// <summary>A file's entry as it is now (same size and date changed, the current reader): in which store, and
+    /// whether it must be copied to the store new data goes to (found in a folder's store with Mode Central, 3.7).
+    /// Null: not known, the file must be read.</summary>
+    internal static (MediaStore Store, MediaStore.Entry Entry)? Known(string path, long size, long changed)
+    {
+        var (read, _) = StoresFor(path);
+        foreach (var store in read)
+        {
+            var e = store.Find(path);
+            if (e is not null && e.Fits(size, changed)) return (store, e);
+        }
+        return null;
+    }
+
+    /// <summary>A file not known by its path, found by its fingerprint: an entry of the same size and fingerprint whose
+    /// file is no longer there (moved outside Imostra's sight, 3.7.1) takes the new path. Its store and entry, or null.</summary>
+    internal static (MediaStore Store, MediaStore.Entry Entry)? Moved(string path, long size, long changed, string print)
+    {
+        var (read, write) = StoresFor(path);
+        foreach (var store in read)
+            foreach (var e in store.FindByPrint(size, print))
+            {
+                var old = store.InFolder ? Path.Combine(Path.GetDirectoryName(store.File)!, e.Path) : e.Path;
+                if (string.Equals(old, path, StringComparison.OrdinalIgnoreCase) || File.Exists(old)) continue;
+                if (store == write)
+                {
+                    Writer.Do(store, s => s.Repath(e.Id, path));
+                    return (store, e with { Path = path, Changed = changed });
+                }
+                return (store, e);
+            }
+        return null;
+    }
+
+    /// <summary>A fingerprint of a file's content: its size and a hash of its first and last 64 KB (3.7.1).</summary>
+    public static string? Print(string path)
+    {
+        try
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
+            const int part = 64 * 1024;
+            var length = f.Length;
+            var buffer = new byte[length <= 2 * part ? length : 2 * part];
+            if (length <= 2 * part) f.ReadExactly(buffer);
+            else
+            {
+                f.ReadExactly(buffer, 0, part);
+                f.Seek(-part, SeekOrigin.End);
+                f.ReadExactly(buffer, part, part);
+            }
+            return Convert.ToHexString(SHA256.HashData(buffer), 0, 16).ToLowerInvariant();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // ---------- Memory (3.8) ----------
+
+    public static readonly Lru<string, MediaStore.Thumb> Thumbs = new(t => (t.Data?.Length ?? 0) + 96);
+    public static readonly Lru<string, Dictionary<string, (string? Shown, double? Raw, bool Date)>> Infos =
+        new(m => 64 + m.Sum(p => 48 + p.Key.Length * 2 + (p.Value.Shown?.Length ?? 0) * 2));
+
+    /// <summary>Windows runs short of memory: both caches let go of everything.</summary>
+    public static void LowMemory()
+    {
+        Thumbs.Clear();
+        Infos.Clear();
+    }
+
+    internal static string MemoryKey(string path, long size, long changed, int px = 0) =>
+        $"{path.ToLowerInvariant()}|{size}|{changed}|{px}";
+
+    // ---------- Thumbnails ----------
+
+    /// <summary>A file's thumbnail at `px` (one of Thumbnails.Sizes): from memory, a store, else made from the file
+    /// (Windows' thumbnail handlers, as Foldex) and kept. Null data: Windows has none for it. Off the window's thread;
+    /// making one needs an STA thread.</summary>
+    public static MediaStore.Thumb? Thumb(string path, int px)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists) return null;
+        var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
+        var mem = MemoryKey(path, size, changed, px);
+        if (Thumbs.Get(mem) is { } hit) return hit;
+        var known = Known(path, size, changed);
+        string? print = null;
+        if (known is null && (print = Print(path)) is not null) known = Moved(path, size, changed, print);
+        if (known is { } k && k.Store.GetThumb(k.Entry.Id, px) is { } stored)
+        {
+            Thumbs.Put(mem, stored);
+            Keep(path, size, changed, k, s => s.PutThumb(s.Find(path)!.Id, px, stored));
+            return stored;
+        }
+        var made = Make(path, px);
+        Thumbs.Put(mem, made);
+        Writer.Do(StoresFor(path, true).Write, s =>
+        {
+            var id = s.Upsert(path, size, changed, print ?? known?.Entry.Print);
+            s.PutThumb(id, px, made);
+        });
+        return made;
+    }
+
+    // An entry found: used now; copied into the store new data goes to when it was found elsewhere (a folder's store
+    // with Mode Central: all data goes to the central store, 3.7).
+    static void Keep(string path, long size, long changed, (MediaStore Store, MediaStore.Entry Entry) k, Action<MediaStore> copy)
+    {
+        var write = StoresFor(path, true).Write;
+        if (k.Store == write) { Writer.Do(write, s => s.Touch(k.Entry.Id)); return; }
+        Writer.Do(write, s =>
+        {
+            s.Upsert(path, size, changed, k.Entry.Print);
+            copy(s);
+        });
+    }
+
+    /// <summary>How many times a file was read for a thumbnail or properties (the tests; the host's log of reads, 3.11).</summary>
+    public static int Reads => Volatile.Read(ref reads);
+    static int reads;
+
+    /// <summary>Made by Windows at `px`: JPEG, PNG with transparency; no data when Windows has no thumbnail for it.</summary>
+    static MediaStore.Thumb Make(string path, int px)
+    {
+        Interlocked.Increment(ref reads);
+        using var bitmap = Frame.Shell.Thumbnails.Make(path, px);
+        if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+        var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+        return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+    }
+
+    // ---------- Property values ----------
+
+    /// <summary>The values of `names` for each of `ids`, as ShellProps.Values gives them ({ id: { name: [shown, raw,
+    /// date?] } }): what a store or memory has, the rest read from the files and kept, a property without a value
+    /// too (so it is not read again). Folders and what is not a file on disk are read as before, not kept. On an STA
+    /// thread.</summary>
+    public static JsonObject Props(IReadOnlyList<string> ids, IReadOnlyList<string> names)
+    {
+        var result = new JsonObject();
+        var missing = new List<string>();
+        var known = new Dictionary<string, (long Size, long Changed, (MediaStore, MediaStore.Entry)? Entry)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in ids)
+        {
+            FileInfo info;
+            try { info = new FileInfo(id); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { missing.Add(id); continue; }
+            if (!Path.IsPathFullyQualified(id) || !info.Exists) { missing.Add(id); continue; }
+            var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
+            var mem = MemoryKey(id, size, changed);
+            var have = Infos.Get(mem);
+            (MediaStore, MediaStore.Entry)? entry = null;
+            if (have is null && Known(id, size, changed) is { } k)
+            {
+                entry = k;
+                have = k.Store.GetProps(k.Entry.Id);
+                Infos.Put(mem, have);
+            }
+            known[id] = (size, changed, entry);
+            if (have is not null && names.All(have.ContainsKey))
+            {
+                result[id] = Shown(have, names);
+                continue;
+            }
+            missing.Add(id);
+        }
+        if (missing.Count == 0) return result;
+        Interlocked.Add(ref reads, missing.Count);
+        var read = ShellProps.Values(missing, names);
+        foreach (var id in missing)
+        {
+            var values = read[id] as JsonObject ?? [];
+            result[id] = values.DeepClone();
+            if (!known.TryGetValue(id, out var k)) continue;   // not a file on disk: not kept
+            var mem = MemoryKey(id, k.Size, k.Changed);
+            var have = new Dictionary<string, (string?, double?, bool)>(Infos.Get(mem) ?? [], StringComparer.Ordinal);
+            foreach (var name in names)
+                have[name] = values[name] is JsonArray a ? (a[0]?.GetValue<string>(), a[1]?.GetValue<double>(), a.Count > 2) : (null, null, false);
+            Infos.Put(mem, have);
+            var (size, changed) = (k.Size, k.Changed);
+            Writer.Do(StoresFor(id, true).Write, s =>
+            {
+                var fileId = s.Upsert(id, size, changed, null);
+                foreach (var name in names)
+                {
+                    var (shown, raw, date) = have[name];
+                    s.PutProp(fileId, name, shown, raw, date);
+                }
+            });
+        }
+        return result;
+    }
+
+    static JsonObject Shown(Dictionary<string, (string? Shown, double? Raw, bool Date)> have, IReadOnlyList<string> names)
+    {
+        var o = new JsonObject();
+        foreach (var name in names)
+        {
+            var (shown, raw, date) = have[name];
+            if (shown is null && raw is null) continue;   // no value
+            o[name] = date ? new JsonArray(shown, raw, true) : new JsonArray(shown, raw);
+        }
+        return o;
+    }
+
+    // ---------- Changes on disk (the folder cache's watchers, 3.9) ----------
+
+    /// <summary>The folder cache tells the store of every change and every folder read (3.9).</summary>
+    public static void Watch()
+    {
+        FolderCache.MediaChanged = (kind, path, old) =>
+        {
+            if (kind == WatcherChangeTypes.Renamed && old is not null) Renamed(old, path);
+            else if (kind == WatcherChangeTypes.Deleted) Deleted(path);
+            // Created and Changed: read when a pane shows it (its size or date changed: the entry no longer fits).
+        };
+        FolderCache.MediaListed = Listed;
+        Writer.Log = message => System.Diagnostics.Trace.WriteLine(message);
+    }
+
+    /// <summary>A file renamed or moved: its entry follows, nothing is read.</summary>
+    public static void Renamed(string from, string to)
+    {
+        Thumbs.RemoveWhere(k => k.StartsWith(from.ToLowerInvariant() + "|", StringComparison.Ordinal));
+        var (_, a) = StoresFor(from);
+        var (_, b) = StoresFor(to);
+        if (a == b) { Writer.Do(a, s => s.Move(from, to)); return; }
+        Writer.Do(a, s => s.MarkGone(from));   // another folder's store: read again there (3.7.1)
+    }
+
+    /// <summary>A file deleted: its entry marked gone, dropped after the grace time.</summary>
+    public static void Deleted(string path) => Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
+
+    /// <summary>A folder read whole: the entries of files not in it marked gone.</summary>
+    public static void Listed(string folder, IReadOnlySet<string> names)
+    {
+        if (!Path.IsPathFullyQualified(folder)) return;
+        var (_, write) = StoresFor(Path.Combine(folder, "x"));
+        Writer.Do(write, s => s.MarkGoneExcept(folder, names));
+        // A folder left without media loses its own store (Mode Folder, one Imostra may write).
+        if (write.InFolder && !names.Any(n => MediaTypes.IsMedia(n) && n != MediaStore.FolderFile)) DropFolderStore(folder);
+    }
+
+    static void DropFolderStore(string folder)
+    {
+        lock (foldersGate)
+        {
+            if (folders.Remove(folder, out var open)) open.Store?.Dispose();
+            try { File.Delete(Path.Combine(folder, MediaStore.FolderFile)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    // ---------- Maintenance (3.9) ----------
+
+    /// <summary>Gone entries dropped after the grace time, the central store held under its size, space given back.
+    /// In the background, while idle (AppHost's timer).</summary>
+    public static void Maintain()
+    {
+        if (dataDir is null) return;
+        var grace = Grace;
+        var limit = StoreBytes;
+        Writer.Do(Central, s =>
+        {
+            var dropped = s.DropGone(grace);
+            if (dropped > 0) s.Compact();
+        });
+        Writer.After(Central, s => s.Trim(limit));
+        lock (foldersGate)
+            foreach (var (_, open) in folders)
+                if (open.Store is { ReadOnly: false } f) Writer.Do(f, s => { if (s.DropGone(grace) > 0) s.Compact(); });
+    }
+
+    /// <summary>For Settings > Media > Media store: the central store's counts, and the folders that fell back.</summary>
+    public static JsonObject Status()
+    {
+        var c = Central.Count();
+        return new JsonObject
+        {
+            ["files"] = c.Files, ["thumbs"] = c.Thumbs, ["gone"] = c.Gone, ["bytes"] = c.Bytes,
+            ["fellBack"] = FellBack, ["file"] = Central.File,
+            ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes,
+        };
+    }
+
+    /// <summary>The status as last counted (<see cref="Count"/>, in the background): what the window's thread shows.</summary>
+    public static JsonObject? LastStatus { get; private set; }
+
+    public static void Count()
+    {
+        if (dataDir is null) return;
+        try { LastStatus = Status(); }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or ObjectDisposedException) { }
+    }
+
+    public static void Empty()
+    {
+        LowMemory();
+        Writer.Do(Central, s => s.Empty());
+    }
+}

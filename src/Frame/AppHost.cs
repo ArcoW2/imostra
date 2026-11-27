@@ -130,6 +130,7 @@ sealed class AppHost : ApplicationContext
         Cache.CacheNetwork = values?["cacheNetwork"]?.GetValue<bool>() != false;
         Cache.Trim(false);
         helperMinutes = (int)Math.Clamp(values?["helperMinutes"]?.GetValue<double>() ?? 5, 0, 120);
+        Imostra.Media.Library.Configure(DataDir, values);   // Imostra: the media store's settings
     }
 
     int helperMinutes = 5;
@@ -152,7 +153,8 @@ sealed class AppHost : ApplicationContext
     public JsonObject CacheInfo()
     {
         var (bytes, count) = Cache.Info();
-        return new JsonObject { ["event"] = "cacheInfo", ["bytes"] = bytes + Sizes.Bytes, ["folders"] = count, ["readAhead"] = readAhead?.Done ?? 0, ["reads"] = Cache.Reads };
+        return new JsonObject { ["event"] = "cacheInfo", ["bytes"] = bytes + Sizes.Bytes, ["folders"] = count, ["readAhead"] = readAhead?.Done ?? 0, ["reads"] = Cache.Reads,
+            ["media"] = Imostra.Media.Library.LastStatus?.DeepClone() };   // Imostra: the media store, as last counted (in the background)
     }
 
     /// <summary>The file operations of every window; each window is told of every change.</summary>
@@ -200,12 +202,20 @@ sealed class AppHost : ApplicationContext
                 if (w.IsHandleCreated) w.BeginInvoke(() => w.Tell((JsonObject)told.DeepClone()));
         });
         ConfigureCache();
+        Imostra.Media.Library.Watch();   // Imostra: the media store follows the folder cache's watchers
         // Now and then: the folder use written, and Windows asked whether memory is short (then the cache lets go of
         // every folder no window shows).
         cacheTimer.Tick += (_, _) =>
         {
             Use.Save();
-            if (lowMemory != IntPtr.Zero && QueryMemoryResourceNotification(lowMemory, out var low) && low) Cache.Trim(true);
+            if (lowMemory != IntPtr.Zero && QueryMemoryResourceNotification(lowMemory, out var low) && low)
+            {
+                Cache.Trim(true);
+                Imostra.Media.Library.LowMemory();   // Imostra: the media store's memory too
+            }
+            // Imostra: the media store kept up (gone entries, its size), every few minutes, in the background.
+            if (++mediaTicks % 60 == 0) _ = Task.Run(Imostra.Media.Library.Maintain);
+            _ = Task.Run(Imostra.Media.Library.Count);   // for the settings window, read when the cache info goes out
             var cacheInfo = CacheInfo();   // for a Settings pane (its folder cache row)
             foreach (var w in windows) w.Tell((JsonObject)cacheInfo.DeepClone());
         };
@@ -221,6 +231,8 @@ sealed class AppHost : ApplicationContext
         };
         diskTimer.Start();
     }
+
+    int mediaTicks;   // Imostra: the cache timer's ticks, for the media store's upkeep
 
     readonly System.Windows.Forms.Timer diskTimer = new() { Interval = 150 };
     bool diskReading;

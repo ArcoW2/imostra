@@ -18,6 +18,7 @@ static class PaneHosts
     /// once, and every window follows.</summary>
     public static async void Settings(AppHost app, MainForm window, JsonObject msg, Action<JsonObject> reply)
     {
+        if (Imostra.Media.MediaOps.Handle(app, window, msg, reply, window.Tell)) return;   // Imostra: Media store's buttons
         switch (msg["op"]?.GetValue<string>())
         {
             case "ready":

@@ -141,9 +141,12 @@ function thumbZoom(id, step) {
 const ThumbInfoChoices = [['System.Photo.DateTaken', 'Date taken'], ['System.Author', 'Author'], ['System.Copyright', 'Copyright'],
   ['System.Title', 'Description (title)'], ['System.Comment', 'Comments'], ['System.Image.Dimensions', 'Dimensions'],
   ['System.Photo.CameraModel', 'Camera'], ['System.Rating', 'Rating'], ['size', 'Size'], ['modified', 'Date modified'],
-  ['gpsLocation', 'GPS location']];
+  ['gpsLocation', 'GPS location'],
+  // Imostra: a video's properties (docs/plans/01-PLAN-foundation.md 3.6).
+  ['System.Media.Duration', 'Duration'], ['System.Video.FrameWidth', 'Frame width'], ['System.Video.FrameHeight', 'Frame height'],
+  ['System.Video.FrameRate', 'Frame rate'], ['System.Video.Compression', 'Video codec']];
 const thumbInfo = () => Array.isArray(settings.thumbInfo) ? settings.thumbInfo : ['System.Photo.DateTaken', 'System.Author', 'System.Copyright', 'System.Title'];
-const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'raw'];
+const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'raw', 'video'];   // Imostra: video
 
 function toggleIn(name, list, value) {
   setSetting(name, list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
@@ -179,7 +182,8 @@ function viewsMenu(id) {
     } },
     { label: 'Information (details, cards)', items: ThumbInfoChoices.map(([prop, label]) => ({ label, checked: thumbInfo().includes(prop),
       run: () => toggleIn('thumbInfo', thumbInfo(), prop) })) },
-    { label: 'Icons on images', items: [['gps', 'GPS location'], ['raw', 'RAW']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
+    // Imostra: the video mark (src/web/media.js).
+    { label: 'Icons on images', items: [['gps', 'GPS location'], ['raw', 'RAW'], ['video', 'Video and its duration']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
       run: () => toggleIn('thumbIcons', thumbIcons(), icon) })) },
   ];
 }
