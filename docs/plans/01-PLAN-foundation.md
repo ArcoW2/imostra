@@ -1,8 +1,10 @@
 # Plan 01: Foundation: the Foldex frame, and a media store for images and videos
 
-Status: not started; see Status.
+Status: partly executed; see Status and As built.
 
 - 2026-11-21: draft.
+- 2026-11-27: partly executed: the frame, the media store, file types, media views, full screen, memory,
+  maintenance, thumbnails by URL, the stall watch.
 
 Builds on Foldex (`..\foldex`), which is built on LexPen (`..\LexPen`). The number in the file name is the priority;
 rename to reorder.
@@ -40,25 +42,29 @@ pictures while the tree is still being read.
 
 | Part | What | Reference |
 |---|---|---|
+| Skills | `.claude/skills/plans` and `backslashes` | 3.1 |
+| Folder layout | `Imostra.sln`, `src`, `tests`, `docs/plans`, `.gitattributes`, `.gitignore`, `README.md`, `CLAUDE.md`, `LICENSE` | 3.1; 6.1 |
+| Host shape | .NET 10 WinForms, single file, version by commit count, defaults next to the exe, data folder | 3.2 |
+| The frame | Foldex copied whole into `src/Frame` and `src/web/frame`, renamed; `FROM-FOLDEX.txt`, `tools/frame-diff.ps1` | 3.3; 3.4; 6.1 |
+| Default window | a folder tree root at the left, a media pane as its child at the right, in Mosaic | 3.5; 6.3 |
+| File types | only the types Imostra can show, from the codecs present; a RAW with its JPEG or PNG once, with a mark | 3.5; 6.3 |
+| Media views | the video properties among the labels; RAW pair, video, rating and not-read-yet marks | 3.6; 6.3 |
+| Full screen | Enter opens full screen; Left / Right; enlarge, shrink, fit or stretch | 3.12; 6.4 |
+| Media store | per file thumbnails and property values, central or in each folder, a leftover read only | 3.7; 6.2 |
+| Memory | thumbnails and information in memory, budgets in Settings > App > Memory | 3.8; 6.2 |
+| Maintenance | watchers, gone entries after the grace time, the central store trimmed, its status in Settings > Media | 3.9; 6.2 |
+| Thumbnails to the page | served by URL (`~media/thumb`), files too (`~media/file`, ranges for video) | 3.10; 6.2 |
+| Nothing waits (the rule) | every read off the window's thread; writes in batches on one thread; the stall watch | 3.13; 6.5 |
+| Tests | unit tests of the store, the types, the URLs; the test copy driven over CDP | 3.11; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Skills | `.claude/skills/plans` and `backslashes`, from Foldex | -- | 3.1 |
-| Folder layout | `Imostra.sln`, `src`, `tests`, `docs/plans`, `.gitattributes`, `.gitignore`, `README.md`, `CLAUDE.md` | -- | 3.1 |
-| Host shape | .NET 10 WinForms, single file, version by commit count, defaults next to the exe, data folder | -- | 3.2 |
-| The frame | Foldex's generic parts copied into `src/Frame` and `src/web/frame` | -- | 3.3; 3.4 |
-| Default window | a folder tree root at the left, a media pane as its child at the right | the frame | 3.5 |
-| File types | only the types Imostra can show; a RAW with its JPEG or PNG once, with a mark | the frame | 3.5 |
-| Media views | Foldex's thumbnail layouts as the media pane's views; labels and icons | the frame | 3.6 |
-| Full screen | Enter opens full screen; Left / Right; enlarge, shrink, fit or stretch | media views | 3.12 |
-| Media store | per file thumbnails and metadata, central or in each folder | -- | 3.7 |
-| Memory | in-memory caches for thumbnails and metadata, a budget beside the folder cache's | media store | 3.8 |
-| Maintenance | gone files dropped, size limit, compacting, a status in the settings | media store | 3.9 |
-| Thumbnails to the page | served by URL instead of base64 in messages | the frame | 3.10 |
-| Nothing waits on the disk | all reading in the background, by priority; panes fill on their own; a stall watch | the frame | 3.13 |
-| Tests | unit and in the test copy | -- | 3.11 |
+| Measurements | sizes per thumbnail and entry (defaults of 3.8), writes per second local and on the Synology share (batch size), URLs against base64, fingerprint cost, a store on a share from two Imostras | a large library and the Synology share | 3.11 |
+
+Moved out: the frame cut down to what a media viewer needs (3.3) to plan 05; reading by priority across panes, the
+tree's path first and the limits on threads (3.13) to plan 06.
 
 ## 3. Details
 
@@ -362,3 +368,87 @@ has); Imostra takes it over and widens it to everything it reads.
 ## 4. Open questions
 
 None.
+
+## 5. Not used
+
+## 6. As built
+
+### 6.1 The frame
+
+- Foldex was copied at commit d7e916d, whole: cutting out the parts 3.3 leaves out is a step of its own, with choices
+  (plan 05). Every Foldex, foldex and FOLDEX became Imostra, imostra and IMOSTRA; namespaces `Imostra.Frame` and
+  `Imostra.Frame.Shell`; the tests `Imostra.Tests`.
+- Each copied file starts with a line naming its Foldex source and commit (in an HTML file after its doctype, so it
+  does not fall into quirks mode); `src/Frame/FROM-FOLDEX.txt` lists them all, `tools/frame-diff.ps1` shows which
+  changed in Foldex since.
+- The page's files: the frame's in `web/frame`, Imostra's own in `web`, both served from the page's root (the
+  embedded resources and the debug build's folders), so the frame's paths stay as they are. The debug build no longer
+  maps the page's folder to the host name; it serves both folders through the same handler.
+- Every change to a frame file is marked `Imostra:`: WebFiles (two folders, `~media`, all source kinds for the page's
+  host, because the panes' frames load thumbnails from it), MainForm (Imostra's requests first, thumbnails and
+  properties through the media store), AppHost (the store's settings, low memory, upkeep, status, the stall watch),
+  PaneHosts (the settings' buttons), FolderCache (changes and listings told to the store), Thumbnails (Make and Encode
+  internal), the settings defaults and rows, thumbs.js (the new marks and labels), index.html and view.html (media.js
+  and media.css).
+- Foldex's own thumbnail cache (`Thumbnails.Get`, `thumbnailCache`, `thumbnailCacheMB`) is no longer used; the code
+  stays until plan 05.
+
+### 6.2 The media store
+
+- `src/Media`: `MediaStore` (one SQLite file), `Library` (which store, read once, memory, the watchers, upkeep),
+  `Writer` (one thread, batches of what came in within 250 ms, at most 500, a locked store tried again a second
+  later), `Lru`, `MediaServer`, `MediaTypes`, `FullScreenForm` with `MediaOps`, `StallWatch`.
+- Thumbnails and property values are both kept. A property is kept per name as the page asks for it, a property
+  without a value too (so it is not asked again); the store keeps whatever the page shows (labels, columns, marks).
+- A folder's store is made only when something is written about a file in it (Mode Folder), never for a folder only
+  read, and dropped when its folder is read without media in it.
+- SQLite opens a file it may not write read-only without a word; `sqlite3_db_readonly` tells, and such a store is
+  then one to read only (the folder falls back to the central store).
+- The central store's size: entries used longest ago are dropped a tenth of the entries at a time (at most 200),
+  measured again after each, with `auto_vacuum=INCREMENTAL` and `incremental_vacuum` giving the space back.
+- Defaults chosen, not measured: grace time 14 days, central store 1024 MB, thumbnails in memory 128 MB, information
+  in memory 32 MB (3.8 and 3.9 wait for the measurements).
+- The fingerprint is a SHA-256 of the first and last 64 KB (with the size), computed only on a miss.
+- The store's status for the settings is counted in the background every timer tick and sent with the folder cache's
+  info, so the window's thread never asks the database.
+
+### 6.3 File types and the media pane
+
+- The types: WIC's decoders as WIC lists them (`IWICImagingFactory.CreateComponentEnumerator`); the registry lists
+  only the decoders added to Windows (here the RAW and JPEG XL ones), not the built-in ones. Videos: Media
+  Foundation's byte stream handlers, sound-only types left out.
+- `src/web/media.js` wraps the frame's functions instead of editing them: `ListView.passes` (folders and media only;
+  a RAW with a JPEG or PNG of the same name hidden), `take` (a JPEG come after its RAW), `load` (a new list in Mosaic),
+  `renderThumbs` (the marks), `post` (copy, cut, drag and delete of a JPEG take its RAW), `execute` (full screen).
+  `execute` is wrapped after every script has run: a pane's own page (viewpage.js) sets its own after media.js.
+- Renaming a JPEG renames its RAW through the frame's own setting renameCompanions.
+
+### 6.4 Full screen
+
+- A window without a border over the owner's monitor, one per main window, hidden in between; its page is
+  `web/fullscreen.html`. The picture shows from the store's 384 px thumbnail at once, then the full one; the items
+  either side are loaded ahead by the browser.
+- Types the browser shows (JPEG, PNG, GIF, WebP, AVIF, BMP, MP4, WebM, MOV) are served as the file, with ranges for
+  video; others (HEIC, TIFF, RAW) are decoded by Windows at the screen's size.
+- Z switches the size mode and keeps it as the setting fullScreenSize; Esc, Enter or a double click closes it, and the
+  pane's cursor goes to the item shown last.
+
+### 6.5 Nothing waits
+
+- The stall watch's limit is 250 ms (chosen in the build); stalls go to `State\stalls.log`. Opening and closing full
+  screen and showing the test folder logged none.
+
+### 6.6 Tests
+
+- Unit (`MediaStoreTests`, `MediaTypesTests`, `MediaServerTests`): read once and found again without reading; read
+  again after a change; a rename told by the watcher; a file moved out of sight found by its fingerprint; gone entries
+  after the grace time; the central store trimmed, longest unused first; a store in each folder (hidden, names only,
+  never WAL); a folder store that cannot be written falling back; a leftover store read with Central set, copied, the
+  file unchanged; a stale entry passed over; property values kept, a missing one too; the memory cache; the types; the
+  URLs.
+- `dotnet test`: everything passes except Foldex's own `FolderSizesTests.WhatARecordTakes`, which measures memory and
+  fails only in the full parallel run; alone it passes.
+- In the test copy (driven over CDP, port 9334): a folder of JPEGs, a PNG, a GIF, an MP4, a fake RAW with a JPEG of
+  its name and a text file: the text file and the RAW not shown, the JPEG with a RAW mark, the video with its
+  duration, thumbnails from the store by URL; full screen in each size mode, Right, the video playing, Esc with the
+  cursor on the item shown last; Settings > Media with the store's status.
