@@ -1,0 +1,19 @@
+/* From Foldex src/web/pane.css at d7e916d; plan numbers in it are Foldex's plans. */
+/* A pane's page (docs/plans/executed/14-PLAN-floating-panes.md 3.0), after app.css: one pane filling its frame or its window,
+   scrolling itself. */
+body {
+  display: block;
+  overflow: hidden;
+}
+
+.pane-page-body {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.pane-page-body > .message {
+  padding: 12px;
+  color: var(--fg-dim);
+}

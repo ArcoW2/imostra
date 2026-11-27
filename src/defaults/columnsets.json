@@ -1,0 +1,34 @@
+// The column sets of Imostra (docs/plans/executed/11-PLAN-columns.md 3.3). A columnsets.json in your data folder replaces a set
+// here by its name, adds sets, or takes one away ({ "name": "Films", "deleted": true }); Manage sets writes it.
+//
+// A set (docs/plans/executed/28-PLAN-column-sets-window.md 3.9): "name"; "columns", each { "id", "width", "hidden", "fit", "min",
+// "max", "giveWay", "first" } (widths in em of the pane font; any column in any place, the name too; "hidden": true keeps it in
+// the set without showing it; "fit": "never", "manual", "enlarge", "shrink" or "both", without it the name manual and
+// the others never; "min" and "max" bind fitting only, a drag goes past them; "giveWay": 1, 2, ...: when the fitted
+// columns are too wide for the pane they narrow in this order, each to its minimum, the name last when it has none;
+// "first": "desc": a first click on its title sorts it descending, without it ascending);
+// "sort": [{ "id", "desc" }, ...], sorted by the first, then the second, ... An id is one of Imostra's
+// own columns (name, size, type, modified, created, accessed, attributes, ext, target, path, total, free, git, gps) or
+// a property of Windows by its canonical name (System.Media.Duration). Your order of the sets: "order" in yours.
+{
+  "sets": [
+    { "name": "Generic", "columns": [
+      { "id": "name", "width": 22 }, { "id": "size", "width": 7 }, { "id": "type", "width": 12 }, { "id": "modified", "width": 12 } ] },
+    { "name": "Dates", "columns": [
+      { "id": "name", "width": 22 }, { "id": "modified", "width": 12 }, { "id": "created", "width": 12 }, { "id": "accessed", "width": 12 } ] },
+    { "name": "Pictures", "columns": [
+      { "id": "name", "width": 22 }, { "id": "System.Image.Dimensions", "width": 9 }, { "id": "System.Photo.DateTaken", "width": 12 },
+      { "id": "size", "width": 7 } ] },
+    { "name": "Music", "columns": [
+      { "id": "name", "width": 22 }, { "id": "System.Media.Duration", "width": 6 }, { "id": "System.Music.Artist", "width": 12 },
+      { "id": "System.Music.AlbumTitle", "width": 12 }, { "id": "System.Audio.EncodingBitrate", "width": 7 } ] },
+    { "name": "Films", "columns": [
+      { "id": "name", "width": 22 }, { "id": "System.Media.Duration", "width": 6 }, { "id": "System.Video.FrameWidth", "width": 6 },
+      { "id": "System.Video.FrameHeight", "width": 6 }, { "id": "size", "width": 7 } ] },
+    { "name": "Documents", "columns": [
+      { "id": "name", "width": 22 }, { "id": "System.Author", "width": 12 }, { "id": "System.Title", "width": 14 },
+      { "id": "System.Document.PageCount", "width": 5 }, { "id": "modified", "width": 12 } ] },
+    { "name": "Git", "columns": [
+      { "id": "name", "width": 22 }, { "id": "git", "width": 8 }, { "id": "modified", "width": 12 } ] }
+  ]
+}

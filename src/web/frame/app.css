@@ -1,0 +1,2507 @@
+/* From Foldex src/web/app.css at d7e916d; plan numbers in it are Foldex's plans. */
+/* ---------- Themes ----------
+   The colours of defaults\themes\light.json and dark.json, before the page has the theme (ThemeFile.cs reads the
+   names of the first block: a variable added there is a theme colour). A theme sets these on the root element. */
+:root {
+  --bg: #ffffff;
+  --bg-side: #f6f7f9;
+  --bg-bar: #eef0f3;
+  --fg: #1f2328;
+  --fg-dim: #656d76;
+  --border: #d8dce2;
+  --accent: #0969da;
+  --hover: rgba(0, 0, 0, .06);
+  --select: #b6d7ff;
+  --warning: #9a6700;
+  --branch-0: #0969da;
+  --branch-1: #cf222e;
+  --branch-2: #1a7f37;
+  --branch-3: #bc4c00;
+  --branch-4: #8250df;
+  --branch-5: #0f7b7b;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #1e1f22;
+  --bg-side: #25262a;
+  --bg-bar: #2b2d31;
+  --fg: #d7dae0;
+  --fg-dim: #8b929c;
+  --border: #3a3d44;
+  --accent: #58a6ff;
+  --hover: rgba(255, 255, 255, .07);
+  --select: #264f78;
+  --warning: #d29922;
+  --branch-0: #4fa3ff;
+  --branch-1: #ff6b6b;
+  --branch-2: #4cc76a;
+  --branch-3: #f0883e;
+  --branch-4: #b392f0;
+  --branch-5: #39c5bb;
+  color-scheme: dark;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  /* The window font (look.js applyFonts; the defaults until the settings are there). */
+  font: var(--app-size, 13px) var(--app-font, "Segoe UI", system-ui, sans-serif);
+  /* No browser text selection over rows, heads and buttons (a mouse let go during a confirmation left one); text
+     boxes keep theirs. */
+  user-select: none;
+}
+
+input, textarea {
+  user-select: text;
+}
+
+input, select, button, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Text boxes and lists in the theme's colours (the location box, F1's filter, the settings window). */
+input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea {
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The bars (docs/plans/executed/10-PLAN-bars.md; bars.js): at the top and bottom rows of bars under each other, at the left
+   and right columns next to each other; a bar's length is set by bars.js (flex-basis), the other size follows its
+   content. */
+#middle {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#middle > #panes {
+  min-width: 0;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-bar);
+}
+
+#bars-left, #bars-right {
+  flex-direction: row;
+}
+
+#bars-top:not(:empty) { border-bottom: 1px solid var(--border); }
+#bars-bottom:not(:empty) { border-top: 1px solid var(--border); }
+#bars-left:not(:empty) { border-right: 1px solid var(--border); }
+#bars-right:not(:empty) { border-left: 1px solid var(--border); }
+
+.bar-line {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+#bars-top .bar-line + .bar-line, #bars-bottom .bar-line + .bar-line { border-top: 1px solid var(--border); }
+#bars-left .bar-line + .bar-line, #bars-right .bar-line + .bar-line { border-left: 1px solid var(--border); }
+
+#bars-left .bar-line, #bars-right .bar-line {
+  flex-direction: column;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 4px 3px 0;
+  box-sizing: border-box;
+}
+
+#bars-left .bar, #bars-right .bar {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 3px 4px;
+}
+
+.bar + .bar { border-left: 1px solid var(--border); }
+#bars-left .bar + .bar, #bars-right .bar + .bar { border-left: none; border-top: 1px solid var(--border); }
+
+/* The grip: dragging it moves the bar. The grips and the splitters show only in the change mode. */
+body:not(.bars-changing) .bar-grip, body:not(.bars-changing) .bar-end { display: none; }
+
+/* The change mode: the bars marked, their content not responding (a right-click opens the bar's menu). */
+body.bars-changing .bar { outline: 1px dashed var(--accent); outline-offset: -2px; padding-right: 12px; }
+body.bars-changing #bars-left .bar, body.bars-changing #bars-right .bar { padding-right: 3px; padding-bottom: 12px; }
+body.bars-changing .bar-body, body.bars-changing .line-more { pointer-events: none; }
+
+.bars-done {
+  position: fixed;
+  z-index: 75;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 12px;
+  color: var(--fg);
+  background: var(--bg-bar);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+.bars-done button {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 14px;
+}
+
+.bar-grip {
+  flex: none;
+  align-self: stretch;
+  width: 8px;
+  cursor: grab;
+  background: radial-gradient(circle, var(--fg-dim) 1px, transparent 1.5px) center / 4px 4px repeat-y;
+  opacity: .5;
+}
+
+#bars-left .bar-grip, #bars-right .bar-grip {
+  width: auto;
+  height: 8px;
+  background-repeat: repeat-x;
+}
+
+.bar-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#bars-left .bar-body, #bars-right .bar-body {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.bar-body.scrolls {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+/* Its end, a splitter: dragging it sets the normal size. Wide, as it shows only in the change mode. */
+.bar-end {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-right: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.bar-end:hover {
+  border-right-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+#bars-left .bar-end, #bars-right .bar-end {
+  left: 0;
+  right: 0;
+  top: auto;
+  width: auto;
+  height: 12px;
+  cursor: ns-resize;
+  border-right: none;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+#bars-left .bar-end:hover, #bars-right .bar-end:hover {
+  border-bottom-color: var(--accent);
+}
+
+.bar-path {
+  flex: 1;
+  min-width: 40px;
+}
+
+/* The search bar's box (search.js) and its X, which shows while there is a text. */
+.bar-search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 40px;
+  position: relative;
+}
+
+.bar-search-box input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 22px;
+}
+
+.bar-search-clear {
+  position: absolute;
+  right: 3px;
+  display: none;
+  font: inherit;
+  font-size: .85em;
+  color: var(--fg-dim);
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.bar-search.has-text .bar-search-clear { display: block; }
+.bar-search-clear:hover { color: var(--fg); background: var(--hover); }
+
+.bar-item, .bar-more, .line-more {
+  flex: none;
+  position: relative;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--fg);
+  font: inherit;
+  padding: 1px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-item:hover, .bar-more:hover, .line-more:hover {
+  background: var(--hover);
+}
+
+.bar-item.current {
+  border-color: var(--accent);
+}
+
+.segment {
+  text-align: left;
+}
+
+/* A drive's space used: a thin mark along its foot. */
+.drive .used {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 1px;
+  height: 2px;
+  background: linear-gradient(to right, var(--accent) var(--used), var(--border) var(--used));
+}
+
+.bar-more, .line-more {
+  color: var(--fg-dim);
+  padding: 1px 0;
+  width: 24px;   /* bars.js MoreLength */
+  box-sizing: border-box;
+  text-overflow: clip;
+}
+
+.line-more {
+  margin-left: auto;
+}
+
+#bars-left .bar-more, #bars-right .bar-more, #bars-left .line-more, #bars-right .line-more {
+  width: auto;
+}
+
+/* While a bar is dragged: every side shows where a bar can go, and the place it would land is marked. */
+body.bar-dragging .bars {
+  min-height: 10px;
+  min-width: 10px;
+  outline: 1px dashed var(--border);
+  outline-offset: -1px;
+}
+
+.bar-drop, .size-mark {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.bar-drop {
+  background: var(--accent);
+}
+
+.size-window .fields {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.size-window label {
+  display: grid;
+  grid-template-columns: 12px 1fr 80px 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-window .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+#palette .about {
+  color: var(--fg-dim);
+  margin-bottom: 6px;
+}
+
+/* ---------- The ribbon (ribbon.js; docs/plans/executed/19-PLAN-ribbon-change-mode.md; LexPen's taken over) ----------
+   Its tab names in a row of their own, under them the shown tab's groups, under those the grip for its height. The
+   sizes follow the height (ribbon.js rbApplyHeight, ribbonmodel.js ribbonSizes: --rb-r a row, --rb-sp spacing, --rb-f
+   text). */
+#ribbon { flex: none; background: var(--bg-bar); border-bottom: 1px solid var(--border); user-select: none; position: relative; outline: none;
+  --rb-row: calc(var(--rb-r, 30) * 1px); }   /* three: a large button's icon, two lines of label and a split's arrow row */
+#ribbon button { border: 1px solid transparent; color: var(--fg); font: inherit; cursor: default; }
+:where(#ribbon) button { background: none; }   /* weightless: a button's own background (lit, pressed, on) wins */
+.rb-tabs { display: flex; gap: 1px; padding: 2px 8px 0; }
+/* The elevated helper runs (plan 31 3.3): a shield at the tabs' right, in the warning colour; a click ends it. */
+#ribbon .rb-shield { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--warning); cursor: pointer; }
+#ribbon .rb-shield:hover { background: var(--hover); }
+#ribbon .rb-shield[hidden] { display: none; }
+/* Light / dark at the far right (after the shield, when it shows): a moon in light mode, a sun in dark mode. */
+#ribbon .rb-mode { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; display: flex; }
+#ribbon .rb-shield:not([hidden]) ~ .rb-mode { margin-left: 4px; }
+#ribbon .rb-mode:hover { background: var(--hover); color: var(--fg); }
+#ribbon .rb-mode .rb-sun, :root[data-theme=dark] #ribbon .rb-mode .rb-moon { display: none; }
+:root[data-theme=dark] #ribbon .rb-mode .rb-sun { display: block; }
+.rb-tab { padding: 3px 10px; position: relative; border-radius: 4px 4px 0 0; }
+.rb-tab:hover { background: var(--hover); }
+.rb-tab.on { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+.rb-new { font-style: italic; color: var(--fg-dim) !important; }
+.rb-bodies { display: flex; align-items: stretch; overflow: hidden; padding: calc(3px * var(--rb-sp, 1)) 4px 0; font-size: calc(100% * var(--rb-f, 1)); }
+.rb-body { display: flex; align-items: stretch; flex: none; }
+.rb-body[hidden], .rb-group[hidden] { display: none; }
+.rb-group { position: relative; display: flex; flex-direction: column; padding: 0 5px; border-right: 1px solid var(--border); }
+.rb-cols { display: flex; align-items: stretch; gap: 1px; height: calc(var(--rb-row) * 3); }
+.rb-name { display: grid; grid-template-columns: 18px 1fr 18px; align-items: center; gap: 4px; min-height: calc(14px * var(--rb-f, 1));
+  font-size: .85em; color: var(--fg-dim); padding: calc(1px * var(--rb-sp, 1)) 0 calc(2px * var(--rb-sp, 1)); }   /* the corners in the group's corners, the name centred */
+.rb-name > span { grid-row: 1; grid-column: 2; text-align: center; white-space: nowrap; }
+.rb-name > .rb-left { grid-row: 1; grid-column: 1; }
+.rb-name > .rb-right { grid-row: 1; grid-column: 3; }
+#ribbon:not(.rb-names) .rb-name > span { visibility: hidden; }
+.rb-col { display: flex; flex-direction: column; justify-content: flex-start; }   /* one or two: at the top */
+/* A large button with a small one above or under it: a row shorter, its label on one line. */
+.rb-col-large > .rb-large { height: calc(var(--rb-row) * 2); }
+.rb-col-large > .rb-large .rb-label { -webkit-line-clamp: 1; max-width: var(--rb-ch); }
+.rb-div { width: 1px; margin: 4px 3px; background: var(--border); }
+#ribbon .rb-btn { position: relative; display: flex; align-items: center; gap: 5px; padding: 0 6px; border: 0; border-radius: 4px; white-space: nowrap; }
+.rb-small { height: var(--rb-row); }
+#ribbon .rb-large { flex-direction: column; justify-content: flex-start; gap: 1px; padding: calc(3px * var(--rb-sp, 1)) 6px; text-align: center; white-space: normal; }
+.rb-btn:hover { background: var(--hover); }
+.rb-small .rb-label { max-width: var(--rb-ch); overflow: hidden; text-overflow: ellipsis; }
+.rb-large .rb-label { max-width: calc(var(--rb-ch) / 2); line-height: var(--rb-lh, 1.3); overflow: hidden; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-line; }   /* a line break of its own (\n in its label); a small one: a space */
+.rb-icon { position: relative; display: inline-flex; flex: none; }
+.rb-letter { display: inline-grid; place-items: center; width: calc(14px * var(--rb-f, 1)); height: calc(14px * var(--rb-f, 1)); border: 1.4px solid currentColor; border-radius: 3px;
+  font-size: 9px; font-weight: 700; }
+.rb-large .rb-letter { width: calc((var(--rb-li, 32) - 4) * 1px); height: calc((var(--rb-li, 32) - 4) * 1px); font-size: 13px; }
+.rb-small .rb-svg { width: calc(16px * var(--rb-f, 1)); height: calc(16px * var(--rb-f, 1)); }
+.rb-large .rb-svg { width: calc(var(--rb-li, 32) * 1px); height: calc(var(--rb-li, 32) * 1px); }
+.rb-col-large > .rb-large .rb-svg { width: calc(var(--rb-li2, 19) * 1px); height: calc(var(--rb-li2, 19) * 1px); }
+/* Without an arrow row: that room for the icon too, up to 32. */
+.rb-large:not(:has([data-arrow])) .rb-svg { width: min(32px, calc((var(--rb-li, 32) + var(--rb-ar, 16) + 1) * 1px)); height: min(32px, calc((var(--rb-li, 32) + var(--rb-ar, 16) + 1) * 1px)); }
+.rb-col-large > .rb-large:not(:has([data-arrow])) .rb-svg { width: min(32px, calc((var(--rb-li2, 19) + var(--rb-ar, 16) + 1) * 1px)); height: min(32px, calc((var(--rb-li2, 19) + var(--rb-ar, 16) + 1) * 1px)); }
+/* A variant without a drawing of its own: its parameter in a small mark at the icon's corner. */
+.rb-mark { position: absolute; right: -6px; bottom: -3px; min-width: 9px; padding: 0 3px; border-radius: 7px; font-size: 9px;
+  font-weight: 700; line-height: 13px; text-align: center; background: var(--fg-dim); color: var(--bg); }
+.rb-arrow::after { content: ""; border: 4px solid transparent; border-top-color: currentColor; margin-top: 4px; }
+.rb-arrow { display: inline-grid; place-items: center; flex: none; }
+/* A split button (an action with a list): the arrow a part of its own behind a divider, each part lit on its own;
+   a small button's arrow the full height at its right, a large one's a row under the label, the button's width. */
+.rb-small .rb-arrow[data-arrow] { align-self: stretch; width: 18px; margin: 0 -6px 0 auto; border-radius: 0 4px 4px 0;
+  background: linear-gradient(var(--border), var(--border)) left center / 1px 12px no-repeat; }
+.rb-small:has(.rb-arrow[data-arrow]) .rb-text { align-self: stretch; flex: 1; }   /* the arrow at the button's right end */
+.rb-small:has(.rb-arrow[data-arrow]) .rb-label { padding-right: 4px; }
+.rb-large > .rb-arrow[data-arrow] { align-self: stretch; height: calc(var(--rb-ar, 16) * 1px); margin: auto -6px calc(-3px * var(--rb-sp, 1)); border-top: 1px solid var(--border);
+  border-radius: 0 0 4px 4px; }
+.rb-large > .rb-arrow::after { margin-top: 4px; }
+.rb-btn:has([data-arrow]):hover { background: none; }
+.rb-btn [data-arrow]:hover { background: var(--hover); }
+.rb-btn:has([data-arrow]):hover:not(:has([data-arrow]:hover)) { background: linear-gradient(var(--hover), var(--hover)) no-repeat;
+  background-size: var(--rb-main-w, 100%) var(--rb-main-h, 100%); }
+.rb-small:has([data-arrow]) { --rb-main-w: calc(100% - 18px); }
+.rb-large:has([data-arrow]) { --rb-main-h: calc(100% - (var(--rb-ar, 16) + 1) * 1px); }
+#ribbon .rb-btn.on { background: var(--select); color: var(--accent); }
+.rb-btn.off { opacity: .45; }
+.rb-btn.off:hover { background: none; }
+/* Pressed: darker than lit while the mouse button is down (a split button's part on its own). */
+#ribbon { --rb-down: color-mix(in srgb, var(--hover), var(--fg) 18%); }
+#ribbon .rb-btn:not(.off):not(:has([data-arrow])):active, #ribbon .rb-btn:not(.off) [data-arrow]:active, #ribbon .rb-corner:active { background: var(--rb-down); }
+#ribbon .rb-btn:not(.off):has([data-arrow]):active:not(:has([data-arrow]:active)) { background: linear-gradient(var(--rb-down), var(--rb-down)) no-repeat;
+  background-size: var(--rb-main-w, 100%) var(--rb-main-h, 100%); }
+/* 22 x 18 to hit, into the group's padding and down to its edge; the mark a small corner at the outside. */
+#ribbon .rb-corner { width: 22px; height: calc(18px * var(--rb-f, 1)); padding: 0; margin-bottom: -2px; border: 0; border-radius: 2px; flex: none; position: relative; }
+.rb-corner:hover { background: var(--hover); }
+.rb-corner.rb-right { margin-right: -4px; justify-self: end; }
+.rb-corner.rb-left { margin-left: -4px; }
+.rb-corner::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 6px; height: 6px;
+  border-right: 1.4px solid var(--fg-dim); border-bottom: 1.4px solid var(--fg-dim); }
+.rb-corner.rb-left::after { right: auto; left: 4px; border-right: 0; border-left: 1.4px solid var(--fg-dim); }
+.rb-corner.rb-empty { outline: 1px dashed var(--border); }
+.rb-corner.rb-empty::after { display: none; }
+/* A corner that opens a drop-down: a small arrow down, not the launcher mark. */
+.rb-corner.rb-drop-down::after { width: 0; height: 0; bottom: 5px; right: 6px; border: 4px solid transparent; border-top-color: var(--fg-dim); border-bottom: 0; }
+.rb-corner.rb-left.rb-drop-down::after { right: auto; left: 6px; border-left: 4px solid transparent; }
+.rb-more { flex: none; align-self: center; margin-left: auto; }
+.rb-more[hidden] { display: none; }
+.rb-tip { position: absolute; z-index: 20; left: 50%; bottom: -4px; transform: translateX(-50%); padding: 0 4px; border-radius: 3px;
+  font: 600 10px/14px var(--app-font, "Segoe UI"); color: var(--bg); background: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); pointer-events: none; }
+.rb-small > .rb-tip { left: 1px; bottom: -2px; transform: none; }
+/* Change mode: a dashed edge, Done at the right; the groups with a grip; the drop place marked. */
+body.rb-changing #ribbon { outline: 2px dashed var(--accent); outline-offset: -2px; }
+body.rb-changing .rb-bodies { overflow-x: auto; }
+#ribbon .rb-done { position: absolute; right: 6px; top: 4px; color: var(--accent); font-weight: 600; border: 1px solid var(--accent); border-radius: 4px; padding: 1px 10px; }
+.rb-grip { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: grab;
+  background: repeating-linear-gradient(transparent 0 2px, var(--fg-dim) 2px 3px); opacity: .5; }
+.rb-new-group .rb-cols { align-items: center; padding: 0 10px; color: var(--fg-dim); border: 1px dashed var(--border); border-radius: 4px; }
+.rb-missing { color: var(--warning) !important; }
+.rb-drop.rb-before { box-shadow: inset 2px 0 var(--accent); }
+.rb-drop.rb-after { box-shadow: inset -2px 0 var(--accent); }
+.rb-drop.rb-under { box-shadow: inset 0 -2px var(--accent); }
+.rb-drop:not(.rb-before):not(.rb-after):not(.rb-under) { outline: 2px solid var(--accent); }
+/* F1 docked: a row dragged to the ribbon with the pointer (ribbon.js rbCallDragStart), its name beside the pointer. */
+.rb-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--bg); color: var(--fg); opacity: 0.9; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.rb-ghost[hidden] { display: none; }
+.rb-text { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.rb-large .rb-text { align-items: flex-end; }
+/* Customize's chosen line (ribbon.js rbcShow). */
+.rb-picked { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+
+/* The height and showing it only when wanted. The grip: a strip of its own under the group names, dragged up or down;
+   a double click: the full height. */
+.rb-grip-h { height: 5px; cursor: ns-resize; }
+.rb-grip-h:hover, .rb-grip-h.on { background: linear-gradient(var(--accent), var(--accent)) center / 40px 2px no-repeat; }
+/* The button at the ribbon's right end, after the last group: a chevron up (only when wanted) or, slid down, a pin
+   (always). */
+#ribbon .rb-collapse { flex: none; align-self: flex-end; width: 22px; height: 18px; padding: 0; margin: 0 0 2px 4px; color: var(--fg-dim); border: 0; }
+.rb-collapse:hover { background: var(--hover); }
+.rb-more + .rb-collapse, .rb-done + .rb-collapse { margin-left: 4px; }
+.rb-more[hidden] + .rb-collapse { margin-left: auto; }
+.rb-collapse svg { width: 14px; height: 14px; }
+/* Only when wanted: the tab names stay, the buttons are hidden; shown, they slide down over the panes (which do not
+   move), with a shadow at their lower edge. */
+#ribbon.rb-on-demand:not(.rb-down) .rb-bodies, #ribbon.rb-on-demand .rb-grip-h { display: none; }
+#ribbon.rb-on-demand.rb-down .rb-bodies { position: absolute; left: 0; right: 0; top: 100%; z-index: 60;
+  padding-bottom: 2px; background: var(--bg-bar); border-bottom: 1px solid var(--border); box-shadow: 0 6px 14px rgba(0, 0, 0, .25);
+  animation: rb-slide .12s ease-out; }
+@keyframes rb-slide { from { transform: translateY(-8px); opacity: 0; } }
+
+/* F1 as a pane's page (palette.html, palettepane.js; plan 14 3.7): the whole frame or window, the list scrolling in
+   the room left. */
+#palette.palette-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--fg);
+}
+#palette .palette-list { flex: 1; min-height: 0; overflow: auto; }
+/* Its head: the name and version, and the ribbon's change mode (plan 19 3.10): while on, its rows are dragged. */
+#palette .palette-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+#palette .palette-head .about { flex: 1; }
+#palette .palette-ribbon { flex: none; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 3px 14px; font: inherit; cursor: default; }   /* in the theme's colours, as a dialog's buttons */
+#palette .palette-ribbon:hover { border-color: var(--accent); }
+#palette .palette-ribbon.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+#palette tr.draggable { cursor: grab; }
+
+#palette .filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+}
+
+#palette table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#palette td {
+  padding: 2px 6px;
+}
+
+#palette td:first-child, #palette td:last-child {
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+#palette tr.selected {
+  background: var(--select);
+}
+
+#palette tr.disabled {
+  opacity: 0.5;
+}
+
+/* The docks (plan 12 3.1; app.js renderDock): top, then left | center | right, then bottom. */
+#panes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dock-middle {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.dock-area {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-left, .dock-right {
+  flex: none;
+}
+
+.dock-top, .dock-bottom {
+  flex: none;
+}
+
+.dock-center {
+  flex: 1;
+}
+
+/* A side area taking the center's room while the center is empty (app.js renderDock). */
+.dock-area.dock-fill {
+  flex: 1;
+}
+
+.dock-area > *, .dock-cell > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-split {
+  display: flex;
+}
+
+.dock-split.dock-column {
+  flex-direction: column;
+}
+
+.dock-cell {
+  display: flex;
+  flex-basis: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-group > .pane {
+  flex: 1;
+  min-height: 0;
+}
+
+.dock-group > .pane[hidden] {
+  display: none;
+}
+
+/* A group's tabs, each in its pane's branch colour (app.js drawTabs): a tint when not shown, stronger for the shown tab
+   of another group, full (text in the background colour) for the pane with the keyboard; all dimmed while another
+   window has the focus, as the heads. */
+.dock-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px 2px 0;
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.dock-tab {
+  border: none;
+  border-radius: 3px 3px 0 0;
+  padding: 2px 10px;
+  white-space: nowrap;
+  cursor: default;
+  color: var(--fg-dim);
+  background: color-mix(in srgb, var(--branch, var(--accent)) calc(18% * var(--head-mix, 1)), var(--bg-bar));
+}
+
+/* A group with a named tab (app.js drawTabs; plan 25 3.4): each tab two lines, its name above its folder. */
+.dock-tabs.two .dock-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 20em;
+}
+
+.dock-tabs.two .tab-name, .dock-tabs.two .tab-folder {
+  max-width: 100%;
+  min-height: 1.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A pane dragged between two tabs (app.js showLanding): its own tab out of its strip, and a gap where it lands. */
+.dock-tab.moving { display: none; }
+.dock-tab-gap {
+  flex: none;
+  min-width: 80px;
+  max-width: 240px;
+  padding: 2px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.dock-tab.on {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--branch, var(--accent)) calc(45% * var(--head-mix, 1)), var(--bg-bar));
+}
+
+.dock-tab.active {
+  color: var(--branch-text, var(--bg));
+  background: color-mix(in srgb, var(--branch, var(--accent)) calc(100% * var(--head-mix, 1)), var(--bg-bar));
+  font-weight: 600;
+}
+
+body[data-focus-away] .dock-tab.active {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--branch, var(--accent)) calc(55% * var(--head-mix, 1)), var(--bg-bar));
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  /* The colour of the branch it shows (app.js drawHeads); a pane without one: the accent. */
+  --pane-colour: var(--branch, var(--accent));
+  /* Its background: its own (--pane-base) made darker or lighter by the settings paneBgOther, paneBgBranch and
+     paneBgFocused (look.js applyPaneBackgrounds). */
+  --pane-base: var(--bg);
+  --pane-bg: color-mix(in srgb, var(--pane-base) var(--pane-keep-other, 100%), var(--pane-to-other, white));
+  background: var(--pane-bg);
+}
+
+.pane.in-branch {
+  --pane-bg: color-mix(in srgb, var(--pane-base) var(--pane-keep-branch, 100%), var(--pane-to-branch, white));
+}
+
+.pane.active {
+  --pane-bg: color-mix(in srgb, var(--pane-base) var(--pane-keep-focused, 100%), var(--pane-to-focused, white));
+}
+
+/* The pane with the keyboard (as LexPen's focus ring): a border laid over it in its branch colour, dimmed while the
+   focus is in another window. */
+.pane.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--pane-colour);
+  pointer-events: none;
+  z-index: 2;
+}
+
+body[data-focus-away] .pane.active::after {
+  border-color: color-mix(in srgb, var(--pane-colour) 40%, transparent);
+}
+
+.pane.tree {
+  --pane-base: var(--bg-side);
+}
+
+.pane > .head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  /* The head in its branch colour, by paneHeadMix (look.js): a tint while another pane has the keyboard, the full
+     share on the active one, its text the colour that stands out most from it (--branch-text). */
+  background: color-mix(in srgb, var(--pane-colour) calc(22% * var(--head-mix, 1)), var(--bg-bar));
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pane.active > .head {
+  background: color-mix(in srgb, var(--pane-colour) calc(100% * var(--head-mix, 1)), var(--bg-bar));
+  color: var(--branch-text, var(--bg));
+  font-weight: 600;
+}
+
+body[data-focus-away] .pane.active > .head {
+  background: color-mix(in srgb, var(--pane-colour) calc(55% * var(--head-mix, 1)), var(--bg-bar));
+  color: var(--fg);
+}
+
+.pane > .head .title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A pane's name (app.js drawHead; plan 25): a child's before its folder, at most half the head; a root's the whole. */
+.pane > .head .pane-name {
+  flex: 0 1 auto;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.pane:not(.child) > .head .pane-name { flex: 1; max-width: none; }
+
+/* Its filter set (app.js drawHead; plan 32 3.6): first, in italic between brackets, a click switching it; dimmed while
+   off. It gives way first: at most a third of the head, down to "[..." when narrow. */
+.pane > .head .filter-name {
+  flex: 0 1 auto;
+  max-width: 33%;
+  min-width: 2.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-style: italic;
+  cursor: pointer;
+}
+
+.pane > .head .filter-name.off { opacity: 0.45; }
+.pane > .head .filter-name:hover { text-decoration: underline; }
+
+/* The title as a path (app.js headTitle; plan 29): each folder before the one shown a button, "..." the ones left out. */
+.pane > .head .crumb:not(.here) {
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.pane > .head .crumb:not(.here):hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.pane > .head .crumb-sep {
+  padding: 0 2px;
+  opacity: 0.6;
+}
+
+/* The connector (drag it onto another pane to follow that one) and the pin (a child stops following), app.js. */
+.pane > .head .connector {
+  width: 8px;
+  height: 12px;
+  flex: none;
+  border-left: 2px dotted currentColor;
+  border-right: 2px dotted currentColor;
+  opacity: 0.6;
+  cursor: grab;
+}
+
+/* The filter mark (search.js): the pane is filtered by the search bar. */
+.pane > .head .filtered {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+  margin-left: 4px;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pane > .head .filtered[hidden] { display: none; }
+
+.pane > .head .filtered svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.pane > .head .filtered:hover { background: var(--hover); }
+
+.pane > .head .pin {
+  display: none;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.pane.child > .head .pin, .pane.scrap > .head .pin {
+  display: inline-block;
+}
+
+.pane.pinned > .head .pin {
+  background: currentColor;
+  opacity: 1;
+}
+
+body.connecting, body.connecting * {
+  cursor: alias !important;
+}
+
+.pane.drop-target::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* A parent's branches (app.js drawHeads): the first rightmost, each keeping its place; the active one full and larger. */
+.pane > .head .marks {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Every mark the same box, the others drawn smaller in it, so none moves when the active one changes. */
+.pane > .head .marks span {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--bg);   /* seen on a head of any colour */
+  opacity: 0.45;
+  transform: scale(0.7);
+  cursor: pointer;
+}
+
+.pane > .head .marks span.on {
+  opacity: 1;
+  transform: none;
+  cursor: default;
+}
+
+.pane > .head button {
+  padding: 0 6px;
+}
+
+/* Splitters between areas and between the nodes of a split: thin, wider to grab than to see. */
+.splitter {
+  flex: none;
+  z-index: 1;
+  background: var(--border);
+}
+
+.splitter.splitter-col {
+  width: 1px;
+  cursor: col-resize;
+  border-left: 2px solid transparent;
+  border-right: 2px solid transparent;
+  background-clip: padding-box;
+  margin: 0 -2px;
+}
+
+.splitter.splitter-row {
+  height: 1px;
+  cursor: row-resize;
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  background-clip: padding-box;
+  margin: -2px 0;
+}
+
+.body {
+  flex: 1;
+  /* The rows: the pane font (look.js), not the window's. */
+  font-family: var(--pane-font, inherit);
+  font-size: var(--pane-size, inherit);
+  overflow-y: auto;
+  position: relative;
+  outline: none;
+}
+
+.rows {
+  position: relative;
+}
+
+/* A pane of a page of its own (app.js PageView; plan 14 3.0): its frame fills the pane under its head. */
+.pane.page > .body { overflow: hidden; }
+.pane.page > .body > .rows { position: absolute; inset: 0; }
+.pane-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+/* A splitter, a head or a tab pressed (dragToDock), or a connector (dragConnector) dragged: the mouse stays with the window's
+   page, else the moves and the release went to a pane's frame under it and the drag stuck. */
+body.splitting .pane-frame, body.pane-press .pane-frame, body.connecting .pane-frame { pointer-events: none; }
+
+/* The page of a tree, a list or a scrap (view.html, viewpage.js; plan 14 3.0, stage 6): that pane alone, filling it.
+   Docked, its head and ring are its window's page's; floating, its own. */
+html[data-pane-page] #ribbon, html[data-pane-page] .bars, html[data-pane-page] footer { display: none; }
+html[data-pane-page] #panes > .pane { flex: 1; min-height: 0; }
+html[data-pane-page]:not([data-floating]) #panes > .pane > .head { display: none; }
+html[data-pane-page]:not([data-floating]) .pane.active::after { display: none; }
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--row-height, 22px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* The highlights (look.js applyHighlights): hover, the selected items, and the focused one stronger, each the accent
+   by --X-up into its colour by --X-keep into the pane's background; the text inverted where it would not stand out
+   (--text-X). */
+.row:hover, .tile:hover {
+  background: color-mix(in srgb, var(--accent) var(--hover-up, 0%), color-mix(in srgb, var(--hover) var(--hover-keep, 100%), var(--pane-bg, var(--bg))));
+  color: var(--text-hover, inherit);
+}
+
+/* Hover on a selected item: a thin line around it in the text colour (light in dark mode, dark in light mode), so
+   hover shows there too, as xplorer2's; other items show hover by their colour only. */
+.row.selected:hover, .tile.selected:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 80%, transparent);
+}
+
+.row.selected, .tile.selected {
+  background: color-mix(in srgb, var(--accent) var(--selected-up, 0%), color-mix(in srgb, var(--select) var(--selected-keep, 40%), var(--pane-bg, var(--bg))));
+  color: var(--text-selected, inherit);
+}
+
+.row.selected.focused, .tile.selected.focused {
+  background: color-mix(in srgb, var(--accent) var(--focused-up, 30%), color-mix(in srgb, var(--select) var(--focused-keep, 100%), var(--pane-bg, var(--bg))));
+  color: var(--text-focused, inherit);
+}
+
+/* In a pane without the keyboard, or in any pane while another window has the focus (which pane gets the keys back is
+   not known then): a little less strong, the focused one still apart, the text its own colour. */
+.pane:not(.active) :is(.row, .tile).selected,
+body[data-focus-away] :is(.row, .tile).selected {
+  background: color-mix(in srgb, color-mix(in srgb, var(--accent) var(--selected-up, 0%), color-mix(in srgb, var(--select) var(--selected-keep, 40%), var(--pane-bg, var(--bg)))) 70%, var(--pane-bg, var(--bg)));
+  color: inherit;
+}
+
+.pane:not(.active) :is(.row, .tile).selected.focused,
+body[data-focus-away] :is(.row, .tile).selected.focused {
+  background: color-mix(in srgb, color-mix(in srgb, var(--accent) var(--focused-up, 30%), color-mix(in srgb, var(--select) var(--focused-keep, 100%), var(--pane-bg, var(--bg)))) 70%, var(--pane-bg, var(--bg)));
+}
+
+.body:focus .row.focused {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.row img {
+  /* Grows with the rows (app.js setIconSize). */
+  width: var(--icon-size, 16px);
+  height: var(--icon-size, 16px);
+  flex: none;
+}
+
+.row .twisty {
+  width: 12px;
+  flex: none;
+  color: var(--fg-dim);
+  text-align: center;
+}
+
+/* On the focused row the expander takes the row's text colour, as its tree lines do. */
+.row.focused .twisty { color: inherit; }
+
+/* The chevron expander (treeExpanders "chevron", plan 16): > closed, v open. */
+.twisty.chev::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translate(-1px, -2px) rotate(-45deg);
+}
+
+.twisty.chev.open::before {
+  transform: translate(0, -3px) rotate(45deg);
+}
+
+/* Tree lines (plan 16 3.2; panes.js treeGuides): the pieces of each row, in the expander column of each level; solid,
+   dotted or none as the setting treeLines says (look.js puts it on the root element), as strong as treeLinesIntensity;
+   on the focused row in its text colour. */
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  --line: 1px var(--tree-line-style, dotted) var(--tree-line-colour, color-mix(in srgb, var(--fg-dim) var(--tree-line-mix, 55%), transparent));
+}
+
+/* Quick access (plan 23 3.4): its rows' lines and expanders in the accent colour, so they are not taken for the tree
+   below; its head a little stronger, its hint dimmed; a folder that is gone struck through; where a drop goes a line. */
+.row.qa .guide { --tree-line-colour: color-mix(in srgb, var(--accent) var(--tree-line-mix, 55%), transparent); }
+.row.qa .twisty, .row.qa-head .twisty { color: var(--accent); }
+.row.qa-head .name { font-weight: 600; }
+.row.qa-hint .name { color: var(--fg-dim); font-style: italic; }
+.row .qa-where { color: var(--fg-dim); margin-left: 8px; flex: none; }
+.row.missing .name { color: var(--fg-dim); text-decoration: line-through; }
+.row.qa-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.row.qa-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+/* A quick access folder something would be dropped into (plan 27 3.3): lit. */
+.row.qa-drop-into { background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.row.focused .guide { --tree-line-colour: currentColor; }
+
+:root[data-tree-lines="solid"] { --tree-line-style: solid; }
+:root[data-tree-lines="dotted"] { --tree-line-style: dotted; }
+:root[data-tree-lines="none"] .guide { display: none; }
+
+.guide.pass, .guide.mid {
+  border-left: var(--line);
+}
+
+.guide.end {
+  bottom: 50%;
+  border-left: var(--line);
+}
+
+.guide.mid::after, .guide.end::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: var(--line);
+}
+
+.guide.mid::after {
+  top: 50%;
+}
+
+.guide.end::after {
+  top: 100%;
+}
+
+/* An open node's line starts under its expander. */
+.guide.down {
+  top: calc(50% + 6px);
+  border-left: var(--line);
+}
+
+.row .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .link {
+  color: var(--fg-dim);
+  font-size: 0.85em;
+}
+
+.row .size, .row .date {
+  color: var(--fg-dim);
+  width: 10em;   /* grows with the pane font */
+  text-align: right;
+  flex: none;
+}
+
+.row.hidden .name {
+  opacity: 0.6;
+}
+
+/* Columns (docs/plans/executed/11-PLAN-columns.md): the header above a list, and a cell per column in each row; the widths are
+   set by columns.js (em of the pane font). */
+.colhead {
+  flex: none;
+  overflow: hidden;
+  font-family: var(--pane-font, inherit);
+  font-size: var(--pane-size, inherit);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-side, var(--bg));
+}
+
+.colhead-inner {
+  display: flex;
+  width: max-content;
+}
+
+.colcell {
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  color: var(--fg-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  /* The line between two titles, plain to see in every theme. */
+  border-right: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
+}
+
+.colcell:hover {
+  background: var(--hover);
+}
+
+.colcell.right {
+  text-align: right;
+}
+
+/* The title and, after it in the same row, the arrow and its number (columns.js drawColumnHeader): the title gives
+   way (with ...) before they would overlap, also when it is right-aligned; clear of the edge's grip (.colgrip). */
+.colcell {
+  display: flex;
+  align-items: center;
+}
+
+.colcell .coltitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.colcell.right .coltitle {
+  text-align: right;
+}
+
+.colcell.asc::after, .colcell.desc::after {
+  flex: none;
+  margin: 0 2px 0 4px;
+  font-size: 0.75em;
+  pointer-events: none;
+}
+
+/* Its place in the sort beside the arrow, when more than one column sorts (columns.js drawColumnHeader; plan 28 3.4). */
+.colcell.asc::after { content: "^" attr(data-place); }
+.colcell.desc::after { content: "v" attr(data-place); }
+
+.colcell.dragging {
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+
+/* The edge between two titles, grabbed on both sides of its line (columns.js drawColumnHeader): at the right of one
+   title and at the left of the next, together about 12 px. */
+.colgrip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.colgrip.before {
+  right: auto;
+  left: 0;
+}
+
+/* The edge under the mouse or being dragged: its line in the accent, a pixel wider at each side (the grips). */
+.colcell.edge-lit {
+  border-right-color: var(--accent);
+}
+
+.colgrip.lit::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: var(--accent);
+}
+
+.colgrip.before.lit::after {
+  right: auto;
+  left: 0;
+}
+
+.list .body, .tree .body {
+  overflow-x: auto;
+}
+
+.list .rows, .tree .rows {
+  min-width: 100%;
+}
+
+.row.cols {
+  padding: 0;
+  gap: 0;
+}
+
+.row .cell {
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--column-text, var(--fg-dim));   /* the settings otherColumnsIntensity, sortColumnIntensity (look.js) */
+  /* As high as the row, its text in the middle: a sorted column's background is one block from row to row (plan 28
+     3.4). */
+  align-self: stretch;
+  line-height: var(--row-height, 22px);
+}
+
+.row .cell.sorted {
+  color: var(--sort-column-text, var(--fg-dim));
+  /* Over the row's own background, which shows through (look.js applyHighlights; plan 28 3.4). */
+  background-color: var(--sort-cell-bg, transparent);
+}
+
+/* The first column's cell, whichever column (plan 28 3.3): what marks the item, then its value. Every column's text in
+   the same colour, the name's too (otherColumnsIntensity); the columns sorted on in theirs (sortColumnIntensity). */
+.row .cell.first {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row .cell.first .value {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .cell.first.right .value {
+  text-align: right;
+}
+
+.row .cell.right {
+  text-align: right;
+}
+
+.row .cell.git-M, .row .cell.git-A, .row .cell.git-R { color: var(--branch-1); }
+.row .cell.git-U { color: var(--branch-2); }
+.row .cell.git-D, .row .cell.git-conflict { color: var(--branch-0); }
+
+/* The icons view (plan 03 3.1): tiles of large icons with their names under them, in rows as wide as the pane. */
+.tile {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 3px;
+  cursor: default;
+  text-align: center;
+}
+
+.tile img {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.tile .name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+
+.tile.hidden .name {
+  opacity: 0.6;
+}
+
+.body:focus .tile.focused {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Stripes or lines (plan 11 3.5; look.js), weaker than hover and selection, which keep their colours. */
+:where(:root[data-row-lines="stripes"] .row.odd) {
+  background: color-mix(in srgb, var(--fg) var(--row-line-mix, 8%), transparent);
+}
+
+:where(:root[data-row-lines="lines"] .row) {
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--fg) var(--row-line-mix, 8%), transparent);
+}
+
+/* Select columns (dialogpage.js selectColumnsHere; plan 28 3.7): two lists, the arrows between them. */
+.sc-lists { display: flex; gap: 8px; align-items: stretch; }
+.sc-side { display: flex; flex-direction: column; gap: 4px; width: 22em; }
+.sc-side .pick-list { flex: 1 1 auto; height: 26em; }
+/* A list of lines to choose from (dialogpage.js pickList), as a <select multiple>: the slow ones' tortoise in front. */
+.pick-list { overflow: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--fg); outline: none; padding: 1px 0; }
+.pick-list:focus { border-color: var(--accent); }
+.pick-row { display: flex; align-items: center; gap: 4px; padding: 1px 6px; white-space: nowrap; cursor: default; }
+.pick-row.chosen { background: color-mix(in srgb, var(--select) 70%, transparent); }
+.pick-list:focus .pick-row.chosen { background: var(--select); }
+.pick-list:focus .pick-row.at { outline: 1px dotted var(--fg-dim); outline-offset: -1px; }
+.sc-label { color: var(--fg-dim); padding: 2px 0; }
+.sc-arrows { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.sc-arrows button, .sort-line button {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 10px;
+}
+.sc-arrows button:hover, .sort-line button:hover { border-color: var(--accent); }
+/* Up and Down beside the Selected list: small, in a thin border of their own, at the list's height. */
+.sc-order { display: flex; flex-direction: column; justify-content: center; gap: 2px; align-self: center; padding: 2px;
+  border: 1px solid var(--border); border-radius: 4px; margin-top: 1.4em; }
+.sc-order button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--fg); background: none;
+  border: 1px solid transparent; border-radius: 3px; }
+.sc-order button:hover { border-color: var(--accent); background: var(--hover); }
+.sc-order svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+dialog.select-columns .ask-buttons, dialog.sort-window .ask-buttons, dialog.pick-column .ask-buttons { margin-top: 10px; }
+/* Add a column (dialogpage.js pickColumnHere): Find, the list under it. */
+dialog.pick-column { width: 26em; }
+.pc-find { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.pc-find input { flex: 1; }
+.pc-list { height: 26em; }
+
+/* The Sort window (dialogpage.js sortHere; plan 28 3.5): a line per column of the sort. */
+.sort-lines { display: grid; gap: 4px; margin: 6px 0; min-width: 22em; }
+.sort-line { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 3px; }
+.sort-line:hover .bm-handle { opacity: 1; }
+.sort-line.dragging { outline: 1px dashed var(--accent); }
+.sort-line .sort-title { flex: 1; }
+.sort-line .sort-dir { width: 2.2em; padding: 2px 0; }
+
+/* Manage column sets as a pane's page (columnsets.html, colsmanage.js; plan 28 3.1): the whole frame or window; the
+   sets at the left, the set chosen at the right, a line to drag between them; Close at the bottom. Lists and arrows
+   as Manage the bookmarks' (.bm-body, .bm-arrows, .bm-handle). */
+.manage-sets.cs-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--bg-bar);
+}
+.cs-parts { flex: 1; min-height: 0; display: flex; }
+.cs-sets { flex: none; width: var(--cs-left, 15em); display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.cs-set { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.cs-split { flex: none; width: 11px; cursor: col-resize; background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat; }
+.cs-split:hover { background-size: 3px 100%; }
+.cs-label { color: var(--fg-dim); font-weight: 600; }
+.cs-parts .bm-body { flex: 1; min-height: 0; }
+.cs-list { flex: 1; min-width: 0; overflow: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); outline: none; }
+.cs-list:focus { border-color: var(--accent); }
+.cs-row { padding: 3px 6px; cursor: default; }
+.cs-row.selected { background: var(--select); }
+.cs-row.dragging { outline: 1px dashed var(--accent); outline-offset: -1px; }
+.cs-row:hover .bm-handle, .cs-row.selected .bm-handle { opacity: 1; }
+.cs-setrow { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cs-setrow .cs-name { overflow: hidden; text-overflow: ellipsis; }
+.cs-colrow { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.cs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 26px; }
+/* A column's two lines: the grip, Shown and the title, how wide the pane shows it (dimmed); its grip again, then under
+   the title its Fit, width, minimum, maximum and Give way, its sort at the right. The second line's fields start where
+   the title does: after its grip (8px) the room of the first line's margin (2px), Shown (14px) and a gap. */
+.cs-fitline .bm-handle { margin-right: calc(2px + 14px + 6px); }
+.cs-fitline .cs-sort { margin-left: auto; }
+.cs-colrow input.cs-shown { flex: none; width: 14px; height: 14px; margin: 0; }
+.cs-title { flex: 1; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-now { flex: none; color: var(--fg-dim); opacity: .8; font-size: .92em; white-space: nowrap; }
+.cs-size { display: inline-flex; align-items: center; gap: 3px; }
+.cs-size input { width: 4.5em; }
+.cs-unit, .cs-caption { color: var(--fg-dim); }
+.cs-list button, .manage-sets .setfolders button {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.cs-list button:hover, .manage-sets .setfolders button:hover { border-color: var(--accent); }
+.cs-sort { width: 2.8em; }
+.manage-sets .ask-buttons { flex-wrap: wrap; justify-content: flex-start; }
+.manage-sets .ask-buttons select { min-width: 0; max-width: 100%; }
+.manage-sets > .ask-buttons { justify-content: flex-end; }
+.manage-sets .setfolders { color: var(--fg-dim); max-height: 8em; overflow: auto; }
+.manage-sets .setfolders button { margin-left: 6px; }
+
+/* Manage filters (filters.html, filterspane.js; plan 32 3.3): as Manage column sets; the lines in a list (And / Or,
+   brackets, Not, what it tests), under them the line chosen; a field's list with a tortoise for the slow ones. */
+.filters-page .cs-set > .bm-body { flex: 0 1 auto; min-height: 7em; max-height: 40%; }
+.fl-linerow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fl-linerow select { padding: 0 2px; }
+.fl-linerow .fl-join { width: 4.6em; flex: none; box-sizing: border-box; }
+.fl-indent { flex: none; }   /* a step per bracket open before the line (filterspane.js drawLines) */
+.fl-bracket { width: 3.4em; flex: none; font-family: Consolas, monospace; }
+.fl-bracket.fl-wrong { outline: 2px solid var(--warning); outline-offset: 0; }   /* a bracket missing here */
+/* Not: a toggle in its own column; dimmed while off, the accent while on. */
+.fl-not { flex: none; width: 3.4em; padding: 0 2px; border: 1px solid var(--border); border-radius: 3px; background: none;
+  color: var(--fg-dim); font: inherit; cursor: pointer; }
+.fl-not:hover { background: var(--hover); }
+.fl-not.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.fl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 4px; }
+.fl-editor { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 2px; border-top: 1px solid var(--border); }
+.fl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.fl-row .cs-caption { min-width: 5.5em; }
+.fl-check { white-space: nowrap; }
+/* A field's condition and its "or ... is empty": one box under the field, so they read as the value's. */
+.fl-cond { display: flex; flex-direction: column; gap: 6px; margin-left: 1.2em; padding: 6px 8px; border-left: 2px solid var(--border); }
+.fl-setextra { display: flex; flex-direction: column; gap: 6px; }
+/* Manage macros (macros.html, macrospane.js; plan 34 3.6): laid out as Manage filters; the tree's rows as the bookmarks'
+   (one column: the name, the keys at its right); the steps in an editor of a text box over its coloured copy. */
+.macros-page .cs-sets { width: var(--cs-left, 22em); }
+.mc-tree { overflow-x: hidden; }
+.mc-tree .mc-row { grid-template-columns: minmax(0, 1fr) auto; width: auto; }
+.mc-keys { color: var(--fg-dim); font-size: 0.9em; padding: 2px 6px; white-space: nowrap; }
+.mc-icon { width: 16px; height: 16px; flex: none; vertical-align: middle; }
+.mc-macro .fl-row input:not(.key-field) { width: 20em; }
+.mc-editor { position: relative; flex: 1; min-height: 10em; border: 1px solid var(--border); border-radius: 2px; background: var(--bg); }
+.mc-shown, .mc-text-in { position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 6px 8px; border: 0;
+  font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; white-space: pre; tab-size: 2; overflow: auto; }
+.mc-shown { pointer-events: none; overflow: hidden; color: var(--fg); }
+.mc-text-in { background: transparent; color: transparent; caret-color: var(--fg); resize: none; outline: none; }
+.mc-text-in::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: transparent; }
+.mc-editor:focus-within { border-color: var(--accent); }
+.mc-comment { color: var(--fg-dim); font-style: italic; }
+.mc-text { color: color-mix(in srgb, #c0612b 75%, var(--fg)); }
+.mc-sys { color: color-mix(in srgb, #8b4fc6 75%, var(--fg)); }
+.mc-var { color: color-mix(in srgb, #1f8a70 75%, var(--fg)); }
+.mc-label { color: var(--accent); font-weight: 600; }
+.mc-number { color: color-mix(in srgb, #2f7fbf 75%, var(--fg)); }
+.mc-word { color: var(--accent); font-weight: 600; }
+.mc-function { color: color-mix(in srgb, #9a7b00 75%, var(--fg)); }
+.mc-field { color: color-mix(in srgb, #1f8a70 60%, var(--fg)); }
+.mc-problems { max-height: 7em; overflow: auto; font-size: 0.92em; }
+.mc-problem.error { color: var(--warning); }
+.mc-problem.warning { color: var(--fg-dim); }
+.mc-texthead { justify-content: space-between; }
+.mc-run { width: 640px; }
+.mc-run .find-row input:not([type=checkbox]) { flex: 1; }
+
+/* The temporary filter (filterspane.js): "(temp)" in italic, in the list and as its name's placeholder, until it is saved. */
+.fl-temprow .cs-name { font-style: italic; }
+.cs-setname { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.fl-name { width: 20em; font-weight: 600; }
+.fl-tempname::placeholder { font-style: italic; font-weight: 400; }
+.fl-key { color: var(--fg-dim); font-size: 0.9em; margin-left: auto; }
+.fl-marks { color: var(--accent); font-size: 0.85em; }
+.fl-note { color: var(--fg-dim); }
+.fl-problem { color: var(--warning); }
+.fl-problem[hidden] { display: none; }
+.fl-warn { color: var(--warning); }
+.fl-attrs { gap: 6px 14px; }
+.fl-attr { white-space: nowrap; }
+.fl-date { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fl-date input[type=number] { width: 4.5em; }
+.fl-picker { position: relative; display: inline-block; }
+.fl-picker > input { width: 18em; }
+.fl-fieldlist { position: absolute; left: 0; top: 100%; z-index: 30; width: 22em; max-height: 18em; overflow: auto;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+.fl-fieldlist[hidden] { display: none; }
+.fl-fieldrow { display: flex; align-items: center; gap: 4px; padding: 2px 6px; white-space: nowrap; cursor: default; }
+.fl-fieldrow.hot { background: var(--select); }
+/* The tortoise of a slow field: always its room, so the names after it start at the same place (empty: no mark). */
+.fl-slow { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--fg-dim); }
+.fl-slow svg { width: 14px; height: 14px; }
+
+/* Too narrow for both side by side (a pane docked at a side, a narrow window): stacked, the whole sets' part first and
+   the set chosen under it, the page scrolling; no line between them. The page is its own document, so the width is
+   the pane's. */
+@media (max-width: 720px) {
+  .cs-parts { flex-direction: column; overflow: auto; gap: 10px; }
+  .cs-sets { width: auto; }
+  .cs-sets .cs-list { max-height: 30vh; min-height: 6em; }
+  .cs-set, .cs-set .bm-body { flex: none; }
+  .cs-set .cs-list { overflow: visible; }
+  .cs-split { display: none; }
+}
+
+.message {
+  padding: 12px;
+  color: var(--fg-dim);
+}
+
+/* Log on..., Try again, List as administrator (app.js render): in the theme's colours, as a dialog's buttons. */
+.message button {
+  margin-left: 8px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 14px;
+}
+
+.message button:hover, .message button:focus {
+  border-color: var(--accent);
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 4px 8px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+/* The window's profile and project at the left (projectmenu.js; a click: the Profiles or Projects menu), then the
+   status text. */
+#statusline {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+#profile, #project, #hidden-panes, #log-button {
+  flex: none;
+  font: inherit;
+  color: var(--fg);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+#hidden-panes[hidden] { display: none; }
+
+/* A profile with a password (projectmenu.js lockMark): a small lock after its name, in the bar and the menu. */
+.lock-mark { width: 11px; height: 11px; margin-left: 4px; vertical-align: -1px; flex: none; }
+.menu-item .lock-mark { margin-left: 6px; align-self: center; }
+
+#profile:hover, #project:hover, #hidden-panes:hover, #log-button:hover {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+/* The Log button (app.js drawLogButton): lit while the Log pane is shown, in the warning colour while a warning or a
+   failed operation waits unseen. */
+#log-button.on { border-color: var(--border); background: var(--hover); }
+#log-button.warn { color: var(--warning); }
+
+/* The Log pane (app.js LogView): a line per message or operation, its time dimmed. */
+.log-row { display: flex; gap: 10px; padding: 1px 8px; white-space: nowrap; }
+.log-time { flex: none; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+.log-text { overflow: hidden; text-overflow: ellipsis; }
+.log-row.warn .log-text { color: var(--warning); }
+
+#status {
+  color: var(--fg-dim);
+}
+
+/* A small dialog of the page (projectmenu.js ask): a question, maybe a text box, OK and Cancel. */
+dialog.ask {
+  color: var(--fg);
+  background: var(--bg-bar);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  min-width: 320px;
+}
+
+dialog.ask::backdrop {
+  background: rgba(0, 0, 0, .25);
+}
+
+dialog.ask form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ask-buttons button {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 14px;
+}
+
+.ask-buttons button:focus {
+  border-color: var(--accent);
+}
+
+#status.warn {
+  color: var(--warning);
+}
+
+/* What an action did (app.js statusAction): lit in the accent until it goes (the setting actionMessageSeconds), flashing
+   twice quickly as it comes. */
+#status.action {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 3px;
+  padding: 0 6px;
+  animation: action-flash 0.6s linear;
+}
+
+@keyframes action-flash {
+  0%, 50% { background: color-mix(in srgb, var(--accent) 80%, transparent); }
+  25%, 75% { background: transparent; }
+}
+
+/* The progress bar (app.js showProgress): over the status line from where the status text starts to its end, the text
+   hidden while it runs; filling up in the accent colour, or without a count a piece of it going from left to right. */
+#progress {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+}
+
+#progress[hidden] {
+  display: none;
+}
+
+#progress .track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+#progress .track > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: 4px;
+  background: var(--accent);
+  animation: progress-run 1.2s ease-in-out infinite;
+}
+
+#progress.counted .track > div {
+  left: 0;
+  animation: none;
+  transition: width .15s linear;
+}
+
+@keyframes progress-run {
+  from { left: -35%; }
+  to { left: 100%; }
+}
+
+/* The disk icon (app.js diskReading): at the right end while the folder cache reads from disk or a share, its light
+   flickering as a drive's does; the progress bar stops before it. */
+#disk { flex: none; align-self: center; display: inline-flex; padding: 0 4px; color: var(--fg-dim); }
+/* Its place kept while it is off: the drive's activity never moves the rest of the status line. */
+#disk[hidden] { display: inline-flex; visibility: hidden; }
+#disk .led { fill: var(--accent); animation: disk-led .9s steps(1) infinite; }
+@keyframes disk-led { 0%, 30%, 55%, 80% { opacity: 1; } 15%, 45%, 70%, 90% { opacity: .2; } }
+
+/* The status line in blocks, each of its own size, a thin line between them: the message takes the room there is
+   (cut off with "..."), the reading bar lies over its right end; the drive's free space and its light keep their
+   places at the right, the light in the corner. */
+#statusline { gap: 0; align-items: center; }
+#statusline > * + * { border-left: 1px solid var(--border); }
+#profile, #project, #hidden-panes, #log-button { margin: 0 6px; }
+#status-area { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; padding: 0 8px; }
+#status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+#free { flex: none; width: 17ch; padding: 0 8px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+
+.ask-line {
+  color: var(--fg-dim);
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* A scrap (plan 06 3.1): its ring always there and dashed, dimmed while another pane has the keyboard, the full 2px
+   while it has it; the edge under its head dashed the same way. */
+.pane.scrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--pane-colour) 60%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pane.scrap.active::after {
+  border: 2px dashed var(--pane-colour);
+}
+
+body[data-focus-away] .pane.scrap.active::after {
+  border-color: color-mix(in srgb, var(--pane-colour) 40%, transparent);
+}
+
+.pane.scrap > .head {
+  border-bottom: 1px dashed color-mix(in srgb, var(--pane-colour) 60%, transparent);
+}
+
+.pane.scrap.active > .head {
+  border-bottom: 2px dashed var(--pane-colour);
+}
+
+/* Its Stop and its X (close the scrap) in the head; Delete from disk in a bar of its own under the head. */
+.pane > .head .scrap-button {
+  flex: none;
+  font: inherit;
+  font-weight: normal;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 3px;
+  padding: 0 6px;
+}
+
+.pane > .head .scrap-button:hover { background: var(--hover); }
+.pane > .head .scrap-close { border: none; padding: 0 2px; }
+.pane > .head .scrap-close svg { width: 12px; height: 12px; display: block; fill: currentColor; }
+.pane > .scrap-bar {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 2px 6px;
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--border);
+}
+.scrap-bar .scrap-delete {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.scrap-bar .scrap-delete:hover { background: var(--hover); border-color: var(--border); }
+.scrap-bar .scrap-delete svg { width: 14px; height: 14px; fill: currentColor; }
+.pane.scrap > .head .title { min-width: 3em; }
+.pane > .head .scrap-button[hidden] { display: none; }
+
+/* Its foot: its count, and while it searches a running bar after it (as the status line's #progress without a
+   count). */
+.pane > .scrap-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  background: var(--bg-bar);
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+.scrap-foot .count { overflow: hidden; text-overflow: ellipsis; }
+.scrap-foot .track {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+.scrap-foot .track[hidden] { display: none; }
+.scrap-foot .track > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: 4px;
+  background: var(--accent);
+  animation: progress-run 1.2s ease-in-out infinite;
+}
+
+/* The Find dialog (find.js), in the look of the page's small dialogs. */
+dialog.find {
+  color: var(--fg);
+  background: var(--bg-bar);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0;
+  width: min(620px, calc(100vw - 32px));
+}
+
+dialog.find::backdrop {
+  background: rgba(0, 0, 0, .25);
+}
+
+.find-title {
+  padding: 8px 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+dialog.find form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.find-checks {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-left: 88px;
+}
+
+.find-label {
+  flex: none;
+  width: 80px;
+}
+
+dialog.find input:not([type]), dialog.find select {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+dialog.find input:focus, dialog.find select:focus {
+  outline: 1px solid var(--accent);
+}
+
+dialog.find .find-fuzzy, dialog.find .find-start {
+  width: 4.5em;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font: inherit;
+}
+
+dialog.find .find-fuzzy:disabled, dialog.find .find-start:disabled { opacity: .5; }
+dialog.find .find-start { width: 6em; }
+dialog.find label:has(input:disabled) { opacity: .5; }   /* Containing text's options while there is no text */
+
+dialog.find > form > .find-row > button {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 14px;
+}
+
+.find-gap { flex: 1; }
+
+/* Where a pane being dragged lands (app.js dragToDock). */
+.dock-mark {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border: 2px solid var(--accent);
+  box-sizing: border-box;
+}
+
+body.docking, body.docking * {
+  cursor: move !important;
+}
+
+/* The page's own menus (menu.js). */
+.menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 180px;
+  padding: 3px 0;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  outline: none;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 22px 3px 8px;
+  white-space: nowrap;
+  cursor: default;
+  position: relative;
+}
+
+.menu-item.hot {
+  background: var(--select);
+}
+
+.menu-item.off {
+  opacity: .45;
+}
+
+.menu-item.sub::after {
+  content: ">";
+  position: absolute;
+  right: 8px;
+  color: var(--fg-dim);
+}
+
+.menu.leftward .menu-item {
+  padding: 3px 12px 3px 18px;
+}
+
+.menu.leftward .menu-item.sub::after {
+  content: "<";
+  right: auto;
+  left: 6px;
+}
+
+/* The tree lines move with the label (menu.js puts them at a fixed x). */
+.menu.leftward .guide {
+  margin-left: 10px;
+}
+
+.menu-check {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.menu-check.on:not(.swatch) {
+  border-radius: 50%;
+  background: var(--fg);
+  transform: scale(.6);
+}
+
+.menu-check.swatch {
+  border-radius: 50%;
+}
+
+.menu-check.swatch.on {
+  box-shadow: 0 0 0 2px var(--fg);
+}
+
+/* An item's icon (a bookmark's, bookmarks.js) in the check mark's column; its key at the right, dimmed. */
+.menu-check.icon {
+  width: 16px;
+  height: 16px;
+}
+.menu-check.icon img { width: 16px; height: 16px; display: block; }
+.menu-key {
+  margin-left: auto;
+  padding-left: 24px;
+  color: var(--fg-dim);
+}
+
+.menu-line {
+  height: 1px;
+  margin: 3px 0;
+  background: var(--border);
+}
+/* The box a name is changed in (rename.js), over its row or tile. */
+.body > input.rename {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  padding: 1px 2px;
+  outline: none;
+}
+
+/* A companion of the file being renamed (rename.js): it is renamed along. */
+.row.companion, .tile.companion {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+
+/* The Thumbnails view (thumbs.js, app.js renderThumbs): each item placed by its layout; the image cut to fill its cell
+   (Grid (cut)) or whole in it; the highlights as for rows and tiles. */
+.thumb {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.thumb-pic, .thumb-text {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.thumb-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.thumb-grid-cut .thumb-img, .thumb-mosaic .thumb-img, .thumb-river .thumb-img {
+  object-fit: cover;
+}
+
+.thumb-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.thumb-text {
+  padding: 0 4px;
+  overflow: hidden;
+}
+
+.thumb-name, .thumb-info {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.45;
+}
+
+.thumb-grid-cut .thumb-name, .thumb-grid-fit .thumb-name, .thumb-mosaic .thumb-name, .thumb-river .thumb-name {
+  text-align: center;
+}
+
+/* A thin outline round every card, and in River round an item that shows its icon instead of an image (a folder), so
+   it reads as one in the flow of pictures. */
+.thumb-cards, .thumb-river.no-image {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 35%, transparent);   /* the border colour was too faint */
+}
+
+.thumb-details .thumb-name, .thumb-cards .thumb-name {
+  font-weight: 600;
+}
+
+.thumb-info {
+  color: var(--column-text, var(--fg-dim));
+}
+
+.thumb-marks {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: flex;
+  gap: 3px;
+}
+
+.thumb-mark {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #fff;
+  background: rgba(0, 0, 0, .6);
+}
+
+.thumb-mark.gps { background: rgba(200, 40, 40, .8); }
+
+.thumb:hover {
+  background: color-mix(in srgb, var(--accent) var(--hover-up, 0%), color-mix(in srgb, var(--hover) var(--hover-keep, 100%), var(--pane-bg, var(--bg))));
+}
+
+.thumb.selected {
+  background: color-mix(in srgb, var(--accent) var(--selected-up, 0%), color-mix(in srgb, var(--select) var(--selected-keep, 40%), var(--pane-bg, var(--bg))));
+  color: var(--text-selected, inherit);
+}
+
+.thumb.selected.focused {
+  background: color-mix(in srgb, var(--accent) var(--focused-up, 30%), color-mix(in srgb, var(--select) var(--focused-keep, 100%), var(--pane-bg, var(--bg))));
+  color: var(--text-focused, inherit);
+}
+
+.thumb.selected:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 80%, transparent);
+}
+
+.body:focus .thumb.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.thumb.hidden .thumb-pic { opacity: .6; }
+
+/* The Rename dialog (renamedialog.js): its preview, an unchanged name dimmed, one that cannot be marked, a companion
+   in italics. */
+dialog.rename-many { width: min(760px, calc(100vw - 32px)); }
+dialog.rename-many .rn-template { font-family: Consolas, monospace; }
+dialog.rename-many select.rn-tokens { flex: none; width: 10em; }
+.rn-count { color: var(--fg-dim); }
+.rn-list {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+}
+.rn-head, .rn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 2px 8px;
+}
+.rn-head { position: sticky; top: 0; background: var(--bg-bar); color: var(--fg-dim); }
+.rn-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rn-row.same { color: var(--fg-dim); }
+.rn-row.wrong { color: var(--warning); }
+.rn-row.companion { font-style: italic; }
+
+/* Scrollbars of Imostra's own look (as LexPen's), every one in the colours of where it is: inside a pane its pane
+   theme (--bg, --branch); the handle rounded, inset from the track's edges; the vertical bar's width and the
+   horizontal bar's height are settings (look.js puts them on the root). */
+::-webkit-scrollbar { width: var(--scrollbar-w, 12px); height: var(--scrollbar-h, 12px); }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track { background: color-mix(in srgb, var(--fg) 6%, var(--bg)); }
+::-webkit-scrollbar-thumb {
+  min-width: 24px;
+  min-height: 24px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--branch, var(--fg-dim)) 70%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--branch, var(--fg-dim)) 85%, var(--fg)) padding-box; }
+::-webkit-scrollbar-thumb:active { background: color-mix(in srgb, var(--branch, var(--fg-dim)) 70%, var(--fg)) padding-box; }
+::-webkit-scrollbar-corner { background: color-mix(in srgb, var(--fg) 6%, var(--bg)); }
+
+/* Slim (the setting scrollbarsSlim, on the root as data-scrollbars): while the mouse is not over the scrolling part
+   (app.js puts .bars-full on it when it is), the bar keeps its room (nothing moves) but
+   is drawn slim: the track's background on its
+   far half, the handle a line of 2 px in the middle of that half. html, not :root: Chromium does not match :root
+   with the scrollbar pseudo-classes :vertical and :horizontal. */
+html[data-scrollbars="slim"] :not(.bars-full)::-webkit-scrollbar-track:vertical {
+  background: linear-gradient(to right, transparent 50%, color-mix(in srgb, var(--fg) 6%, var(--bg)) 50%);
+}
+html[data-scrollbars="slim"] :not(.bars-full)::-webkit-scrollbar-track:horizontal {
+  background: linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--fg) 6%, var(--bg)) 50%);
+}
+html[data-scrollbars="slim"] :not(.bars-full)::-webkit-scrollbar-thumb:vertical {
+  border-width: 0 calc(var(--scrollbar-w, 12px) / 4 - 1px) 0 calc(var(--scrollbar-w, 12px) * 3 / 4 - 1px);
+  border-radius: 0;
+}
+html[data-scrollbars="slim"] :not(.bars-full)::-webkit-scrollbar-thumb:horizontal {
+  border-width: calc(var(--scrollbar-h, 12px) * 3 / 4 - 1px) 0 calc(var(--scrollbar-h, 12px) / 4 - 1px) 0;
+  border-radius: 0;
+}
+
+/* Manage the bookmarks (bookmarks.js): a tab for the bookmarks and one for quick access, the one shown joined to the
+   list; columns with a head whose borders size them (--bm-cols), a row per bookmark, its icon before its name, a
+   missing location struck through. */
+dialog.bm-manage { width: min(640px, calc(100vw - 32px)); }
+dialog.bm-manage[open] { display: flex; flex-direction: column; }
+/* As a pane's page (bookmarks.html; plan 14 3.0): the whole frame or window, the list taking the room left. */
+.bm-manage.bm-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--bg-bar);
+}
+.bm-page .bm-body { flex: 1; min-height: 0; }
+.bm-page .bm-list { height: auto; }
+.bm-page .ask-buttons { flex-wrap: wrap; }
+.bm-tabs { display: flex; gap: 2px; }
+.bm-tabs button {
+  color: var(--fg-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  padding: 4px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.bm-tabs button.on { color: var(--fg); background: var(--bg); border-color: var(--border); margin-bottom: -1px; position: relative; z-index: 1; }
+dialog.bm-manage .ask-buttons { margin-top: 10px; }
+/* A button that opens a menu: a small chevron after its text. */
+.bm-menu-button::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 3px 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.bm-list {
+  height: 280px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  outline: none;
+}
+.bm-list:focus { border-color: var(--accent); }
+/* Up and Down as two small arrows in a narrow strip left of the list (bookmarks.js). */
+.bm-body { display: flex; gap: 3px; }
+.bm-body .bm-list { flex: 1; min-width: 0; }
+.bm-arrows { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 16px; }
+.bm-arrows button {
+  width: 16px;
+  height: 18px;
+  padding: 0;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.bm-arrows button:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 12%, transparent); border-color: var(--border); }
+.bm-arrows button:disabled { opacity: .35; cursor: default; }
+.bm-arrows svg { width: 10px; height: 10px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.bm-head, .bm-row {
+  display: grid;
+  grid-template-columns: var(--bm-cols, 200px 320px);
+  width: max-content;
+  min-width: 100%;
+}
+.bm-head { position: sticky; top: 0; z-index: 1; background: var(--bg-bar); color: var(--fg-dim); }
+.bm-cell { position: relative; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-grip { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; border-right: 1px solid var(--border); }
+.bm-row { cursor: default; }
+/* Its handle (bookmarks.js dragManageRow): dragged, the row moves; where it goes a line. */
+.bm-handle {
+  flex: none;
+  width: 8px;
+  height: 14px;
+  margin-right: 2px;
+  cursor: grab;
+  background: radial-gradient(circle, var(--fg-dim) 1px, transparent 1.5px) 0 0 / 4px 4px;
+  opacity: .6;
+}
+.bm-row:hover .bm-handle, .bm-row.selected .bm-handle { opacity: 1; }
+.bm-dragging, .bm-dragging * { cursor: grabbing; }
+.bm-row.bm-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.bm-row.bm-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+/* Folders (plan 27 3.4): a folder lit when a row would go into it; the expander (a chevron, as the trees'); the
+   folder icon; Move to folder...'s list, a folder that cannot take the entry greyed out. */
+.bm-row.bm-drop-into { background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+.bm-twisty { flex: none; width: 12px; height: 12px; position: relative; cursor: default; }
+.bm-twisty.open::before, .bm-twisty.shut::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  width: 4px;
+  height: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.bm-twisty.open::before { transform: rotate(45deg); top: 1px; }
+.bm-group-icon, .bm-name img.bm-group-icon { width: 16px; height: 16px; }
+dialog.bm-pick { width: min(420px, calc(100vw - 32px)); }
+.bm-pick-list {
+  height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  outline: none;
+}
+.bm-pick-list:focus { border-color: var(--accent); }
+.bm-pick-row { display: flex; align-items: center; gap: 6px; padding: 2px 8px; cursor: default; white-space: nowrap; }
+.bm-pick-row img { width: 16px; height: 16px; }
+.bm-pick-row.selected { background: var(--select); }
+.bm-pick-row.off { opacity: .45; }
+.bm-row.selected { background: var(--select); }
+.bm-name { display: flex; align-items: center; gap: 6px; }
+.bm-name img, .bm-icon-shown img { width: 16px; height: 16px; flex: none; }
+.bm-where { color: var(--fg-dim); }
+.bm-row.missing .bm-where { text-decoration: line-through; }
+.bm-none { padding: 8px; color: var(--fg-dim); }
+
+/* Edit a bookmark and Change Icon (bookmarks.js): the find dialog's look; the key fields; the panel of icons. */
+dialog.bm-edit { width: min(620px, calc(100vw - 32px)); }
+dialog.bm-edit .find-label { width: 120px; }
+dialog.bm-edit .find-row:nth-last-of-type(2) .find-label { width: 120px; white-space: normal; }
+.bm-icon-shown { display: inline-flex; width: 20px; justify-content: center; }
+dialog.find input.key-field { flex: 1; min-width: 0; caret-color: transparent; }
+dialog.bm-icons { width: min(520px, calc(100vw - 32px)); }
+.bm-icon-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  outline: none;
+}
+.bm-icon-panel:focus { border-color: var(--accent); }
+.bm-icon-cell { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.bm-icon-cell img { width: 32px; height: 32px; }
+.bm-icon-cell.selected { background: var(--select); outline: 1px solid var(--accent); outline-offset: -1px; }
+
+/* Imostra's own preview (app.js PreviewView.showOwn): the image or video as large as fits, a sound's player, text. */
+.pane.preview .rows:has(> .own), .preview-page .rows:has(> .own) { height: 100%; }
+.own-image, .own-video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.own-audio { display: block; width: calc(100% - 16px); margin: 12px 8px; }
+.own-text { margin: 0; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px Consolas, monospace; user-select: text; }
+
+/* The own preview's viewers (previewpane.js; docs/plans/executed/04-PLAN-preview.md 3.1, 3.4): the bar above, the viewer
+   under it scrolling by itself. Code coloured as LexPen's (highlight.js token classes; previewdoc.css has the same for
+   a document's code). */
+:root { --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-comment: #6e7781; --hl-number: #0550ae; --hl-title: #8250df;
+  --hl-attr: #116329; --bg-code: #f6f8fa; }
+:root[data-theme="dark"] { --hl-keyword: #ff7b72; --hl-string: #a5d6ff; --hl-comment: #8b949e; --hl-number: #79c0ff;
+  --hl-title: #d2a8ff; --hl-attr: #7ee787; --bg-code: #2b2d31; }
+.preview-page .rows:has(> .pv-content) { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.pv-content { flex: 1; min-height: 0; overflow: auto; }
+.pv-content:focus { outline: none; }   /* focused for its keys (previewpane.js own), not to be seen */
+.pv-content.pv-video, .pv-content.pv-image:not(:has(.pv-zoomed)) { overflow: hidden; }
+/* The bar's height is fixed: a native viewer (Windows', LexPen's, a plugin's) lies under it (app.js PreviewView.rect). */
+:root { --pv-bar-h: 26px; }
+.pv-bar { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px; border-bottom: 1px solid var(--border);
+  background: var(--bg-bar); white-space: nowrap; overflow: hidden; height: var(--pv-bar-h); box-sizing: border-box; }
+.pv-viewer::after { content: ''; display: inline-block; margin-left: 6px; vertical-align: middle;
+  border: 4px solid transparent; border-top-color: currentColor; border-bottom-width: 0; }
+.pv-viewer-name { padding: 0 8px; color: var(--fg-dim); }
+.pv-button { padding: 2px 8px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); font: inherit; cursor: pointer; }
+.pv-button:hover { background: var(--hover); border-color: var(--border); }
+.pv-gap { flex: 1; }
+.pv-page { padding: 0 8px; color: var(--fg-dim); }
+.pv-zoom { min-width: 4.5em; }
+.own-image.pv-zoomed { width: auto; height: auto; max-width: none; object-fit: none; }
+.pv-table-box { padding: 4px 6px; user-select: text; }
+.pv-table { border-collapse: collapse; font-size: .92em; }
+.pv-table th, .pv-table td { padding: 2px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; white-space: pre-wrap; }
+.pv-table th { position: sticky; top: 0; background: var(--bg-side); font-weight: 600; }
+.pv-table td.pv-num { text-align: right; white-space: nowrap; }
+.pv-note { padding: 6px 2px; color: var(--fg-dim); }
+.own-hex { white-space: pre; overflow-wrap: normal; }
+.pv-pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; }
+.pv-pdf-page { flex: none; position: relative; background: white; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+/* pdf.js's text layer over a page (pdf.js 6's own rules, from its pdf_viewer.css): its text see-through, where it
+   stands on the page, for the find bar to find and light (previewfind.js). */
+.pv-textlayer {
+  position: absolute; inset: 0; overflow: clip; opacity: 1; line-height: 1; text-align: initial;
+  text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 0;
+  --scale-round-x: 1px; --scale-round-y: 1px; --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pv-textlayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.pv-textlayer > :not(.markedContent), .pv-textlayer .markedContent span:not(.markedContent) {
+  z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pv-textlayer .markedContent { display: contents; }
+.pv-textlayer ::selection { background: rgba(0, 100, 255, .3); }
+
+/* The preview's find bar (previewfind.js), after LexPen's: over the content's top right, under the preview's bar. */
+.pv-find {
+  position: fixed; top: 34px; right: 18px; z-index: 5;
+  display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+  color: var(--fg); background: var(--bg-bar); border: 1px solid var(--border); border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.pv-find[hidden] { display: none; }
+.pv-find-input {
+  width: 16em; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+  padding: 2px 6px; font: inherit;
+}
+.pv-find-input:focus { outline: 1px solid var(--accent); }
+.pv-find-count { min-width: 6em; text-align: center; opacity: .8; font-size: .9em; }
+.pv-find-count.none { color: var(--warning); opacity: 1; }
+.pv-find button {
+  min-width: 24px; padding: 1px 5px; color: var(--fg); background: transparent; border: 1px solid transparent;
+  border-radius: 3px; font: inherit;
+}
+.pv-find button:hover { background: var(--hover); }
+.pv-find button.on { border-color: var(--accent); background: var(--sel, rgba(0, 120, 215, .2)); }
+::highlight(pv-find) { background-color: rgba(255, 200, 0, .45); }
+::highlight(pv-find-cur) { background-color: rgba(255, 140, 0, .85); color: black; }
+.pv-pdf-page canvas { display: block; }
+.info-list > .pv-button { margin: 4px 0 8px; border-color: var(--border); }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--hl-comment); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-deletion, .hljs-name, .hljs-tag { color: var(--hl-keyword); }
+.hljs-string, .hljs-regexp, .hljs-template-variable, .hljs-addition { color: var(--hl-string); }
+.hljs-number, .hljs-built_in, .hljs-type, .hljs-symbol, .hljs-bullet, .hljs-variable, .hljs-link { color: var(--hl-number); }
+.hljs-title, .hljs-section, .hljs-selector-id, .hljs-selector-class { color: var(--hl-title); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params { color: var(--hl-attr); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
+
+/* The Info pane (app.js InfoView): a group's name dim, its properties as name and value, a line between groups. */
+.info-list { padding: 4px 10px 10px; user-select: text; }
+.info-group { color: var(--fg-dim); font-size: .9em; margin: 4px 0 3px; }
+.info-split { border: none; border-top: 1px solid var(--border); margin: 8px 0 4px; }
+.info-row { display: grid; grid-template-columns: minmax(7em, 40%) 1fr; gap: 10px; padding: 1px 0; }
+.info-name { color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info-value { overflow-wrap: anywhere; }
+
+/* Not in front, with the setting ignoreActivationClick (app.js setInert): the page answers no mouse, not even
+   hovering. */
+body[data-inert] { pointer-events: none; }
+/* Settings ignoreRootPaneActivationClick and ignoreChildPaneActivationClick: a root folder pane, a child folder pane
+   (.child) that is not active lights nothing under the mouse (app.js setPaneInert); other panes always answer. */
+body[data-pane-inert-root] .pane:is(.tree, .list):not(.active):not(.child) > .body *,
+body[data-pane-inert-child] .pane:is(.tree, .list).child:not(.active) > .body * { pointer-events: none; }
+.pane.preview .rows:has(> .own-note), .preview-page .rows:has(> .own-note) { display: flex; flex-direction: column; height: 100%; }
+.own-note { flex: none; padding: 4px 8px; color: var(--fg-dim); }
+.own-note + .own-image { flex: 1; min-height: 0; }
+.own-video.own-sound { flex: none; height: 40px; }
+/* Windows' preview as a picture of itself while a dialog or menu is over it (app.js previewCoverCheck). */
+.preview-cover { position: absolute; left: 0; top: var(--pv-bar-h); width: 100%; height: calc(100% - var(--pv-bar-h)); pointer-events: none; }
+
+/* A tree's folder while the host does not yet know whether something under it passes the filter (plan 36 3.7). */
+.row.filter-unknown { opacity: .5; }
+
+/* The Find dialog's rules: the chosen filter set's lines in short (find.js). */
+/* Three lines high whatever is chosen (more scroll), so the dialog's window, sized when it opens, keeps fitting. */
+.find-rules { padding-left: 88px; font-size: .9em; opacity: .8; height: 3.9em; overflow-y: auto; }
