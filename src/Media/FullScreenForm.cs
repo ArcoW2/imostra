@@ -15,7 +15,7 @@ sealed class FullScreenForm : Form
 {
     readonly AppHost app;
     readonly Form owner;
-    readonly Action<JsonObject> tellOwner;
+    Action<JsonObject> tellOwner;
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
     bool loaded;
     JsonObject? waiting;
@@ -57,9 +57,10 @@ sealed class FullScreenForm : Form
         core.Navigate($"https://{WebFiles.Host}/fullscreen.html");
     }
 
-    /// <summary>Shows `items` ({ id, kind }) from `index`, over the monitor of the owner, in the size mode set.</summary>
-    public void Open(JsonArray items, int index, string pane)
+    /// <summary>Shows `items` ({ id, kind }) from `index`; `tell` answers the page that asked (its pane's own page).</summary>
+    public void Open(JsonArray items, int index, string pane, Action<JsonObject> tell)
     {
+        tellOwner = tell;
         Bounds = Screen.FromControl(owner).Bounds;
         var screen = Bounds.Size;
         var dpi = DeviceDpi / 96.0;
@@ -130,7 +131,7 @@ static class MediaOps
             case "fullScreen":
             {
                 var screen = screens.GetValue(window, w => new FullScreenForm(app, w, tell));
-                screen.Open((JsonArray)msg["items"]!.DeepClone(), msg["index"]?.GetValue<int>() ?? 0, msg["pane"]?.GetValue<string>() ?? "");
+                screen.Open((JsonArray)msg["items"]!.DeepClone(), msg["index"]?.GetValue<int>() ?? 0, msg["pane"]?.GetValue<string>() ?? "", post);
                 return true;
             }
             case "mediaStatus":

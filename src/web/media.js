@@ -126,16 +126,21 @@ post = function (msg) {
 
 // ---------- Full screen (3.12) ----------
 
-const frameExecute = execute;
-execute = function (paneId, item) {
-  const v = views.get(paneId);
-  const kind = item && !item.folder && !item.up ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
-  if (!kind || !(v instanceof ListView)) return frameExecute(paneId, item);
-  const files = v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name));
-  const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
-  post({ op: 'fullScreen', pane: paneId, index,
-    items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
-};
+// Wrapped once every script has run: a pane's own page (viewpage.js) puts its execute in place after this file, and
+// hands an item to its window's page, whose stand-in for the pane has no items. Here the pane that holds the items
+// opens full screen itself; anything else goes on as before.
+addEventListener('DOMContentLoaded', () => {
+  const frameExecute = execute;
+  execute = function (paneId, item) {
+    const v = views.get(paneId);
+    const kind = item && !item.folder && !item.up ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
+    const files = kind && v instanceof ListView ? v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name)) : [];
+    if (!files.length) return frameExecute(paneId, item);
+    const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
+    post({ op: 'fullScreen', pane: paneId, index,
+      items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
+  };
+});
 
 // ---------- From the host ----------
 

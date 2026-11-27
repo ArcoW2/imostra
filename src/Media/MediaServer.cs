@@ -49,9 +49,7 @@ static partial class MediaServer
     /// <summary>Answers a request under <see cref="Prefix"/>; false when it is not one.</summary>
     public static bool TryServe(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e, Uri uri)
     {
-        if (!uri.AbsolutePath.StartsWith(Prefix, StringComparison.Ordinal)) return false;
-        var kind = uri.AbsolutePath[Prefix.Length..];
-        var query = Query(uri.Query);
+        if (Parse(uri) is not ({ } kind, { } query)) return false;
         var path = query.GetValueOrDefault("p") ?? "";
         var range = e.Request.Headers.Contains("Range") ? e.Request.Headers.GetHeader("Range") : null;
         var ui = SynchronizationContext.Current;
@@ -140,6 +138,15 @@ static partial class MediaServer
 
     [GeneratedRegex(@"^bytes=(\d*)-(\d*)$")]
     private static partial Regex RangeHeader();
+
+    /// <summary>What a request under <see cref="Prefix"/> asks: its kind (thumb, file) and its query; nulls when it is
+    /// not one.</summary>
+    internal static (string? Kind, Dictionary<string, string>? Query) Parse(Uri uri)
+    {
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        if (!path.StartsWith(Prefix, StringComparison.Ordinal)) return (null, null);
+        return (path[Prefix.Length..], Query(uri.Query));
+    }
 
     static Dictionary<string, string> Query(string query)
     {

@@ -88,7 +88,8 @@ static class WebFiles
     public static void Serve(CoreWebView2 core)
     {
         // Imostra: no folder mapping in a debug build either: the page's files come from two folders (Open).
-        core.AddWebResourceRequestedFilter($"https://{Host}/*", CoreWebView2WebResourceContext.All);
+        // Imostra: all source kinds for the page's host too: the panes' frames load thumbnails from it (~media).
+        core.AddWebResourceRequestedFilter($"https://{Host}/*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
         // All source kinds: the panes' frames run in a process of their own, and the filter without them only catches
         // the main page's requests (as LexPen found: the frame's document loaded, its scripts did not).
         core.AddWebResourceRequestedFilter($"https://{PaneHost}/*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);

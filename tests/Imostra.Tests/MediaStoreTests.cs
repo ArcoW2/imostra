@@ -271,3 +271,18 @@ public class MediaTypesTests
         Assert.True(map.ContainsKey(".gif"));
     }
 }
+
+// Thumbnails and files by URL (plan 01 3.10).
+public class MediaServerTests
+{
+    [Fact]
+    public void AThumbnailUrlNamesItsFileAndSize()
+    {
+        var path = @"D:\Photos\Summer 2025\a&b #1.jpg";
+        var uri = new Uri(MediaServer.ThumbUrl(path, 192));
+        var (kind, query) = MediaServer.Parse(uri);
+        Assert.Equal("thumb", kind);
+        Assert.Equal(path, query["p"]);
+        Assert.Equal("192", query["s"]);
+    }
+}

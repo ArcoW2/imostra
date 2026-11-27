@@ -270,7 +270,9 @@ sealed class MainForm : Form
         replyTo.Value = reply;
         if (JsonNode.Parse(json) is not JsonObject msg) return;
         var ids = msg["ids"]?.AsArray().Select(n => n!.GetValue<string>()).ToList() ?? [];
-        if (Imostra.Media.MediaOps.Handle(app, this, msg, Post, Tell)) return;   // Imostra: its own requests (src/Media)
+        // Imostra: its own requests (src/Media); answered to the page that asked, also later (full screen closed).
+        void MediaAnswer(JsonObject m) { if (reply is not null) reply(m.ToJsonString()); else Tell(m); }
+        if (Imostra.Media.MediaOps.Handle(app, this, msg, MediaAnswer, MediaAnswer)) return;
         switch (msg["op"]?.GetValue<string>())
         {
             // The page's look, for Imostra's own windows over this one (AskForm).
