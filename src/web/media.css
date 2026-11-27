@@ -3,3 +3,6 @@
 .thumb-mark.raw { background: rgba(40, 90, 170, .85); }
 .thumb-mark.rating { background: rgba(0, 0, 0, .6); color: #ffcc33; }
 .thumb-mark.unread { background: rgba(0, 0, 0, .45); }
+
+/* The folders pane: its one column, the name, fitted to the names; a row as wide as the pane at least. */
+.pane.tree > .body > .rows { min-width: 100%; }

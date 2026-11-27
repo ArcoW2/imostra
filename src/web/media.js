@@ -4,7 +4,8 @@
 // - A list shows folders and only the files Imostra can show (the host's list, from the codecs present).
 // - A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; it goes along with copy,
 //   cut, drag and delete (rename: the frame's renameCompanions).
-// - A list opens in Mosaic thumbnails; a video carries a mark with its duration.
+// - The folders pane is a tree of names; a child pane shows files and (optionally) folders, in Grid thumbnails; a
+//   video carries a mark with its duration.
 // - Enter or a double click on a picture or video: full screen.
 
 // ---------- The types (3.5) ----------
@@ -63,16 +64,59 @@ ListView.prototype.take = function (entries, reset) {
   if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
 };
 
-// A list opens in Mosaic thumbnails (3.6), unless it has a view of its own already.
-const frameLoad = ListView.prototype.load;
-ListView.prototype.load = function (...args) {
-  const pane = layout.pane(this.id);
-  if (pane && pane.view === undefined && !(this instanceof ScrapView)) {
-    pane.view = 'thumbs';
-    pane.thumbLayout ??= 'mosaic';
-    this.colhead.hidden = true;
+// ---------- The panes' shapes (3.6) ----------
+
+// Imostra's panes have fixed shapes, where Foldex lets each pane choose: the folders pane (a pane without a parent) is
+// always a tree of folders by their names alone, no other column and no header; a child pane is always one folder,
+// its files and, unless switched off, its folders, in Grid thumbnails until another view is chosen. Applied to every
+// pane as its view is made, so a layout kept from before follows them too.
+const NameOnly = () => ({ columns: [{ id: 'name', width: 22, fit: 'both' }], sort: [] });
+function paneRules(pane) {
+  if (!pane) return;
+  if (pane.kind === 'tree' && pane.source !== null) pane.kind = 'list';
+  if (pane.kind === 'tree') {
+    pane.content = 'folders';
+    const c = pane.columns?.columns;
+    if (!(c?.length === 1 && c[0].id === 'name')) pane.columns = NameOnly();
+  } else if (pane.kind === 'list') {
+    pane.content = pane.content === 'files' ? 'files' : 'both';
+    if (pane.view === undefined) {
+      pane.view = 'thumbs';
+      pane.thumbLayout ??= 'grid-cut';
+    }
   }
-  return frameLoad.apply(this, args);
+}
+
+const frameMakeView = makeView;
+makeView = function (id) {
+  paneRules(layout.pane(id));
+  const v = frameMakeView(id);
+  if (v instanceof TreeView && v.colhead) v.colhead.hidden = true;   // a stand-in for a pane in its own page has none
+  return v;
+};
+
+// Details chosen is kept as such (the frame keeps it as no view, which the rules above would make Grid again).
+const frameSetPaneView = setPaneView;
+setPaneView = function (id, view) {
+  frameSetPaneView(id, view);
+  const pane = layout.pane(id);
+  if (pane && view === 'details' && pane.view === undefined) {
+    pane.view = 'details';
+    tellLayout();
+  }
+};
+
+// The pane menu: no Shape; Show becomes Folders on or off for a child, and for the folders pane only Quick access.
+const framePaneMenu = paneMenu;
+paneMenu = function (id) {
+  const pane = layout.pane(id);
+  return framePaneMenu(id).flatMap(item => {
+    if (item?.label === 'Shape') return [];
+    if (item?.label !== 'Show') return [item];
+    if (pane.kind === 'tree') return item.items.filter(x => x?.label === 'Quick access');
+    if (pane.kind !== 'list') return [];
+    return [{ label: 'Show folders', checked: pane.content !== 'files', run: () => setPaneContent(id, pane.content === 'files' ? 'both' : 'files') }];
+  });
 };
 
 // ---------- Marks on thumbnails (3.6) ----------

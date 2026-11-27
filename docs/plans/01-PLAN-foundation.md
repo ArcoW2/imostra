@@ -46,7 +46,7 @@ pictures while the tree is still being read.
 | Folder layout | `Imostra.sln`, `src`, `tests`, `docs/plans`, `.gitattributes`, `.gitignore`, `README.md`, `CLAUDE.md`, `LICENSE` | 3.1; 6.1 |
 | Host shape | .NET 10 WinForms, single file, version by commit count, defaults next to the exe, data folder | 3.2 |
 | The frame | Foldex copied whole into `src/Frame` and `src/web/frame`, renamed; `FROM-FOLDEX.txt`, `tools/frame-diff.ps1` | 3.3; 3.4; 6.1 |
-| Default window | a folder tree root at the left, a media pane as its child at the right, in Mosaic | 3.5; 6.3 |
+| Default window | a folder tree root at the left, a media pane as its child at the right, in Grid | 3.5; 6.3 |
 | File types | only the types Imostra can show, from the codecs present; a RAW with its JPEG or PNG once, with a mark | 3.5; 6.3 |
 | Media views | the video properties among the labels; RAW pair, video, rating and not-read-yet marks | 3.6; 6.3 |
 | Full screen | Enter opens full screen; Left / Right; enlarge, shrink, fit or stretch | 3.12; 6.4 |
@@ -167,7 +167,11 @@ the media pane builds on it. [Where the cuts are: not yet checked.]
 ### 3.6 Media views
 
 - The views of Foldex's plan 22: Mosaic, Grid (cut), Grid (fit), River, Details, Cards, and the Details list with
-  columns (plan 11). The media pane opens in Mosaic by default; per pane, kept with the layout.
+  columns (plan 11). The media pane opens in Grid (cut) by default; per pane, kept with the layout.
+- **The panes' shapes are fixed** (Foldex lets each pane choose its shape and what it shows): the folders pane (a pane
+  without a parent) is always a tree of folders by their names alone, without other columns or a header; a child
+  pane is always one folder showing its files and its folders, the folders switched off by the pane menu's Show
+  folders (on by default). The pane menu has no Shape.
 - Labels (the information shown in details and cards, and optionally under the image): as Foldex's thumbInfo,
   extended with video properties: duration, frame size, frame rate, codec. Read from the media store (3.7), not from
   Windows per view.
@@ -418,7 +422,8 @@ None.
   only the decoders added to Windows (here the RAW and JPEG XL ones), not the built-in ones. Videos: Media
   Foundation's byte stream handlers, sound-only types left out.
 - `src/web/media.js` wraps the frame's functions instead of editing them: `ListView.passes` (folders and media only;
-  a RAW with a JPEG or PNG of the same name hidden), `take` (a JPEG come after its RAW), `load` (a new list in Mosaic),
+  a RAW with a JPEG or PNG of the same name hidden), `take` (a JPEG come after its RAW), `makeView` (the panes' shapes: a tree of names, a child of files and folders in Grid), `setPaneView` (Details kept as
+  chosen), `paneMenu` (no Shape; Show folders),
   `renderThumbs` (the marks), `post` (copy, cut, drag and delete of a JPEG take its RAW), `execute` (full screen).
   `execute` is wrapped after every script has run: a pane's own page (viewpage.js) sets its own after media.js.
 - Renaming a JPEG renames its RAW through the frame's own setting renameCompanions.
