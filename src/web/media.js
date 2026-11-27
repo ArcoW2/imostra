@@ -80,15 +80,23 @@ ListView.prototype.load = function (...args) {
 const frameRenderThumbs = ListView.prototype.renderThumbs;
 ListView.prototype.renderThumbs = function () {
   frameRenderThumbs.call(this);
-  const icons = thumbIcons(), videos = [];
+  const icons = thumbIcons(), ask = new Map();   // property -> items to ask it for
+  const want = (x, name) => { if (propsToAsk(x, [name])) (ask.get(name) ?? ask.set(name, []).get(name)).push(x); };
   for (const el of this.rows.querySelectorAll('.thumb')) {
     const x = this.entries[+el.dataset.index];
     if (!x || x.folder) continue;
     const marks = [];
+    // Not read yet: no thumbnail so far (the store has not seen it, or it is being read).
+    if (icons.includes('unread') && el.classList.contains('no-image') && mediaKind(x.name)) marks.push(['unread', '...', 'Not read yet']);
+    if (icons.includes('rating')) {
+      const r = x.props?.['System.Rating']?.[1];
+      if (r == null) want(x, 'System.Rating');
+      else if (r > 0) marks.push(['rating', Star.repeat(stars(r)), `Rated ${stars(r)} of 5`]);
+    }
     if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
     if (icons.includes('video') && mediaKind(x.name) === 'video') {
       const d = columnText(x, 'System.Media.Duration');
-      if (!d && propsToAsk(x, ['System.Media.Duration'])) videos.push(x);
+      if (!d) want(x, 'System.Media.Duration');
       marks.push(['video', d ? shortDuration(d) : 'Video', 'A video']);
     }
     if (!marks.length) continue;
@@ -97,8 +105,12 @@ ListView.prototype.renderThumbs = function () {
     if (!bar) pic.append(bar = Object.assign(document.createElement('div'), { className: 'thumb-marks' }));
     for (const [cls, text, title] of marks) bar.append(Object.assign(document.createElement('span'), { className: `thumb-mark ${cls}`, textContent: text, title }));
   }
-  if (videos.length) this.askProps(videos, ['System.Media.Duration']).then(() => this.render());
+  for (const [name, items] of ask) this.askProps(items, [name]).then(() => this.render());
 };
+
+// Windows' rating (1 to 99) as stars, as Explorer shows it; the star by its code, the file stays ASCII.
+const Star = String.fromCharCode(0x2605);
+const stars = r => r >= 88 ? 5 : r >= 63 ? 4 : r >= 38 ? 3 : r >= 13 ? 2 : 1;
 
 // "00:01:05" as 1:05, "01:02:03" as 1:02:03.
 function shortDuration(d) {

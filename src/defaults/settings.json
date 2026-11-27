@@ -67,7 +67,7 @@
   "selectIntensity": 100,         // the other selected items' highlight, the same way
   "hoverIntensity": 100,          // the highlight under the mouse, the same way
   "thumbInfo": ["System.Photo.DateTaken", "System.Author", "System.Copyright", "System.Title"],   // shown by thumbnails in details and cards
-  "thumbIcons": ["gps", "raw", "video"],   // the icons on thumbnails: "gps" (a GPS location), "raw" (a camera RAW file, or a JPEG with its RAW), "video" (with its duration)
+  "thumbIcons": ["gps", "raw", "video", "rating", "unread"],   // the icons on thumbnails: "gps" (a GPS location), "raw" (a camera RAW file, or a JPEG with its RAW), "video" (with its duration), "rating" (stars), "unread" (not read yet)
   "previewRemoteImages": true,     // images from the internet shown in a markdown or HTML preview; false: nothing fetched
   "previewTextKB": 256,           // how much of a text-like file a preview reads, in KB (Show all reads the rest)
   "previewViewers": {},           // the viewer kept per extension ({ ".md": "lexpen", ".pdf": "windows", ".log": "lister:LogView" }); others: the first they have

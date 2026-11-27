@@ -1,3 +1,5 @@
 /* Imostra's own look in the main page (docs/plans/01-PLAN-foundation.md 3.6): the marks it adds to thumbnails. */
 .thumb-mark.video { background: rgba(30, 30, 30, .75); }
 .thumb-mark.raw { background: rgba(40, 90, 170, .85); }
+.thumb-mark.rating { background: rgba(0, 0, 0, .6); color: #ffcc33; }
+.thumb-mark.unread { background: rgba(0, 0, 0, .45); }

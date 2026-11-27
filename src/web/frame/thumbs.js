@@ -146,7 +146,7 @@ const ThumbInfoChoices = [['System.Photo.DateTaken', 'Date taken'], ['System.Aut
   ['System.Media.Duration', 'Duration'], ['System.Video.FrameWidth', 'Frame width'], ['System.Video.FrameHeight', 'Frame height'],
   ['System.Video.FrameRate', 'Frame rate'], ['System.Video.Compression', 'Video codec']];
 const thumbInfo = () => Array.isArray(settings.thumbInfo) ? settings.thumbInfo : ['System.Photo.DateTaken', 'System.Author', 'System.Copyright', 'System.Title'];
-const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'raw', 'video'];   // Imostra: video
+const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'raw', 'video', 'rating', 'unread'];   // Imostra: video, rating, not read yet
 
 function toggleIn(name, list, value) {
   setSetting(name, list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
@@ -183,7 +183,7 @@ function viewsMenu(id) {
     { label: 'Information (details, cards)', items: ThumbInfoChoices.map(([prop, label]) => ({ label, checked: thumbInfo().includes(prop),
       run: () => toggleIn('thumbInfo', thumbInfo(), prop) })) },
     // Imostra: the video mark (src/web/media.js).
-    { label: 'Icons on images', items: [['gps', 'GPS location'], ['raw', 'RAW'], ['video', 'Video and its duration']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
+    { label: 'Icons on images', items: [['gps', 'GPS location'], ['raw', 'RAW'], ['video', 'Video and its duration'], ['rating', 'Rating'], ['unread', 'Not read yet']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
       run: () => toggleIn('thumbIcons', thumbIcons(), icon) })) },
   ];
 }

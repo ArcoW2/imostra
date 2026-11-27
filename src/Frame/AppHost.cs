@@ -220,6 +220,9 @@ sealed class AppHost : ApplicationContext
             foreach (var w in windows) w.Tell((JsonObject)cacheInfo.DeepClone());
         };
         cacheTimer.Start();
+        // Imostra: the window's thread watched for stalls (docs/plans/01-PLAN-foundation.md 3.13), through a handle of its own.
+        stallAnchor.CreateControl();
+        Stalls = new Imostra.Media.StallWatch(stallAnchor, DataFolder.StateDir(DataDir));
         // The status line's disk icon: shown while the cache reads from disk or a share (a short read for one tick at
         // least); a window is told only when that changes.
         diskTimer.Tick += (_, _) =>
@@ -231,6 +234,9 @@ sealed class AppHost : ApplicationContext
         };
         diskTimer.Start();
     }
+
+    readonly Control stallAnchor = new();   // Imostra
+    public Imostra.Media.StallWatch? Stalls { get; private set; }   // Imostra
 
     int mediaTicks;   // Imostra: the cache timer's ticks, for the media store's upkeep
 

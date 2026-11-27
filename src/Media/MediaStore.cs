@@ -277,7 +277,7 @@ sealed class MediaStore : IDisposable
             return list;
         }
         var prefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
-        using var cmd = Command("SELECT id, path FROM files WHERE path >= $a AND path < $b", ("$a", prefix), ("$b", prefix + '￿'));
+        using var cmd = Command("SELECT id, path FROM files WHERE path >= $a AND path < $b", ("$a", prefix), ("$b", prefix + char.MaxValue));
         using var rd = cmd.ExecuteReader();
         while (rd.Read())
         {
