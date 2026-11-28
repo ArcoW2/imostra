@@ -167,7 +167,7 @@ the media pane builds on it. [Where the cuts are: not yet checked.]
   thumbnail), a RAW type with a codec installed. The list is built at start from the codecs present; a RAW without a
   codec is not shown. ffmpeg widens the video types in a plan of its own (3.6).
 - **A RAW with its JPEG or PNG** (the same name without extension, in the same folder): shown once, as the JPEG or
-  PNG, with a RAW mark on it; the RAW goes along with every file operation on it (copy, move, delete, rename). A
+  PNG, with a RAW mark on it and its thumbnail drawn as a stack of two pictures (a second sheet at its lower right); the RAW goes along with every file operation on it (copy, move, delete, rename). A
   setting (Settings > Media > Show a RAW with its JPEG once, on by default); off, both are shown, each as its own.
 - Every other arrangement is the frame's: more children, tabs, floating panes, a preview as a child, projects.
 
@@ -452,6 +452,10 @@ None.
   `renderThumbs` (the marks), `post` (copy, cut, drag and delete of a JPEG take its RAW), `execute` (full screen).
   `execute` is wrapped after every script has run: a pane's own page (viewpage.js) sets its own after media.js.
 - Renaming a JPEG renames its RAW through the frame's own setting renameCompanions.
+- The stack: `renderThumbs` (media.js) marks a JPEG with its RAW (`stacked`), takes 7 px [chosen, not measured] off
+  its picture, and media.css draws a gap and a second sheet behind it with `drop-shadow`, which follows the picture's
+  own shape (a fitted picture is letterboxed in its box). In every thumbnail layout. Tried in the test copy on a JPEG
+  with a RAW beside it.
 
 ### 6.4 Full screen
 

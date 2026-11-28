@@ -166,6 +166,8 @@ paneMenu = function (id) {
 
 // ---------- Marks on thumbnails (3.6) ----------
 
+const StackOffset = 7;   // px the second sheet of a stack shows at the lower right [chosen, not measured]
+
 const frameRenderThumbs = ListView.prototype.renderThumbs;
 ListView.prototype.renderThumbs = function () {
   frameRenderThumbs.call(this);
@@ -174,6 +176,13 @@ ListView.prototype.renderThumbs = function () {
   for (const el of this.rows.querySelectorAll('.thumb')) {
     const x = this.entries[+el.dataset.index];
     if (!x || x.folder) continue;
+    // A picture shown for more than one file (a JPEG with its RAW): drawn as a stack of two, the second sheet at its
+    // lower right, in room taken from the picture (the cell clips anything outside it).
+    if (this.mediaPairs?.has(x.id)) {
+      const pic = el.querySelector('.thumb-pic');
+      el.classList.add('stacked');
+      for (const side of ['width', 'height']) pic.style[side] = `${Math.max(8, parseFloat(pic.style[side]) - StackOffset)}px`;
+    }
     const marks = [];
     // Not read yet: no thumbnail so far (the store has not seen it, or it is being read).
     if (icons.includes('unread') && el.classList.contains('no-image') && mediaKind(x.name)) marks.push(['unread', '...', 'Not read yet']);

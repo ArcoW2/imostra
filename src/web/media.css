@@ -4,6 +4,13 @@
 .thumb-mark.rating { background: rgba(0, 0, 0, .6); color: #ffcc33; }
 .thumb-mark.unread { background: rgba(0, 0, 0, .45); }
 
+/* A picture of more than one file (a JPEG with its RAW): a stack of two, the second sheet at the lower right. The
+   shadows follow the picture's own shape (a fitted picture is letterboxed in its box): a gap, then the sheet. */
+.thumb.stacked .thumb-pic { overflow: visible; }
+.thumb.stacked .thumb-pic img {
+  filter: drop-shadow(3px 3px 0 var(--pane-bg, var(--bg))) drop-shadow(4px 4px 0 color-mix(in srgb, var(--fg) 65%, transparent));
+}
+
 /* The folders pane: its one column, the name, fitted to the names; a row as wide as the pane at least. */
 .pane.tree > .body > .rows { min-width: 100%; }
 
