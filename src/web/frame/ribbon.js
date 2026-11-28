@@ -194,7 +194,8 @@ function ribbonRefresh() {
   for (const b of body?.querySelectorAll('.rb-btn[data-call]') ?? []) {
     const [name, ...params] = JSON.parse(b.dataset.call), def = actionDef(name);
     b.classList.toggle('on', !!def?.checked?.(params));
-    b.classList.toggle('off', !rb.changing && !actionEnabled(name, params) && !rbListOnly({ action: name, params }));
+    // Imostra: a drop-down-only button greyed too when its action is off (Views with no pane of images active).
+    b.classList.toggle('off', !rb.changing && !actionEnabled(name, params) && (def?.dropDownOnly || !rbListOnly({ action: name, params })));
   }
 }
 for (const type of ['focusin', 'mouseup', 'keyup']) addEventListener(type, rbRefreshSoon, true);
@@ -334,6 +335,7 @@ async function rbListItems(item) {
 
 async function rbOpenList(el, item) {
   const items = await rbListItems(item), r = el.getBoundingClientRect();
+  if (!items.length) return;   // Imostra: nothing to choose (Views with no pane of images active): no empty menu
   openMenu(r.left, r.bottom, items);
 }
 

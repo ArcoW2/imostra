@@ -118,6 +118,15 @@ addEventListener('DOMContentLoaded', () => {
     const enabled = def.enabled;
     def.enabled = params => !isFoldersPane(activePane) && (!enabled || enabled(params));
   }
+  // Views only for a pane of images itself, not for the folders pane (the frame would go to the pane following it).
+  const views_ = actions.get('view.menu');
+  if (views_) {
+    const { enabled, dropDown, run } = views_;
+    const ok = () => isFolderList(activePane) && enabled();
+    views_.enabled = ok;
+    views_.dropDown = () => ok() ? dropDown() : [];
+    views_.run = (params, ctx) => ok() ? run(params, ctx) : undefined;
+  }
 });
 
 // Details chosen is kept as such (the frame keeps it as no view, which the rules above would make Grid again).

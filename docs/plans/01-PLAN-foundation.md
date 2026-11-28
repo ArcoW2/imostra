@@ -60,6 +60,7 @@ pictures while the tree is still being read.
 | Tests | unit tests of the store, the types, the URLs; the test copy driven over CDP | 3.11; 6.6 |
 | Esc twice | two quick Escs that nothing else takes close the window | 3.14; 6.7 |
 | Alt+F4 in the preview | closes the window also while Windows' preview of a file has the keyboard | 3.14; 6.7 |
+| Views for a pane of images | the ribbon's Views greyed and doing nothing while the folders pane is active | 3.14; 6.7 |
 | Preview back as it was | Alt+P and Alt+I bring the preview and the Info pane back where they were when closed | 3.14; 6.7 |
 
 ### Not yet built
@@ -383,6 +384,8 @@ has); Imostra takes it over and widens it to everything it reads.
   ends Imostra. One Esc does what it did.
 - **Alt+F4 in the preview**: closes the window the preview is in, as everywhere else, also while Windows' preview of a
   file (a preview handler in a process of its own) has the keyboard.
+- **Views** (the ribbon's button): only for a pane of images. With the folders pane active it is greyed out and does
+  nothing (the frame would act on the pane following the tree, which was unclear and, in use, failed).
 - **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
   closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
   time at the right, as before. Kept with the window's layout, so also after a restart.
@@ -489,3 +492,8 @@ None.
 - The preview back as it was: `app.js` (`closePane`, `globalPane`, marked `Imostra:`) keeps the global preview's and
   Info pane's place in the window's `paneHomes`, as the one-of-a-kind panes do. Tried in the test copy: floated, closed
   with Alt+P, opened again at the same bounds; docked at the bottom, closed, opened again at the bottom.
+- Views: `media.js` wraps the action (enabled, its list and its run) to the active pane being a files pane. The
+  frame's ribbon never greyed a drop-down button and opened an empty list: `ribbon.js` (marked `Imostra:`) greys a
+  drop-down-only button whose action is off and opens no empty list; Views is the only drop-down-only action with an
+  enabled check. Tried in the test copy with real clicks: the tree active, greyed and no menu; the files pane active,
+  the menu.
