@@ -678,9 +678,11 @@ function execute(paneId, item) {
 // suggestion); the root shows it in its tree. Returns the tree's reveal, for who waits until it is there.
 function goTo(paneId, path) {
   const opener = layout.ownWay(paneId) ? paneId : layout.pane(paneId).source;
-  const shown = views.get(opener)?.reveal?.(path);
-  if (opener !== paneId) apply(layout.focus(opener, { id: path, folder: true }));
-  return shown;
+  // Imostra: a tree's focus set before its reveal is asked, not after: a tree in a page of its own gets the pane's
+  // record with the call, and with the old focus in it the page went back there once a slow reveal (a share) was done.
+  const tree = layout.pane(opener)?.kind === 'tree';
+  if (opener !== paneId || tree) apply(layout.focus(opener, { id: path, folder: true }));
+  return views.get(opener)?.reveal?.(path);
 }
 
 function parentOf(path) {
@@ -1503,6 +1505,13 @@ class TreeView {
   // are found from This PC down (a child tree: from its folder down), so they come to their home place (the focused
   // place when the focus is on that item already); other places only when the tree has them already.
   async reveal(path, quiet = false) {
+    // Imostra: a later reveal wins. One still opening its way (a share, slow) gives up once another is asked: else the
+    // start's restore of the last folder ended after a path typed meanwhile, and the tree went back there.
+    const ask = this.reveals = (this.reveals ?? 0) + 1;
+    return this.revealOnce(path, quiet, () => ask !== this.reveals);
+  }
+
+  async revealOnce(path, quiet, stale) {
     const base = this.root?.replace(/\\+$/, '');
     const known = this.node(path), home = known && this.isHome(known) ? known : null;
     if (this.focusNode && same(this.focusNode.id, path) && this.placesOf(path).includes(this.focusNode)) {
@@ -1520,6 +1529,7 @@ class TreeView {
       const parts = same(path.replace(/\\+$/, ''), topBase) ? [] : path.replace(/\\+$/, '').slice(topBase.length + 1).split('\\');
       for (let k = 0; here && k < parts.length; k++) {
         await this.expand(here);
+        if (stale()) return;
         here = here.children?.find(c => same(c.id, `${topBase}\\${parts.slice(0, k + 1).join('\\')}`));
       }
       if (here) return this.select(path, quiet, here);
@@ -1531,16 +1541,19 @@ class TreeView {
         const here = this.node(at);
         if (!here) break;
         await this.expand(here);
+        if (stale()) return;
       }
     } else if (!home && !this.folder && /^[A-Za-z]:\\/.test(path)) {
       // Down from the drive, each step in the place just opened (not another place of the same folder).
       const pc = this.node(ThisPC);
       if (pc) {
         await this.expand(pc);
+        if (stale()) return;
         const parts = path.replace(/\\+$/, '').split('\\');
         let here = pc.children?.find(c => same(c.id, parts[0] + '\\')) ?? this.node(parts[0] + '\\');
         for (let k = 1; here && k < parts.length; k++) {
           await this.expand(here);
+          if (stale()) return;
           here = here.children?.find(c => same(c.id, parts.slice(0, k + 1).join('\\')));
         }
         if (here) return this.select(path, quiet, here);
@@ -1551,6 +1564,7 @@ class TreeView {
       const net = this.node(Network);
       if (net) {
         await this.expand(net);
+        if (stale()) return;
         const parts = path.replace(/\\+$/, '').slice(2).split('\\'), server = `\\\\${parts[0]}`;
         let here = net.children?.find(c => same(c.id, server));
         if (!here && net.children) {
@@ -1560,6 +1574,7 @@ class TreeView {
         }
         for (let k = 1; here && k < parts.length; k++) {
           await this.expand(here);
+          if (stale()) return;
           here = here.children?.find(c => same(c.id, [server, ...parts.slice(1, k + 1)].join('\\')));
         }
         if (here) return this.select(path, quiet, here);
