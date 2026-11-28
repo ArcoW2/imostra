@@ -100,7 +100,7 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenLevelPercent', kind: 'range', range: [5, 300, 5], unit: '%', title: 'Zoom step',
     hint: 'Digits 0 to 9 go to a zoom level: 0 the picture\'s own size, 1 fitted to the screen, 2 to 9 each this much larger than the one before. + and - zoom by this much too.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenWheelPercent', kind: 'range', range: [1, 100, 1], unit: '%', title: 'Wheel zoom',
-    hint: 'A notch of the wheel zooms this much, around the point under the mouse. A drag with the left button zooms in on a region; with the right button it moves the picture.' },
+    hint: 'A notch of the wheel zooms this much, around the point under the mouse. A drag with the right button zooms in on a region (Esc cancels it); with the left button it moves the picture.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenPixels', kind: 'choice', title: 'Pixels zoomed in',
     options: [['smooth', 'Smooth: each pixel blended into its neighbours'], ['squares', 'Squares: each pixel a square of its colour']],
     hint: 'Past 100%. At 100% and below a picture is always scaled smoothly.' },

@@ -2,7 +2,7 @@
 // Full screen (docs/plans/01-PLAN-foundation.md 3.12, 3.13; docs/plans/08-PLAN-fullscreen-zoom-info.md): the items of
 // a pane's list, one at a time. Each shows at once from its largest thumbnail and is replaced by the full picture when
 // that is decoded; the items either side are read ahead. A picture zooms (digits 0 to 9, + and -, the wheel, a region
-// drawn with the left button) and moves (the right button, the arrows, Page Up / Down, Home / End while it does not
+// drawn with the right button; Esc cancels it) and moves (the left button, the arrows, Page Up / Down, Home / End while it does not
 // fit); Ctrl+Left / Right / Home / End always go through the list, the plain keys when it fits. Escape takes it back
 // to the size it opened in, then closes; Enter closes. Space pauses a video, Z switches the size mode, Alt+Space shows
 // or hides the information. The sizes are worked out in fullscreenzoom.js.
@@ -298,6 +298,12 @@ function escape() {
 
 addEventListener('keydown', e => {
   const k = e.key;
+  // Esc while a region is drawn: that region cancelled, nothing else.
+  if (k === 'Escape' && drag?.button === 2) {
+    drag = null;
+    $('region').hidden = true;
+    return e.preventDefault();
+  }
   // Alt+Space: the information on or off, for every full screen while Imostra runs (3.6).
   if (e.altKey && (e.code === 'Space' || k === ' ')) {
     infoOn = !infoOn;
@@ -337,7 +343,7 @@ addEventListener('wheel', e => {
   setView(zoomBy(shown.view, e.deltaY < 0 ? f : 1 / f, e.clientX, e.clientY, sw(), sh()), true);
 }, { passive: false });
 
-// Left: a region drawn, zoomed to fill the screen. Right: the picture moved while it does not fit.
+// Left: the picture moved while it does not fit. Right: a region drawn, zoomed to fill the screen; Esc cancels it.
 let drag = null;
 addEventListener('pointerdown', e => {
   if (!isPicture() || (e.button !== 0 && e.button !== 2)) return;
@@ -346,7 +352,7 @@ addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (!drag || !isPicture()) return;
-  if (drag.button === 2) {
+  if (drag.button === 0) {
     if (!pictureFits()) setView(moveBy(drag.view, e.clientX - drag.x, e.clientY - drag.y, sw(), sh()), false);
     return;
   }
@@ -360,7 +366,7 @@ addEventListener('pointerup', e => {
   const d = drag;
   drag = null;
   $('region').hidden = true;
-  if (d.button !== 0 || !isPicture()) return;
+  if (d.button !== 2 || !isPicture()) return;
   const v = regionView(shown.view, { x: Math.min(d.x, e.clientX), y: Math.min(d.y, e.clientY),
     w: Math.abs(e.clientX - d.x), h: Math.abs(e.clientY - d.y) }, sw(), sh());
   if (v) setView(v, true);

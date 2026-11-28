@@ -18,8 +18,8 @@ in on a detail, no way to move through a picture larger than the screen, no info
 
 Full screen gets zoom levels: 0 is the real size (100%), 1 is always fitted, 2 to 9 go up
 from fitted by a factor; zooming goes from 1% to 50000% of the picture's own size; zoomed in, its pixels blend smoothly or show as
-squares, as a setting says. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
-screen, a right drag moves the picture; each picture keeps its zoom and the part shown while Imostra runs. While the picture does not fit on the screen, the arrows, Page Up / Page Down
+squares, as a setting says. + and - and the wheel zoom by a factor, a region drawn with the right button is zoomed to fill
+the screen (Escape cancels it while it is drawn), a left drag moves the picture; each picture keeps its zoom and the part shown while Imostra runs. While the picture does not fit on the screen, the arrows, Page Up / Page Down
 and Home / End move through it; Escape first takes it back to the size it opened in (the size mode: stretched when that is the setting); Escape at that
 size or fitted closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
@@ -39,7 +39,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | 3.1; 6.1 |
 | Zoom kept per picture | stepping away and back shows a picture as it was left, the last 200; Escape and Z forget it | 3.1; 6.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | 3.1; 3.7; 6.1 |
-| Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | 3.2; 6.1 |
+| Mouse | a right drag zooms a region to fill the screen, Escape cancels it; a left drag moves the picture | 3.2; 6.1 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | 3.3; 6.1 |
 | Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | 3.3; 3.7; 6.2 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | 3.4; 6.1 |
@@ -111,11 +111,12 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 ### 3.2 The mouse
 
-- Drawing a rectangle with the mouse over the picture (pressed, dragged, released) zooms so that the rectangle fills
+- Drawing a rectangle with the right button over the picture (pressed, dragged, released) zooms so that the rectangle fills
   the screen, its proportions kept (the longer side fits; more of the picture shows on the other).
-- While dragging, the rectangle is drawn; a drag smaller than [not yet decided] px is a click, not a region.
-- A drag with the right button moves the picture while it does not fit (a right click without moving does nothing;
-  full screen has no menu).
+- While dragging, the rectangle is drawn; a drag smaller than [not yet decided] px is a click, not a region. Escape
+  while drawing cancels the region (nothing zooms, full screen stays).
+- A drag with the left button moves the picture while it does not fit (a click without moving does nothing; a
+  double click closes full screen, as before). Full screen has no menu: a right click does nothing.
 - The wheel zooms (3.1).
 
 ### 3.3 Moving through a picture that does not fit
@@ -283,7 +284,7 @@ None.
 - In the test copy (over CDP, a 6000 x 3375 JPEG): opened fitted with the information at the bottom; 0 to 100% with
   the percentage and the overview frame (its mark at the bottom right after End); 50000% with square pixels; Escape
   back to fitted, then closed; Right moving the zoomed picture, Ctrl+Right and Ctrl+End stepping, Home on a fitted
-  one going to the first; a region to 489%, the wheel, a right drag; a picture zoomed to 100% at its end, the next one zoomed
+  one going to the first; a region to 489%, the wheel, a picture dragged; a picture zoomed to 100% at its end, the next one zoomed
   to level 3 at its start: Ctrl+Left and Ctrl+Right showing each as left, Escape making the second open fitted again;
   Alt+Space hiding the information and still
   hidden in the next full screen; the size from the picture's details; GPS and place "unknown" with that setting on.
