@@ -36,7 +36,7 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | -- | 3.1 |
-| Columns as information | Details-thumbnails and Cards show the pane's columns, in their order, values only | open question 1 | 3.2 |
+| Columns as information | Details-thumbnails and Cards show all the pane's columns, in their order, values only | -- | 3.2 |
 | Hints and icons | Grid, Mosaic, River: the columns in a picture's hint; the GPS pin and the pen at its lower right | -- | 3.3 |
 | Views menu | Information (details, cards) removed; Description added to Icons on images; `thumbInfo` no longer used | -- | 3.4 |
 | Settings | names on cards (off) | -- | 3.5 |
@@ -68,7 +68,8 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 - **A column without a value** for a picture: an empty line, so the lines of the cards in a row stay at the same
   height and each column is on the same line on every card [the frame draws it so now: `thumb-info` with an empty
   text].
-- **How many lines**: open question 1.
+- **How many lines**: all the pane's columns (but the name). Fewer or other lines on the cards: another column set
+  for the pane (its columns menu), which is also how its Details view changes.
 - **Values read**: the columns' values are read as for Details (the media store, plan 01 3.7), so a card shows what
   Details would, read once.
 
@@ -123,5 +124,4 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 
 ## 4. Open questions
 
-1. **How many lines on a card.** All the pane's columns (a pane with many columns has tall cards; Details has the same
-   columns, so what is wanted on cards is then also in Details), or only the first few, the number a setting?
+None.
