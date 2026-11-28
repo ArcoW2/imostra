@@ -14,10 +14,11 @@ in on a detail, no way to move through a picture larger than the screen, no info
 
 ## 2. The solution, in brief
 
-Full screen gets zoom levels: 0 is the real size (100%), 1 is fitted (or stretched, as the setting says), 2 to 9 go up
+Full screen gets zoom levels: 0 is the real size (100%), 1 is always fitted, 2 to 9 go up
 from fitted by a factor. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
 screen, a right drag moves the picture. While the picture does not fit on the screen, the arrows, Page Up / Page Down
-and Home / End move through it; Escape first takes it back to the size it opened in (the size mode), then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
+and Home / End move through it; Escape first takes it back to the size it opened in (the size mode: stretched when that is the setting); Escape at that
+size or fitted closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
 the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: which fields, in
 which order, each with or without its name, where (at the top or bottom next to each other, at the left or right
@@ -37,10 +38,10 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Zoom levels | 0 real size; 1 fitted or stretched; 2 to 9 by a factor from fitted; + and -, the wheel | open question 1 | 3.1 |
+| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; + and -, the wheel | open question 1 | 3.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | zoom levels | 3.2 |
-| Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to fitted | zoom levels | 3.3 |
+| Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | zoom levels | 3.3 |
 | Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | moving through | 3.3; 3.7 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
 | Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | zoom levels | 3.5 |
@@ -54,7 +55,8 @@ small frame of the whole picture shows which part is on the screen, where and fo
 ### 3.1 Zoom levels
 
 - **0**: the real size (100%: the picture's own pixels).
-- **1**: fitted to the screen, or stretched when the size mode setting is Stretch.
+- **1**: fitted to the screen, always, also when the size mode is Stretch (stretched is no level; Escape goes back to
+  it, 3.3).
 - **2 to 9**: from fitted upward, each level the one before times the zoom factor (a setting, 3.7). A picture larger
   than the screen so has levels between fitted and 100% (zoomed out from the real size); 100% itself is level 0.
 - The digit keys 0 to 9 go to that level. The picture opens in its size mode (Enlarge, Shrink, Fit, Stretch, as now),
@@ -104,7 +106,7 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - Left / Right / Up / Down: move it by [not yet decided] of the screen; Page Up / Page Down by a screen's height (a
   screen's width when it is only too wide); Home / End to its top-left and bottom-right.
 - Escape: back to the size the picture opened in, as the size mode says (Enlarge: a large picture at its own size,
-  part of it on the screen). Escape at that size closes full screen as now.
+  part of it on the screen; Stretch: stretched). Escape at that size, or fitted (level 1), closes full screen as now.
 - **The overview frame**: a small frame of the whole picture with the part on the screen marked in it, shown while the
   picture does not fit, after every zoom or move, at the place set (top or bottom; left, centre or right); it fades
   after the time set, a zoom or move meanwhile starting the time again. Time 0: it stays as long as the picture does
