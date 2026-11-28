@@ -4,7 +4,7 @@
 // that is decoded; the items either side are read ahead. A picture zooms (digits 0 to 9, + and -, the wheel, a region
 // drawn with the right button; Esc cancels it) and moves (the left button, the arrows, Page Up / Down, Home / End while it does not
 // fit); Ctrl+Left / Right / Home / End always go through the list, the plain keys when it fits. Escape takes it back
-// to the size it opened in, then closes; Enter closes. Space pauses a video, Z switches the size mode, Alt+Space shows
+// to the size it opened in, then closes; Enter closes. Space pauses a video, Z switches the size mode, P the pixels zoomed in (smooth or squares), Alt+Space shows
 // or hides the information. The sizes are worked out in fullscreenzoom.js.
 
 const SizeModes = ['enlarge', 'shrink', 'fit', 'stretch'];
@@ -329,6 +329,13 @@ addEventListener('keydown', e => {
     if (v.paused) v.play(); else v.pause();
     $('paused').style.display = v.paused ? 'block' : 'none';
   } else if (k === 'z' || k === 'Z') setMode(SizeModes[(SizeModes.indexOf(mode) + (e.shiftKey ? 3 : 1)) % 4]);
+  else if ((k === 'p' || k === 'P') && !e.ctrlKey) {
+    // P: the pixels zoomed in smooth or squares, at once; kept as the setting, as Z keeps the size mode.
+    fs.pixels = fs.pixels === 'squares' ? 'smooth' : 'squares';
+    draw();
+    note(fs.pixels === 'squares' ? 'Pixels: squares' : 'Pixels: smooth');
+    post({ op: 'pixels', pixels: fs.pixels });
+  }
   else return;
   e.preventDefault();
 });

@@ -103,7 +103,7 @@ const SETTING_ROWS = [
     hint: 'A notch of the wheel zooms this much, around the point under the mouse. A drag with the right button zooms in on a region (Esc cancels it); with the left button it moves the picture.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenPixels', kind: 'choice', title: 'Pixels zoomed in',
     options: [['smooth', 'Smooth: each pixel blended into its neighbours'], ['squares', 'Squares: each pixel a square of its colour']],
-    hint: 'Past 100%. At 100% and below a picture is always scaled smoothly.' },
+    hint: 'Past 100%. At 100% and below a picture is always scaled smoothly. P in full screen switches it.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenZoomShow', kind: 'toggle', title: 'Show the zoom percentage',
     hint: 'In the middle of the screen after a zoom.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenZoomSeconds', kind: 'range', range: [0.5, 30, 0.5], unit: ' s', title: 'Zoom percentage shown for' },

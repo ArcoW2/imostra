@@ -168,6 +168,11 @@ sealed class FullScreenForm : Form
             case "details":
                 if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);
                 break;
+            case "pixels":
+                // P in full screen (plan 08 3.1): kept as the setting, as the size mode is.
+                if (msg["pixels"]?.GetValue<string>() is "smooth" or "squares")
+                    app.SetSetting("fullScreenPixels", msg["pixels"]!.DeepClone());
+                break;
             case "size":
                 // Kept as the setting, so the next full screen opens in it too.
                 if (msg["size"]?.GetValue<string>() is "enlarge" or "shrink" or "fit" or "stretch")

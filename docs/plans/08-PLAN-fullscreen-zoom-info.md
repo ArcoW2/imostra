@@ -37,6 +37,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Part | What | Reference |
 |---|---|---|
 | Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | 3.1; 6.1 |
+| P for the pixels | P switches smooth and square pixels at once, kept as the setting | 3.1; 6.1 |
 | Zoom kept per picture | stepping away and back shows a picture as it was left, the last 200; Escape and Z forget it | 3.1; 6.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | 3.1; 3.7; 6.1 |
 | Mouse | a right drag zooms a region to fill the screen, Escape cancels it; a left drag moves the picture | 3.2; 6.1 |
@@ -92,7 +93,8 @@ small frame of the whole picture shows which part is on the screen, where and fo
   transform of an enormous picture draws].
 - **Pixels zoomed in** (a setting, 3.7): "Smooth" blends each pixel into its neighbours; "Squares" shows each pixel as
   a square of its colour (no interpolation; CSS `image-rendering: pixelated`). Only above 100%; at 100% and below the
-  picture is always scaled smoothly.
+  picture is always scaled smoothly. P in full screen switches between the two at once, and keeps
+  the choice as the setting (as Z keeps the size mode).
 - **+ and -** (the main keys and the numeric keypad's) zoom in and out by the same factor, around the middle of the
   screen. The smallest zoom is 1% of the picture's own size, for every picture: - and the wheel stop there (a small
   picture is then a dot, or nothing to see; that is fine).
@@ -231,6 +233,8 @@ None.
   comes back the same on a screen of another size. A picture shown in its size mode keeps nothing. At most 200
   pictures (`KeptMax`), the one used longest ago dropped first. When a picture
   opens zoomed, the zoom percentage shows.
+- P: `fullscreen.js` switches the setting it has and draws again; the host writes `fullScreenPixels` (`pixels`), as
+  `size` for Z. The note at the bottom says which.
 - The wheel no longer steps; on a video it does nothing. Right click has no menu.
 - Full resolution: the host says per item whether the browser shows the type; for one it does not, the picture's own
   size comes with its details (Windows' pixel size), and zoomed past what was loaded, the host is asked for it at that
