@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the measurements and the tests on a share and a removable drive.
+- 2026-11-28: partly executed: the measurements and tests on the share and the local disk.
 
 Builds on plan 01 (the media store, `/~media/file`, full screen 3.12, nothing waits 3.13). Plan 06 (reading by
 priority) gives it its place in the reading order; until that is built it runs as described in 3.3.
@@ -40,13 +41,15 @@ its far right, the memory the app uses.
 | Settings | the budget; the drives preloaded: local, network, removable; the status line | 3.5; 6.4 |
 | Memory in the bottom bar | the app's memory in use, at the far right of the bottom bar | 3.6; 6.5 |
 | Tests | the order of making room, reading outward, a changed file; served from memory in the test copy | 3.7; 6.6 |
+| Measurements: share, local | the time to serve a picture with and without preloading, on the share and the local disk | 3.7; 6.7 |
+| Tests on a share | reading ahead on the share; a share that is down passed over, the window answering | 3.7; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Measurements | the time to step in full screen with and without preloading, local, on the share, on a removable drive; the default budget | the share, a removable drive | 3.5; 3.7 |
-| Tests on a share and a removable drive | reading ahead on the share (one file at a time) and on a stick; a share that is down | the share, a removable drive | 3.7 |
+| Removable drive | the measurement and reading ahead on a stick or card | a removable drive | 3.7 |
+| Default budget | the memory for preloading by default | open question 1 | 3.5; 6.4; 6.7 |
 
 ## 3. Details
 
@@ -126,7 +129,8 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 
 ## 4. Open questions
 
-None.
+1. **The default budget.** 512 MB holds the measured share folders one to three at a time (they took 142 to 308 MB:
+   6.7). Keep 512 MB, or more (the machine has the memory), or less?
 
 ## 5. (not used)
 
@@ -193,3 +197,30 @@ None.
   bar showing the memory at its far right with the tooltip's parts.
 - The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes`, which fails only in the full
   parallel run (plan 01 6.6).
+
+### 6.7 Measured on the share and the local disk
+
+On this machine (3440 x 1440 screen, the Synology share over the network, a local NVMe SSD), 2026-11-28, in the test
+copy over CDP: every picture of a folder fetched one after another as full screen asks it (`/~media/file`, whole), the
+time of each answer measured in the page. With preloading the folder was read ahead first; without it (the memory set
+to 0) each file came from the disk. A folder was used once only, so no run gets another's files from Windows' cache.
+
+| Where | Preloading | Folder | Answer, median | Slowest |
+|---|---|---|---|---|
+| Share | on | 43 JPEGs, 176 MB | 42 ms | 80 ms |
+| Share | on | 48 JPEGs, 142 MB | 31 ms | 42 ms |
+| Share | off | 43 JPEGs, 143 MB | 82 ms | 154 ms |
+| Share | off | 51 JPEGs, 167 MB | 82 ms | 132 ms |
+| Local | on | 26 JPEGs, 128 MB | 48 ms | 65 ms |
+| Local | off | 30 JPEGs, 163 MB | 57 ms | 81 ms |
+
+- Reading ahead on the share: 43 pictures (176 MB) in memory 7.5 s after the folder was opened, 48 (142 MB) in 6.9 s.
+  On the local disk 26 pictures (128 MB) in 3.8 s.
+- What is left with preloading (30 to 50 ms) is the answer passing through WebView2, not the disk.
+- A share that is down: a pane on an address that never answers (192.0.2.1) ranked first, a folder on the share in
+  the other pane. Before: reading ahead for the other folder paused about 21 s (a file's size asked of the down share,
+  Windows' timeout). Now `Preload.Next` asks the network guard first (at most 2 s, then the share counts as down for
+  30 s) and passes the down share over: the other folder was read without that pause. The window answered throughout
+  (the page's timer late by 16 ms at most; no stalls logged).
+- Not measured: stepping in full screen itself (the page also loads the neighbours, which hides most of the
+  difference when stepping at a normal pace); a removable drive.
