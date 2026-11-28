@@ -5,6 +5,8 @@ Status: partly executed; see Status and As built.
 - 2026-11-21: draft.
 - 2026-11-27: partly executed: the frame, the media store, file types, media views, full screen, memory,
   maintenance, thumbnails by URL, the stall watch.
+- 2026-11-28: partly executed: Esc twice closes the window; Alt+F4 in Windows' preview; the preview and Info pane
+  back as they were.
 
 Builds on Foldex (`..\foldex`), which is built on LexPen (`..\LexPen`). The number in the file name is the priority;
 rename to reorder.
@@ -56,6 +58,9 @@ pictures while the tree is still being read.
 | Thumbnails to the page | served by URL (`~media/thumb`), files too (`~media/file`, ranges for video) | 3.10; 6.2 |
 | Nothing waits (the rule) | every read off the window's thread; writes in batches on one thread; the stall watch | 3.13; 6.5 |
 | Tests | unit tests of the store, the types, the URLs; the test copy driven over CDP | 3.11; 6.6 |
+| Esc twice | two quick Escs that nothing else takes close the window | 3.14; 6.7 |
+| Alt+F4 in the preview | closes the window also while Windows' preview of a file has the keyboard | 3.14; 6.7 |
+| Preview back as it was | Alt+P and Alt+I bring the preview and the Info pane back where they were when closed | 3.14; 6.7 |
 
 ### Not yet built
 
@@ -371,6 +376,17 @@ has); Imostra takes it over and widens it to everything it reads.
   shown) notes every moment the thread did not answer within a limit, with what it was doing. [The limit: not yet
   decided; set in the first build.] A stall is a defect.
 
+### 3.14 The window's keys and the preview
+
+- **Esc twice**: two Escs in quick succession in the window, neither taken by something else (a menu, a rename, the
+  search bar, a filter switched off, a text box), close the window as its close button does; the last window closing
+  ends Imostra. One Esc does what it did.
+- **Alt+F4 in the preview**: closes the window the preview is in, as everywhere else, also while Windows' preview of a
+  file (a preview handler in a process of its own) has the keyboard.
+- **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
+  closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
+  time at the right, as before. Kept with the window's layout, so also after a restart.
+
 ## 4. Open questions
 
 None.
@@ -460,3 +476,16 @@ None.
   its name and a text file: the text file and the RAW not shown, the JPEG with a RAW mark, the video with its
   duration, thumbnails from the store by URL; full screen in each size mode, Right, the video playing, Esc with the
   cursor on the item shown last; Settings > Media with the store's status.
+
+### 6.7 The window's keys and the preview
+
+- Esc twice: `src/web/media.js`, in every page of the window (its own and its panes'); "quick" is within 500 ms
+  [chosen, not measured]. An Esc another handler took (prevented) does not count. The window closes through
+  `MediaOps` (`closeWindow`). Tried in the test copy: two Escs closed it.
+- Alt+F4: Windows' preview handlers run in `prevhost.exe` and pass Imostra only the keys of the table it hands them
+  (`Shell/PreviewHost.cs`, `PreviewFrame`, marked `Imostra:`), which held only Esc; Alt+F4 is in it now and closes the
+  preview's window (the main window, or a floating preview's). [Not yet checked with real keys: the test copy is
+  driven over CDP, which does not go through Windows' keyboard.]
+- The preview back as it was: `app.js` (`closePane`, `globalPane`, marked `Imostra:`) keeps the global preview's and
+  Info pane's place in the window's `paneHomes`, as the one-of-a-kind panes do. Tried in the test copy: floated, closed
+  with Alt+P, opened again at the same bounds; docked at the bottom, closed, opened again at the bottom.

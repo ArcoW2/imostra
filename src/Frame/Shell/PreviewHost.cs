@@ -313,18 +313,27 @@ static class EscWatch
 sealed class PreviewFrame(Control owner, Action escape) : IPreviewHandlerFrame
 {
     const uint WmKeyDown = 0x100, VkEscape = 0x1B;
-    static readonly IntPtr Keys = CreateAcceleratorTable([new Accel { Virt = 1 /* FVIRTKEY */, Key = (ushort)VkEscape, Cmd = 1 }], 1);
+    // Imostra: Alt+F4 too, so it closes the window the preview is in (the app's window, or a floating preview's) as
+    // everywhere else; a handler in another process (prevhost.exe) keeps every key not in this table.
+    const uint WmSysKeyDown = 0x104, VkF4 = 0x73;
+    static readonly IntPtr Keys = CreateAcceleratorTable([new Accel { Virt = 1 /* FVIRTKEY */, Key = (ushort)VkEscape, Cmd = 1 },
+        new Accel { Virt = 1 | 0x10 /* FVIRTKEY | FALT */, Key = (ushort)VkF4, Cmd = 2 }], 2);
 
     public int GetWindowContext(IntPtr info)
     {
         Marshal.WriteIntPtr(info, Keys);
-        Marshal.WriteInt32(info, IntPtr.Size, 1);
+        Marshal.WriteInt32(info, IntPtr.Size, 2);   // Imostra: Esc and Alt+F4
         return 0;
     }
 
     public int TranslateAccelerator(IntPtr pmsg)
     {
         var m = Marshal.PtrToStructure<Msg>(pmsg);
+        if (m.Message == WmSysKeyDown && (uint)m.WParam == VkF4)   // Imostra: Alt+F4
+        {
+            owner.BeginInvoke(() => owner.FindForm()?.Close());
+            return 0;
+        }
         if (m.Message != WmKeyDown || (uint)m.WParam != VkEscape) return 1;   // S_FALSE: not Imostra's
         owner.BeginInvoke(escape);
         return 0;

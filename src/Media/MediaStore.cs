@@ -112,6 +112,7 @@ sealed class MediaStore : IDisposable
               file INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE, name TEXT NOT NULL,
               shown TEXT, raw REAL, date INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (file, name));
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE IF NOT EXISTS places (key TEXT PRIMARY KEY, name TEXT NOT NULL);
             INSERT OR IGNORE INTO meta VALUES ('schema', '1');
             PRAGMA foreign_keys=ON;
             """);
@@ -177,6 +178,19 @@ sealed class MediaStore : IDisposable
             return map;
         }
     }
+
+    /// <summary>A place name kept for rounded coordinates (plan 08 3.6, the central store); null when none.</summary>
+    public string? GetPlace(string key)
+    {
+        lock (gate)
+        {
+            using var cmd = Command("SELECT name FROM places WHERE key = $k", ("$k", key));
+            return cmd.ExecuteScalar() as string;
+        }
+    }
+
+    public void PutPlace(string key, string name) =>
+        Run("INSERT OR REPLACE INTO places (key, name) VALUES ($k, $n)", ("$k", key), ("$n", name));
 
     // ---------- Writing (by the writer thread, in batches: Media.Writer) ----------
 

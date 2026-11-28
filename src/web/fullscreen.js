@@ -1,91 +1,234 @@
 'use strict';
-// Full screen (docs/plans/01-PLAN-foundation.md 3.12, 3.13): the items of a pane's list, one at a time. Each shows at
-// once from its largest thumbnail, enlarged, and is replaced by the full picture when that is decoded; the items
-// either side are read ahead. Left / Right / wheel / Home / End go through the list, Escape or Enter closes, Space
-// pauses a video, Z switches the size mode: Enlarge, Shrink, Fit, Stretch.
+// Full screen (docs/plans/01-PLAN-foundation.md 3.12, 3.13; docs/plans/08-PLAN-fullscreen-zoom-info.md): the items of
+// a pane's list, one at a time. Each shows at once from its largest thumbnail and is replaced by the full picture when
+// that is decoded; the items either side are read ahead. A picture zooms (digits 0 to 9, + and -, the wheel, a region
+// drawn with the left button) and moves (the right button, the arrows, Page Up / Down, Home / End while it does not
+// fit); Ctrl+Left / Right / Home / End always go through the list, the plain keys when it fits. Escape takes it back
+// to the size it opened in, then closes; Enter closes. Space pauses a video, Z switches the size mode, Alt+Space shows
+// or hides the information. The sizes are worked out in fullscreenzoom.js.
 
 const SizeModes = ['enlarge', 'shrink', 'fit', 'stretch'];
 const SizeNames = { enlarge: 'Enlarge', shrink: 'Shrink', fit: 'Fit', stretch: 'Stretch' };
 
 let items = [], index = 0, pane = '', mode = 'fit';
+let fs = {};               // full screen's settings, from the host (FullScreenForm.Settings)
+let infoOn = false;        // the information shown: Alt+Space, kept by the host while Imostra runs
 const stage = document.getElementById('stage');
 const ahead = new Map();   // url -> Image, the neighbours read ahead
-let shown = null;          // { item, el, width, height } of what is on the screen
+// What is on the screen: { item, el, width, height (the picture's own pixels; 0 not known yet), view, opened (the view
+// it opened in), loaded (the pixels the element has), full (its own size asked of the host) }.
+let shown = null;
+const details = new Map();   // id -> { props, place }: from the host, for the information
 
+const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
-
-// The box a picture of `w` x `h` takes on a screen of `sw` x `sh` in a size mode: Enlarge only grows a smaller one
-// (a larger one at its own size, its centre on the screen), Shrink only makes a larger one smaller, Fit does both,
-// Stretch takes the screen's width and height. In CSS px; `dpi` the screen's scale (a picture's own size in its pixels).
-function fitBox(w, h, sw, sh, m, dpi = 1) {
-  if (m === 'stretch' || !w || !h) return { w: sw, h: sh };
-  const own = { w: w / dpi, h: h / dpi };
-  const scale = Math.min(sw / own.w, sh / own.h);
-  const s = m === 'fit' ? scale : m === 'enlarge' ? Math.max(1, scale) : Math.min(1, scale);
-  return { w: own.w * s, h: own.h * s };
-}
-
-function place(el, w, h) {
-  const box = fitBox(w, h, innerWidth, innerHeight, mode, devicePixelRatio);
-  Object.assign(el.style, { width: `${box.w}px`, height: `${box.h}px`, left: `${(innerWidth - box.w) / 2}px`, top: `${(innerHeight - box.h) / 2}px` });
-}
+const sw = () => innerWidth, sh = () => innerHeight;
 
 function note(text) {
-  const n = document.getElementById('note');
+  const n = $('note');
   n.textContent = text;
   n.classList.add('on');
   clearTimeout(note.timer);
   note.timer = setTimeout(() => n.classList.remove('on'), 1400);
 }
 
+// ---------- The picture on the screen ----------
+
+// A video: in its box, as before; it does not zoom.
+function placeVideo(el, w, h) {
+  const box = fitBox(w, h, sw(), sh(), mode, devicePixelRatio);
+  Object.assign(el.style, { width: `${box.w}px`, height: `${box.h}px`, left: `${(sw() - box.w) / 2}px`, top: `${(sh() - box.h) / 2}px` });
+}
+
+// The picture drawn as its view says: laid out at its own size, scaled by a transform (3.1).
+function draw() {
+  const s = shown;
+  if (!s?.view || s.item.kind === 'video') return;
+  const v = s.view;
+  Object.assign(s.el.style, { left: '0px', top: '0px', width: `${v.ow}px`, height: `${v.oh}px`, transformOrigin: '0 0',
+    transform: `translate(${v.x}px, ${v.y}px) scale(${v.zx}, ${v.zy})`,
+    imageRendering: fs.pixels === 'squares' && Math.max(v.zx, v.zy) > 1.0001 ? 'pixelated' : 'auto' });
+  fullWhenNeeded();
+  overview();
+  info();
+}
+
+// The picture's own size known (or known better): the view it opens in, or the zoom kept as it looks.
+function sized(w, h, reset) {
+  const s = shown;
+  if (!s || !w || !h) return;
+  const ow = w / devicePixelRatio, oh = h / devicePixelRatio;
+  if (s.view && !reset) {
+    const k = s.view.ow / ow;
+    s.view = { ...s.view, ow, oh, zx: s.view.zx * k, zy: s.view.zy * k };
+    s.opened = modeView(ow, oh, sw(), sh(), mode);
+  } else s.view = s.opened = modeView(ow, oh, sw(), sh(), mode);
+  s.width = w;
+  s.height = h;
+  draw();
+  if (reset || !s.view) overview(true);
+}
+
+// A new view: drawn, and what goes with a zoom or a move shown.
+function setView(v, zoomed) {
+  if (!shown?.view || !v) return;
+  shown.view = v;
+  draw();
+  if (zoomed) percent();
+  overview(true);
+}
+
+const isPicture = () => shown?.item.kind !== 'video' && !!shown?.view;
+const pictureFits = () => !isPicture() || fits(shown.view, sw(), sh());
+
+// HEIC, TIFF, RAW come at the screen's size: zoomed past it, the picture at its own size is asked (3.5); the one
+// shown meanwhile is scaled up.
+function fullWhenNeeded() {
+  const s = shown;
+  if (!s || s.item.browser || s.full || !s.width || !s.loaded) return;
+  if (s.view.ow * s.view.zx * devicePixelRatio <= s.loaded * 1.01) return;
+  s.full = true;
+  const url = s.item.url.replace(/([?&])w=\d+&h=\d+/, `$1w=${s.width}&h=${s.height}`);
+  const big = Object.assign(new Image(), { decoding: 'async', src: url });
+  big.onload = () => { if (shown === s) { s.el.src = big.src; s.loaded = big.naturalWidth; } };
+}
+
+// ---------- The zoom percentage and the overview frame (3.1, 3.3) ----------
+
+function percent() {
+  const el = $('zoom');
+  if (!fs.zoomShow || !isPicture()) return el.classList.remove('on');
+  el.textContent = percentText(shown.view);
+  el.classList.add('on');
+  clearTimeout(percent.timer);
+  percent.timer = setTimeout(() => el.classList.remove('on'), Math.max(0.2, fs.zoomSeconds ?? 1.5) * 1000);
+}
+
+const OverviewSide = 200;   // CSS px, its longer side [chosen, not measured]
+
+// Shown while the picture does not fit, after a zoom or move (`touched`), for the time set (0: as long as it does not fit).
+function overview(touched) {
+  overviewShown(touched);
+  info();   // the information beside it, or not
+}
+
+function overviewShown(touched) {
+  const el = $('overview');
+  if (!fs.overview || !isPicture() || pictureFits()) { clearTimeout(overview.timer); return el.classList.remove('on'); }
+  const v = shown.view, k = OverviewSide / Math.max(v.ow, v.oh);
+  const w = v.ow * k, h = v.oh * k;
+  const img = el.querySelector('img');
+  if (img.getAttribute('src') !== shown.item.thumb) img.src = shown.item.thumb;
+  Object.assign(el.style, { width: `${w}px`, height: `${h}px` });
+  const part = shownPart(v, sw(), sh());
+  Object.assign(el.querySelector('.mark').style, { left: `${part.left * w}px`, top: `${part.top * h}px`,
+    width: `${part.width * w}px`, height: `${part.height * h}px` });
+  el.className = `on ${fs.overviewPlace ?? 'bottom-right'}`;
+  if (!touched && el.dataset.faded) el.classList.remove('on');
+  if (!touched) return;
+  delete el.dataset.faded;
+  clearTimeout(overview.timer);
+  const secs = fs.overviewSeconds ?? 3;
+  if (secs > 0) overview.timer = setTimeout(() => { el.dataset.faded = '1'; el.classList.remove('on'); info(); }, secs * 1000);
+}
+
+// ---------- The information (3.6) ----------
+
+function info() {
+  const el = $('info');
+  if (!infoOn || !shown) { el.hidden = true; return; }
+  const d = details.get(shown.item.id);
+  const lines = infoLines(fs.fields, infoValues(shown.item, index + 1, items.length, d?.props, d?.place, isPicture() ? shown.view : null), !!fs.infoEmpty);
+  el.replaceChildren(...lines.map(l => Object.assign(document.createElement('span'), { className: 'field', textContent: l.text })));
+  el.hidden = !lines.length;
+  const place = fs.infoPlace ?? 'bottom';
+  el.className = `${place} ${fs.infoAlign ?? 'start'} ${place === 'left' || place === 'right' ? 'down' : 'across'} ${fs.infoBackground === 'shadow' ? 'shadow' : 'band'}`;
+  const band = fs.infoBandColour || '#000000';
+  const alpha = Math.round(Math.min(100, Math.max(0, fs.infoBandOpacity ?? 50)) * 2.55).toString(16).padStart(2, '0');
+  Object.assign(el.style, { color: fs.infoColour || '#ffffff', fontSize: `${fs.infoSize ?? 14}px`,
+    background: fs.infoBackground === 'shadow' ? 'none' : band + alpha });
+  // The overview frame at the same edge: it keeps the corner, the information goes beside it.
+  const ovPlace = (fs.overviewPlace ?? 'bottom-right').split('-');
+  el.style.margin = '0';
+  if ($('overview').classList.contains('on')) {
+    const room = `${OverviewSide + 24}px`;
+    if (ovPlace[0] === place && ovPlace[1] !== 'center') el.style[ovPlace[1] === 'left' ? 'marginLeft' : 'marginRight'] = room;
+    else if (ovPlace[1] === place) el.style[ovPlace[0] === 'top' ? 'marginTop' : 'marginBottom'] = room;
+  }
+}
+
+function askDetails(item) {
+  if (!item || item.kind === 'video' || details.has(item.id)) return;
+  details.set(item.id, {});
+  post({ op: 'details', id: item.id });
+}
+
+// ---------- Going through the list ----------
+
 function show(i) {
   if (!items.length) return;
   index = Math.max(0, Math.min(items.length - 1, i));
   const item = items[index];
-  document.getElementById('paused').style.display = 'none';
+  $('paused').style.display = 'none';
+  $('zoom').classList.remove('on');
   if (item.kind === 'video') {
     const v = document.createElement('video');
     v.autoplay = true;
     v.controls = true;
     v.poster = item.thumb;
     v.src = item.url;
-    v.addEventListener('loadedmetadata', () => { if (shown?.el === v) { shown.width = v.videoWidth; shown.height = v.videoHeight; place(v, v.videoWidth, v.videoHeight); } });
+    v.addEventListener('loadedmetadata', () => { if (shown?.el === v) { shown.width = v.videoWidth; shown.height = v.videoHeight; placeVideo(v, v.videoWidth, v.videoHeight); } });
     v.addEventListener('error', () => note(`${name(item)}: cannot be played here`));
     shown = { item, el: v, width: 16, height: 9 };
-    place(v, 16 * 100, 9 * 100);
+    placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
   } else {
-    // At once: the thumbnail, at the size the picture will have (its proportions known when it loads).
+    // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();
     img.decoding = 'async';
-    shown = { item, el: img, width: 0, height: 0 };
+    img.draggable = false;
+    shown = { item, el: img, width: 0, height: 0, view: null, opened: null, loaded: 0, full: false };
+    const s = shown;
     const full = ahead.get(item.url) ?? Object.assign(new Image(), { decoding: 'async', src: item.url });
     const thumb = new Image();
     thumb.src = item.thumb;
-    const sized = (w, h) => { if (shown?.el === img) { shown.width = w; shown.height = h; place(img, w, h); } };
     thumb.onload = () => {
-      if (shown?.el !== img || img.dataset.full) return;
+      if (shown !== s || img.dataset.full) return;
       img.src = thumb.src;
-      // At the full picture's size when the pane knows it (item.width), else fitted to the screen meanwhile.
-      if (item.width && item.height) return sized(item.width, item.height);
-      const box = fitBox(thumb.naturalWidth, thumb.naturalHeight, innerWidth, innerHeight, 'fit');
-      Object.assign(img.style, { width: `${box.w}px`, height: `${box.h}px`, left: `${(innerWidth - box.w) / 2}px`, top: `${(innerHeight - box.h) / 2}px` });
+      const own = realSize(item);
+      if (own) return sized(own.w, own.h, true);
+      const box = fitBox(thumb.naturalWidth, thumb.naturalHeight, sw(), sh(), 'fit');
+      Object.assign(img.style, { transform: 'none', width: `${box.w}px`, height: `${box.h}px`, left: `${(sw() - box.w) / 2}px`, top: `${(sh() - box.h) / 2}px` });
     };
     const swap = () => {
-      if (shown?.el !== img) return;
+      if (shown !== s) return;
       img.dataset.full = '1';
       img.src = full.src;
-      sized(full.naturalWidth, full.naturalHeight);
+      s.loaded = full.naturalWidth;
+      // A type the browser shows: its own size is what it decoded. Another: the host's picture is screen-sized, its
+      // own size comes with its details.
+      const own = item.browser ? { w: full.naturalWidth, h: full.naturalHeight } : realSize(item) ?? { w: full.naturalWidth, h: full.naturalHeight };
+      sized(own.w, own.h, !s.view || !s.width);
     };
     if (full.complete && full.naturalWidth) swap();
     else {
       full.onload = swap;
-      full.onerror = () => { if (shown?.el === img && !img.src) note(`${name(item)}: cannot be shown`); };
+      full.onerror = () => { if (shown === s && !img.src) note(`${name(item)}: cannot be shown`); };
     }
     stage.replaceChildren(img);
   }
   readAhead();
+  askDetails(item);
+  info();
+  overview(false);
   post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
+}
+
+// The picture's own pixels from its details (HEIC, RAW: the host's picture is smaller); null when not known.
+function realSize(item) {
+  const p = details.get(item.id)?.props;
+  const w = p?.['System.Image.HorizontalSize']?.[1], h = p?.['System.Image.VerticalSize']?.[1];
+  return w && h ? { w, h } : null;
 }
 
 // The pictures either side, read ahead (3.13: full screen never waits); the rest let go.
@@ -96,6 +239,7 @@ function readAhead() {
     if (!it || it.kind === 'video') continue;
     want.add(it.url);
     if (!ahead.has(it.url)) ahead.set(it.url, Object.assign(new Image(), { decoding: 'async', src: it.url }));
+    askDetails(it);
   }
   for (const url of [...ahead.keys()]) if (!want.has(url) && url !== items[index]?.url) ahead.delete(url);
 }
@@ -107,47 +251,135 @@ function close() {
   stage.replaceChildren();
   shown = null;
   ahead.clear();
+  $('overview').classList.remove('on');
+  $('zoom').classList.remove('on');
+  $('info').hidden = true;
   post({ op: 'close', pane, id: items[index]?.id ?? null });
 }
 
 function setMode(m) {
   mode = m;
-  if (shown) place(shown.el, shown.width || 1600, shown.height || 900);
+  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  else if (shown?.width) sized(shown.width, shown.height, true);
   note(SizeNames[m]);
   post({ op: 'size', size: m });
 }
 
+// Escape (3.3): back to the size the picture opened in; at that size, or fitted, closes.
+function escape() {
+  const s = shown;
+  if (isPicture() && !sameView(s.view, s.opened) && !isFitted(s.view, sw(), sh())) return setView(s.opened, true);
+  close();
+}
+
+// ---------- Keys ----------
+
 addEventListener('keydown', e => {
   const k = e.key;
-  if (k === 'ArrowRight' || k === 'PageDown') show(index + 1);
-  else if (k === 'ArrowLeft' || k === 'PageUp') show(index - 1);
-  else if (k === 'Home') show(0);
-  else if (k === 'End') show(items.length - 1);
-  else if (k === 'Escape' || k === 'Enter') close();
+  // Alt+Space: the information on or off, for every full screen while Imostra runs (3.6).
+  if (e.altKey && (e.code === 'Space' || k === ' ')) {
+    infoOn = !infoOn;
+    post({ op: 'info', on: infoOn });
+    info();
+    return e.preventDefault();
+  }
+  if (e.altKey) return;
+  const picture = isPicture(), fitting = pictureFits();
+  const step = d => show(d === 'first' ? 0 : d === 'last' ? items.length - 1 : index + d);
+  const stepKeys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1, Home: 'first', End: 'last' };
+  if (e.ctrlKey && (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End')) step(stepKeys[k]);
+  else if (k in stepKeys && (fitting || !picture)) step(stepKeys[k]);
+  else if (picture && !fitting && moved(shown.view, k, sw(), sh())) setView(moved(shown.view, k, sw(), sh()), false);
+  else if (picture && !e.ctrlKey && /^[0-9]$/.test(k)) setView(toLevel(shown.view, +k, fs.levelFactor ?? 1.5, sw(), sh()), true);
+  else if (picture && (k === '+' || k === '=')) setView(zoomBy(shown.view, fs.levelFactor ?? 1.5, sw() / 2, sh() / 2, sw(), sh()), true);
+  else if (picture && (k === '-' || k === '_')) setView(zoomBy(shown.view, 1 / (fs.levelFactor ?? 1.5), sw() / 2, sh() / 2, sw(), sh()), true);
+  else if (k === 'Escape') escape();
+  else if (k === 'Enter') close();
   else if (k === ' ') {
     const v = stage.querySelector('video');
     if (!v) return show(index + 1);
     if (v.paused) v.play(); else v.pause();
-    document.getElementById('paused').style.display = v.paused ? 'block' : 'none';
+    $('paused').style.display = v.paused ? 'block' : 'none';
   } else if (k === 'z' || k === 'Z') setMode(SizeModes[(SizeModes.indexOf(mode) + (e.shiftKey ? 3 : 1)) % 4]);
   else return;
   e.preventDefault();
 });
 
-addEventListener('wheel', e => {
-  if (e.target instanceof HTMLVideoElement && e.ctrlKey) return;
-  show(index + (e.deltaY > 0 ? 1 : -1));
-}, { passive: true });
+// ---------- The mouse (3.2) ----------
 
+// The wheel zooms around the point under the mouse, by its own factor a notch.
+addEventListener('wheel', e => {
+  if (!isPicture() || !e.deltaY) return;
+  e.preventDefault();
+  const f = fs.wheelFactor ?? 1.05;
+  setView(zoomBy(shown.view, e.deltaY < 0 ? f : 1 / f, e.clientX, e.clientY, sw(), sh()), true);
+}, { passive: false });
+
+// Left: a region drawn, zoomed to fill the screen. Right: the picture moved while it does not fit.
+let drag = null;
+addEventListener('pointerdown', e => {
+  if (!isPicture() || (e.button !== 0 && e.button !== 2)) return;
+  drag = { button: e.button, x: e.clientX, y: e.clientY, view: shown.view, id: e.pointerId };
+  document.documentElement.setPointerCapture?.(e.pointerId);
+});
+addEventListener('pointermove', e => {
+  if (!drag || !isPicture()) return;
+  if (drag.button === 2) {
+    if (!pictureFits()) setView(moveBy(drag.view, e.clientX - drag.x, e.clientY - drag.y, sw(), sh()), false);
+    return;
+  }
+  const r = $('region');
+  Object.assign(r.style, { left: `${Math.min(drag.x, e.clientX)}px`, top: `${Math.min(drag.y, e.clientY)}px`,
+    width: `${Math.abs(e.clientX - drag.x)}px`, height: `${Math.abs(e.clientY - drag.y)}px` });
+  r.hidden = Math.abs(e.clientX - drag.x) < RegionMin && Math.abs(e.clientY - drag.y) < RegionMin;
+});
+addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  $('region').hidden = true;
+  if (d.button !== 0 || !isPicture()) return;
+  const v = regionView(shown.view, { x: Math.min(d.x, e.clientX), y: Math.min(d.y, e.clientY),
+    w: Math.abs(e.clientX - d.x), h: Math.abs(e.clientY - d.y) }, sw(), sh());
+  if (v) setView(v, true);
+});
+addEventListener('contextmenu', e => e.preventDefault());   // full screen has no menu
 addEventListener('dblclick', close);
-addEventListener('resize', () => { if (shown) place(shown.el, shown.width || 1600, shown.height || 900); });
+addEventListener('resize', () => {
+  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  else if (shown?.width) sized(shown.width, shown.height, true);
+});
+
+// ---------- From the host ----------
 
 window.chrome?.webview?.addEventListener('message', e => {
   const m = e.data;
+  if (m.event === 'details') {
+    const d = details.get(m.id) ?? {};
+    d.props = m.props ?? {};
+    details.set(m.id, d);
+    // HEIC, RAW: now its own size is known, the zoom is kept as it looks.
+    if (shown?.item.id === m.id && !shown.item.browser && shown.view && realSize(shown.item)) {
+      const own = realSize(shown.item);
+      if (own.w !== shown.width || own.h !== shown.height) sized(own.w, own.h, sameView(shown.view, shown.opened));
+    }
+    if (shown?.item.id === m.id) info();
+    return;
+  }
+  if (m.event === 'place') {
+    const d = details.get(m.id) ?? {};
+    d.place = m.place;
+    details.set(m.id, d);
+    if (shown?.item.id === m.id) info();
+    return;
+  }
   if (m.event !== 'show') return;
   items = m.items;
   pane = m.pane;
   mode = SizeModes.includes(m.size) ? m.size : 'fit';
+  fs = m.settings ?? {};
+  infoOn = !!m.infoOn;
   ahead.clear();
+  details.clear();
   show(m.index);
 });

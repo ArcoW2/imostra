@@ -1,8 +1,10 @@
 # Plan 08: Full screen: zooming, moving through a picture, and information over it
 
-Status: not started; see Status.
+Status: partly executed; see Status and As built.
 
 - 2026-11-28: draft.
+- 2026-11-28: partly executed: everything but the checks with a HEIC or RAW, a picture with GPS, the place name
+  online and Alt+Space with real keys; the settings' preview of the layout is open.
 
 Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
 is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
@@ -34,22 +36,26 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Reference |
 |---|---|---|
+| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | 3.1; 6.1 |
+| Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | 3.1; 3.7; 6.1 |
+| Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | 3.2; 6.1 |
+| Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | 3.3; 6.1 |
+| Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | 3.3; 3.7; 6.2 |
+| Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | 3.4; 6.1 |
+| Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | 3.5; 6.1 |
+| Information | the fields over the picture: which, their order, names, place and colours; Alt+Space on and off | 3.6; 6.3 |
+| GPS place | the place name: from what was found before, online only when allowed | 3.6; 6.4 |
+| Settings | Settings > Media > Full screen: the zoom, the overview frame, the information and how it is shown | 3.7; 6.5 |
+| Tests | the levels (the table of 3.1), the limits, the wheel, a region, moving, Escape, the fields; the test copy | 3.8; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | -- | 3.1 |
-| Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
-| Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | zoom levels | 3.2 |
-| Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | zoom levels | 3.3 |
-| Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | moving through | 3.3; 3.7 |
-| Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
-| Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | zoom levels | 3.5 |
-| Information | the fields over the picture: which, their order, names, place and colours; Alt+Space on and off | -- | 3.6 |
-| GPS place | the place name: from what was found before, online only when allowed | information | 3.6 |
-| Settings | Settings > Media > Full screen: the information and how it is shown | information | 3.7 |
-| Tests | the level and box per key; the keys per state; the fields | -- | 3.8 |
+| Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS (coordinates, its place kept) | test pictures with them | 3.8 |
+| Place names online | a name asked of Nominatim with the setting on, and kept | the user's go to send coordinates out | 3.6; 3.8 |
+| Alt+Space with real keys | the information toggled, Windows' system menu not opening | a check by hand | 3.6; 6.3 |
+| Settings preview | a preview of the information's layout in the settings | open question 1 | 3.7 |
 
 ## 3. Details
 
@@ -200,4 +206,78 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ## 4. Open questions
 
-None.
+1. **A preview of the layout in the settings.** The information's settings (place, alignment, colours, size,
+   fields) are applied in full screen only. Is a small preview of how they look wanted in Settings > Media > Full
+   screen, or is trying it in full screen enough?
+
+## 5. (not used)
+
+## 6. As built
+
+### 6.1 Zoom, moving, stepping
+
+- `src/web/fullscreenzoom.js`: the sizes as plain functions (levels, zoom by a factor around a point, a region, moving,
+  the percentage, the part shown), so the tests run them; `src/web/fullscreen.js` uses them. A picture is laid out at
+  its own size (its pixels / the screen's scale) and scaled by a transform; a video keeps its box and does not zoom.
+- Chosen in the build, not measured: a drag smaller than 8 px is a click; an arrow moves a tenth of the screen; the
+  zoom percentage shows one decimal below 10% ("2.5%").
+- A level makes the zoom the same across and down (a stretched picture loses its stretch); +, - and the wheel keep it.
+- Escape: back to the view the picture opened in (its size mode), unless it is that view or fitted: then it closes.
+  Z sets the opened view anew.
+- The wheel no longer steps; on a video it does nothing. Right click has no menu.
+- Full resolution: the host says per item whether the browser shows the type; for one it does not, the picture's own
+  size comes with its details (Windows' pixel size), and zoomed past what was loaded, the host is asked for it at that
+  size (`~media/file` with the picture's own width and height; the host's limit of 8192 px a side holds). [Not yet
+  checked with a real HEIC or RAW: the test copy has none.]
+- Memory while zooming, in the test copy (a 6000 x 3375 JPEG on a 3440 x 1440 screen, the bottom bar's figure after
+  ten seconds each): 897 MB fitted, 817 MB at 50000%, 851 MB fitted again. Zooming in does not take memory.
+
+### 6.2 The overview frame
+
+- 200 CSS px on its longer side [chosen, not measured], the store's largest thumbnail in it, the part on the screen
+  marked. Shown also when a picture opens without fitting (Enlarge). At the information's edge, the information moves
+  aside while the frame is shown.
+
+### 6.3 The information
+
+- The fields and their values: `infoValues` and `infoLines` (fullscreenzoom.js). Number: "3 / 12"; Size: "6000 x 3375,
+  950 KB"; Camera: the maker left out when the model starts with it; Exposure: time, f-number, ISO, focal length;
+  Rating: stars.
+- The values come from the host (`details`): Windows' property values through the media store (`Library.Props`, on an
+  STA thread), asked when a picture is shown and for its neighbours.
+- Alt+Space: kept in the host (`FullScreenForm`, static) while Imostra runs; until the first Alt+Space the setting
+  "Show information" holds. `FullScreenForm` drops Windows' system menu key (WM_SYSCOMMAND SC_KEYMENU with a space),
+  so the menu cannot open [not yet checked with real keys].
+
+### 6.4 The GPS place
+
+- `src/Media/Places.cs`: kept in the central media store (a table `places`) by the coordinates rounded to 2 decimals,
+  about a kilometre [chosen, not measured], and in memory. Online only with the setting "Look up place names online"
+  (off by default): Nominatim's reverse lookup, one request a second at most, the app named in the request
+  ("Imostra/1.0"), the system's language asked; "Town, Country" from its answer. Nothing was sent online in the build
+  or the tests.
+
+### 6.5 Settings
+
+- Settings > Media > Full screen, after the size mode: the zoom step (50%), the wheel's zoom (5%), pixels zoomed in
+  (Smooth), the zoom percentage (on, 1.5 s), the overview frame (on, bottom right, 3 s), information at start (on), the
+  fields (name, number and date taken shown), fields without information (off), the place (bottom, at the start), the
+  text colour (white), the background (a black band at 50%), the text size (14 px), place names online (off). The
+  numbers are starting values, not measured.
+- The fields: a list of their own in the settings window (`settings.js`, kind `infoFields`, marked `Imostra:`): Show,
+  With its name, Up and Down per field.
+
+### 6.6 Tests
+
+- Unit (`tests/Imostra.Tests/FullScreenZoomTests.cs`): the levels are the table of 3.1, every column; zooming stops
+  at 50000% (a level and a region too) and at 1%; the wheel keeps the point under the mouse; a wide and a tall region,
+  a click; moving inside the edges (Home, End, an arrow, Page Down, only too wide), a picture that fits stays in the
+  middle; the opened and the fitted view for Escape; the percentage, stretched too; the fields in their order, with
+  and without name and value; the values of a picture. `PlacesTests`: the rounding, south and west, the name.
+- In the test copy (over CDP, a 6000 x 3375 JPEG): opened fitted with the information at the bottom; 0 to 100% with
+  the percentage and the overview frame (its mark at the bottom right after End); 50000% with square pixels; Escape
+  back to fitted, then closed; Right moving the zoomed picture, Ctrl+Right and Ctrl+End stepping, Home on a fitted
+  one going to the first; a region to 489%, the wheel, a right drag; Alt+Space hiding the information and still
+  hidden in the next full screen; the size from the picture's details; GPS and place "unknown" with that setting on.
+  The settings' field list: Down and Reset.
+- The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes` (plan 01 6.6).

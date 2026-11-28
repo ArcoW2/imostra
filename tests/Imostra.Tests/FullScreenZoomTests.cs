@@ -1,0 +1,195 @@
+using System.Text.Json.Nodes;
+using Imostra.Frame;
+using Imostra.Media;
+using Jint;
+
+namespace Imostra.Tests;
+
+// Full screen's zoom, moving and information (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.8): the plain functions of
+// src/web/fullscreenzoom.js, run.
+public class FullScreenZoomTests
+{
+    static readonly string Web = Path.GetDirectoryName(AppHost.FindProjectFolder(AppContext.BaseDirectory, Path.Combine("web", "frame"))!)!;
+
+    static Jint.Engine Engine()
+    {
+        var e = new Jint.Engine();
+        e.Execute(File.ReadAllText(Path.Combine(Web, "fullscreenzoom.js")));
+        return e;
+    }
+
+    static double Num(Jint.Engine e, string js) => e.Evaluate(js).AsNumber();
+    static string Str(Jint.Engine e, string js) => e.Evaluate(js).ToString();
+
+    [Theory]
+    // The table of 3.1: a screen of 1920 x 1080, a factor of 1.5, the picture's width (16:9) and its levels in %.
+    [InlineData(128, new[] { 100, 1500, 2250, 3375, 5063, 7594, 11391, 17086, 25629, 38443 })]
+    [InlineData(1600, new[] { 100, 120, 180, 270, 405, 608, 911, 1367, 2050, 3075 })]
+    [InlineData(1920, new[] { 100, 100, 150, 225, 338, 506, 759, 1139, 1709, 2563 })]
+    [InlineData(2400, new[] { 100, 80, 120, 180, 270, 405, 608, 911, 1367, 2050 })]
+    [InlineData(3840, new[] { 100, 50, 75, 113, 169, 253, 380, 570, 854, 1281 })]
+    [InlineData(9600, new[] { 100, 20, 30, 45, 68, 101, 152, 228, 342, 513 })]
+    public void TheLevelsAreTheTablesOf31(int width, int[] percents)
+    {
+        var e = Engine();
+        e.Execute($"var v = modeView({width}, {width * 9 / 16}, 1920, 1080, 'fit');");
+        for (var level = 0; level <= 9; level++)
+            Assert.Equal(percents[level], (int)Math.Round(Num(e, $"toLevel(v, {level}, 1.5, 1920, 1080).zx * 100"), MidpointRounding.AwayFromZero));
+    }
+
+    [Fact]
+    public void ZoomingStopsAt1And50000Percent()
+    {
+        var e = Engine();
+        e.Execute("var v = modeView(128, 72, 1920, 1080, 'fit'); var w = v; for (let i = 0; i < 40; i++) w = zoomBy(w, 1.5, 960, 540, 1920, 1080);");
+        Assert.Equal(500, Num(e, "w.zx"), 6);
+        Assert.Equal(500, Num(e, "zoomBy(w, 1.05, 10, 10, 1920, 1080).zx"), 6);
+        e.Execute("for (let i = 0; i < 200; i++) w = zoomBy(w, 1 / 1.5, 960, 540, 1920, 1080);");
+        Assert.Equal(0.01, Num(e, "w.zx"), 6);
+        Assert.Equal(0.01, Num(e, "zoomBy(w, 1 / 1.05, 0, 0, 1920, 1080).zx"), 6);
+        // A level past 50000% stops there too (a region as well).
+        Assert.Equal(500, Num(e, "toLevel(modeView(4, 2, 1920, 1080, 'fit'), 9, 1.5, 1920, 1080).zx"), 6);
+        Assert.Equal(500, Num(e, "regionView(toLevel(v, 9, 1.5, 1920, 1080), { x: 0, y: 0, w: 20, h: 20 }, 1920, 1080).zx"), 6);
+    }
+
+    [Fact]
+    public void TheWheelKeepsThePointUnderTheMouse()
+    {
+        var e = Engine();
+        e.Execute("var v = modeView(3840, 2160, 1920, 1080, 'fit'); var z = zoomBy(v, 1.05 ** 10, 300, 200, 1920, 1080);");
+        // The picture's point under (300, 200) before and after.
+        Assert.Equal(Num(e, "(300 - v.x) / v.zx"), Num(e, "(300 - z.x) / z.zx"), 6);
+        Assert.Equal(Num(e, "(200 - v.y) / v.zy"), Num(e, "(200 - z.y) / z.zy"), 6);
+    }
+
+    [Fact]
+    public void ARegionFillsTheScreenItsLongerSideFitting()
+    {
+        var e = Engine();
+        e.Execute("var v = modeView(1920, 1080, 1920, 1080, 'fit');");
+        // A wide region: its width fits; its middle in the middle of the screen.
+        e.Execute("var r = regionView(v, { x: 100, y: 100, w: 480, h: 100 }, 1920, 1080);");
+        Assert.Equal(4, Num(e, "r.zx"), 6);
+        Assert.Equal(960, Num(e, "r.x + 340 * r.zx"), 6);
+        Assert.Equal(540, Num(e, "r.y + 150 * r.zy"), 6);
+        // A tall one: its height fits.
+        Assert.Equal(1080.0 / 270, Num(e, "regionView(v, { x: 500, y: 100, w: 50, h: 270 }, 1920, 1080).zx"), 6);
+        // Too small: a click.
+        Assert.Equal("null", Str(e, "String(regionView(v, { x: 5, y: 5, w: 3, h: 4 }, 1920, 1080))"));
+    }
+
+    [Fact]
+    public void MovingStaysInsideThePicturesEdges()
+    {
+        var e = Engine();
+        e.Execute("var v = toLevel(modeView(3840, 2160, 1920, 1080, 'fit'), 0, 1.5, 1920, 1080);");   // 100%: twice the screen
+        Assert.False(e.Evaluate("fits(v, 1920, 1080)").AsBoolean());
+        e.Execute("var h = moved(v, 'Home', 1920, 1080), n = moved(v, 'End', 1920, 1080);");
+        Assert.Equal(0, Num(e, "h.x"));
+        Assert.Equal(0, Num(e, "h.y"));
+        Assert.Equal(-1920, Num(e, "n.x"));
+        Assert.Equal(-1080, Num(e, "n.y"));
+        Assert.Equal(0, Num(e, "moved(h, 'ArrowLeft', 1920, 1080).x"));                 // at the left edge already
+        Assert.Equal(-192, Num(e, "moved(h, 'ArrowRight', 1920, 1080).x"), 6);          // a tenth of the screen
+        Assert.Equal(-1080, Num(e, "moved(h, 'PageDown', 1920, 1080).y"), 6);           // a screen's height
+        // Only too wide: Page Down goes a screen's width.
+        e.Execute("var wide = modeView(4000, 1000, 1920, 1080, 'enlarge');");
+        Assert.Equal(-1920, Num(e, "moved(moved(wide, 'Home', 1920, 1080), 'PageDown', 1920, 1080).x"), 6);
+        // A picture that fits stays in the middle.
+        e.Execute("var s = modeView(800, 600, 1920, 1080, 'shrink');");
+        Assert.Equal(560, Num(e, "moveBy(s, 300, 300, 1920, 1080).x"));
+    }
+
+    [Fact]
+    public void EscapeKnowsTheOpenedAndTheFittedView()
+    {
+        var e = Engine();
+        e.Execute("var o = modeView(3840, 2160, 1920, 1080, 'enlarge'), f = toLevel(o, 1, 1.5, 1920, 1080);");
+        Assert.True(e.Evaluate("sameView(o, toLevel(o, 0, 1.5, 1920, 1080))").AsBoolean());
+        Assert.False(e.Evaluate("sameView(o, f)").AsBoolean());
+        Assert.True(e.Evaluate("isFitted(f, 1920, 1080)").AsBoolean());
+        Assert.False(e.Evaluate("isFitted(modeView(800, 600, 1920, 1080, 'stretch'), 1920, 1080)").AsBoolean());
+    }
+
+    [Fact]
+    public void ThePercentage()
+    {
+        var e = Engine();
+        Assert.Equal("150%", Str(e, "percentText({ zx: 1.5, zy: 1.5 })"));
+        Assert.Equal("2.5%", Str(e, "percentText({ zx: 0.025, zy: 0.025 })"));
+        Assert.Equal("1%", Str(e, "percentText({ zx: 0.01, zy: 0.01 })"));
+        Assert.Equal("120% x 95%", Str(e, "percentText({ zx: 1.2, zy: 0.95 })"));
+        Assert.Equal("240% x 180%", Str(e, "percentText(modeView(800, 600, 1920, 1080, 'stretch'))"));
+    }
+
+    [Fact]
+    public void TheFieldsInTheirOrderWithOrWithoutNameAndValue()
+    {
+        var e = Engine();
+        e.Execute("""
+            var fields = [{ id: 'gps', show: true, name: true }, { id: 'name', show: true, name: false },
+              { id: 'rating', show: true, name: false }, { id: 'taken', show: false, name: true }];
+            var values = { name: 'a.jpg', gps: '', rating: '', taken: 'today' };
+            """);
+        Assert.Equal("a.jpg", Str(e, "infoLines(fields, values, false).map(l => l.text).join('|')"));
+        // Without information shown: only a field with its name says unknown.
+        Assert.Equal("GPS: unknown|a.jpg", Str(e, "infoLines(fields, values, true).map(l => l.text).join('|')"));
+        // Every field once; one not in the setting is not shown.
+        Assert.Equal(11, Num(e, "infoOrder([{ id: 'zoom', show: true }, { id: 'zoom' }, { id: 'nope' }]).length"));
+        Assert.Equal("zoom", Str(e, "infoOrder([{ id: 'zoom', show: true }])[0].id"));
+    }
+
+    [Fact]
+    public void TheValuesOfAPicture()
+    {
+        var e = Engine();
+        e.Execute("""
+            var props = { 'System.Image.HorizontalSize': ['4000', 4000], 'System.Image.VerticalSize': ['3000', 3000], 'System.Size': ['2.1 MB', 2200000],
+              'System.Photo.CameraManufacturer': ['Canon', null], 'System.Photo.CameraModel': ['Canon EOS R6', null],
+              'System.GPS.LatitudeDecimal': ['52.1', 52.1], 'System.GPS.LongitudeDecimal': ['4.3', 4.3], 'System.GPS.LatitudeRef': ['N', null],
+              'System.Rating': ['3', 50] };
+            var x = infoValues({ id: 'C:\\p\\a.jpg' }, 3, 12, props, 'Delft, Nederland', { zx: 2, zy: 2 });
+            """);
+        Assert.Equal("a.jpg", Str(e, "x.name"));
+        Assert.Equal("3 / 12", Str(e, "x.number"));
+        Assert.Equal("4000 x 3000, 2.1 MB", Str(e, "x.size"));
+        Assert.Equal("Canon EOS R6", Str(e, "x.camera"));
+        Assert.Equal("52.10000 N, 4.30000 E", Str(e, "x.gps"));
+        Assert.Equal("Delft, Nederland", Str(e, "x.place"));
+        Assert.Equal(3, Num(e, "x.rating.length"));
+        Assert.Equal("200%", Str(e, "x.zoom"));
+        Assert.Equal("", Str(e, "x.exposure"));
+    }
+}
+
+// The GPS place's coordinates and name (plan 08 3.6); nothing online.
+public class PlacesTests
+{
+    [Fact]
+    public void CoordinatesRoundedSoNearbyPicturesShareAName()
+    {
+        Assert.Equal("52.01,4.36", Places.Key(52.0123, 4.3567));
+        Assert.Equal(Places.Key(52.0123, 4.3567), Places.Key(52.0141, 4.3612));
+        Assert.Equal("-33.87,151.21", Places.Key(-33.8688, 151.2093));
+    }
+
+    [Fact]
+    public void SouthAndWestAreNegative()
+    {
+        var props = new JsonObject
+        {
+            ["System.GPS.LatitudeDecimal"] = new JsonArray("33.8", 33.8), ["System.GPS.LongitudeDecimal"] = new JsonArray("70.6", 70.6),
+            ["System.GPS.LatitudeRef"] = new JsonArray("S", null), ["System.GPS.LongitudeRef"] = new JsonArray("W", null),
+        };
+        Assert.Equal((-33.8, -70.6), Places.Position(props));
+        Assert.Null(Places.Position(new JsonObject()));
+    }
+
+    [Fact]
+    public void TheNameIsTownAndCountry()
+    {
+        Assert.Equal("Delft, Nederland", Places.Name(JsonNode.Parse("""{ "address": { "town": "Delft", "country": "Nederland" }, "display_name": "x" }""")!.AsObject()));
+        Assert.Equal("Den Haag, Nederland", Places.Name(JsonNode.Parse("""{ "address": { "city": "Den Haag", "village": "y", "country": "Nederland" } }""")!.AsObject()));
+        Assert.Equal("Somewhere", Places.Name(JsonNode.Parse("""{ "display_name": "Somewhere" }""")!.AsObject()));
+    }
+}

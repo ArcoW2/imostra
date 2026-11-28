@@ -103,6 +103,37 @@ function control(def) {
     }));
     return { el: box, show: v => { paths = v ?? []; post({ op: 'listers' }); } };
   }
+  // Imostra: full screen's information fields (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.6, 3.7): [{ id, show, name }]
+  // in their order, each with Show, With its name, and Up / Down.
+  if (def.kind === 'infoFields') {
+    const Names = { name: 'Name', path: 'Path', number: 'Number in the list', taken: 'Date taken', size: 'Pixel size and file size',
+      camera: 'Camera and lens', exposure: 'Exposure', gps: 'GPS coordinates', place: 'GPS place', rating: 'Rating', zoom: 'Zoom' };
+    const box = Object.assign(document.createElement('div'), { className: 'st-list-box' });
+    const fill = v => {
+      const list = (Array.isArray(v) ? v : []).filter(f => Names[f?.id]);
+      for (const id of Object.keys(Names)) if (!list.some(f => f.id === id)) list.push({ id, show: false, name: true });
+      const write = next => set(def.name, next);
+      box.replaceChildren(...list.map((f, i) => {
+        const row = Object.assign(document.createElement('div'), { className: 'st-list-row' });
+        const check = (text, key) => {
+          const label = Object.assign(document.createElement('label'), { style: 'white-space: nowrap; margin-right: 8px' });
+          const input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!f[key] });
+          input.addEventListener('change', () => write(list.map((g, j) => j === i ? { ...g, [key]: input.checked } : g)));
+          label.append(input, ` ${text}`);
+          return label;
+        };
+        const move = (text, d) => {
+          const b = Object.assign(document.createElement('button'), { textContent: text, disabled: i + d < 0 || i + d >= list.length });
+          b.addEventListener('click', () => { const next = [...list]; [next[i], next[i + d]] = [next[i + d], next[i]]; write(next); });
+          return b;
+        };
+        row.append(Object.assign(document.createElement('span'), { textContent: Names[f.id], style: 'min-width: 11em; display: inline-block' }),
+          check('Show', 'show'), check('With its name', 'name'), move('Up', -1), move('Down', 1));
+        return row;
+      }));
+    };
+    return { el: box, show: fill };
+  }
   // A text: written when the box is left or Enter.
   if (def.kind === 'text') {
     const input = Object.assign(document.createElement('input'), { type: 'text', spellcheck: false });

@@ -4181,6 +4181,13 @@ function followParent(id) {
 function closePane(id) {
   const view = views.get(id);
   if (!view) return;
+  // Imostra: the global preview and Info pane keep where they were, for Alt+P / Alt+I (globalPane).
+  if (view === preview || view === infoPane) {
+    const pane = layout.pane(id);
+    paneHomes[view === preview ? 'globalPreview' : 'globalInfo'] = pane.floating
+      ? { floating: true, place: pane.floating.place, bounds: pane.floating.bounds }
+      : { floating: false, place: docks.placeOf(id) ?? { area: 'right' }, bounds: pane.floatBounds ?? null };
+  }
   if (view === preview) preview = null;
   if (view === infoPane) infoPane = null;
   if (view === logPane) {
@@ -4460,7 +4467,18 @@ function globalPane(info) {
   const id = layout.add({ kind: 'preview' });
   if (info) layout.pane(id).info = true;
   const other = info ? preview : infoPane;
-  const view = placeView(info ? new InfoView(id) : new PreviewView(id), other ? { pane: other.id, side: info ? 'bottom' : 'top' } : { area: 'right' });
+  // Imostra: back as it was when it was last closed (Close, Alt+P, Alt+I): floating where its window was, or docked at
+  // its place; the first time at the right.
+  const home = paneHomes[info ? 'globalInfo' : 'globalPreview'];
+  const fresh = info ? new InfoView(id) : new PreviewView(id);
+  let view;
+  if (home?.floating) {
+    views.set(id, view = fresh);
+    layout.pane(id).floating = { place: home.place ?? { area: 'right' }, bounds: home.bounds ?? null };
+    view.channel.float(home.bounds ?? null, null, { beside: true });
+    tellLayout();
+  } else view = placeView(fresh, home?.place?.pane != null && docks.find(home.place.pane) ? home.place
+    : other ? { pane: other.id, side: info ? 'bottom' : 'top' } : { area: home?.place?.area ?? 'right' });
   view.show(activePane && !(views.get(activePane) instanceof PreviewView) ? layout.state(activePane).focus : null);
   drawHeads();
   views.get(activePane)?.body.focus();   // the keyboard stays in the pane that had it

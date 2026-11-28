@@ -270,6 +270,26 @@ function appMemoryShown(m) {
     + ` (of which pictures read ahead: ${formatSize(m.preload)})\n- its pages (WebView2): ${formatSize(m.web)}`;
 }
 
+// ---------- Esc twice closes the window ----------
+
+// Two quick Escs that nothing else took (a menu, a rename, the search bar, a filter: they prevent it) close the window,
+// as its close button does; the last window closing ends Imostra. In a text box Esc is the box's.
+const EscTwiceMs = 500;   // [chosen, not measured]
+let escAt = 0;
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey
+    || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select, [contenteditable]:not([contenteditable=false])')) {
+    if (e.key !== 'Escape') escAt = 0;
+    return;
+  }
+  const now = performance.now();
+  if (now - escAt < EscTwiceMs) {
+    escAt = 0;
+    e.preventDefault();
+    post({ op: 'closeWindow' });
+  } else escAt = now;
+});
+
 // ---------- From the host ----------
 
 Object.assign(events, {

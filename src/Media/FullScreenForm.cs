@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Imostra.Frame;
+using Imostra.Frame.Shell;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -69,16 +70,76 @@ sealed class FullScreenForm : Form
             var id = item["id"]!.GetValue<string>();
             item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1]);
             item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
+            item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
         var values = SettingsFile.Load(AppHost.DataDir)["values"];
+        placesOnline = Bool(values, "placesOnline", false);
         Send(new JsonObject
         {
             ["event"] = "show", ["items"] = items, ["index"] = index, ["pane"] = pane,
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
+            ["settings"] = Settings(values), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
         });
         if (!Visible) Show(owner);
         Activate();
         web.Focus();
+    }
+
+    /// <summary>The information shown or not (Alt+Space, plan 08 3.6): for every full screen while Imostra runs; null
+    /// until Alt+Space, the setting "fullScreenInfo" until then.</summary>
+    static bool? infoShown;
+    bool placesOnline;
+
+    static bool Bool(JsonNode? values, string name, bool or) =>
+        values?[name] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : or;
+    static double Number(JsonNode? values, string name, double or, double min, double max) =>
+        Math.Clamp(values?[name] is JsonValue v && v.TryGetValue<double>(out var d) ? d : or, min, max);
+    static string Choice(JsonNode? values, string name, string or, params string[] allowed) =>
+        values?[name] is JsonValue v && v.TryGetValue<string>(out var t) && (allowed.Length == 0 || allowed.Contains(t)) ? t : or;
+
+    /// <summary>Full screen's settings as the page uses them (plan 08 3.7).</summary>
+    static JsonObject Settings(JsonNode? values) => new()
+    {
+        ["levelFactor"] = 1 + Number(values, "fullScreenLevelPercent", 50, 5, 300) / 100,
+        ["wheelFactor"] = 1 + Number(values, "fullScreenWheelPercent", 5, 1, 100) / 100,
+        ["pixels"] = Choice(values, "fullScreenPixels", "smooth", "smooth", "squares"),
+        ["zoomShow"] = Bool(values, "fullScreenZoomShow", true),
+        ["zoomSeconds"] = Number(values, "fullScreenZoomSeconds", 1.5, 0.5, 30),
+        ["overview"] = Bool(values, "fullScreenOverview", true),
+        ["overviewPlace"] = Choice(values, "fullScreenOverviewPlace", "bottom-right",
+            "top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"),
+        ["overviewSeconds"] = Number(values, "fullScreenOverviewSeconds", 3, 0, 60),
+        ["fields"] = values?["fullScreenInfoFields"]?.DeepClone(),
+        ["infoEmpty"] = Bool(values, "fullScreenInfoEmpty", false),
+        ["infoPlace"] = Choice(values, "fullScreenInfoPlace", "bottom", "top", "bottom", "left", "right"),
+        ["infoAlign"] = Choice(values, "fullScreenInfoAlign", "start", "start", "center", "end"),
+        ["infoColour"] = Choice(values, "fullScreenInfoColour", ""),
+        ["infoBackground"] = Choice(values, "fullScreenInfoBackground", "band", "band", "shadow"),
+        ["infoBandColour"] = Choice(values, "fullScreenInfoBandColour", ""),
+        ["infoBandOpacity"] = Number(values, "fullScreenInfoBandOpacity", 50, 0, 100),
+        ["infoSize"] = Number(values, "fullScreenInfoSize", 14, 8, 72),
+    };
+
+    /// <summary>What the information shows of a picture (plan 08 3.6): Windows' property values, from the media store
+    /// (or read once and kept there), in the background.</summary>
+    public static readonly string[] DetailNames =
+    [
+        "System.Photo.DateTaken", "System.Image.HorizontalSize", "System.Image.VerticalSize", "System.Size",
+        "System.Photo.CameraManufacturer", "System.Photo.CameraModel", "System.Photo.LensModel",
+        "System.Photo.ExposureTime", "System.Photo.FNumber", "System.Photo.ISOSpeed", "System.Photo.FocalLength",
+        "System.GPS.LatitudeDecimal", "System.GPS.LongitudeDecimal", "System.GPS.LatitudeRef", "System.GPS.LongitudeRef",
+        "System.Rating",
+    ];
+
+    async Task Details(string id)
+    {
+        if (!Path.IsPathFullyQualified(id) || !await NetworkGuard.Reachable(id)) return;
+        var all = await Frame.Shell.StaWorker.Once("fullscreen details", () => Library.Props([id], DetailNames));
+        var props = all[id] as JsonObject ?? [];
+        Send(new JsonObject { ["event"] = "details", ["id"] = id, ["props"] = props.DeepClone() });
+        if (Places.Position(props) is not { } at) return;
+        var place = await Places.Find(at.Lat, at.Lon, placesOnline);
+        if (place is not null) Send(new JsonObject { ["event"] = "place", ["id"] = id, ["place"] = place });
     }
 
     void Send(JsonObject msg)
@@ -101,12 +162,26 @@ sealed class FullScreenForm : Form
                 // A picture shown: read ahead, it may now make room (plan 07 3.2).
                 if (msg["id"]?.GetValue<string>() is { } seen) Preload.Seen(seen);
                 break;
+            case "info":
+                infoShown = msg["on"]?.GetValue<bool>() ?? false;
+                break;
+            case "details":
+                if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);
+                break;
             case "size":
                 // Kept as the setting, so the next full screen opens in it too.
                 if (msg["size"]?.GetValue<string>() is "enlarge" or "shrink" or "fit" or "stretch")
                     app.SetSetting("fullScreenSize", msg["size"]!.DeepClone());
                 break;
         }
+    }
+
+    // Alt+Space is the information's key (plan 08 3.6), not Windows' system menu of this window.
+    protected override void WndProc(ref Message m)
+    {
+        const int WmSysCommand = 0x0112, ScKeyMenu = 0xF100;
+        if (m.Msg == WmSysCommand && ((int)m.WParam & 0xFFF0) == ScKeyMenu && (int)m.LParam == ' ') return;
+        base.WndProc(ref m);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -150,6 +225,10 @@ static class MediaOps
                 screen.Open((JsonArray)msg["items"]!.DeepClone(), msg["index"]?.GetValue<int>() ?? 0, msg["pane"]?.GetValue<string>() ?? "", post);
                 return true;
             }
+            // Esc twice in the window (media.js): closed as its close button does.
+            case "closeWindow":
+                window.BeginInvoke(window.Close);
+                return true;
             case "mediaStatus":
                 _ = Task.Run(Library.Status).ContinueWith(t =>
                     window.BeginInvoke(() => post(new JsonObject { ["event"] = "mediaStatus", ["status"] = t.Result })), TaskScheduler.Default);
