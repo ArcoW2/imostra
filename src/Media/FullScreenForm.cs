@@ -68,7 +68,7 @@ sealed class FullScreenForm : Form
     }
 
     /// <summary>Shows `items` ({ id, kind }) from `index`; `tell` answers the page that asked (its pane's own page).</summary>
-    public void Open(JsonArray items, int index, string pane, Action<JsonObject> tell)
+    public void Open(JsonArray items, int index, string pane, Action<JsonObject> tell, bool map = false)
     {
         tellOwner = tell;
         Bounds = Screen.FromControl(owner).Bounds;
@@ -88,6 +88,7 @@ sealed class FullScreenForm : Form
             ["event"] = "show", ["items"] = items, ["index"] = index, ["pane"] = pane,
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
             ["settings"] = Settings(values), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
+            ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/09-PLAN-map.md)
         });
         if (!Visible) Show(owner);
         Activate();
@@ -151,6 +152,26 @@ sealed class FullScreenForm : Form
         if (place is not null) Send(new JsonObject { ["event"] = "place", ["id"] = id, ["place"] = place });
     }
 
+    static readonly string[] GpsNames = ["System.GPS.LatitudeDecimal", "System.GPS.LongitudeDecimal", "System.GPS.LatitudeRef", "System.GPS.LongitudeRef"];
+
+    /// <summary>The map's pictures' locations (docs/plans/09-PLAN-map.md 3.1), through the media store, in batches as
+    /// they are read; a picture without one is told too ([]), so the map can count them.</summary>
+    async Task Locations(List<string> ids)
+    {
+        const int Batch = 40;   // [chosen, not measured]
+        for (var i = 0; i < ids.Count; i += Batch)
+        {
+            var part = ids.Skip(i).Take(Batch).Where(Path.IsPathFullyQualified).ToList();
+            if (part.Count == 0) continue;
+            if (!await NetworkGuard.Reachable(part[0])) return;
+            var all = await StaWorker.Once("map locations", () => Library.Props(part, GpsNames));
+            var found = new JsonObject();
+            foreach (var id in part)
+                found[id] = all[id] is JsonObject props && Places.Position(props) is { } at ? new JsonArray(at.Lat, at.Lon) : new JsonArray();
+            Send(new JsonObject { ["event"] = "locations", ["found"] = found });
+        }
+    }
+
     void Send(JsonObject msg)
     {
         if (!loaded) { waiting = msg; return; }
@@ -176,6 +197,9 @@ sealed class FullScreenForm : Form
                 break;
             case "details":
                 if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);
+                break;
+            case "locations":
+                if (msg["ids"] is JsonArray ids) _ = Locations(ids.Select(n => n?.GetValue<string>()).OfType<string>().ToList());
                 break;
             case "pixels":
                 // P in full screen (plan 08 3.1): kept as the setting, as the size mode is.
@@ -236,7 +260,8 @@ static class MediaOps
             case "fullScreen":
             {
                 var screen = screens.GetValue(window, w => new FullScreenForm(app, w, tell));
-                screen.Open((JsonArray)msg["items"]!.DeepClone(), msg["index"]?.GetValue<int>() ?? 0, msg["pane"]?.GetValue<string>() ?? "", post);
+                screen.Open((JsonArray)msg["items"]!.DeepClone(), msg["index"]?.GetValue<int>() ?? 0, msg["pane"]?.GetValue<string>() ?? "", post,
+                    msg["map"]?.GetValue<bool>() == true);
                 return true;
             }
             // Esc twice in the window (media.js): closed as its close button does.
@@ -252,6 +277,9 @@ static class MediaOps
                 return true;
             case "mediaEmpty":
                 _ = Task.Run(Library.Empty);
+                return true;
+            case "mapEmpty":   // Settings > Media > Map > Empty (docs/plans/09-PLAN-map.md 3.8)
+                _ = Task.Run(MapTiles.Empty);
                 return true;
         }
         return false;

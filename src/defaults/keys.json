@@ -5,7 +5,8 @@
   "F1": "palette",
   "Ctrl+F1": "ribbon.onDemand",
   "Ctrl+Alt+F": "filters.toggle",
-  "Esc": "filters.escape",          // the search bar's filter emptied; without one, the pane's filter off
+  "Esc": "filters.escape",
+  "Ctrl+M": "map.open",             // the pictures on a map, full screen (docs/plans/09-PLAN-map.md)          // the search bar's filter emptied; without one, the pane's filter off
   "Enter": "item.execute",
   "Alt+Enter": "item.properties",
   "Del": "item.delete",

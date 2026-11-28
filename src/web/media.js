@@ -383,6 +383,33 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   };
 }
 
+// ---------- The map (docs/plans/09-PLAN-map.md 3.6) ----------
+
+// The map of a pane's pictures in full screen: its selection when two or more are selected, else every picture and
+// video it shows; its focused one focused on the map. Run in the page that holds the pane's items (a pane's own page).
+function openMap(paneId) {
+  const v = views.get(paneId);
+  if (!(v instanceof ListView)) return;
+  const media = v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name));
+  const chosen = media.filter(x => v.selected.has(x.id));
+  const list = chosen.length >= 2 ? chosen : media;
+  if (!list.length) return status('Map: no pictures here.', true);
+  const focus = layout.state(paneId).focus;
+  post({ op: 'fullScreen', pane: paneId, map: true, index: Math.max(0, list.findIndex(x => same(x.id, focus))),
+    items: list.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
+}
+let mapAsks = 0;
+// The action map.open (frame actions.js, marked Imostra) runs these: for a pane of pictures, or the folders pane's.
+const mapPane = () => isFolderList(activePane) ? activePane
+  : isFoldersPane(activePane) ? layout.followers(activePane, layout.keyOf(activePane)).map(f => f.id).find(isFolderList) : null;
+function mapOpenEnabled() { return !!mapPane(); }
+function mapOpenRun() {
+  const id = mapPane(), v = id && views.get(id);
+  if (!v) return status('Map: no pane of pictures.', true);
+  if (isPaged(v)) v.channel.send({ kind: 'global', key: `global:map:${++mapAsks}`, fn: 'openMap', args: [id] });
+  else openMap(id);
+}
+
 // ---------- Space: the previewed video ----------
 
 // Space in a pane (not while typing a name to find, search.js) plays or pauses the video the preview shows, wherever

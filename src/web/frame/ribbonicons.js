@@ -99,6 +99,8 @@ const RIBBON_ICONS = (() => {
     'view.menu': ['Views', '<rect x="1.5" y="1.5" width="5.5" height="5.5" rx=".8"/><rect x="9" y="1.5" width="5.5" height="5.5" rx=".8"/>' +
       '<rect x="1.5" y="9" width="5.5" height="5.5" rx=".8"/>' + p('M9 10h5.5M9 12h5.5M9 14h3.5')],
     'preview.pane': ['Pane preview', p(eye) + '<circle cx="8" cy="8" r="2"/>'],
+    // Imostra: the map (docs/plans/09-PLAN-map.md): a folded map.
+    'map.open': ['Map', p('M1.5 3.5l4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5zM5.5 2v10.5M10.5 3.5V14')],
     'info.pane': ['Pane info', '<circle cx="8" cy="8" r="6.5"/>' + p('M8 7v4.5') + dot(8, 4.6)],
     'hidden.toggle': ['Hidden items', `<path d="${page}" stroke-dasharray="2 1.6"/>` + p('M6 11.5h3') + dot(12, 12)],
     'columns.fit': ['Fit all columns', win + p('M8 2.5v3M8 10.5v3M4 8h8M5.5 6.5L4 8l1.5 1.5M10.5 6.5L12 8l-1.5 1.5')],

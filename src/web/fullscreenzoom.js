@@ -186,3 +186,36 @@ function infoValues(item, number, count, props, place, view) {
     zoom: view ? percentText(view) : '',
   };
 }
+
+// ---------- The map (docs/plans/09-PLAN-map.md 3.5) ----------
+
+// The next picture by its place on the screen from point `from` (index in `points`, [{ x, y }]) for an arrow key: among
+// the points that lie in that direction, within 45 degrees either side of it, the nearest; -1 when there is none.
+function mapNeighbour(points, from, key) {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+  const p = points[from];
+  if (!dir || !p) return -1;
+  let best = -1, bestDist = Infinity;
+  points.forEach((q, i) => {
+    if (i === from) return;
+    const dx = q.x - p.x, dy = q.y - p.y;
+    const along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * dir[1] - dy * dir[0]);
+    if (along <= 0 || across > along) return;   // not that way, or more than 45 degrees off it
+    const dist = dx * dx + dy * dy;
+    if (dist < bestDist) { bestDist = dist; best = i; }
+  });
+  return best;
+}
+
+// The cities to show (cities.json: [name, lat, lon, minZoom]): those whose zoom has come, inside the bounds
+// ({ south, west, north, east }), the most important first (the list is sorted by minZoom), at most `max`.
+function mapCities(cities, zoom, b, max = 300) {
+  const out = [];
+  for (const c of cities) {
+    if (c[3] > zoom + 0.5) break;
+    if (c[1] < b.south || c[1] > b.north || c[2] < b.west || c[2] > b.east) continue;
+    out.push(c);
+    if (out.length >= max) break;
+  }
+  return out;
+}

@@ -44,12 +44,42 @@
     #info.left { left: 0; } #info.right { right: 0; text-align: right; }
     #info.down.start { top: 0; } #info.down.center { top: 50%; transform: translateY(-50%); } #info.down.end { bottom: 0; }
     #info.down .field { padding: 4px 0; overflow-wrap: anywhere; } #info.down .field + .field { border-top: 1px solid currentColor; }
+
+    /* The map (docs/plans/09-PLAN-map.md): over everything of the picture while it is shown. */
+    #map { position: fixed; inset: 0; display: none; background: #aad3df; }
+    body.map-mode #map { display: block; }
+    body.map-mode #stage, body.map-mode #info, body.map-mode #overview, body.map-mode #zoom, body.map-mode #region { display: none !important; }
+    .map-pic img { width: 100%; height: 100%; object-fit: cover; border: 2px solid #fff; border-radius: 3px; box-sizing: border-box;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .6); background: #222; }
+    .map-pic.focused img { border-color: #ffd04a; box-shadow: 0 0 0 2px #ffd04a, 0 1px 6px rgba(0, 0, 0, .8); }
+    .map-cluster span { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(30, 90, 170, .9); color: #fff; font: 600 14px "Segoe UI", sans-serif; border: 2px solid #fff; box-sizing: border-box;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+    .leaflet-tooltip.map-city { background: none; border: none; box-shadow: none; padding: 0 2px; color: #222; font: 600 12px "Segoe UI", sans-serif;
+      text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+    .leaflet-tooltip.map-city::before { display: none; }
+    #map-note { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; z-index: 1000;
+      background: rgba(0, 0, 0, .7); color: #eee; font: 14px "Segoe UI", sans-serif; pointer-events: none; display: none; }
+    body.map-mode #map-note:not([hidden]) { display: block; }
+    #map-hover { position: fixed; z-index: 1000; padding: 6px; border-radius: 6px; background: rgba(0, 0, 0, .8); pointer-events: none; }
+    #map-hover img { display: block; max-width: 384px; max-height: 384px; }
+    .map-hover-name { color: #eee; font: 13px "Segoe UI", sans-serif; padding-top: 4px; }
+    #map-hover[hidden] { display: none; }
   </style>
+  <!-- The map (docs/plans/09-PLAN-map.md): Leaflet and its cluster add-on, Imostra's own copies (web/vendor/leaflet). -->
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="vendor/leaflet/leaflet.markercluster.js" defer></script>
   <script src="fullscreenzoom.js" defer></script>
+  <script src="fullscreenmap.js" defer></script>
   <script src="fullscreen.js" defer></script>
 </head>
 <body>
   <div id="stage"></div>
+  <div id="map"></div>
+  <div id="map-note" hidden></div>
+  <div id="map-hover" hidden><img alt=""><div class="map-hover-name"></div></div>
   <div id="region" hidden></div>
   <div id="overview"><img alt=""><div class="mark"></div></div>
   <div id="info" hidden></div>

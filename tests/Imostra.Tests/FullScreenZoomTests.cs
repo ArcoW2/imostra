@@ -216,3 +216,58 @@ public class PlacesTests
         Assert.Equal("Somewhere", Places.Name(JsonNode.Parse("""{ "display_name": "Somewhere" }""")!.AsObject()));
     }
 }
+
+// The map's plain functions (docs/plans/09-PLAN-map.md 3.5, 3.7) and the tile store's sums (3.8).
+public class MapTests
+{
+    static readonly string Web = Path.GetDirectoryName(AppHost.FindProjectFolder(AppContext.BaseDirectory, Path.Combine("web", "frame"))!)!;
+
+    static Jint.Engine Engine()
+    {
+        var e = new Jint.Engine();
+        e.Execute(File.ReadAllText(Path.Combine(Web, "fullscreenzoom.js")));
+        return e;
+    }
+
+    [Fact]
+    public void TheArrowsGoToTheNearestPictureThatWay()
+    {
+        var e = Engine();
+        e.Execute("var p = [{ x: 100, y: 100 }, { x: 200, y: 110 }, { x: 150, y: 300 }, { x: 400, y: 100 }, { x: 100, y: 20 }];");
+        Assert.Equal(1, e.Evaluate("mapNeighbour(p, 0, 'ArrowRight')").AsNumber());   // the nearest to the right
+        Assert.Equal(2, e.Evaluate("mapNeighbour(p, 0, 'ArrowDown')").AsNumber());    // 50 across, 200 down: within 45 degrees
+        Assert.Equal(4, e.Evaluate("mapNeighbour(p, 0, 'ArrowUp')").AsNumber());
+        Assert.Equal(-1, e.Evaluate("mapNeighbour(p, 0, 'ArrowLeft')").AsNumber());   // none that way: stays
+        Assert.Equal(-1, e.Evaluate("mapNeighbour([{ x: 0, y: 0 }, { x: 10, y: 30 }], 0, 'ArrowRight')").AsNumber());   // more than 45 degrees off
+        Assert.Equal(0, e.Evaluate("mapNeighbour(p, 1, 'ArrowLeft')").AsNumber());
+    }
+
+    [Fact]
+    public void TheCitiesShownAreThoseOfTheZoomInView()
+    {
+        var e = Engine();
+        e.Execute("""
+            var c = [['Amsterdam', 52.37, 4.89, 3.7], ['Utrecht', 52.09, 5.12, 5.1], ['Paris', 48.86, 2.35, 3], ['Arnhem', 51.98, 5.91, 7]];
+            c.sort((a, b) => a[3] - b[3]);
+            var nl = { south: 50.7, north: 53.6, west: 3.3, east: 7.3 };
+            """);
+        Assert.Equal("Amsterdam", e.Evaluate("mapCities(c, 4, nl).map(x => x[0]).join()").ToString());
+        Assert.Equal("Amsterdam,Utrecht,Arnhem", e.Evaluate("mapCities(c, 7, nl).map(x => x[0]).join()").ToString());
+        Assert.Equal("Paris,Amsterdam", e.Evaluate("mapCities(c, 4, { south: 40, north: 60, west: -10, east: 10 }).map(x => x[0]).join()").ToString());
+        Assert.Equal(1, e.Evaluate("mapCities(c, 9, nl, 1).length").AsNumber());
+    }
+
+    [Fact]
+    public void TheNetherlandsTilesAreKept()
+    {
+        // Amsterdam at level 12 is one of the Netherlands' kept tiles; Paris is not; nothing below level 12 + 1.
+        var (ax, ay) = MapTiles.TileOf(4.89, 52.37, 12);
+        Assert.True(MapTiles.Kept(12, ax, ay));
+        var (px, py) = MapTiles.TileOf(2.35, 48.86, 12);
+        Assert.False(MapTiles.Kept(12, px, py));
+        var (bx, by) = MapTiles.TileOf(4.89, 52.37, 13);
+        Assert.False(MapTiles.Kept(13, bx, by));
+        Assert.Equal((0, 0), MapTiles.TileOf(4.89, 52.37, 0));
+        Assert.True(MapTiles.KeptCount() > 0);
+    }
+}

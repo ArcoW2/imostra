@@ -13,7 +13,7 @@ const SETTING_TABS = [
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
-  ['Media', ['Media store', 'Files', 'Full screen', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
+  ['Media', ['Media store', 'Files', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
 ];
 
 const SETTING_ROWS = [
@@ -27,7 +27,7 @@ const SETTING_ROWS = [
     hint: 'The colours of the window in dark mode.' },
   // Imostra: the one switch for everything that goes online; each such row names it as `needs`.
   { tab: 'App', group: 'Internet', name: 'allowOnline', kind: 'toggle', title: 'Allow Imostra to go online',
-    hint: 'Off: nothing of Imostra goes to the internet, whatever the switch of each feature says. On: each feature still has its own: Look up place names online (Media > Full screen), Remote images in previews (Contents > Preview).' },
+    hint: 'Off: nothing of Imostra goes to the internet, whatever the switch of each feature says. On: each feature still has its own: Look up place names online (Media > Full screen), Map detail from the internet (Media > Map), Remote images in previews (Contents > Preview).' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonRememberTab', kind: 'toggle', title: 'Remember the ribbon tab',
     hint: 'Imostra opens a window on the ribbon tab it showed when it was closed; off: always on Home.' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonGroupNames', kind: 'toggle', title: 'Group names',
@@ -123,6 +123,13 @@ const SETTING_ROWS = [
     hint: 'Over the picture, when full screen starts. Alt+Space shows or hides it, kept while Imostra runs.' },
   { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online', needs: 'allowOnline',
     hint: 'A GPS place name not found before is asked of OpenStreetMap (Nominatim) over the internet, with the coordinates; each name found is kept and used offline after. Off: only names kept are shown, nothing goes online.' },
+  // Imostra: the map (docs/plans/09-PLAN-map.md 3.9).
+  { tab: 'Media', group: 'Map', name: 'mapOnline', kind: 'toggle', title: 'Map detail from the internet', needs: 'allowOnline',
+    hint: "OpenStreetMap's map of a place zoomed to on the map, asked over the internet (which says roughly where your pictures were taken) and kept on disk, so it is there offline after. Off, or offline: the world map that comes with Imostra, and what was kept." },
+  { tab: 'Media', group: 'Map', name: 'mapCacheMB', kind: 'range', range: [64, 16384, 64], unit: ' MB', title: 'Disk for map tiles',
+    hint: 'When it is full, the tiles used longest ago go first. The Netherlands (down to zoom level 12) is kept whatever the size.' },
+  { tab: 'Media', group: 'Map', name: 'mapThumbPx', kind: 'range', range: [24, 160, 4], unit: ' px', title: 'Pictures on the map',
+    hint: 'The size of each picture on the map. Ctrl+M (or Home > Map) opens the map; M in full screen goes to it and back.' },
   // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoFields', kind: 'infoFields', title: 'Information fields',
     hint: 'Which fields show, in this order, each with its name before it or not. GPS place: a name kept before, or found online when "Look up place names online" is on.' },

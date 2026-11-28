@@ -1,8 +1,9 @@
 # Plan 09: A map of the pictures, in full screen
 
-Status: not started; see Status.
+Status: partly executed; see Status and As built.
 
 - 2026-11-28: draft.
+- 2026-11-28: partly executed: everything but a test of the tile store held under its size.
 
 Builds on plan 01 (the media store, full screen 3.12) and plan 08 (full screen's keys, the GPS fields and place
 names, 3.6; the master switch for going online, 6.4). Nothing waits on the disk (plan 01 3.13).
@@ -31,22 +32,23 @@ least the Netherlands in a reasonable quality), with a button to empty that stor
 
 | Part | What | Reference |
 |---|---|---|
+| The pictures | the folder's or the selected ones; their locations from the media store, in the background | 3.1; 6.1 |
+| The map | the pictures on it, zoomed to fit; zoom and move | 3.2; 6.1 |
+| Close together | a circle with the number; spread out with lines on hover or click | 3.3; 6.2 |
+| Hover, click, Enter | a larger picture on hover; a click or Enter opens it full screen, Escape back to the map as left | 3.4; 6.2 |
+| Arrow keys | from picture to picture by place on the map | 3.5; 6.2 |
+| Opening and Escape | Home > Map, Ctrl+M, M in full screen; Escape closes a spread circle, then the map | 3.6; 6.3 |
+| The shipped map | one picture of the world (Natural Earth) with the large cities, in Imostra | 3.7; 6.4 |
+| Tiles online | the tiles of a place zoomed to, from OpenStreetMap when allowed | 3.8; 6.5 |
+| The tile store | kept on disk within a size (the Netherlands always), offline too; Empty | 3.8; 6.5 |
+| Settings | Settings > Media > Map | 3.9; 6.6 |
+| Tests | the pictures chosen, the circles, the arrow keys' next picture, the cities, online and offline | 3.10; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The pictures | the folder's or the selected ones; their locations from the media store, in the background | -- | 3.1 |
-| The map | the pictures on it, zoomed to fit; zoom and move | -- | 3.2 |
-| Close together | a circle with the number; spread out with lines on hover or click | -- | 3.3 |
-| Hover, click, Enter | a larger picture on hover; a click or Enter opens it full screen, Escape back to the map as left | -- | 3.4 |
-| Arrow keys | from picture to picture by place on the map | -- | 3.5 |
-| Opening and Escape | Home > Map, Ctrl+M, M in full screen; Escape closes a spread circle, then the map | -- | 3.6 |
-| The shipped map | one picture of the world (Natural Earth) with the large cities, in Imostra | -- | 3.7 |
-| Tiles online | the tiles of a place zoomed to, from OpenStreetMap when allowed | -- | 3.8 |
-| The tile store | kept on disk within a size (at least the Netherlands), offline too; Empty | -- | 3.8 |
-| Settings | Settings > Media > Map | -- | 3.9 |
-| Tests | the pictures chosen, the fit, the circles, the arrow keys' next picture, offline | -- | 3.10 |
+| Size test | the tile store over its size letting the tiles used longest ago go, the Netherlands' kept | -- | 3.8; 6.7 |
 
 ## 3. Details
 
@@ -181,3 +183,78 @@ Imostra must be able to stay wholly offline (plan 08 6.4).
 ## 4. Open questions
 
 None.
+
+## 5. (not used)
+
+## 6. As built
+
+### 6.1 The pictures and the map
+
+- `src/web/fullscreenmap.js` in full screen's page (`fullscreen.html`), with Leaflet 1.9.4 and Leaflet.markercluster
+  1.5.3 in `src/web/vendor/leaflet` (their licences beside them: BSD-2-Clause and MIT, checked).
+- The locations: the page asks the host (`locations`), which reads them through the media store in batches of 40
+  [chosen, not measured] and tells each batch (`FullScreenForm.Locations`); a picture without one counts for the note
+  ("1 of 8 without a location"; "Reading the locations: n of m" meanwhile). The map fits as they come, until the user
+  zooms or moves it; F fits again (chosen for the key of 3.2). One picture or all at one spot: zoom 12 [chosen, not
+  measured].
+- A picture's side on the map: the setting (56 px by default), its image the store's 384 px thumbnail scaled.
+
+### 6.2 Circles, hover, arrows
+
+- Circles: Leaflet.markercluster, pictures within 36 px [chosen, not measured] one circle; hover spreads it
+  (`spiderfy`, with lines) and it closes 300 ms after the mouse left it and its pictures [chosen]; a click spreads it
+  until a click outside (the add-on closes it on a map click) or Escape.
+- The hover picture after 350 ms of rest [chosen, not measured]: the 384 px thumbnail and the name. (The date taken
+  of 3.4 is not shown: it would need each picture's details; the name only.)
+- Arrows: `mapNeighbour` (in `fullscreenzoom.js`, with the zoom's plain functions) over the pictures' places on the
+  screen (a picture in a closed circle at its circle's place); a picture in a circle reached spreads it; the hover
+  picture shows for the focused one.
+
+### 6.3 Opening and Escape
+
+- `map.open` (frame `actions.js`, marked; its icon in `ribbonicons.js`, marked; the work in `media.js`): Ctrl+M
+  (keys.json) and Home > Map (ribbon.json, beside Views); with the folders pane active, the pane of images it feeds.
+  The pane's own page gathers the pictures (`openMap`) and opens full screen with `map: true`.
+- In full screen: M on a picture goes to the map (back to it when the picture came from it); Escape on a picture from
+  the map goes back to it as it was left (zoom, place, the circle still open, that picture focused); Escape on the map
+  closes an open circle, then full screen, the pane's cursor on the picture focused on the map.
+
+### 6.4 The shipped map
+
+- `tools/worldmap/make-worldmap.py` draws `src/web/map/world.jpg` (8192 px square, 1342156 bytes, measured) from
+  Natural Earth's 1:50m land, lakes and country borders, and writes `cities.json` (6924 places with Natural Earth's
+  min_zoom of 7 or less, 220413 bytes, measured). With the whole of the Netherlands on the screen (about zoom 8) ten
+  of its cities show (Amsterdam, Utrecht, The Hague, Rotterdam, Groningen, Eindhoven, Haarlem, Arnhem, Zwolle,
+  Middelburg: Natural Earth's min_zoom 7 or less). The city names lie under the pictures (a pane of their own).
+- 4096 px (504880 bytes) was tried too; 8192 keeps the Netherlands' coast and borders recognisable at country zoom.
+- Attribution: "Natural Earth, (c) OpenStreetMap contributors" at the lower right, always.
+
+### 6.5 Tiles and the tile store
+
+- `src/Media/MapTiles.cs`, served as `/~media/tile` (`MediaServer`): kept in `Map\tiles\z\x\y.png` in the data folder;
+  fetched from `tile.openstreetmap.org` only with both switches on, at most two at a time, "Imostra/1.0" as the app;
+  each used tile's date set (the last to go). Not kept and not allowed: 404, the shipped world shows through.
+- The minimum of 3.8 as built: the setting has no floor computed from a size (a tile's size is not known before it
+  is fetched); instead the Netherlands' tiles down to level 12 (3253 tiles, `MapTiles.KeptCount`, computed from its
+  bounds) are never let go for the size; only Empty removes them. The size: 512 MB by default, a starting value.
+- `WebFiles` (marked) now serves `.jpg` (the shipped map).
+
+### 6.6 Settings
+
+- Settings > Media > Map: "Map detail from the internet" (on; greyed while the master switch is off), "Disk for map
+  tiles" with what it holds and Empty, "Pictures on the map" (px).
+
+### 6.7 Tests
+
+- Unit (`MapTests`): the arrows' next picture (each way, none, more than 45 degrees off); the cities by zoom and view;
+  the Netherlands' kept tiles.
+- In the test copy (a folder of JPEGs with GPS written into their EXIF: three at one spot in Delft, two close in
+  Amsterdam, Paris, Rotterdam, one without): Ctrl+M: the map fitted, circles of 2 and 4, "1 of 8 without a location",
+  the cities; hover spreading the circle of 4 and closing after; a click keeping it open; Right and Up by place; Enter
+  to full screen and Escape back with the circle open and the picture focused; Escape closing the circle, then full
+  screen; M from a picture opened from the pane: the map with it focused.
+- Online (the test copy's own settings, the master switch on for the test): zoomed to Delft, 90 tiles shown, 184 kept
+  on disk; online off again: a kept tile served (200), one never fetched 404; the settings' line "5.8 MB, 184
+  tile(s)", Empty leaving none.
+- Not yet: the store held under its size (Status).
+- The whole suite passes.

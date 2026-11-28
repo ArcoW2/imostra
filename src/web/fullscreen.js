@@ -266,6 +266,12 @@ function readAhead() {
 const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
 
 function close() {
+  // From the map (plan 09): the pane's cursor goes to the picture focused on it.
+  const lastId = mapMode ? mapFocus : items[index]?.id ?? null;
+  mapMode = false;
+  fromMap = false;
+  document.body.classList.remove('map-mode');
+  hoverHide?.();
   stage.querySelector('video')?.pause();
   stage.replaceChildren();
   shown = null;
@@ -273,7 +279,7 @@ function close() {
   $('overview').classList.remove('on');
   $('zoom').classList.remove('on');
   $('info').hidden = true;
-  post({ op: 'close', pane, id: items[index]?.id ?? null });
+  post({ op: 'close', pane, id: lastId });
 }
 
 function setMode(m) {
@@ -298,6 +304,10 @@ function escape() {
 
 addEventListener('keydown', e => {
   const k = e.key;
+  if (mapMode) return void mapKey(e);   // the map's keys (fullscreenmap.js)
+  // A picture: M to the map (back to it when opened from it), Escape back to the map when opened from it (plan 09 3.6).
+  if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.altKey) { e.preventDefault(); return mapBack(); }
+  if (k === 'Escape' && fromMap) { e.preventDefault(); return mapBack(); }
   // Esc while a region is drawn: that region cancelled, nothing else.
   if (k === 'Escape' && drag?.button === 2) {
     drag = null;
@@ -349,7 +359,7 @@ function toggleInfo() {
 
 // The wheel zooms around the point under the mouse, by its own factor a notch.
 addEventListener('wheel', e => {
-  if (!isPicture() || !e.deltaY) return;
+  if (mapMode || !isPicture() || !e.deltaY) return;
   e.preventDefault();
   const f = fs.wheelFactor ?? 1.05;
   setView(zoomBy(shown.view, e.deltaY < 0 ? f : 1 / f, e.clientX, e.clientY, sw(), sh()), true);
@@ -358,7 +368,7 @@ addEventListener('wheel', e => {
 // Left: the picture moved while it does not fit. Right: a region drawn, zoomed to fill the screen; Esc cancels it.
 let drag = null;
 addEventListener('pointerdown', e => {
-  if (!isPicture() || (e.button !== 0 && e.button !== 2)) return;
+  if (mapMode || !isPicture() || (e.button !== 0 && e.button !== 2)) return;
   drag = { button: e.button, x: e.clientX, y: e.clientY, view: shown.view, id: e.pointerId };
   document.documentElement.setPointerCapture?.(e.pointerId);
 });
@@ -384,7 +394,7 @@ addEventListener('pointerup', e => {
   if (v) setView(v, true);
 });
 addEventListener('contextmenu', e => e.preventDefault());   // full screen has no menu
-addEventListener('dblclick', close);
+addEventListener('dblclick', () => { if (!mapMode) close(); });
 addEventListener('resize', () => {
   if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, true);
@@ -407,6 +417,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     return;
   }
   if (m.event === 'toggleInfo') return shown && toggleInfo();
+  if (m.event === 'locations') return mapLocations(m.found ?? {});
   if (m.event === 'place') {
     const d = details.get(m.id) ?? {};
     d.place = m.place;
@@ -422,5 +433,10 @@ window.chrome?.webview?.addEventListener('message', e => {
   infoOn = !!m.infoOn;
   ahead.clear();
   details.clear();
+  mapThumb = m.mapThumb ?? mapThumb;
+  if (m.map) return mapOpen(items, items[m.index]?.id ?? null);   // the map (docs/plans/09-PLAN-map.md)
+  mapMode = false;
+  fromMap = false;
+  document.body.classList.remove('map-mode');
   show(m.index);
 });

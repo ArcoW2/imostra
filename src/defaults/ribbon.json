@@ -47,6 +47,7 @@
         { "action": "hidden.toggle", "size": "large", "label": "Hidden", "tip": "H" } ] },
       { "name": "Show", "items": [
         { "action": "view.menu", "size": "large", "label": "Views" },
+        { "action": "map.open", "size": "large", "label": "Map" },
         { "action": "preview.toggle", "size": "large", "label": "Preview", "tip": "P" },
         { "action": "preview.float", "label": "In window", "stack": true } ] } ] },
 

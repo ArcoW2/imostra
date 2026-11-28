@@ -347,6 +347,17 @@ function mediaStatusShown(s) {
   let line = pre.el.querySelector('.st-now');
   if (!line) pre.el.querySelector('.st-text').append(line = Object.assign(document.createElement('div'), { className: 'st-hint st-now' }));
   line.textContent = `Now: ${(s.preload.bytes / 1048576).toFixed(1)} MB, ${s.preload.pictures} picture(s) of ${s.preload.folders} folder(s).`;
+  // Imostra: the map's tile store (docs/plans/09-PLAN-map.md 3.8), with Empty.
+  const tiles = rows.find(r => r.def.name === 'mapCacheMB');
+  if (!tiles || !s.map) return;
+  let mapNow = tiles.el.querySelector('.st-now');
+  if (!mapNow) {
+    mapNow = Object.assign(document.createElement('div'), { className: 'st-hint st-now' });
+    const buttons = Object.assign(document.createElement('div'), { className: 'st-hint' });
+    buttons.append(Object.assign(document.createElement('button'), { textContent: 'Empty', title: 'Remove every kept map tile (the world map that comes with Imostra stays)', onclick: () => post({ op: 'mapEmpty' }) }));
+    tiles.el.querySelector('.st-text').append(mapNow, buttons);
+  }
+  mapNow.textContent = `Now: ${(s.map.bytes / 1048576).toFixed(1)} MB, ${s.map.tiles} tile(s)${s.map.online ? '' : '; not fetched now (offline, or not allowed)'}.`;
 }
 
 host.addEventListener('message', e => {

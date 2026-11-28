@@ -34,6 +34,7 @@ static class Library
         Thumbs.Budget = (long)(Math.Clamp(values?["mediaThumbMemoryMB"]?.GetValue<double>() ?? 128, 8, 4096) * 1024 * 1024);
         Infos.Budget = (long)(Math.Clamp(values?["mediaInfoMemoryMB"]?.GetValue<double>() ?? 32, 4, 1024) * 1024 * 1024);
         Preload.Configure(values);
+        MapTiles.Configure(values);
     }
 
     // ---------- The stores ----------
@@ -412,7 +413,7 @@ static class Library
         {
             ["files"] = c.Files, ["thumbs"] = c.Thumbs, ["gone"] = c.Gone, ["bytes"] = c.Bytes,
             ["fellBack"] = FellBack, ["file"] = Central.File,
-            ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes, ["preload"] = Preload.Status(),
+            ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes, ["preload"] = Preload.Status(), ["map"] = MapTiles.Status(),
         };
     }
 
