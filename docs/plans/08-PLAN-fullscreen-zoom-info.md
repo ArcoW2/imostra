@@ -4,7 +4,7 @@ Status: partly executed; see Status and As built.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the checks with a HEIC or RAW, a picture with GPS, the place name
-  online and Alt+Space with real keys; the place names online since tried by the user.
+  online and Alt+Space with real keys; the place names online and Alt+Space since tried by the user.
 
 Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
 is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
@@ -45,7 +45,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | 3.3; 3.7; 6.2 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | 3.4; 6.1 |
 | Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | 3.5; 6.1 |
-| Information | the fields over the picture: which, their order, names, place and colours; Alt+Space on and off | 3.6; 6.3 |
+| Information | the fields over the picture: which, their order, names, place and colours; Alt+Space on and off (tried by the user) | 3.6; 6.3 |
 | GPS place | the place name: from what was found before, online only when allowed; tried by the user online | 3.6; 6.4 |
 | Settings | Settings > Media > Full screen: the zoom, the overview frame, the information and how it is shown | 3.7; 6.5 |
 | Tests | the levels (the table of 3.1), the limits, the wheel, a region, moving, Escape, the fields; the test copy | 3.8; 6.6 |
@@ -55,7 +55,6 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS on the share or from a camera (its place kept) | test pictures with them | 3.8 |
-| Alt+Space with real keys | the information toggled, Windows' system menu not opening | a check by hand | 3.6; 6.3 |
 
 ## 3. Details
 
@@ -263,8 +262,7 @@ None.
   to the window (`AcceleratorKeyPressed`), which the WinForms control raises as its `KeyDown`. `FullScreenForm` takes
   Alt+Space there (handled, so not on to Windows) and tells the page (`toggleInfo`); the page's own handler stays for
   a key that does reach it. `FullScreenForm` also drops Windows' system menu key (WM_SYSCOMMAND SC_KEYMENU with a
-  space). [Not yet checked with real keys after this change: keys posted to WebView2's window from the test did not
-  arrive, the window not having the focus.]
+  space). Checked by the user with real keys: Alt+Space shows and hides the information.
 
 ### 6.4 The GPS place
 
