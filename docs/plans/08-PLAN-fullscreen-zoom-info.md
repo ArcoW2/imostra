@@ -15,7 +15,7 @@ in on a detail, no way to move through a picture larger than the screen, no info
 ## 2. The solution, in brief
 
 Full screen gets zoom levels: 0 is the real size (100%), 1 is always fitted, 2 to 9 go up
-from fitted by a factor, up to 50000% of the picture's own size; zoomed in, its pixels blend smoothly or show as
+from fitted by a factor; zooming goes from 1% to 50000% of the picture's own size; zoomed in, its pixels blend smoothly or show as
 squares, as a setting says. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
 screen, a right drag moves the picture. While the picture does not fit on the screen, the arrows, Page Up / Page Down
 and Home / End move through it; Escape first takes it back to the size it opened in (the size mode: stretched when that is the setting); Escape at that
@@ -39,7 +39,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; at most 50000%; smooth or square pixels; + and -, the wheel | -- | 3.1 |
+| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | -- | 3.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | zoom levels | 3.2 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | zoom levels | 3.3 |
@@ -88,7 +88,8 @@ small frame of the whole picture shows which part is on the screen, where and fo
   a square of its colour (no interpolation; CSS `image-rendering: pixelated`). Only above 100%; at 100% and below the
   picture is always scaled smoothly.
 - **+ and -** (the main keys and the numeric keypad's) zoom in and out by the same factor, around the middle of the
-  screen; - goes no smaller than the smaller of fitted and real size.
+  screen. The smallest zoom is 1% of the picture's own size, for every picture: - and the wheel stop there (a small
+  picture is then a dot, or nothing to see; that is fine).
 - **The wheel** zooms in and out by a factor of its own (a setting, 3.7; small, such as 5% a notch), around the point
   under the mouse. It no longer steps through the pictures (3.4).
 - The size mode (Z, the setting) stays what the picture opens in; a zoom lasts for the picture shown: the next picture
@@ -183,7 +184,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 - Page (fitBox and its zoomed sibling, plain functions): the levels for a picture fitted below and above 100% (the
   examples of 3.1), + and -, the wheel at a point, a region on a wide and a tall
-  picture; moving clamped at the edges; Escape from each state; every way of zooming in stopping at 50000%.
+  picture; moving clamped at the edges; Escape from each state; every way of zooming in stopping at 50000%, - and the
+  wheel out stopping at 1%.
 - Pixels zoomed in: Smooth and Squares above 100%, smooth at 100% and below.
 - Keys per state: fits / does not fit, Ctrl or not; the first and last picture.
 - The zoom percentage: the text per level and for a stretched picture; shown for the time set, a second zoom
