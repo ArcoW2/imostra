@@ -84,6 +84,39 @@ static class Places
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { return null; }
     }
 
+    /// <summary>Whether a place name may be asked online now: "Look up place names online" and the master switch
+    /// "Allow Imostra to go online" (App > Internet) both on.</summary>
+    public static bool Online(JsonNode? values)
+    {
+        var places = values?["placesOnline"] is JsonValue p && p.TryGetValue<bool>(out var on) ? on : true;
+        var all = values?["allowOnline"] is JsonValue a && a.TryGetValue<bool>(out var allowed) && allowed;
+        return places && all;
+    }
+
+    static readonly string[] GpsNames = ["System.GPS.LatitudeDecimal", "System.GPS.LongitudeDecimal", "System.GPS.LatitudeRef", "System.GPS.LongitudeRef"];
+
+    /// <summary>How long the Info pane waits for a name asked online; later, it is kept for the next time [chosen, not
+    /// measured].</summary>
+    const int InfoWaitMs = 2000;
+
+    /// <summary>The Info pane (the frame's FileDetails groups): a "Place" row in its Image group for a picture with a GPS
+    /// location: the name kept, or asked online when allowed; else what keeps it unknown.</summary>
+    public static async Task AddTo(JsonArray groups, string path)
+    {
+        if (groups.OfType<JsonObject>().FirstOrDefault(g => g["title"]?.GetValue<string>() == "Image")?["rows"] is not JsonArray rows) return;
+        var props = await Frame.Shell.StaWorker.Once("place", () => Frame.Shell.ShellProps.Values([path], GpsNames)[path] as JsonObject);
+        if (props is null || Position(props) is not { } at) return;
+        var online = Online(Frame.SettingsFile.Load(Frame.AppHost.DataDir)["values"]);
+        var find = Find(at.Lat, at.Lon, online);
+        var name = await Task.WhenAny(find, Task.Delay(InfoWaitMs)) == find ? find.Result : null;
+        var text = name
+            ?? (!online ? "unknown (Allow Imostra to go online, App > Internet, and Look up place names online, to look it up)"
+                : find.IsCompleted ? "not found" : "being looked up; shown the next time");
+        // In the group's order (by name), as the frame's rows are.
+        var index = rows.OfType<JsonArray>().TakeWhile(r => string.Compare(r[0]?.GetValue<string>(), "Place", StringComparison.CurrentCultureIgnoreCase) < 0).Count();
+        rows.Insert(index, new JsonArray("Place", text));
+    }
+
     /// <summary>"Town, Country" from Nominatim's answer; its display name when it has no town.</summary>
     internal static string? Name(JsonObject? answer)
     {

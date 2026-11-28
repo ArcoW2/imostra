@@ -276,6 +276,11 @@ None.
   under GPS place names the switch that is off. The same switch covers the frame's remote images in previews
   (`previewRemoteImages`; `app.js`, marked `Imostra:`).
 
+- The Info pane (Alt+I) shows the place too: a "Place" row in its Image group (`Places.AddTo`, from the frame's
+  `fileInfo` in `MainForm`, marked `Imostra:`): the name kept, or asked online when both switches allow it, waiting at
+  most 2 s [chosen, not measured] (a name that comes later is kept for the next time); otherwise it says why it is
+  unknown. Tried in the test copy: the row after Longitude, "unknown (Allow Imostra to go online ...)".
+
 ### 6.5 Settings
 
 - Settings > Media > Full screen, after the size mode: the zoom step (50%), the wheel's zoom (5%), pixels zoomed in

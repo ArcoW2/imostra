@@ -1055,6 +1055,7 @@ sealed class MainForm : Form
                 var path = msg["path"]!.GetValue<string>();
                 var counted = app.Sizes.Of(path);   // a folder's size when counted (plan 37)
                 var groups = await NetworkGuard.Reachable(path) ? await StaWorker.Once("fileInfo", () => Shell.FileDetails.Groups(path, counted)) : null;
+                if (groups is not null) await Imostra.Media.Places.AddTo(groups, path);   // Imostra: the GPS place (plan 08 3.6)
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["groups"] = groups,
                     ["error"] = groups is null ? $"{NetworkGuard.Server(path)} is not reachable" : null });
                 break;

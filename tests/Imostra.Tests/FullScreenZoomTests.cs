@@ -200,6 +200,15 @@ public class PlacesTests
     }
 
     [Fact]
+    public void OnlineOnlyWithBothSwitches()
+    {
+        Assert.False(Places.Online(new JsonObject()));                                   // the defaults: the master off
+        Assert.True(Places.Online(new JsonObject { ["allowOnline"] = true }));            // place names on by default
+        Assert.False(Places.Online(new JsonObject { ["allowOnline"] = true, ["placesOnline"] = false }));
+        Assert.False(Places.Online(new JsonObject { ["allowOnline"] = false, ["placesOnline"] = true }));
+    }
+
+    [Fact]
     public void TheNameIsTownAndCountry()
     {
         Assert.Equal("Delft, Nederland", Places.Name(JsonNode.Parse("""{ "address": { "town": "Delft", "country": "Nederland" }, "display_name": "x" }""")!.AsObject()));
