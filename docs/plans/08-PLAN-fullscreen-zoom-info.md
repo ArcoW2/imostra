@@ -54,7 +54,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS (coordinates, its place kept) | test pictures with them | 3.8 |
+| Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS on the share or from a camera (its place kept) | test pictures with them | 3.8 |
 | Place names online | a name asked of Nominatim with the setting on, and kept | the user's go to send coordinates out | 3.6; 3.8 |
 | Alt+Space with real keys | the information toggled, Windows' system menu not opening | a check by hand | 3.6; 6.3 |
 
@@ -272,11 +272,12 @@ None.
 
 - Settings > Media > Full screen, after the size mode: the zoom step (50%), the wheel's zoom (5%), pixels zoomed in
   (Smooth), the zoom percentage (on, 1.5 s), the overview frame (on, bottom right, 3 s), information at start (on), the
-  fields (name, number and date taken shown), fields without information (off), the place (bottom, at the start), the
+  fields (name, number, date taken, GPS coordinates
+  and GPS place shown), fields without information (off), the place (bottom, at the start), the
   text colour (white), the background (a black band at 50%), the text size (14 px), place names online (off). The
   numbers are starting values, not measured.
 - The fields: a list of their own in the settings window (`settings.js`, kind `infoFields`, marked `Imostra:`): Show,
-  With its name, Up and Down per field.
+  With its name (disabled while Show is off: it changes nothing then), Up and Down per field.
 
 ### 6.6 Tests
 
@@ -291,6 +292,7 @@ None.
   one going to the first; a region to 489%, the wheel, a picture dragged; a picture zoomed to 100% at its end, the next one zoomed
   to level 3 at its start: Ctrl+Left and Ctrl+Right showing each as left, Escape making the second open fitted again;
   Alt+Space hiding the information and still
-  hidden in the next full screen; the size from the picture's details; GPS and place "unknown" with that setting on.
+  hidden in the next full screen; a JPEG with GPS and a camera in its EXIF: "GPS: 52.01253 N, 4.35837 E",
+  the camera, the place "unknown" (none kept, online off); the size from the picture's details; GPS and place "unknown" with that setting on.
   The settings' field list: Down and Reset.
 - The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes` (plan 01 6.6).

@@ -39,7 +39,7 @@
     { "id": "name", "show": true, "name": false }, { "id": "number", "show": true, "name": false },
     { "id": "taken", "show": true, "name": true }, { "id": "size", "show": false, "name": true },
     { "id": "camera", "show": false, "name": true }, { "id": "exposure", "show": false, "name": true },
-    { "id": "gps", "show": false, "name": true }, { "id": "place", "show": false, "name": true },
+    { "id": "gps", "show": true, "name": true }, { "id": "place", "show": true, "name": true },
     { "id": "rating", "show": false, "name": true }, { "id": "path", "show": false, "name": false },
     { "id": "zoom", "show": false, "name": true }
   ],

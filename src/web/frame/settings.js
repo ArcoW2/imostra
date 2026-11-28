@@ -127,8 +127,12 @@ function control(def) {
           b.addEventListener('click', () => { const next = [...list]; [next[i], next[i + d]] = [next[i + d], next[i]]; write(next); });
           return b;
         };
+        // With its name only means something for a field shown: disabled (and dimmed) while Show is off.
+        const named = check('With its name', 'name');
+        named.querySelector('input').disabled = !f.show;
+        named.style.opacity = f.show ? '' : '0.45';
         row.append(Object.assign(document.createElement('span'), { textContent: Names[f.id], style: 'min-width: 11em; display: inline-block' }),
-          check('Show', 'show'), check('With its name', 'name'), move('Up', -1), move('Down', 1));
+          check('Show', 'show'), named, move('Up', -1), move('Down', 1));
         return row;
       }));
     };
