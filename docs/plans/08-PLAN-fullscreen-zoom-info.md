@@ -20,7 +20,8 @@ picture does not fit on the screen, the arrows, Page Up / Page Down and Home / E
 it back to fitted or stretched, then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
 the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: what, where (top or
-bottom; left, centre or right), in which colours. Space shows or hides it, remembered while Imostra runs.
+bottom; left, centre or right), in which colours. Space shows or hides it, remembered while Imostra runs. A zoom
+shows its percentage in the middle of the screen for a while, if the setting says so and for as long as it says.
 
 ## Status
 
@@ -34,6 +35,7 @@ bottom; left, centre or right), in which colours. Space shows or hides it, remem
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Zoom levels | 0 real size, 1 fitted or stretched, 2 and on further in; + and - | open questions 1, 2 | 3.1 |
+| Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Region | a region drawn with the mouse zoomed to fill the screen | open question 3 | 3.2 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to fitted | zoom levels | 3.3 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
@@ -57,6 +59,10 @@ bottom; left, centre or right), in which colours. Space shows or hides it, remem
   opens in the size mode again.
 - Zooming keeps the point under the middle of the screen where it was (+, -, digits) and draws in one step, from the
   picture already loaded (the browser scales it; 3.5 for the types it cannot show).
+- **The zoom percentage**: after every zoom (+, -, a digit, a region, Escape back to fitted) the new size shows in the
+  middle of the screen as a percentage of the real size (100% is level 0), and fades after the time set (3.7); a zoom
+  meanwhile replaces it and starts the time again. Stretched, width and height differ: both are shown (120% x 95%).
+  Switched off in the settings, nothing shows.
 
 ### 3.2 A region zoomed in
 
@@ -105,7 +111,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ### 3.7 Settings
 
-- Settings > Media > Full screen, below the size mode: "Show information" (at start), the fields with their places,
+- Settings > Media > Full screen, below the size mode: "Show the zoom percentage" (on or off) and "for ... seconds"
+  (how long it stays), default [not yet decided]; "Show information" (at start), the fields with their places,
   the colours and text size. A preview of the layout in the settings: [not yet decided whether wanted].
 
 ### 3.8 Tests
@@ -113,6 +120,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - Page (fitBox and its zoomed sibling, plain functions): the box for each level, + and -, a region on a wide and a tall
   picture; moving clamped at the edges; Escape from each state.
 - Keys per state: fits / does not fit, Ctrl or not; the first and last picture.
+- The zoom percentage: the text per level and for a stretched picture; shown for the time set, a second zoom
+  restarting it; not shown when switched off.
 - In the test copy, over CDP: a large JPEG zoomed by keys and by a region, moved through, Escape; a HEIC zoomed past
   the screen gets its full resolution; the information shown and placed as set, Space hiding it and still hidden in
   the next full screen.
