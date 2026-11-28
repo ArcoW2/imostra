@@ -990,7 +990,13 @@ sealed class AppHost : ApplicationContext
                         break;
                 }
             }
-            catch (Exception ex) when (ex is IOException or JsonException) { }
+            catch (Exception ex) when (ex is IOException or JsonException)
+            {
+                // Imostra: not straight round again: while another process still holds the pipe's name (one that is
+                // closing, or one whose window hangs), making it fails at once, and this loop on the window's thread
+                // took it whole.
+                await Task.Delay(1000);
+            }
         }
     }
 }
