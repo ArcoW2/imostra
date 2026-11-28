@@ -4,7 +4,7 @@ namespace Imostra.Media;
 
 /// <summary>
 /// A pane's thumbnails (the frame's `thumbs` request, MainForm.Thumbs) made by priority across all windows
-/// (docs/plans/06-PLAN-reading-priority.md 3.1): the ones in view first, the rest after the other panes' in view; a
+/// (docs/plans/06-PLAN-reading-priorities.md 3.1): the ones in view first, the rest after the other panes' in view; a
 /// new request of the pane drops what is left of its old one before it starts. They go to the page in small batches,
 /// as they come.
 /// </summary>

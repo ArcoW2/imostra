@@ -34,6 +34,7 @@
     <EmbeddedResource Include="web\frame\**" LogicalName="web\%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="web\**" Exclude="web\frame\**" LogicalName="web\%(RecursiveDir)%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Imostra.Tests" />
+    <InternalsVisibleTo Include="measure-reading" />
     <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />
   </ItemGroup>
 

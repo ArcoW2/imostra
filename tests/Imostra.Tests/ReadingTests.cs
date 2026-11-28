@@ -2,7 +2,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>Reading by priority (docs/plans/06-PLAN-reading-priority.md 3.6): the order across panes, work dropped, a
+/// <summary>Reading by priority (docs/plans/06-PLAN-reading-priorities.md 3.6): the order across panes, work dropped, a
 /// slow source not holding up a fast one, a pool finding its size and the size remembered.</summary>
 public class ReadingTests
 {

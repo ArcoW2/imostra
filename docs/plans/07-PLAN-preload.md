@@ -5,6 +5,7 @@ Status: partly executed; see Status.
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the measurements and the tests on a share and a removable drive.
 - 2026-11-28: partly executed: the measurements and tests on the share and the local disk.
+- 2026-11-28: partly executed: reading ahead through plan 06's pools; the budget 0 to 2048 MB.
 
 Builds on plan 01 (the media store, `/~media/file`, full screen 3.12, nothing waits 3.13). Plan 06 (reading by
 priority) gives it its place in the reading order; until that is built it runs as described in 3.3.
@@ -86,9 +87,9 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 - In a folder: when its listing is in and the thumbnails in view are asked, its pictures in the pane's order from the
   focused one outward (next, previous, next but one, ...), so the first steps in full screen are there first.
 - A folder left (the pane goes to another one) stops its reading; what was read stays, under 3.2.
-- Reading is lower in priority than every thumbnail and the picture on the screen: until plan 06 builds the queue, one
-  background thread that waits while thumbnails are being made (the frame's per-pane `Thumbs` work running).
-- On a share: one file at a time (plan 06 3.2's rule for shares).
+- Reading is lower in priority than every thumbnail, the tree and the picture on the screen: each read is put to its
+  source's pool (plan 06 3.2) at the lowest rank, so it waits for everything else there is for that source.
+- One file at a time: the next is chosen when the one before is in.
 - Only on the drives the setting names (3.5).
 - Videos are not preloaded: too large for the gain; full screen streams them with ranges already.
 
@@ -151,13 +152,15 @@ None.
 ### 6.2 Reading ahead
 
 - `src/Media/Preload.cs`: one background thread (below normal priority), woken by any change (a pane's folder or
-  focus, the active pane, a picture seen, a setting); otherwise asleep. One file at a time on every drive.
+  focus, the active pane, a picture seen, a setting); otherwise asleep. It chooses the next file and hands it to the
+  file's source's pool (plan 06, `src/Media/Reading.cs`) at the rank for reading ahead, the lowest, and waits for it:
+  one file at a time on every drive.
 - The panes: each page posts `preloadPane` (folder, media ids in the pane's order, focus) for the list panes whose
   items it holds, and the window's page `preloadPanes` (the list panes, the active pane), both only when they changed,
   checked every 500 ms (`src/web/media.js`). The folders pane active leaves the order as it was: the last child pane
   active stays first (as the preview, plan 01).
-- Waits for thumbnails: reading pauses until no thumbnail was asked of the library (`Library.Thumb`) for 400 ms
-  [chosen, not measured].
+- Waits for thumbnails: through the pools' ranks (plan 06 3.1); a source's pool takes a read ahead only when nothing
+  else waits for it. A HEIC or RAW made at the screen's size counts as a decode (at most one per core, plan 06 3.2).
 - A file that cannot be read is not tried again until the panes change (a share may be back).
 - Low memory: everything but the active folder's unseen pictures (through `Library.LowMemory`).
 - A file renamed or deleted (the library's watchers): its picture goes. A file changed: found when served (its size

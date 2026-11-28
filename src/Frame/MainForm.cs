@@ -269,7 +269,7 @@ sealed class MainForm : Form
     {
         replyTo.Value = reply;
         if (JsonNode.Parse(json) is not JsonObject msg) return;
-        Imostra.Media.StallWatch.Note($"the page's request '{msg["op"]?.GetValue<string>()}'");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priority.md 3.5)
+        Imostra.Media.StallWatch.Note($"the page's request '{msg["op"]?.GetValue<string>()}'");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priorities.md 3.5)
         var ids = msg["ids"]?.AsArray().Select(n => n!.GetValue<string>()).ToList() ?? [];
         // Imostra: its own requests (src/Media); answered to the page that asked, also later (full screen closed).
         void MediaAnswer(JsonObject m) { if (reply is not null) reply(m.ToJsonString()); else Tell(m); }
@@ -398,7 +398,7 @@ sealed class MainForm : Form
                 }
                 await List(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
                     msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true, msg["tree"]?.GetValue<bool>() == true,
-                    msg["path"]?.GetValue<bool>() == true);   // Imostra: the tree's path to a folder (docs/plans/06-PLAN-reading-priority.md 3.4)
+                    msg["path"]?.GetValue<bool>() == true);   // Imostra: the tree's path to a folder (docs/plans/06-PLAN-reading-priorities.md 3.4)
                 break;
             case "listElevated":
                 await ListElevated(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
@@ -1177,7 +1177,7 @@ sealed class MainForm : Form
             part => BeginInvoke(() => Post(new JsonObject { ["event"] = "listing", ["req"] = req, ["channel"] = channel, ["entries"] = part })),
             cancel.Token, foldersOnly, tree, Count);
         // Imostra: a tree's folder on a drive or a share is read by that source's pool, after what is in view (docs/plans/
-        // 06-PLAN-reading-priority.md 3.1, 3.4); a pane's own listing and the shell's places keep a thread of their own.
+        // 06-PLAN-reading-priorities.md 3.1, 3.4); a pane's own listing and the shell's places keep a thread of their own.
         var r = tree && Path.IsPathFullyQualified(location) && !Shell.PlaceCache.Handles(location)
             ? await Imostra.Media.Reading.Run(location, $"{Handle}:{channel}", treePath ? Imostra.Media.Reading.Kind.TreePath : Imostra.Media.Reading.Kind.Tree, Listing)
             : await StaWorker.Once("listing", Listing);
@@ -1209,7 +1209,7 @@ sealed class MainForm : Form
     // Thumbnails being made per pane (its channel, docs/plans/executed/22-PLAN-thumbnails.md 3.1): in the background, in the
     // order asked (what is in view first); a new request for the pane replaces what is left of the old one. They come
     // to the page in small batches.
-    // Imostra: ranked across all windows and made by the pools of the sources (docs/plans/06-PLAN-reading-priority.md
+    // Imostra: ranked across all windows and made by the pools of the sources (docs/plans/06-PLAN-reading-priorities.md
     // 3.1), from the media store, served by URL (src/Media/MediaServer.cs) instead of base64 in the message.
     void Thumbs(JsonObject msg, List<string> ids)
     {

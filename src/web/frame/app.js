@@ -186,7 +186,7 @@ const listeners = new Map();
 
 // `tree`: a tree's listing, whose folders say whether they have subfolders and files (their expanders, plan 18 3.4).
 // Imostra: path, a tree's folder on the way to the one it reveals: read before the tree's others (docs/plans/
-// 06-PLAN-reading-priority.md 3.4).
+// 06-PLAN-reading-priorities.md 3.4).
 function list(channel, location, foldersOnly, onPart, onDone, elevated = false, tree = false, fresh = false, path = false) {
   const req = ++lastReq;
   listeners.set(channel, { req, onPart, onDone, sent: performance.now(), got: 0, total: null });
@@ -1078,7 +1078,7 @@ class TreeView {
         this.flatten();
         this.askColumnValues();
         done();
-      }, false, true, false, this.revealing > 0);   // Imostra: on a reveal's path first (docs/plans/06-PLAN-reading-priority.md 3.4)
+      }, false, true, false, this.revealing > 0);   // Imostra: on a reveal's path first (docs/plans/06-PLAN-reading-priorities.md 3.4)
     });
     return n.loading;
   }
@@ -1510,7 +1510,7 @@ class TreeView {
     // Imostra: a later reveal wins. One still opening its way (a share, slow) gives up once another is asked: else the
     // start's restore of the last folder ended after a path typed meanwhile, and the tree went back there.
     const ask = this.reveals = (this.reveals ?? 0) + 1;
-    // Imostra: the folders it opens on its way are read before the tree's others (docs/plans/06-PLAN-reading-priority.md 3.4).
+    // Imostra: the folders it opens on its way are read before the tree's others (docs/plans/06-PLAN-reading-priorities.md 3.4).
     this.revealing = (this.revealing ?? 0) + 1;
     try { return await this.revealOnce(path, quiet, () => ask !== this.reveals); }
     finally { this.revealing--; }
@@ -2107,7 +2107,7 @@ class ListView {
       const rest = this.entries.filter(x => lacks(x) && !first.includes(x));
       this.thumbsAsked = new Set([...first, ...rest].map(x => x.id));
       this.thumbsBucket = bucket;
-      // Imostra: inView, how many of them are in view: ranked above other panes' (docs/plans/06-PLAN-reading-priority.md 3.1).
+      // Imostra: inView, how many of them are in view: ranked above other panes' (docs/plans/06-PLAN-reading-priorities.md 3.1).
       post({ op: 'thumbs', channel: this.id, size: bucket, ids: [...first, ...rest].map(x => x.id), inView: first.length,
         place: settings.thumbnailCache === 'folder' ? 'folder' : 'imostra', limitMB: Number(settings.thumbnailCacheMB) || 64 });
     }, 120);

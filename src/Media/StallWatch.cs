@@ -4,7 +4,7 @@ namespace Imostra.Media;
 /// Watches the window's thread (docs/plans/01-PLAN-foundation.md 3.13): a thread of its own asks it to answer every
 /// tick; a moment it did not answer within <see cref="LimitMs"/> is written to State\stalls.log with how long it took.
 /// A stall is a defect: nothing may wait on the disk there. The line says what the thread was doing
-/// (docs/plans/06-PLAN-reading-priority.md 3.5): the page's request or the timer it began last (<see cref="Note"/>).
+/// (docs/plans/06-PLAN-reading-priorities.md 3.5): the page's request or the timer it began last (<see cref="Note"/>).
 /// </summary>
 sealed class StallWatch : IDisposable
 {
