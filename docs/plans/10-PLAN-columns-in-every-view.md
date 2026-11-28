@@ -20,10 +20,9 @@ beside a picture is a separate choice for all panes at once (Views > Information
 The column bar shows in every view of a files pane, as it is in Details. Clicking a column sorts by it in any view;
 its menu chooses the columns, their order and the column set, as now. Those same columns, in their order, are the
 information Details-thumbnails and Cards show for each picture, per pane, as values without their names (a setting
-adds the names). Grid, Mosaic and River keep only the name under a picture; the columns show in its hint, and two of
-them as small icons at the picture's lower right: a GPS pin while a GPS column is shown and the picture has a
-location, a pen while the description column is shown and the picture has a description. The separate Views >
-Information choice is removed.
+adds the names). Grid, Mosaic and River keep only the name under a picture; the columns show in its hint. Small icons
+at the picture's lower right, whatever the columns: a GPS pin when it has a location, a pen when it has a description
+(each on or off under Views > Icons on images). The separate Views > Information choice is removed.
 
 ## Status
 
@@ -39,7 +38,7 @@ Information choice is removed.
 | The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | -- | 3.1 |
 | Columns as information | Details-thumbnails and Cards show the pane's columns, in their order, values only | open question 1 | 3.2 |
 | Hints and icons | Grid, Mosaic, River: the columns in a picture's hint; the GPS pin and the pen at its lower right | -- | 3.3 |
-| Views menu | Information (details, cards) removed; GPS out of Icons on images; `thumbInfo` no longer used | -- | 3.4 |
+| Views menu | Information (details, cards) removed; Description added to Icons on images; `thumbInfo` no longer used | -- | 3.4 |
 | Settings | names on cards (off) | -- | 3.5 |
 | Tests | the bar per view; a sort in a thumbnail view; the cards' lines; the hint; the icons | -- | 3.7 |
 
@@ -79,14 +78,15 @@ Information choice is removed.
 - **The hint** (the mouse resting on a picture): its name, then each of the pane's columns with its name and value
   ("Date taken: 12-08-2025 14:02"), in the bar's order; a column without a value left out. Also in the Details and
   Cards layouts, where a card's line may be cut.
-- **Icons at the lower right of the picture**, small, side by side (the frame's marks, RAW, video, rating, not read
-  yet, stay at the lower left):
-  - a **GPS pin** while a GPS column (GPS or GPS location) is among the pane's columns and the picture has a location;
-    its hint the coordinates;
-  - a **pen** while the description column ("Description (title)", Windows' `System.Title`) is among the pane's
-    columns and the picture has a description; its hint the description. [Which Windows property holds a picture's
-    EXIF description (ImageDescription, or Windows' own title, XPTitle): not yet checked; `System.Title` as far as
-    known.]
+- **Icons at the lower right of the picture**, small, side by side, whatever the pane's columns are (the frame's
+  marks, RAW, video, rating, not read yet, stay at the lower left):
+  - a **GPS pin** when the picture has a location; its hint the coordinates (it replaces the frame's red "GPS" mark
+    at the lower left);
+  - a **pen** when the picture has a description (Windows' `System.Title`, shown as "Description (title)"); its hint
+    the description. [Which Windows property holds a picture's EXIF description (ImageDescription, or Windows' own
+    title, XPTitle): not yet checked; `System.Title` as far as known.] Its value is read for every picture shown, as
+    the GPS location is now.
+  - Each on or off under Views > Icons on images (GPS location, and a new Description), as the other icons are.
   - The GPS pin first, the pen beside it (nearest the corner the GPS pin, as asked: "next to gps when that's there").
   - In every thumbnail layout, Details and Cards too.
 
@@ -96,7 +96,8 @@ Information choice is removed.
 - The setting `thumbInfo` is no longer used: removed from the defaults and the settings window; a value in a user's
   settings.json is left alone and ignored (the settings file reports a setting it does not know [not yet checked: it
   may report it as a problem; then it is taken out of the user's file on start, as the frame's renamed settings are]).
-- Views > "Icons on images" loses GPS location (the GPS column decides, 3.3); RAW, video, rating and not read yet stay.
+- Views > "Icons on images": GPS location (now the pin at the lower right) and a new Description (the pen), beside
+  RAW, video, rating and not read yet.
 
 ### 3.5 Settings
 
@@ -115,10 +116,10 @@ Information choice is removed.
 - Cards and Details-thumbnails: the lines are the pane's columns in order, without the name column, values only; with
   the setting, with names; a column moved in the bar moves its line; a column without a value an empty line.
 - The hint in Grid: the name and the columns with their names, an empty one left out.
-- The icons: the GPS pin with a GPS column and a location, not without either; the pen likewise with the description;
-  both at the lower right, the GPS pin first.
+- The icons: the GPS pin for a picture with a location, without any GPS column; the pen for one with a description;
+  both at the lower right, the GPS pin first; each off under Icons on images.
 - Two panes with different columns show different information.
-- The Views menu without Information and without GPS under Icons on images; `thumbInfo` in a user file does no harm.
+- The Views menu without Information, with Description under Icons on images; `thumbInfo` in a user file does no harm.
 
 ## 4. Open questions
 

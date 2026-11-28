@@ -61,6 +61,7 @@ pictures while the tree is still being read.
 | Esc twice | two quick Escs that nothing else takes close the window | 3.14; 6.7 |
 | Alt+F4 in the preview | closes the window also while Windows' preview of a file has the keyboard | 3.14; 6.7 |
 | Views for a pane of images | the ribbon's Views greyed and doing nothing while the folders pane is active | 3.14; 6.7 |
+| Enter in the folders pane | Enter in the tree acts on the focused item of the pane of images it feeds | 3.14; 6.7 |
 | Preview back as it was | Alt+P and Alt+I bring the preview and the Info pane back where they were when closed | 3.14; 6.7 |
 
 ### Not yet built
@@ -386,6 +387,8 @@ has); Imostra takes it over and widens it to everything it reads.
   file (a preview handler in a process of its own) has the keyboard.
 - **Views** (the ribbon's button): only for a pane of images. With the folders pane active it is greyed out and does
   nothing (the frame would act on the pane following the tree, which was unclear and, in use, failed).
+- **Enter in the folders pane**: Enter (and the ribbon's Open) with the folders pane active does what Enter does in
+  the pane of images it feeds, on that pane's focused item: a picture opens full screen, a folder opens there.
 - **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
   closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
   time at the right, as before. Kept with the window's layout, so also after a restart.
@@ -497,3 +500,7 @@ None.
   drop-down-only button whose action is off and opens no empty list; Views is the only drop-down-only action with an
   enabled check. Tried in the test copy with real clicks: the tree active, greyed and no menu; the files pane active,
   the menu.
+- Enter in the folders pane: `media.js` marks the tree's `item.execute` (`enterChild`), which the tree's own page
+  hands on to the window's page; there `execute` takes the first pane of images following the tree and runs it on
+  that pane's focused item. Tried in the test copy: Enter in the tree's page opened the pane's focused picture full
+  screen, with that pane's pictures.

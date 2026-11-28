@@ -118,6 +118,14 @@ addEventListener('DOMContentLoaded', () => {
     const enabled = def.enabled;
     def.enabled = params => !isFoldersPane(activePane) && (!enabled || enabled(params));
   }
+  // Enter (or Open) in the folders pane goes to the pane of images it feeds (execute, below): marked here, in the page
+  // whose keys ran it (the folders pane's own page hands execute on to the window's page).
+  const exec = actions.get('item.execute');
+  if (exec) {
+    const run = exec.run;
+    exec.run = (params, ctx) => isFoldersPane(activePane) && focusedItem()
+      ? execute(activePane, { ...focusedItem(), enterChild: true }) : run(params, ctx);
+  }
   // Views only for a pane of images itself, not for the folders pane (the frame would go to the pane following it).
   const views_ = actions.get('view.menu');
   if (views_) {
@@ -228,6 +236,15 @@ let fullScreenAsks = 0;
 addEventListener('DOMContentLoaded', () => {
   const frameExecute = execute;
   execute = function (paneId, item) {
+    // Enter (or Open) in the folders pane: as Enter in the pane of images it feeds, on that pane's focused item.
+    // In the window's page only: a pane's own page hands it on (its execute), the mark kept.
+    if (item?.enterChild && isFoldersPane(paneId) && !(typeof PanePage !== 'undefined' && PanePage)) {
+      const child = layout.followers(paneId, layout.keyOf(paneId)).map(f => f.id).find(isFolderList);
+      const focus = child && layout.state(child).focus;
+      if (!focus) return status(child ? 'Enter: no item has the focus in the pane of images.' : 'Enter: no pane of images follows the folders.', true);
+      const entry = views.get(child).entries?.find(x => same(x.id, focus)) ?? { id: focus, folder: false };
+      return execute(child, entry);
+    }
     const v = views.get(paneId);
     const kind = item && !item.folder && !item.up && !item.noFullScreen ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
     if (kind && isPaged(v)) {
