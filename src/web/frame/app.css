@@ -2417,6 +2417,18 @@ dialog.bm-icons { width: min(520px, calc(100vw - 32px)); }
 .pv-page { padding: 0 8px; color: var(--fg-dim); }
 .pv-zoom { min-width: 4.5em; }
 .own-image.pv-zoomed { width: auto; height: auto; max-width: none; object-fit: none; }
+/* Imostra: a picture zoomed (previewpane.js imageZoomShown): at the size set, centred while smaller than the pane,
+   scrolled when larger; its pixels stretched to that size (the host's picture of a HEIC or RAW is smaller than it). */
+.pv-content.pv-image-zoomed { display: flex; overflow: auto; }
+.pv-content.pv-image-zoomed .own-image.pv-zoomed { flex: none; margin: auto; max-height: none; object-fit: fill; }
+.pv-fit { display: inline-flex; align-items: center; padding: 2px 6px; }
+/* Imostra: docked, the own preview's controls in its pane's head (app.js PreviewView.headTools). */
+.pane > .head .pv-head-tools { display: inline-flex; align-items: center; gap: 1px; margin-left: auto; flex: none; }
+.pane > .head .pv-head-tools[hidden] { display: none; }
+.pv-head-button { padding: 0 6px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit;
+  line-height: 1.4; cursor: pointer; display: inline-flex; align-items: center; }
+.pv-head-button:hover { background: var(--hover); border-color: var(--border); }
+.pv-head-zoom { min-width: 3.6em; justify-content: center; }
 .pv-table-box { padding: 4px 6px; user-select: text; }
 .pv-table { border-collapse: collapse; font-size: .92em; }
 .pv-table th, .pv-table td { padding: 2px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; white-space: pre-wrap; }

@@ -53,16 +53,24 @@ function bar(o, v) {
   };
   viewerChoice(b, v);
   if (TEXT_KINDS.has(o.kind) && o.lexPen) button('Open in LexPen', 'Open this file in LexPen', () => toWindow({ kind: 'openLexPen' }));
-  button('Open', 'Open this file with its program, as a double-click does', () => toWindow({ kind: 'openDefault' }));
+  // Imostra: no Open (Enter and a double click open a picture full screen already).
   if (TEXT_KINDS.has(o.kind)) button('Copy text', 'Copy the text of this file (as far as it is read) to the clipboard', () => toWindow({ kind: 'copy', text: o.text }));
   if (o.cut && TEXT_KINDS.has(o.kind)) button('Show all', `Only the start of this file (${fmtSize(o.size)}) is read; read all of it`, () => toWindow({ kind: 'showAll' }));
   if (o.kind === 'pdf') b.append(el('span', 'pv-page'));
   if (ZOOM_KINDS.has(o.kind)) {
     b.append(el('span', 'pv-gap'));
-    button('-', 'Zoom out', () => setZoom(zoom / 1.1));
-    const z = button('', 'Zoom: click for 100%', () => setZoom(1));
+    // Imostra: a picture's zoom is its own (imageZoomBy, below): a true percentage, a reset to fitted.
+    const image = o.kind === 'image';
+    button('-', 'Zoom out', () => image ? imageZoomBy(1 / 1.1) : setZoom(zoom / 1.1));
+    const z = button('', image ? 'Zoom of the picture against its own pixels: click to fit it in the pane' : 'Zoom: click for 100%',
+      () => image ? imageFit() : setZoom(1));
     z.classList.add('pv-zoom');
-    button('+', 'Zoom in', () => setZoom(zoom * 1.1));
+    button('+', 'Zoom in', () => image ? imageZoomBy(1.1) : setZoom(zoom * 1.1));
+    if (image) {
+      const fit = button('', 'Fit the picture in the pane (Ctrl+0)', imageFit);
+      fit.classList.add('pv-fit');
+      fit.innerHTML = FitIcon;
+    }
   }
   return b;
 }
@@ -72,7 +80,7 @@ function viewerChoice(b, v) {
   const list = v?.viewers ?? [];
   const now = list.find(x => x.id === v.viewer);
   if (!now) return;
-  if (list.length === 1) return b.append(el('span', 'pv-viewer-name', now.name));
+  if (list.length === 1) return;   // Imostra: the only viewer's name ("Imostra") says nothing
   const x = el('button', 'pv-button pv-viewer', now.name);
   x.title = 'The viewer this file is shown in; choose another for this type';
   x.addEventListener('click', () => {
@@ -94,9 +102,11 @@ new MutationObserver(menuOverNow).observe(document.body, { childList: true });
 addEventListener('panemenu', menuOverNow);
 
 function setZoom(z) {
+  if (shown?.kind === 'image') return imageZoomShown();   // Imostra: a picture's zoom is its own
   zoom = Math.min(5, Math.max(0.25, Math.round(z * 100) / 100));
   const z100 = document.querySelector('.pv-zoom');
   if (z100) z100.textContent = `${Math.round(zoom * 100)}%`;
+  sendTools();
   const content = document.querySelector('.pv-content');
   if (!content) return;
   if (shown?.kind === 'pdf') return pdfZoom();
@@ -109,12 +119,92 @@ function setZoom(z) {
   }
 }
 
-// Ctrl+wheel and Ctrl+plus / minus / 0 zoom too.
+// Ctrl+wheel and Ctrl+plus / minus / 0 zoom too; Imostra: a picture zooms by the wheel alone, around the mouse.
 addEventListener('wheel', e => {
-  if (!e.ctrlKey || !shown || !ZOOM_KINDS.has(shown.kind)) return;
+  if (!shown || !ZOOM_KINDS.has(shown.kind) || !e.deltaY) return;
+  if (shown.kind === 'image' && e.target.closest?.('.pv-content')) {
+    e.preventDefault();
+    return imageZoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY);
+  }
+  if (!e.ctrlKey) return;
   e.preventDefault();
   setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
 }, { passive: false });
+
+// ---------- Imostra: a picture's zoom (docs/plans/08-PLAN-fullscreen-zoom-info.md 6.7) ----------
+
+// Fitted in the pane (null), or a zoom against the picture's own pixels (1: 100%, one picture pixel a screen pixel),
+// from 1% to 50000% as full screen. Each picture opens fitted. The percentage shown is the true one, fitted too.
+let imageScale = null;
+const FitIcon = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" '
+  + 'stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M2 2l4.5 4.5M14 6V2h-4M14 2 9.5 6.5M2 10v4h4M2 14l4.5-4.5'
+  + 'M14 10v4h-4M14 14 9.5 9.5"/></svg>';
+const imageParts = () => {
+  const content = document.querySelector('.pv-content.pv-image'), img = content?.querySelector('.own-image');
+  return img?.naturalWidth ? { content, img, w: shown?.width || img.naturalWidth, h: shown?.height || img.naturalHeight } : null;
+};
+// The zoom a fitted picture has: contained in the pane, as the CSS draws it (object-fit: contain).
+const imageFitScale = p => Math.min(p.content.clientWidth / p.w, p.content.clientHeight / p.h) * devicePixelRatio;
+
+function imageZoomShown() {
+  const p = imageParts(), label = document.querySelector('.pv-zoom');
+  if (!p) return label && (label.textContent = '');
+  if (label) label.textContent = zoomText();
+  sendTools();
+  p.img.classList.toggle('pv-zoomed', imageScale !== null);
+  p.content.classList.toggle('pv-image-zoomed', imageScale !== null);
+  Object.assign(p.img.style, imageScale === null ? { width: '', height: '' }
+    : { width: `${p.w / devicePixelRatio * imageScale}px`, height: `${p.h / devicePixelRatio * imageScale}px` });
+}
+
+// Zoomed by `k` from what is shown now (fitted too), keeping the point at `x`, `y` (the middle when not given) where it is.
+function imageZoomBy(k, x, y) {
+  const p = imageParts();
+  if (!p) return;
+  const box = p.content.getBoundingClientRect(), before = p.img.getBoundingClientRect();
+  // A fitted picture is drawn contained in its box: the part the picture itself takes.
+  const fitted = imageScale === null, s0 = imageScale ?? imageFitScale(p);
+  const shownW = p.w / devicePixelRatio * s0, shownH = p.h / devicePixelRatio * s0;
+  const left = fitted ? before.left + (before.width - shownW) / 2 : before.left, top = fitted ? before.top + (before.height - shownH) / 2 : before.top;
+  const cx = x ?? box.left + box.width / 2, cy = y ?? box.top + box.height / 2;
+  const fx = (cx - left) / shownW, fy = (cy - top) / shownH;
+  imageScale = Math.min(500, Math.max(0.01, s0 * k));
+  imageZoomShown();
+  const after = p.img.getBoundingClientRect();
+  p.content.scrollLeft += after.left + fx * after.width - cx;
+  p.content.scrollTop += after.top + fy * after.height - cy;
+}
+
+// The zoom as the bar or the head shows it: a picture's true percentage, else the page's zoom.
+function zoomText() {
+  const p = shown?.kind === 'image' ? imageParts() : null;
+  if (!p) return shown?.kind === 'image' ? '' : `${Math.round(zoom * 100)}%`;
+  const pct = (imageScale ?? imageFitScale(p)) * 100;
+  return `${pct >= 10 ? Math.round(pct) : Math.round(pct * 10) / 10}%`;
+}
+
+// Docked, the controls of the own preview are in the pane's head (app.js PreviewView.headTools): what there is now
+// told to the window; nothing while floating (the bar has them) or for what is not an own preview.
+let tools = null;   // { o, v } of the own preview shown
+function sendTools() {
+  const o = tools?.o;
+  if (floating || !o || shown !== o) return toWindow({ kind: 'tools' });
+  toWindow({ kind: 'tools', viewers: (tools.v?.viewers ?? []).map(w => ({ id: w.id, name: w.name })), viewer: tools.v?.viewer ?? null,
+    zoom: ZOOM_KINDS.has(o.kind) ? zoomText() : null, image: o.kind === 'image' });
+}
+// The head's buttons.
+paneHandlers.zoom = m => {
+  const image = shown?.kind === 'image';
+  if (m.op === 'fit') return image ? imageFit() : setZoom(1);
+  const k = m.op === 'in' ? 1.1 : 1 / 1.1;
+  return image ? imageZoomBy(k) : setZoom(zoom * k);
+};
+
+function imageFit() {
+  imageScale = null;
+  imageZoomShown();
+}
+addEventListener('resize', () => { if (shown?.kind === 'image') imageZoomShown(); });
 
 // ---------- Imostra's own preview ----------
 
@@ -127,10 +217,13 @@ function own(o, remoteImages = true, v = null) {
   const viewer = VIEWERS[kind] ?? (() => el('div', 'message', 'This item cannot be previewed.'));
   const body = viewer(o, content, remoteImages);
   if (body) content.append(body);
-  const noBar = (kind === 'video' || kind === 'audio') && !(v?.viewers?.length > 1);
+  // Imostra: docked, no bar: its controls are in the pane's head (sendTools); floating, the bar as before.
+  const noBar = !floating || (kind === 'video' || kind === 'audio') && !(v?.viewers?.length > 1);
+  tools = { o, v };
   rows.replaceChildren(...(noBar ? [] : [bar(o, v)]), content);
   rows.classList.toggle('pv-with-bar', !noBar);
   setZoom(zoom);
+  sendTools();
   // It scrolls by the keys (Page Down, the arrows) when it has the focus: in a window of its own (F3) at once; docked,
   // the pane being worked in keeps the keyboard until a click here.
   content.tabIndex = -1;
@@ -142,6 +235,7 @@ const VIEWERS = {
     const img = el('img', 'own own-image');
     img.src = o.url;
     img.addEventListener('error', () => message('This item cannot be previewed.'));
+    imageScale = null;   // Imostra: each picture opens fitted
     img.addEventListener('load', () => setZoom(zoom));
     return img;
   },
@@ -600,6 +694,9 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && !(pvFind.el && !pvFind.el.hidden)) {
     e.preventDefault();
     toWindow({ kind: 'close' });
+  } else if (e.ctrlKey && shown?.kind === 'image' && ['+', '=', '-', '0'].includes(e.key)) {
+    e.preventDefault();   // Imostra: a picture's zoom
+    if (e.key === '0') imageFit(); else imageZoomBy(e.key === '-' ? 1 / 1.1 : 1.1);
   } else if (e.ctrlKey && shown && ZOOM_KINDS.has(shown.kind) && ['+', '=', '-', '0'].includes(e.key)) {
     e.preventDefault();
     setZoom(e.key === '0' ? 1 : zoom * (e.key === '-' ? 1 / 1.1 : 1.1));
@@ -607,7 +704,7 @@ addEventListener('keydown', e => {
 });
 
 paneHandlers.show = m => {
-  if (m.what !== 'own') rows.classList.remove('pv-with-bar');
+  if (m.what !== 'own') { rows.classList.remove('pv-with-bar'); tools = null; sendTools(); }   // Imostra: the head's controls cleared
   if (m.what === 'own') own(m.own, m.remoteImages !== false, m);
   else if (m.what === 'native') native(m);
   else if (m.what === 'still') still(m);

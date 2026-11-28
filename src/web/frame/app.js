@@ -467,7 +467,7 @@ function paneElement(id, kind, title) {
       e.preventDefault();
       views.get(id)?.body.focus();
     }
-    if (!e.target.closest('.connector, .pin, .filtered, .filter-name, .marks span, .scrap-button')) dragToDock(id, e);
+    if (!e.target.closest('.connector, .pin, .filtered, .filter-name, .marks span, .scrap-button, .pv-head-tools')) dragToDock(id, e);   // Imostra: the preview's head tools
   });
   el.querySelector('.head').addEventListener('contextmenu', e => openPaneMenu(id, e));
   // Its filter set (plan 32 3.6): a click switches it off and on.
@@ -2937,6 +2937,11 @@ function scrapItemMenu(view, ids) {
 // receive(). The preview is one (preview.html, previewpane.js): Imostra's own preview and its messages are drawn by its
 // page, Windows' preview is the host's window over the pane's area docked, over its whole window floating; the Info
 // pane is one too (InfoView). Every other pane of a page extends it (PageView).
+// Imostra: the preview head's Fit button: arrows to the four corners.
+const PvFitIcon = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" '
+  + 'stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M2 2l4.5 4.5M14 6V2h-4M14 2 9.5 6.5M2 10v4h4M2 14l4.5-4.5'
+  + 'M14 10v4h-4M14 14 9.5 9.5"/></svg>';
+
 class PreviewView {
   constructor(id, kind = 'preview', page = 'preview.html', title = 'Preview') {
     this.id = id;
@@ -2997,9 +3002,42 @@ class PreviewView {
     if (m.kind === 'close') closePane(this.id);   // Esc in the preview, docked or floating
     if (m.kind === 'status') status(m.text, m.warn);   // its find bar's word (previewfind.js)
     if (m.kind === 'viewer') this.choose(m.id);   // the bar's drop-down (plan 33 3.1)
+    if (m.kind === 'tools') this.headTools(m);   // Imostra: docked, the own preview's controls in the head
     // That drop-down open over a native viewer: the native window hidden meanwhile (a picture of it, as for the
     // window's own menus, would lie over the pane's page and so over the drop-down too).
     if (m.kind === 'menuOver' && this.native) post({ op: 'previewHide', pane: this.id, hidden: m.on });
+  }
+
+  // Imostra: docked, Imostra's own preview has no bar of its own: its viewers (when there is a choice) and its zoom
+  // (-, the percentage, +, fit for a picture) are in the pane's head; a click goes to its page (previewpane.js).
+  headTools(m) {
+    const head = this.el.querySelector('.head');
+    let box = head.querySelector('.pv-head-tools');
+    if (!box) head.querySelector('.marks').before(box = Object.assign(document.createElement('span'), { className: 'pv-head-tools' }));
+    const button = (cls, text, title, run) => {
+      const b = Object.assign(document.createElement('button'), { className: `pv-head-button ${cls}`, textContent: text, title });
+      b.addEventListener('click', e => { e.stopPropagation(); run(b); });
+      return b;
+    };
+    const parts = [];
+    if (m.viewers?.length > 1) parts.push(button('pv-viewer', m.viewers.find(w => w.id === m.viewer)?.name ?? 'Viewer',
+      'The viewer this file is shown in; choose another for this type', b => {
+        const r = b.getBoundingClientRect();
+        openMenu(r.left, r.bottom, m.viewers.map(w => ({ label: w.name, checked: w.id === m.viewer, run: () => this.choose(w.id) })));
+      }));
+    if (m.zoom != null) {
+      const zoom = op => () => this.send({ kind: 'zoom', op });
+      parts.push(button('', '-', 'Zoom out', zoom('out')),
+        button('pv-head-zoom', m.zoom, m.image ? 'Zoom of the picture against its own pixels: click to fit it in the pane' : 'Zoom: click for 100%', zoom('fit')),
+        button('', '+', 'Zoom in', zoom('in')));
+      if (m.image) {
+        const fit = button('pv-head-fit', '', 'Fit the picture in the pane (Ctrl+0)', zoom('fit'));
+        fit.innerHTML = PvFitIcon;
+        parts.push(fit);
+      }
+    }
+    box.replaceChildren(...parts);
+    box.hidden = !parts.length;
   }
 
   // A viewer chosen for the file shown (docs/plans/executed/33-PLAN-preview-plugins.md 3.1): shown at once, and kept for its

@@ -1031,7 +1031,16 @@ sealed class MainForm : Form
                         own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download, hex: false)));
                         if (own is null && !Shell.OwnPreview.Placeholder(path)
                             && await StaWorker.Once("previewPicture", () => Shell.Thumbnails.Picture(path, PictureSize)) is string picture)
+                        {
                             own = new JsonObject { ["kind"] = "image", ["url"] = picture };
+                            // Imostra: the picture's own size, so the preview's zoom is a true percentage (this one is smaller).
+                            var dims = await StaWorker.Once("previewSize", () => Shell.ShellProps.Values([path], ["System.Image.HorizontalSize", "System.Image.VerticalSize"])[path] as JsonObject);
+                            if (dims?["System.Image.HorizontalSize"]?[1] is JsonValue w && dims["System.Image.VerticalSize"]?[1] is JsonValue h)
+                            {
+                                own["width"] = w.DeepClone();
+                                own["height"] = h.DeepClone();
+                            }
+                        }
                         own ??= await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download)));
                     }
                 }
