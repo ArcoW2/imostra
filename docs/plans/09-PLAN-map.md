@@ -20,10 +20,10 @@ selected, each at its location as a small picture, zoomed so they all fit; it zo
 from the ribbon (Home > Map), with Ctrl+M in a pane, and with M from a picture in full screen (that picture focused
 on the map). Pictures too close together show as a circle with their number, spread out with lines to their places
 on hover or a click. Hovering over a picture shows it larger; a click or Enter opens it full screen, and Escape there
-goes back to the map as it was left. The arrow keys go from picture to picture by their place on the map. A map of
-the world made from OpenStreetMap's data ships with Imostra, so the map works offline; closer in, when Imostra may go
-online, the tiles of the place zoomed to come from OpenStreetMap and are kept on disk, within a size set in the
-settings (at least the Netherlands in a reasonable quality), with a button to empty that store.
+goes back to the map as it was left. The arrow keys go from picture to picture by their place on the map. One picture
+of the world, with the large cities, ships with Imostra, so the map works offline; when Imostra may go online, the
+tiles of the place zoomed to come from OpenStreetMap and are kept on disk, within a size set in the settings (at
+least the Netherlands in a reasonable quality), with a button to empty that store.
 
 ## Status
 
@@ -42,7 +42,7 @@ settings (at least the Netherlands in a reasonable quality), with a button to em
 | Hover, click, Enter | a larger picture on hover; a click or Enter opens it full screen, Escape back to the map as left | -- | 3.4 |
 | Arrow keys | from picture to picture by place on the map | -- | 3.5 |
 | Opening and Escape | Home > Map, Ctrl+M, M in full screen; Escape closes a spread circle, then the map | -- | 3.6 |
-| The shipped map | a map of the world made from OpenStreetMap's data, in Imostra's download | -- | 3.7 |
+| The shipped map | one picture of the world (Natural Earth) with the large cities, in Imostra | -- | 3.7 |
 | Tiles online | the tiles of a place zoomed to, from OpenStreetMap when allowed | -- | 3.8 |
 | The tile store | kept on disk within a size (at least the Netherlands), offline too; Empty | -- | 3.8 |
 | Settings | Settings > Media > Map | -- | 3.9 |
@@ -124,17 +124,20 @@ settings (at least the Netherlands in a reasonable quality), with a button to em
 
 Imostra must be able to stay wholly offline (plan 08 6.4).
 
-- **A compiled map of the world** ships with Imostra: made once, for Imostra's download, from OpenStreetMap's data, as
-  map tiles in one file (land, water, borders, roads and place names as OpenStreetMap draws them) down to a zoom
-  level. Offline, the map goes as far in as that level; further in, the last level enlarged.
-- **Permitted**: OpenStreetMap's data is under the ODbL: it may be used and passed on, with "(c) OpenStreetMap
-  contributors" shown on the map, and a map made from it under the same terms where they apply. The tile servers'
-  usage policy forbids downloading their tiles in bulk, so the compiled map is not made from their tiles but from the
-  data itself (with a renderer, or a basemap built from OpenStreetMap's data by others under terms that allow this)
-  [the source, its terms and the tool: not yet checked].
-- **Its size**: the deepest zoom level that keeps Imostra's download reasonable [the level and the size: not yet
-  calculated; the number of tiles grows four times a level: the world has 4^z tiles at level z].
-- **The attribution** "(c) OpenStreetMap contributors" is on the map always, in a corner, as the licence asks.
+- **One picture of the world** ships with Imostra: land and water, coastlines and country borders, drawn once from
+  Natural Earth's data (public domain) in the map's projection (Web Mercator), so the map's tiles line up with it.
+  Offline, and wherever no tile is kept (3.8), the map shows this picture, enlarged as far as is zoomed in: coarse up
+  close, enough to see the country and the region.
+- **No detailed world ahead**: OpenStreetMap's tile servers may not be used to fetch the world ahead (their usage
+  policy forbids bulk downloading), so no detailed map is fetched beforehand; detail comes only as places are looked
+  at online (3.8).
+- **The large cities**: drawn over the picture as points with their names (Natural Earth's populated places, public
+  domain), sharp at any zoom, so the large cities show where they are when, for instance, the whole of the Netherlands
+  is on the screen.
+- **Its size**: [the picture's width and its size in the exe: not yet decided; a few thousand pixels, measured in the
+  build].
+- **The attribution**: "Natural Earth" for the picture; "(c) OpenStreetMap contributors" whenever OpenStreetMap's
+  tiles are shown, as their licence asks.
 
 ### 3.8 Tiles from OpenStreetMap, and the tile store
 
