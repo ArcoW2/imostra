@@ -302,19 +302,36 @@ function appMemoryShown(m) {
 // as its close button does; the last window closing ends Imostra. In a text box Esc is the box's.
 const EscTwiceMs = 500;   // [chosen, not measured]
 let escAt = 0;
+// An Esc nothing took: the second within EscTwiceMs closes the window.
+function escUnused() {
+  const now = performance.now();
+  if (now - escAt < EscTwiceMs) {
+    escAt = 0;
+    post({ op: 'closeWindow' });
+    return true;
+  }
+  escAt = now;
+  return false;
+}
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey
     || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select, [contenteditable]:not([contenteditable=false])')) {
     if (e.key !== 'Escape') escAt = 0;
     return;
   }
-  const now = performance.now();
-  if (now - escAt < EscTwiceMs) {
-    escAt = 0;
-    e.preventDefault();
-    post({ op: 'closeWindow' });
-  } else escAt = now;
+  if (escUnused()) e.preventDefault();
 });
+// In a pane's own page the frame hands Esc to this window as its action (clear the filter) and counts it handled
+// there: such an Esc that finds no filter to clear counts here (the window's page only).
+if (!(typeof PanePage !== 'undefined' && PanePage)) {
+  const frameRunAction = runAction;
+  runAction = function (name, params = [], ctx = {}) {
+    const unused = name === 'filters.escape' && ctx.from === 'page' && !actionEnabled(name, params);
+    const result = frameRunAction(name, params, ctx);
+    if (unused) escUnused();
+    return result;
+  };
+}
 
 // ---------- From the host ----------
 

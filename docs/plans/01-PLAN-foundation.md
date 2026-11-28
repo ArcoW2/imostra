@@ -487,7 +487,10 @@ None.
 
 - Esc twice: `src/web/media.js`, in every page of the window (its own and its panes'); "quick" is within 500 ms
   [chosen, not measured]. An Esc another handler took (prevented) does not count. The window closes through
-  `MediaOps` (`closeWindow`). Tried in the test copy: two Escs closed it.
+  `MediaOps` (`closeWindow`). A pane's own page hands Esc to the window as its action (clear the filter) and counts
+  it handled there, so the window counts such an Esc that found no filter (`runAction` from a page, wrapped in
+  `media.js`). Tried in the test copy, the keys sent into the files pane's own page: one Esc left it open, two closed
+  it. (The first check sent them to the window's page only, which is why it passed while the user's did not.)
 - Alt+F4: Windows' preview handlers run in `prevhost.exe` and pass Imostra only the keys of the table it hands them
   (`Shell/PreviewHost.cs`, `PreviewFrame`, marked `Imostra:`), which held only Esc; Alt+F4 is in it now and closes the
   preview's window (the main window, or a floating preview's). [Not yet checked with real keys: the test copy is
