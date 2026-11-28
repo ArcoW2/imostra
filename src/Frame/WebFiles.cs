@@ -34,7 +34,7 @@ static class WebFiles
         [".json"] = "application/json; charset=utf-8", [".svg"] = "image/svg+xml", [".png"] = "image/png",
         [".woff2"] = "font/woff2", [".woff"] = "font/woff", [".ttf"] = "font/ttf", [".mjs"] = "text/javascript; charset=utf-8",
         [".wasm"] = "application/wasm",
-        [".jpg"] = "image/jpeg",   // Imostra: the shipped world map (web/map, docs/plans/09-PLAN-map.md 3.7)
+        [".jpg"] = "image/jpeg",   // Imostra: the shipped world map (web/map, docs/plans/executed/09-PLAN-map.md 3.7)
     };
 
     /// <summary>The content type of a file by its extension.</summary>

@@ -187,7 +187,7 @@ function infoValues(item, number, count, props, place, view) {
   };
 }
 
-// ---------- The map (docs/plans/09-PLAN-map.md 3.5) ----------
+// ---------- The map (docs/plans/executed/09-PLAN-map.md 3.5) ----------
 
 // The next picture by its place on the screen from point `from` (index in `points`, [{ x, y }]) for an arrow key: among
 // the points that lie in that direction, within 45 degrees either side of it, the nearest; -1 when there is none.

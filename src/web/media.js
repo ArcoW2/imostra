@@ -383,7 +383,7 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   };
 }
 
-// ---------- The map (docs/plans/09-PLAN-map.md 3.6) ----------
+// ---------- The map (docs/plans/executed/09-PLAN-map.md 3.6) ----------
 
 // The map of a pane's pictures in full screen: its selection when two or more are selected, else every picture and
 // video it shows; its focused one focused on the map. Run in the page that holds the pane's items (a pane's own page).

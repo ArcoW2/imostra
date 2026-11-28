@@ -443,7 +443,7 @@ window.chrome?.webview?.addEventListener('message', e => {
   ahead.clear();
   details.clear();
   mapThumb = m.mapThumb ?? mapThumb;
-  if (m.map) return mapOpen(items, items[m.index]?.id ?? null);   // the map (docs/plans/09-PLAN-map.md)
+  if (m.map) return mapOpen(items, items[m.index]?.id ?? null);   // the map (docs/plans/executed/09-PLAN-map.md)
   mapMode = false;
   fromMap = false;
   document.body.classList.remove('map-mode');

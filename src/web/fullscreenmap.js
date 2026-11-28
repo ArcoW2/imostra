@@ -1,5 +1,5 @@
 'use strict';
-// The map in full screen (docs/plans/09-PLAN-map.md): the pictures of a pane (its folder, or its selection) at their
+// The map in full screen (docs/plans/executed/09-PLAN-map.md): the pictures of a pane (its folder, or its selection) at their
 // GPS locations, on the shipped picture of the world (web/map) and, where kept or allowed online, OpenStreetMap's
 // tiles (the host's /~media/tile). Pictures close together are a circle with their number, spread out with lines to
 // their places on hover (while the mouse is there) or a click (until a click outside them). A picture: larger on hover,

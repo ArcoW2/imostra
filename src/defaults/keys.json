@@ -6,7 +6,7 @@
   "Ctrl+F1": "ribbon.onDemand",
   "Ctrl+Alt+F": "filters.toggle",
   "Esc": "filters.escape",          // the search bar's filter emptied; without one, the pane's filter off
-  "Ctrl+M": "map.open",             // the pictures on a map, full screen (docs/plans/09-PLAN-map.md)
+  "Ctrl+M": "map.open",             // the pictures on a map, full screen (docs/plans/executed/09-PLAN-map.md)
   "Enter": "item.execute",
   "Alt+Enter": "item.properties",
   "Del": "item.delete",

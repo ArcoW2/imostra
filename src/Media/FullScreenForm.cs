@@ -93,7 +93,7 @@ sealed class FullScreenForm : Form
             ["event"] = "show", ["items"] = items, ["index"] = index, ["pane"] = pane,
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
             ["settings"] = Settings(values), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
-            ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/09-PLAN-map.md)
+            ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/executed/09-PLAN-map.md)
         });
         if (!Visible) Show(owner);
         Activate();
@@ -160,7 +160,7 @@ sealed class FullScreenForm : Form
 
     static readonly string[] GpsNames = ["System.GPS.LatitudeDecimal", "System.GPS.LongitudeDecimal", "System.GPS.LatitudeRef", "System.GPS.LongitudeRef"];
 
-    /// <summary>The map's pictures' locations (docs/plans/09-PLAN-map.md 3.1), through the media store, in batches as
+    /// <summary>The map's pictures' locations (docs/plans/executed/09-PLAN-map.md 3.1), through the media store, in batches as
     /// they are read; a picture without one is told too ([]), so the map can count them.</summary>
     async Task Locations(List<string> ids)
     {
@@ -288,7 +288,7 @@ static class MediaOps
             case "mediaEmpty":
                 _ = Task.Run(Library.Empty);
                 return true;
-            case "mapEmpty":   // Settings > Media > Map > Empty (docs/plans/09-PLAN-map.md 3.8)
+            case "mapEmpty":   // Settings > Media > Map > Empty (docs/plans/executed/09-PLAN-map.md 3.8)
                 _ = Task.Run(MapTiles.Empty);
                 return true;
         }

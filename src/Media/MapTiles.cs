@@ -6,7 +6,7 @@ using Imostra.Frame;
 namespace Imostra.Media;
 
 /// <summary>
-/// The map's tiles (docs/plans/09-PLAN-map.md 3.8): served to full screen's map from the tile store in the data
+/// The map's tiles (docs/plans/executed/09-PLAN-map.md 3.8): served to full screen's map from the tile store in the data
 /// folder (Map\tiles\z\x\y.png); a tile not kept is asked of OpenStreetMap's tile servers only when Imostra may go
 /// online and "Map detail from the internet" is on, as their usage policy asks: the tiles on the screen only, the app
 /// named, at most two at a time, each kept and not asked again. The store has a size (a setting); when it is over,
@@ -44,6 +44,9 @@ static class MapTiles
             ["allowOnline"] = values["allowOnline"]?.DeepClone(),
         });
         Budget = (long)(Math.Clamp(values?["mapCacheMB"] is JsonValue v && v.TryGetValue<double>(out var mb) ? mb : 512, 64, 65536) * 1024 * 1024);
+        // At the start and after a change of the size: held under it now, not only after the next tile fetched (which
+        // offline never comes).
+        _ = Task.Run(Trim);
     }
 
     static string FileOf(int z, int x, int y) => Path.Combine(Root, z.ToString(), x.ToString(), y + ".png");
@@ -121,10 +124,10 @@ static class MapTiles
         return count;
     }
 
-    static IEnumerable<(FileInfo File, int Z, int X, int Y)> Files()
+    static IEnumerable<(FileInfo File, int Z, int X, int Y)> Files(string root)
     {
-        if (!Directory.Exists(Root)) yield break;
-        foreach (var f in new DirectoryInfo(Root).EnumerateFiles("*.png", SearchOption.AllDirectories))
+        if (!Directory.Exists(root)) yield break;
+        foreach (var f in new DirectoryInfo(root).EnumerateFiles("*.png", SearchOption.AllDirectories))
         {
             var x = f.Directory;
             if (x?.Parent is not { } zDir || !int.TryParse(Path.GetFileNameWithoutExtension(f.Name), out var ty)
@@ -142,17 +145,26 @@ static class MapTiles
         try
         {
             lock (gate) if (bytes >= 0 && bytes <= Budget) return;
-            var all = Files().ToList();
-            var total = all.Sum(f => f.File.Length);
-            long left = all.Count;
-            foreach (var t in all.Where(t => !Kept(t.Z, t.X, t.Y)).OrderBy(t => t.File.LastWriteTimeUtc))
-            {
-                if (total <= Budget) break;
-                try { t.File.Delete(); total -= t.File.Length; left--; } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
+            var (total, left) = Trim(Root, Budget);
             lock (gate) { bytes = total; count = left; }
         }
         finally { trimming.Release(); }
+    }
+
+    /// <summary>A store in `root` held under `budget` bytes: the tiles used longest ago go first, the Netherlands'
+    /// kept ones never (so it can stay over). Its size and tiles after.</summary>
+    internal static (long Bytes, long Tiles) Trim(string root, long budget)
+    {
+        var all = Files(root).ToList();
+        var total = all.Sum(f => f.File.Length);
+        long left = all.Count;
+        foreach (var t in all.Where(t => !Kept(t.Z, t.X, t.Y)).OrderBy(t => t.File.LastWriteTimeUtc))
+        {
+            if (total <= budget) break;
+            var size = t.File.Length;
+            try { t.File.Delete(); total -= size; left--; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        return (total, left);
     }
 
     /// <summary>Everything in the store removed (Settings > Media > Map > Empty).</summary>
@@ -168,7 +180,7 @@ static class MapTiles
     {
         lock (gate) if (bytes >= 0) return new JsonObject { ["bytes"] = bytes, ["tiles"] = count, ["online"] = Online };
         long size = 0, n = 0;
-        foreach (var t in Files()) { size += t.File.Length; n++; }
+        foreach (var t in Files(Root)) { size += t.File.Length; n++; }
         lock (gate) { bytes = size; count = n; }
         return new JsonObject { ["bytes"] = size, ["tiles"] = n, ["online"] = Online };
     }

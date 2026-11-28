@@ -1,9 +1,10 @@
 # Plan 09: A map of the pictures, in full screen
 
-Status: partly executed; see Status and As built.
+Status: executed; see As built.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but a test of the tile store held under its size.
+- 2026-11-28: executed.
 
 Builds on plan 01 (the media store, full screen 3.12) and plan 08 (full screen's keys, the GPS fields and place
 names, 3.6; the master switch for going online, 6.4). Nothing waits on the disk (plan 01 3.13).
@@ -43,12 +44,12 @@ least the Netherlands in a reasonable quality), with a button to empty that stor
 | The tile store | kept on disk within a size (the Netherlands always), offline too; Empty | 3.8; 6.5 |
 | Settings | Settings > Media > Map | 3.9; 6.6 |
 | Tests | the pictures chosen, the circles, the arrow keys' next picture, the cities, online and offline | 3.10; 6.7 |
+| Size test | the tile store over its size letting the tiles used longest ago go, the Netherlands' kept | 3.8; 6.5; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Size test | the tile store over its size letting the tiles used longest ago go, the Netherlands' kept | -- | 3.8; 6.7 |
 
 ## 3. Details
 
@@ -239,6 +240,8 @@ None.
 - The minimum of 3.8 as built: the setting has no floor computed from a size (a tile's size is not known before it
   is fetched); instead the Netherlands' tiles down to level 12 (3253 tiles, `MapTiles.KeptCount`, computed from its
   bounds) are never let go for the size; only Empty removes them. The size: 512 MB by default, a starting value.
+- The store is held under its size after each tile fetched, at the start and when the size is changed (all in the
+  background), so a smaller size or a store filled earlier is trimmed offline too.
 - `WebFiles` (marked) now serves `.jpg` (the shipped map).
 
 ### 6.6 Settings
@@ -258,5 +261,9 @@ None.
 - Online (the test copy's own settings, the master switch on for the test): zoomed to Delft, 90 tiles shown, 184 kept
   on disk; online off again: a kept tile served (200), one never fetched 404; the settings' line "5.8 MB, 184
   tile(s)", Empty leaving none.
-- Not yet: the store held under its size (Status).
+- The size (unit, `MapTiles.Trim(root, budget)` on a folder of its own): tiles over the size go oldest first and the
+  store ends under it; a Netherlands tile down to level 12 stays though the store is still over its size.
+- The size in the test copy (fake tiles of 256 KB): 70 MB with the size at 64 MB trimmed at the start to 64 MB, the
+  oldest gone, the settings' line "Now: 64.0 MB, 256 tile(s)"; 94 MB under a size of 100 MB, the size set to 64 MB
+  while running: 64 MB, the oldest gone.
 - The whole suite passes.

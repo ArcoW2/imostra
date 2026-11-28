@@ -336,7 +336,7 @@ action('view.menu', { title: 'Views', hint: 'details, icons or thumbnails, for t
     openMenu(r.left, ctx.el ? r.bottom : r.top, viewsMenu(id));
   } });
 action('palette', { title: 'All actions and keys', group: 'app', run: () => openPalette() });
-// Imostra: the pictures on a map, full screen (docs/plans/09-PLAN-map.md 3.6; the work in src/web/media.js).
+// Imostra: the pictures on a map, full screen (docs/plans/executed/09-PLAN-map.md 3.6; the work in src/web/media.js).
 action('map.open', { title: 'Map', hint: 'the pictures of the active pane (its selected ones when several are selected) on a map, full screen',
   group: 'view', enabled: () => typeof mapOpenEnabled === 'function' && mapOpenEnabled(), run: () => mapOpenRun() });
 // Links and ownership (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.1, 3.2; app.js makeLinkTo): a link of a kind to the

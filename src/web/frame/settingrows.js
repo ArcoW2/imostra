@@ -123,7 +123,7 @@ const SETTING_ROWS = [
     hint: 'Over the picture, when full screen starts. Alt+Space shows or hides it, kept while Imostra runs.' },
   { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online', needs: 'allowOnline',
     hint: 'A GPS place name not found before is asked of OpenStreetMap (Nominatim) over the internet, with the coordinates; each name found is kept and used offline after. Off: only names kept are shown, nothing goes online.' },
-  // Imostra: the map (docs/plans/09-PLAN-map.md 3.9).
+  // Imostra: the map (docs/plans/executed/09-PLAN-map.md 3.9).
   { tab: 'Media', group: 'Map', name: 'mapOnline', kind: 'toggle', title: 'Map detail from the internet', needs: 'allowOnline',
     hint: "OpenStreetMap's map of a place zoomed to on the map, asked over the internet (which says roughly where your pictures were taken) and kept on disk, so it is there offline after. Off, or offline: the world map that comes with Imostra, and what was kept." },
   { tab: 'Media', group: 'Map', name: 'mapCacheMB', kind: 'range', range: [64, 16384, 64], unit: ' MB', title: 'Disk for map tiles',

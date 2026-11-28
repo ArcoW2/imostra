@@ -106,7 +106,7 @@ static partial class MediaServer
         return new Answer(new MemoryStream(t.Data, false), 200, "OK", $"Content-Type: {t.Type}\nCache-Control: max-age=31536000, immutable");
     }
 
-    // A map tile (docs/plans/09-PLAN-map.md 3.8): from the tile store, or fetched when allowed; none: the shipped map
+    // A map tile (docs/plans/executed/09-PLAN-map.md 3.8): from the tile store, or fetched when allowed; none: the shipped map
     // shows through.
     static async Task<Answer> TileAnswer(int z, int x, int y) =>
         await MapTiles.Tile(z, x, y) is { } data ? new Answer(new MemoryStream(data, false), 200, "OK", "Content-Type: image/png") : Answer.NotFound;

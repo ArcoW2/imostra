@@ -217,7 +217,7 @@ public class PlacesTests
     }
 }
 
-// The map's plain functions (docs/plans/09-PLAN-map.md 3.5, 3.7) and the tile store's sums (3.8).
+// The map's plain functions (docs/plans/executed/09-PLAN-map.md 3.5, 3.7) and the tile store's sums (3.8).
 public class MapTests
 {
     static readonly string Web = Path.GetDirectoryName(AppHost.FindProjectFolder(AppContext.BaseDirectory, Path.Combine("web", "frame"))!)!;
@@ -269,5 +269,60 @@ public class MapTests
         Assert.False(MapTiles.Kept(13, bx, by));
         Assert.Equal((0, 0), MapTiles.TileOf(4.89, 52.37, 0));
         Assert.True(MapTiles.KeptCount() > 0);
+    }
+
+    // A tile of `kb` KB in a store at `root`, last used `daysAgo` days ago.
+    static string Tile(string root, int z, int x, int y, int kb, int daysAgo)
+    {
+        var file = Path.Combine(root, z.ToString(), x.ToString(), y + ".png");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllBytes(file, new byte[kb * 1024]);
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-daysAgo));
+        return file;
+    }
+
+    [Fact]
+    public void TheTileStoreIsHeldUnderItsSizeTheOldestFirst()
+    {
+        // Paris at level 14: four tiles of 10 KB, used 4, 3, 2 and 1 days ago; a limit of 25 KB keeps the two newest.
+        var root = Path.Combine(Path.GetTempPath(), "imostra-tiles-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (x, y) = MapTiles.TileOf(2.35, 48.86, 14);
+            var files = Enumerable.Range(0, 4).Select(k => Tile(root, 14, x + k, y, 10, 4 - k)).ToList();
+            var (bytes, tiles) = MapTiles.Trim(root, 25 * 1024);
+            Assert.Equal(20 * 1024, bytes);
+            Assert.Equal(2, tiles);
+            Assert.False(File.Exists(files[0]));
+            Assert.False(File.Exists(files[1]));
+            Assert.True(File.Exists(files[2]));
+            Assert.True(File.Exists(files[3]));
+            // Under its size: nothing goes.
+            Assert.Equal((20L * 1024, 2L), MapTiles.Trim(root, 25 * 1024));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void TheNetherlandsTilesStayWhenTheStoreIsOverItsSize()
+    {
+        // An old tile of Amsterdam at level 12 (kept) and at level 13 (not), and a new one of Paris; a limit of 5 KB:
+        // the other two go, the kept one stays though the store is still over its size.
+        var root = Path.Combine(Path.GetTempPath(), "imostra-tiles-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (ax, ay) = MapTiles.TileOf(4.89, 52.37, 12);
+            var (bx, by) = MapTiles.TileOf(4.89, 52.37, 13);
+            var (px, py) = MapTiles.TileOf(2.35, 48.86, 12);
+            var kept = Tile(root, 12, ax, ay, 10, 30);
+            var deeper = Tile(root, 13, bx, by, 10, 20);
+            var paris = Tile(root, 12, px, py, 10, 1);
+            var (bytes, tiles) = MapTiles.Trim(root, 5 * 1024);
+            Assert.True(File.Exists(kept));
+            Assert.False(File.Exists(deeper));
+            Assert.False(File.Exists(paris));
+            Assert.Equal((10L * 1024, 1L), (bytes, tiles));
+        }
+        finally { Directory.Delete(root, true); }
     }
 }
