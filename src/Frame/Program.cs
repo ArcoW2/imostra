@@ -129,14 +129,23 @@ static class Program
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+            // Imostra: Asynchronous, so the talk given up on (below) is cancelled when the pipe closes, not waited for.
+            using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
             client.Connect(3000);
             AllowSetForegroundWindow(-1);   // ASFW_ANY: let the running instance bring its window to the front
-            client.Write(Encoding.UTF8.GetBytes(msg.ToJsonString() + "\n"));
             using var reader = new StreamReader(client);
-            return reader.ReadLine() == "ok";
+            // Imostra: not waited for without end: an instance whose window's thread hangs connects but never reads or
+            // answers (its listener runs there; the pipe has no buffer, so even the write waits), and this start would
+            // hang with it. No answer in time: as not running (the mutex wait, then a window of its own).
+            var talk = Task.Run(async () =>
+            {
+                await client.WriteAsync(Encoding.UTF8.GetBytes(msg.ToJsonString() + "\n"));
+                return await reader.ReadLineAsync();
+            });
+            return talk.Wait(TimeSpan.FromSeconds(5)) && talk.Result == "ok";
         }
         catch (Exception ex) when (ex is TimeoutException or IOException) { return false; }
+        catch (AggregateException ex) when (ex.InnerException is IOException or ObjectDisposedException) { return false; }
     }
     [DllImport("user32.dll")]
     static extern bool AllowSetForegroundWindow(int processId);

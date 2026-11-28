@@ -302,8 +302,18 @@ function escape() {
 
 // ---------- Keys ----------
 
+function copyPath() {
+  const id = mapMode ? mapFocus : items[index]?.id;
+  if (!id) return;
+  post({ op: 'copyText', text: id });
+  note(`Copied ${id}`);
+}
+
 addEventListener('keydown', e => {
   const k = e.key;
+  // Ctrl+Alt+C, as in a pane (item.copyPathsLine): the full path of the picture shown (on the map: the focused one)
+  // to the clipboard.
+  if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyC') { e.preventDefault(); return copyPath(); }
   if (mapMode) return void mapKey(e);   // the map's keys (fullscreenmap.js)
   // A picture: M to the map (back to it when opened from it), Escape back to the map when opened from it (plan 09 3.6).
   if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.altKey) { e.preventDefault(); return mapBack(); }
@@ -416,8 +426,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     if (shown?.item.id === m.id) info();
     return;
   }
-  if (m.event === 'toggleInfo') return shown && toggleInfo();
-  if (m.event === 'locations') return mapLocations(m.found ?? {});
+  if (m.event === 'toggleInfo') return shown && toggleInfo();  if (m.event === 'locations') return mapLocations(m.found ?? {});
   if (m.event === 'place') {
     const d = details.get(m.id) ?? {};
     d.place = m.place;

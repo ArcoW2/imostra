@@ -286,7 +286,7 @@ addEventListener('DOMContentLoaded', () => {
     if (!files.length) return frameExecute(paneId, kind ? { ...item, noFullScreen: true } : item);
     const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
     post({ op: 'fullScreen', pane: paneId, index,
-      items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
+      items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image', changed: x.modified })) });
   };
 });
 
@@ -396,7 +396,7 @@ function openMap(paneId) {
   if (!list.length) return status('Map: no pictures here.', true);
   const focus = layout.state(paneId).focus;
   post({ op: 'fullScreen', pane: paneId, map: true, index: Math.max(0, list.findIndex(x => same(x.id, focus))),
-    items: list.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
+    items: list.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image', changed: x.modified })) });
 }
 let mapAsks = 0;
 // The action map.open (frame actions.js, marked Imostra) runs these: for a pane of pictures, or the folders pane's.

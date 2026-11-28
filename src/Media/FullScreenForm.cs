@@ -68,20 +68,25 @@ sealed class FullScreenForm : Form
     }
 
     /// <summary>Shows `items` ({ id, kind }) from `index`; `tell` answers the page that asked (its pane's own page).</summary>
-    public void Open(JsonArray items, int index, string pane, Action<JsonObject> tell, bool map = false)
+    public async void Open(JsonArray items, int index, string pane, Action<JsonObject> tell, bool map = false)
     {
+        var ask = ++opens;
         tellOwner = tell;
         Bounds = Screen.FromControl(owner).Bounds;
         var screen = Bounds.Size;
         var dpi = DeviceDpi / 96.0;
+        // Nothing asks the disk here (plan 01 3.13): the files' dates come with the items (the pane's listing; on a
+        // network share one date per file kept the window waiting long), the settings are read in the background.
         foreach (var item in items.OfType<JsonObject>())
         {
             var id = item["id"]!.GetValue<string>();
-            item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1]);
+            var changed = item["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0;
+            item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], changed);
             item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
-        var values = SettingsFile.Load(AppHost.DataDir)["values"];
+        var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
+        if (ask != opens || IsDisposed) return;   // opened again meanwhile: that one shows
         placesOnline = Places.Online(values);   // and the master switch
         Send(new JsonObject
         {
@@ -99,6 +104,7 @@ sealed class FullScreenForm : Form
     /// until Alt+Space, the setting "fullScreenInfo" until then.</summary>
     static bool? infoShown;
     bool placesOnline;
+    int opens;
 
     static bool Bool(JsonNode? values, string name, bool or) =>
         values?[name] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : or;
@@ -194,6 +200,10 @@ sealed class FullScreenForm : Form
                 break;
             case "info":
                 infoShown = msg["on"]?.GetValue<bool>() ?? false;
+                break;
+            case "copyText":
+                if (msg["text"]?.GetValue<string>() is { Length: > 0 } text)
+                    try { Clipboard.SetText(text); } catch (System.Runtime.InteropServices.ExternalException) { }   // held by another program
                 break;
             case "details":
                 if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);

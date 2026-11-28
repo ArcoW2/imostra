@@ -28,8 +28,13 @@ static partial class MediaServer
     {
         long changed = 0;
         try { changed = File.GetLastWriteTimeUtc(path).Ticks; } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
-        return $"https://{WebFiles.Host}{Prefix}thumb?s={px}&k={changed}&p={Uri.EscapeDataString(path)}";
+        return ThumbUrl(path, px, changed);
     }
+
+    /// <summary>The same with the file's date as known already (the pane's listing), so nothing asks the disk: `k` only
+    /// tells the browser's cache a changed file apart.</summary>
+    public static string ThumbUrl(string path, int px, long changed) =>
+        $"https://{WebFiles.Host}{Prefix}thumb?s={px}&k={changed}&p={Uri.EscapeDataString(path)}";
 
     /// <summary>The URL of a file itself (full screen): the browser shows what it can (JPEG, PNG, GIF, WebP, AVIF, BMP,
     /// SVG, MP4, WebM); other types are decoded by Windows at the size asked.</summary>
@@ -114,6 +119,13 @@ static partial class MediaServer
             // Read ahead (plan 07): from memory.
             if (range is null && Preload.TryGet(path, 0) is { } kept)
                 return new Answer(new MemoryStream(kept.Data, false), 200, "OK", $"Content-Type: {type}\nAccept-Ranges: bytes\nContent-Length: {kept.Data.Length}");
+            // A picture: read whole here, in the background, so WebView2 does not read it from a share itself through
+            // the body stream (not checked on which thread it does). A video is read in ranges, as it plays.
+            if (range is null && type.StartsWith("image/", StringComparison.Ordinal))
+            {
+                var data = await File.ReadAllBytesAsync(path);
+                return new Answer(new MemoryStream(data, false), 200, "OK", $"Content-Type: {type}\nAccept-Ranges: bytes\nContent-Length: {data.Length}");
+            }
             return Ranged(path, type, range);
         }
         // Not shown by the browser (HEIC, TIFF, RAW, ...): Windows' picture of it at the size of the screen.
