@@ -20,9 +20,10 @@ selected, each at its location as a small picture, zoomed so they all fit; it zo
 from the ribbon (Home > Map), with Ctrl+M in a pane, and with M from a picture in full screen (that picture focused
 on the map). Pictures too close together show as a circle with their number, spread out with lines to their places
 on hover or a click. Hovering over a picture shows it larger; a click or Enter opens it full screen, and Escape there
-goes back to the map as it was left. The arrow keys go from picture to picture by their place on the map. The map's
-detail comes from OpenStreetMap when Imostra may go online, kept on disk once fetched; otherwise from a world map
-that ships with Imostra.
+goes back to the map as it was left. The arrow keys go from picture to picture by their place on the map. A map of
+the world made from OpenStreetMap's data ships with Imostra, so the map works offline; closer in, when Imostra may go
+online, the tiles of the place zoomed to come from OpenStreetMap and are kept on disk, within a size set in the
+settings (at least the Netherlands in a reasonable quality), with a button to empty that store.
 
 ## Status
 
@@ -41,8 +42,9 @@ that ships with Imostra.
 | Hover, click, Enter | a larger picture on hover; a click or Enter opens it full screen, Escape back to the map as left | -- | 3.4 |
 | Arrow keys | from picture to picture by place on the map | -- | 3.5 |
 | Opening and Escape | Home > Map, Ctrl+M, M in full screen; Escape closes a spread circle, then the map | -- | 3.6 |
-| Map detail | OpenStreetMap when allowed, kept on disk; the world map that ships with Imostra otherwise | open question 2 | 3.7 |
-| Maps for offline | maps of the world kept for offline use, so the shipped map can be smaller | open question 1 | 3.8 |
+| The shipped map | a map of the world made from OpenStreetMap's data, in Imostra's download | -- | 3.7 |
+| Tiles online | the tiles of a place zoomed to, from OpenStreetMap when allowed | -- | 3.8 |
+| The tile store | kept on disk within a size (at least the Netherlands), offline too; Empty | -- | 3.8 |
 | Settings | Settings > Media > Map | -- | 3.9 |
 | Tests | the pictures chosen, the fit, the circles, the arrow keys' next picture, offline | -- | 3.10 |
 
@@ -118,42 +120,46 @@ that ships with Imostra.
 - **Escape on the map**: a circle open (3.3): it closes. Nothing open: the map closes, and with it full screen (back
   to the pane, its cursor on the picture focused on the map).
 
-### 3.7 Map detail: online and offline
+### 3.7 The map that ships with Imostra
 
 Imostra must be able to stay wholly offline (plan 08 6.4).
 
-- **Online, when allowed**: map tiles from OpenStreetMap when the setting "Map detail from the internet" is on and
-  Imostra may go online at all (App > Internet > "Allow Imostra to go online", the master switch, off by default), as
-  OpenStreetMap's tile usage policy asks (the app named, tiles kept, no bulk download).
-- **Kept**: every tile fetched is kept on disk in the data folder, also when going offline afterwards: a region seen
-  before has its detail offline. [The disk for tiles: a setting; its default not yet decided; whether kept tiles are
-  ever let go: open question 2.]
-- **Offline, otherwise**: a world map that ships with Imostra, zoomed as far as needed, wherever no tile is kept:
-  - It must show at least where the large cities are when the whole of the Netherlands is on the screen.
-  - A single picture of the world that sharp would be very large: in the map's usual projection (Web Mercator) the
-    world is 256 x 2^z pixels wide at zoom level z. The Netherlands spans about 3.4 to 7.2 degrees east, about 3.9
-    degrees; it fits on a screen 1000 px wide at level 8, where the world is 65536 px wide (256 x 2^8) and the
-    country about 710 px (65536 / 360 x 3.9). A picture of the whole world at that level is 65536 px wide. [Its size
-    on disk: not yet measured.]
-  - So the plan's proposal: a smaller picture of the world for land, sea and relief (soft when zoomed in that far),
-    with borders and cities drawn over it as lines and points with their names (Natural Earth's countries and
-    populated places, public domain), which stay sharp at any zoom. [The picture's size, and how many cities: not
-    yet decided; set so the exe stays reasonable.]
-- **What goes out** when online: which tiles are asked, so roughly where the pictures were taken; nothing else. The
-  setting's hint says so.
+- **A compiled map of the world** ships with Imostra: made once, for Imostra's download, from OpenStreetMap's data, as
+  map tiles in one file (land, water, borders, roads and place names as OpenStreetMap draws them) down to a zoom
+  level. Offline, the map goes as far in as that level; further in, the last level enlarged.
+- **Permitted**: OpenStreetMap's data is under the ODbL: it may be used and passed on, with "(c) OpenStreetMap
+  contributors" shown on the map, and a map made from it under the same terms where they apply. The tile servers'
+  usage policy forbids downloading their tiles in bulk, so the compiled map is not made from their tiles but from the
+  data itself (with a renderer, or a basemap built from OpenStreetMap's data by others under terms that allow this)
+  [the source, its terms and the tool: not yet checked].
+- **Its size**: the deepest zoom level that keeps Imostra's download reasonable [the level and the size: not yet
+  calculated; the number of tiles grows four times a level: the world has 4^z tiles at level z].
+- **The attribution** "(c) OpenStreetMap contributors" is on the map always, in a corner, as the licence asks.
 
-### 3.8 Maps of the world for offline use
+### 3.8 Tiles from OpenStreetMap, and the tile store
 
-- An option to keep maps of the world for offline use (Settings > Media > Map > "Download maps for offline use"),
-  so the map that ships with Imostra can stay small: with it, the offline map is as good as what was downloaded.
-- Not by asking OpenStreetMap's tile servers for the whole world: their tile usage policy forbids bulk downloading
-  [as far as known; to be checked]. Open question 1.
+- **Online, when allowed**: a place zoomed to beyond what the shipped map has, or where it is coarse, gets its tiles
+  from OpenStreetMap's tile servers when "Map detail from the internet" is on and Imostra may go online at all (App >
+  Internet > "Allow Imostra to go online", the master switch, off by default). As the tile usage policy asks: only
+  the tiles on the screen and just around it, the app named in the request, the tiles kept and not asked again
+  while kept, nothing fetched ahead in bulk.
+- **What goes out**: which tiles are asked, so roughly where the pictures were taken; nothing else. The setting's hint
+  says so.
+- **The tile store**: every tile fetched is kept on disk in the data folder (`Map\`), and stays usable offline: a
+  place seen before has its detail when Imostra is offline or not allowed online.
+  - **Its size**: a setting, "Disk for map tiles". When it is full, the tiles used longest ago go first, as the media
+    store does (plan 01 3.9).
+  - **Its least**: enough for at least the Netherlands in a reasonable quality: the setting cannot go below that [what
+    "reasonable" is (a zoom level for the whole country) and the size it takes: not yet calculated; the tiles of the
+    Netherlands down to that level, counted from its bounds].
+  - **Empty**: a button beside the setting empties the tile store (the shipped map stays), with its size now shown
+    beside it, as the media store's status (plan 01 3.9).
 
 ### 3.9 Settings
 
-- Settings > Media > Map: "Map detail from the internet" (on; it needs the master switch, as place names do); the
-  disk kept for map tiles [default: not yet decided]; the thumbnail size on the map [default: not yet decided];
-  "Download maps for offline use" (open question 1).
+- Settings > Media > Map: "Map detail from the internet" (on; it needs the master switch, as place names do);
+  "Disk for map tiles" (the least as 3.8; default [not yet decided]), with what it holds now and Empty; the thumbnail
+  size on the map [default: not yet decided].
 
 ### 3.10 Tests
 
@@ -165,15 +171,10 @@ Imostra must be able to stay wholly offline (plan 08 6.4).
   together, some without; the map from the ribbon, Ctrl+M and M; fitted; a circle spread on hover and on a click, a
   click outside closing it; the hover picture; a click to full screen and Escape back with the circle still open and
   the picture focused; Escape closing the circle, then the map; arrows; two selected; offline with the online
-  settings off (no request leaves Imostra: the host's log of requests) and kept tiles shown offline.
+  settings off (no request leaves Imostra: the host's log of requests): the shipped map; online allowed, a place
+  zoomed to fetches its tiles once; offline again, those tiles still shown; the tile store over its size letting the
+  oldest go; Empty; the attribution on the map.
 
 ## 4. Open questions
 
-1. **Maps of the world for offline use.** OpenStreetMap's tile servers may not be used to download the world (their
-   policy forbids bulk downloading, as far as known). Ways that are allowed: (a) a ready-made offline map file
-   downloaded once (for instance a world basemap built from OpenStreetMap data, in one file, to a chosen zoom level;
-   [sources, their terms and sizes: not yet checked]); (b) only what was viewed is kept (3.7), plus "keep this
-   region": the tiles of the area on the screen down to a few levels, within the policy's limits [those limits: not
-   yet checked]. Which: (a), (b) or both?
-2. **Kept tiles.** Kept for good (the disk they take only grows), or a budget (a setting) with the tiles used longest
-   ago let go first when it is full, as the media store does (plan 01 3.9)?
+None.
