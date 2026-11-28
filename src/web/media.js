@@ -183,15 +183,22 @@ post = function (msg) {
 // ---------- Full screen (3.12) ----------
 
 // Wrapped once every script has run: a pane's own page (viewpage.js) puts its execute in place after this file, and
-// hands an item to its window's page, whose stand-in for the pane has no items. Here the pane that holds the items
-// opens full screen itself; anything else goes on as before.
+// hands an item to its window's page, whose stand-in for the pane holds only the focused item. So the pane's own page,
+// which holds them all, opens full screen: a double click there does so at once; Enter and the ribbon's Open run in
+// the window's page, which hands the item back to the pane's page. An item that page could not show full screen comes
+// back marked (`noFullScreen`) and goes on as before, so it is not handed back and forth.
+let fullScreenAsks = 0;
 addEventListener('DOMContentLoaded', () => {
   const frameExecute = execute;
   execute = function (paneId, item) {
     const v = views.get(paneId);
-    const kind = item && !item.folder && !item.up ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
+    const kind = item && !item.folder && !item.up && !item.noFullScreen ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
+    if (kind && isPaged(v)) {
+      v.channel.send({ kind: 'global', key: `global:fullScreen:${++fullScreenAsks}`, fn: 'execute', args: [paneId, { id: item.id, folder: false }] });
+      return;
+    }
     const files = kind && v instanceof ListView ? v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name)) : [];
-    if (!files.length) return frameExecute(paneId, item);
+    if (!files.length) return frameExecute(paneId, kind ? { ...item, noFullScreen: true } : item);
     const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
     post({ op: 'fullScreen', pane: paneId, index,
       items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image' })) });
