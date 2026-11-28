@@ -19,8 +19,9 @@ on further in; + and - zoom in and out, and a region drawn with the mouse is zoo
 picture does not fit on the screen, the arrows, Page Up / Page Down and Home / End move through it; Escape first takes
 it back to fitted or stretched, then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
-the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: what, where (top or
-bottom; left, centre or right), in which colours. Space shows or hides it, remembered while Imostra runs. A zoom
+the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: which fields, in
+which order, each with or without its name, where (at the top or bottom next to each other, at the left or right
+under each other), in which colours. Space shows or hides it, remembered while Imostra runs. A zoom
 shows its percentage in the middle of the screen for a while, if the setting says so and for as long as it says; a
 small frame of the whole picture shows which part is on the screen, where and for as long as the setting says.
 
@@ -42,7 +43,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | moving through | 3.3; 3.7 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
 | Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | zoom levels | 3.5 |
-| Information | the fields over the picture, their places and colours; Space on and off | open questions 4, 5, 6, 7 | 3.6 |
+| Information | the fields over the picture: which, their order, names, place and colours; Space on and off | open questions 4, 5, 6 | 3.6 |
 | Settings | Settings > Media > Full screen: the information and how it is shown | information | 3.7 |
 | Tests | the level and box per key; the keys per state; the fields | -- | 3.8 |
 
@@ -84,8 +85,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - **The overview frame**: a small frame of the whole picture with the part on the screen marked in it, shown while the
   picture does not fit, after every zoom or move, at the place set (top or bottom; left, centre or right); it fades
   after the time set, a zoom or move meanwhile starting the time again. Time 0: it stays as long as the picture does
-  not fit. Switched off in the settings, it never shows. A place shared with information fields (3.6): the frame
-  goes nearest the corner, the fields beside it.
+  not fit. Switched off in the settings, it never shows. At the same edge as the information (3.6): the frame goes
+  nearest the corner, the information beside it.
 
 ### 3.4 Stepping through the pane's pictures
 
@@ -104,23 +105,34 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ### 3.6 Information over the picture
 
-- **Fields** (each on or off): file name; full path; its number in the pane and how many (12 / 240); date taken;
-  pixel size and file size; camera and lens; exposure; GPS coordinates; GPS place (open question 6); rating; the zoom
-  level. Read from the media store (plan 01 3.7), so showing them reads nothing from the disk.
-- **Places**: top or bottom, each left, centre or right (open question 4: one block or a place per field).
+- **Fields**: file name; full path; its number in the pane and how many (12 / 240); date taken; pixel size and file
+  size; camera and lens; exposure; GPS coordinates; GPS place (open question 5); rating; the zoom level. Read from the
+  media store (plan 01 3.7), so showing them reads nothing from the disk.
+- **Per field**: shown or not; with its name before it or not ("GPS: 52.1, 5.1" or "52.1, 5.1"); its place in the
+  order. The fields shown appear in that order.
+- **A field without a value** (no GPS in the picture, no rating): left out; or, when the setting "Show fields without
+  information" is on and the field shows its name, shown as "unknown" ("GPS: unknown"). A field shown without its name
+  and without a value is always left out (a bare "unknown" says nothing).
+- **Place**: one block for all fields shown.
+  - At the top or the bottom of the screen (aligned left, centre or right): the fields next to each other, wrapping to
+    a next line when the screen's width is used.
+  - At the left or the right of the screen (at its top, middle or bottom): the fields under each other.
+  - Between two fields a clear divider: next to each other a vertical bar with space on both sides, under each other a
+    thin line.
 - **Look**: text colour, a background (none with a shadow behind the text, or a band of a colour and transparency),
   text size.
-- **Space** shows or hides the information (open question 5 for the video's and the slideshow's use of Space);
+- **Space** shows or hides the information (open question 4 for the video's and the slideshow's use of Space);
   remembered while Imostra runs, for every full screen, starting from the setting "Show information" (open question
-  7).
+  6).
 
 ### 3.7 Settings
 
 - Settings > Media > Full screen, below the size mode: "Show the zoom percentage" (on or off) and "for ... seconds"
   (how long it stays), default [not yet decided]; "Show the overview frame" (on or off), its place (top or bottom;
   left, centre or right) and "for ... seconds" (0: always while the picture does not fit), defaults [not yet
-  decided]; "Show information" (at start), the fields with their places,
-  the colours and text size. A preview of the layout in the settings: [not yet decided whether wanted].
+  decided]; "Show information" (at start); the fields in a list that can be put in order (up and down, or dragged),
+  each with "Show" and "With its name"; "Show fields without information"; the place (top, bottom, left, right) and
+  its alignment; the colours and text size. A preview of the layout in the settings: [not yet decided whether wanted].
 
 ### 3.8 Tests
 
@@ -132,7 +144,9 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - The overview frame: at each place; its marked part following zooms and moves; faded after the time set, kept with
   time 0, never shown when switched off or when the picture fits.
 - In the test copy, over CDP: a large JPEG zoomed by keys and by a region, moved through, Escape; a HEIC zoomed past
-  the screen gets its full resolution; the information shown and placed as set, Space hiding it and still hidden in
+  the screen gets its full resolution; the information shown and placed as set (at the bottom wrapping on a narrow
+  screen, at the right one under the other, the dividers between), in the order set, names shown per field, a field
+  without a value left out or "unknown" as set, Space hiding it and still hidden in
   the next full screen.
 
 ## 4. Open questions
@@ -145,12 +159,10 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 3. **The mouse while zoomed in.** A left drag draws a region (3.2); moving the picture by mouse then needs another
    button: suggestion, a drag with the right or middle button moves it. And Ctrl+wheel zooms at the mouse pointer?
    Suggestion: yes.
-4. **One block or a place per field.** All fields together at one place, or each field at its own place (name top
-   left, GPS place bottom right)? Suggestion: a place per field; fields at the same place one under the other.
-5. **Space.** Space now pauses a video, and plan 04's slideshow pauses with it. With Space for the information: a
+4. **Space.** Space now pauses a video, and plan 04's slideshow pauses with it. With Space for the information: a
    video pauses by a click on it or with K, and the slideshow with P? Suggestion: yes.
-6. **GPS place.** A place name from coordinates needs a list of places. Online (a service such as OpenStreetMap's sends
+5. **GPS place.** A place name from coordinates needs a list of places. Online (a service such as OpenStreetMap's sends
    every picture's coordinates out) or offline (a free list of places, GeoNames, downloaded once into the data folder,
    looked up locally)? Suggestion: offline; downloaded when the field is first switched on.
-7. **"Per session".** Remembered while Imostra runs (back to the setting at the next start), or kept with the project
+6. **"Per session".** Remembered while Imostra runs (back to the setting at the next start), or kept with the project
    and its session as the layout is? Suggestion: while Imostra runs.
