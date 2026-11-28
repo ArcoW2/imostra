@@ -15,7 +15,8 @@ in on a detail, no way to move through a picture larger than the screen, no info
 ## 2. The solution, in brief
 
 Full screen gets zoom levels: 0 is the real size (100%), 1 is always fitted, 2 to 9 go up
-from fitted by a factor. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
+from fitted by a factor, up to 50000% of the picture's own size; zoomed in, its pixels blend smoothly or show as
+squares, as a setting says. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
 screen, a right drag moves the picture. While the picture does not fit on the screen, the arrows, Page Up / Page Down
 and Home / End move through it; Escape first takes it back to the size it opened in (the size mode: stretched when that is the setting); Escape at that
 size or fitted closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
@@ -38,7 +39,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; + and -, the wheel | open question 1 | 3.1 |
+| Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; at most 50000%; smooth or square pixels; + and -, the wheel | -- | 3.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | zoom levels | 3.2 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | zoom levels | 3.3 |
@@ -77,6 +78,15 @@ small frame of the whole picture shows which part is on the screen, where and fo
   | 7 | 17086 | 1367 | 1139 | 911 | 570 | 228 |
   | 8 | 25629 | 2050 | 1709 | 1367 | 854 | 342 |
   | 9 | 38443 | 3075 | 2563 | 2050 | 1281 | 513 |
+- **The highest zoom**: 50000% of the picture's own size (one picture pixel 500 x 500 screen pixels), for every
+  picture; a level, +, the wheel or a region that would go past it stops at it. It is not a matter of memory: the
+  picture is decoded once at its own size, whatever the zoom, and only the part on the screen is drawn (the browser's
+  tiles) [not yet checked in Imostra: the memory in the bottom bar while zooming in]. The picture is scaled by a
+  transform, not by its element's size, so its laid-out size stays the picture's own [not yet checked: how a 50000%
+  transform of an enormous picture draws].
+- **Pixels zoomed in** (a setting, 3.7): "Smooth" blends each pixel into its neighbours; "Squares" shows each pixel as
+  a square of its colour (no interpolation; CSS `image-rendering: pixelated`). Only above 100%; at 100% and below the
+  picture is always scaled smoothly.
 - **+ and -** (the main keys and the numeric keypad's) zoom in and out by the same factor, around the middle of the
   screen; - goes no smaller than the smaller of fitted and real size.
 - **The wheel** zooms in and out by a factor of its own (a setting, 3.7; small, such as 5% a notch), around the point
@@ -163,7 +173,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - Settings > Media > Full screen, below the size mode: "Show the zoom percentage" (on or off) and "for ... seconds"
   (how long it stays), default [not yet decided]; "Show the overview frame" (on or off), its place (top or bottom;
   left, centre or right) and "for ... seconds" (0: always while the picture does not fit), defaults [not yet
-  decided]; the zoom factor (levels, + and -) and the wheel's factor, defaults [not yet decided]; "Show information"
+  decided]; the zoom factor (levels, + and -) and the wheel's factor, defaults [not yet decided]; "Pixels zoomed in": Smooth or Squares, default
+  [not yet decided]; "Show information"
   (at start); the fields in a list that can be put in order (up and down, or dragged),
   each with "Show" and "With its name"; "Show fields without information"; the place (top, bottom, left, right) and
   its alignment; the colours and text size; "Look up place names online" (off). A preview of the layout in the settings: [not yet decided whether wanted].
@@ -172,7 +183,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 - Page (fitBox and its zoomed sibling, plain functions): the levels for a picture fitted below and above 100% (the
   examples of 3.1), + and -, the wheel at a point, a region on a wide and a tall
-  picture; moving clamped at the edges; Escape from each state.
+  picture; moving clamped at the edges; Escape from each state; every way of zooming in stopping at 50000%.
+- Pixels zoomed in: Smooth and Squares above 100%, smooth at 100% and below.
 - Keys per state: fits / does not fit, Ctrl or not; the first and last picture.
 - The zoom percentage: the text per level and for a stretched picture; shown for the time set, a second zoom
   restarting it; not shown when switched off.
@@ -186,5 +198,4 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ## 4. Open questions
 
-1. **The highest zoom.** Levels 2 to 9 go up from fitted, so a small picture (the table's first column) reaches 38443%
-   at 9, and + and the wheel go on from there. Stop at a highest percentage (a setting?), or let it go on?
+None.
