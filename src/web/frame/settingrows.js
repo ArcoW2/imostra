@@ -108,7 +108,7 @@ const SETTING_ROWS = [
     options: [['smooth', 'Smooth: each pixel blended into its neighbours'], ['squares', 'Squares: each pixel a square of its colour']],
     hint: 'Past 100%. At 100% and below a picture is always scaled smoothly. P in full screen switches it.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenZoomShow', kind: 'toggle', title: 'Show the zoom percentage',
-    hint: 'In the middle of the screen after a zoom.' },
+    hint: 'Centred, three quarters down the screen, after a zoom.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenZoomSeconds', kind: 'range', range: [0.5, 30, 0.5], unit: ' s', title: 'Zoom percentage shown for' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenOverview', kind: 'toggle', title: 'Show the overview frame',
     hint: 'A small frame of the whole picture with the part on the screen marked, while the picture does not fit.' },

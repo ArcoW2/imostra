@@ -14,7 +14,8 @@
       background: rgba(0, 0, 0, .7); color: #ddd; font: 14px "Segoe UI", sans-serif; opacity: 0; transition: opacity .3s;
       pointer-events: none; white-space: nowrap; }
     #note { bottom: 32px; }
-    #zoom { top: 50%; transform: translate(-50%, -50%); font-size: 32px; font-weight: 600; padding: 10px 24px; }
+    /* Three quarters down, not the middle: a small picture stays in sight while it shows (plan 08 3.1). */
+    #zoom { top: 75%; transform: translate(-50%, -50%); font-size: 32px; font-weight: 600; padding: 10px 24px; }
     #note.on, #zoom.on { opacity: 1; }
     #paused { position: fixed; right: 24px; top: 20px; color: #ddd; font: 600 14px "Segoe UI", sans-serif; display: none; }
     #region { position: fixed; border: 1px dashed #fff; outline: 1px dashed #000; background: rgba(255, 255, 255, .12); pointer-events: none; }
