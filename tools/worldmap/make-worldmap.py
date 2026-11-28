@@ -1,4 +1,4 @@
-"""Imostra's shipped world map (docs/plans/09-PLAN-map.md 3.7): one picture of the world in Web Mercator (the map's
+"""Imostra's shipped world map (docs/plans/executed/09-PLAN-map.md 3.7): one picture of the world in Web Mercator (the map's
 projection, so OpenStreetMap's tiles line up with it), drawn from Natural Earth's data (public domain): land, lakes,
 coastlines, country borders; and the cities with the zoom level from which each is shown.
 
