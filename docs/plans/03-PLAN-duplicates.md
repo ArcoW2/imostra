@@ -27,6 +27,11 @@ another name, and compares any two side by side. Executing can stop at a marker 
 session is saved and restored later from a menu. Removed files go to the Recycle Bin, the kept one is renamed
 afterwards, and every step is logged so it can be undone.
 
+Duplicates can also be worked on in the ordinary panes. In a files pane switched to Grouped, each group shows once,
+as a stack with its best picture on top (as a JPEG with its RAW is shown already); the pane's child pane shows the
+contents of the group focused, as an ordinary pane: columns, every view, rename, delete. A sort "Best to worst" ranks
+pictures by the quality score.
+
 ## Status
 
 ### Built
@@ -49,6 +54,9 @@ afterwards, and every step is logged so it can be undone.
 | Execute up to here, save, restore | a marker, the session saved, restored from a menu, checked for changes | duplicates window | 3.10 |
 | Executing | Recycle Bin, renames, order, log, undo | duplicates window; open question 2 | 3.11 |
 | Exclusions | RAW with JPEG, bursts, edits | grouping | 3.12 |
+| Grouped panes | a files pane showing each group once, as a stack with its best picture on top | grouping; quality score; open questions 8, 10 | 3.15 |
+| The group's child pane | the focused group's pictures in the child pane, an ordinary pane | grouped panes; open question 9 | 3.15 |
+| Best to worst | a sort by the quality score; the main picture of a group | quality score | 3.15 |
 | Tests | unit, a test set of real duplicates, in the test copy | open question 7 | 3.14 |
 
 ## 3. Details
@@ -252,6 +260,35 @@ question 4).
 - In the test copy: a scan over a folder and over two panes with subfolders, the window (screenshots), drag between
   columns, skip, ignore, the marker, execute up to it, close, restore from the menu, execute the rest, undo.
 
+### 3.15 Groups in a pane
+
+The duplicates window (3.8) works through many groups at once towards one execution; a grouped pane is for looking
+through a folder and dealing with its groups one by one with the ordinary tools.
+
+- **Grouped**: a files pane can be switched to Grouped (a choice of the pane, in its menu and Views; [its key: not yet
+  decided]). Then every group (3.4) with pictures in that pane shows once: one item, its main picture, drawn as a
+  stack (the look of a JPEG with its RAW, plan 01 3.5) with the number of pictures in it on the stack. Pictures in no
+  group show as they are. Off, the pane shows every file again.
+- **Which groups**: the groups of the levels the scan settings say (3.2: Same bytes to Same picture by default), for
+  the pane's folder, found in the background when the pane is switched to Grouped (the fingerprints come from the
+  media store, 3.3, so a folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
+  Groups whose pictures are partly in other folders: open question 10.
+- **The main picture** of a group is its best (3.5), or the one chosen by hand: "Main picture" on a picture in the
+  group's child pane (below). It is also the picture proposed to keep (3.8).
+- **The group's child pane**: the pane's child (as a folders pane has its files pane, plan 01 3.5) shows the pictures
+  of the group the grouped pane focuses, wherever they are: an ordinary files pane with columns (Folder among them,
+  as the pictures may be in several), every view, the preview, full screen, rename, delete (to the Recycle Bin, as
+  3.11), copy and move. A picture deleted or moved out leaves the group; a group left with one picture is no group
+  and shows as a single picture again. A focused item that is no group: the child pane shows that picture alone.
+  [Whether the frame's scrap panes (lists of files from anywhere) can be such a child, following another pane's
+  focus: not yet checked; else a pane kind of its own on the scrap's base.]
+- **Best to worst**: a sort order, also as a column (Rank: 1 the best of its group, with the score's reasons in its
+  hint, 3.5): in a group's child pane the best first. In the grouped pane itself: open question 8.
+- **Acting on a stack** in the grouped pane: copy, move, delete act on the main picture only, or on the whole group
+  [with open question 8].
+- The duplicates window and a grouped pane share the groups and their choices (the main picture is the picture to
+  keep; a picture ignored, 3.9, leaves its group in both).
+
 ## 4. Open questions
 
 1. **Videos.** Duplicates among videos too (the same film in another size or codec), or pictures only in this plan?
@@ -274,3 +311,15 @@ question 4).
 7. **The test set.** Do you have a folder of real duplicates (and near misses) to build the test set from, or should
    it be made from a few originals by a script (chat-app style recompression, scaling, converting, renaming)?
    Suggestion: both; your real ones decide the distances.
+8. **Best to worst in the grouped pane, and acting on a stack.** The score compares pictures within a group (3.5), so
+   "best to worst" means something inside a group (its child pane). In the grouped pane, should that sort order the
+   stacks by their main picture's score against the others (which says little between unrelated pictures), or is it
+   for the child pane only? And Delete, Copy, Move on a stack: the main picture only, or the whole group?
+   Suggestion: the sort in the child pane only; on a stack the whole group, with the number in the question.
+9. **The duplicates window beside grouped panes.** Keep the window (keep / remove columns, the marker, saved
+   sessions, one execution) for working through many groups at once, with grouped panes for one by one; or do the
+   grouped panes replace it? Suggestion: keep both, sharing the groups.
+10. **Groups across folders.** A group can have pictures in other folders (a scan with subfolders or two panes). In a
+    grouped pane: a group shows when at least one of its pictures is in the pane's folder (its main picture shown
+    there, even when that lives elsewhere?), or only the pictures of this folder are grouped? Suggestion: the group
+    shows by its picture in this folder; the child pane shows all of it, with their folders.
