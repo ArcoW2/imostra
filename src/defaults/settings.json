@@ -20,7 +20,7 @@
   "mediaGoneDays": 14,            // days the entry of a file gone stays (0 to 365), so a file restored or a drive plugged in again keeps it
   "mediaThumbMemoryMB": 128,      // memory for the thumbnails shown lately, in MB (8 to 4096)
   "mediaInfoMemoryMB": 32,        // memory for the information of the files shown lately, in MB (4 to 1024)
-  "preloadMB": 512,               // memory for pictures read ahead, in MB (0 to 16384; 0: none); a starting value, not measured
+  "preloadMB": 512,               // memory for pictures read ahead, in MB (0 to 2048; 0: none)
   "preloadLocal": true,           // read ahead on local drives
   "preloadNetwork": true,         // read ahead on network drives and shares
   "preloadRemovable": true,       // read ahead on removable drives

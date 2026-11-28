@@ -145,7 +145,7 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandColour', kind: 'colour', title: 'Information band colour', hint: 'Default: black.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandOpacity', kind: 'range', range: [0, 100, 5], unit: '%', title: 'Information band opacity' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoSize', kind: 'range', range: [8, 72, 1], unit: ' px', title: 'Information text size' },
-  { tab: 'Media', group: 'Preload', name: 'preloadMB', kind: 'range', range: [0, 16384, 64], unit: ' MB', title: 'Memory for preloading pictures',
+  { tab: 'Media', group: 'Preload', name: 'preloadMB', kind: 'range', range: [0, 2048, 64], unit: ' MB', title: 'Memory for preloading pictures',
     hint: "The pictures of the folders shown are read into memory ahead, so full screen and the preview show them at once: the active pane's folder first, from its focused picture outward, then the other panes'. When it is full, folders no pane shows go first, then the other panes' folders, last the pictures already seen in the active one. 0: nothing is read ahead." },
   { tab: 'Media', group: 'Preload', name: 'preloadLocal', kind: 'toggle', title: 'Preload on local drives',
     hint: 'The drives inside this PC. Windows keeps files it read lately itself; reading ahead still saves the first read.' },

@@ -19,7 +19,7 @@ static class Preload
     /// <summary>The settings (Library.Configure, at start and after every change).</summary>
     public static void Configure(JsonNode? values)
     {
-        Cache.Budget = (long)(Math.Clamp(values?["preloadMB"]?.GetValue<double>() ?? 512, 0, 65536) * 1024 * 1024);
+        Cache.Budget = (long)(Math.Clamp(values?["preloadMB"]?.GetValue<double>() ?? 512, 0, 2048) * 1024 * 1024);
         onLocal = values?["preloadLocal"]?.GetValue<bool>() != false;
         onNetwork = values?["preloadNetwork"]?.GetValue<bool>() != false;
         onRemovable = values?["preloadRemovable"]?.GetValue<bool>() != false;

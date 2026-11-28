@@ -43,13 +43,13 @@ its far right, the memory the app uses.
 | Tests | the order of making room, reading outward, a changed file; served from memory in the test copy | 3.7; 6.6 |
 | Measurements: share, local | the time to serve a picture with and without preloading, on the share and the local disk | 3.7; 6.7 |
 | Tests on a share | reading ahead on the share; a share that is down passed over, the window answering | 3.7; 6.7 |
+| Budget range | 512 MB by default; 0 (off) to 2048 MB | 3.5; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Removable drive | the measurement and reading ahead on a stick or card | a removable drive | 3.7 |
-| Default budget | the memory for preloading by default | open question 1 | 3.5; 6.4; 6.7 |
 
 ## 3. Details
 
@@ -103,8 +103,8 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 ### 3.5 Settings
 
 - Settings > Media > Preload:
-  - "Memory for preloading pictures (MB)"; 0 switches preloading off. Default: [not yet decided; to be tried with the
-    memory shown in the bottom bar, 3.6].
+  - "Memory for preloading pictures (MB)": 0 (preloading off) to 2048 MB, 512 MB by default. 512 MB holds the
+    measured share folders one to three at a time (6.7).
   - "Preload on": local drives, network drives and shares, removable drives; each on or off, all on by default.
 - The Media tab's status line also tells what the preload cache holds: its size, the folders and pictures in it.
 
@@ -129,8 +129,7 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 
 ## 4. Open questions
 
-1. **The default budget.** 512 MB holds the measured share folders one to three at a time (they took 142 to 308 MB:
-   6.7). Keep 512 MB, or more (the machine has the memory), or less?
+None.
 
 ## 5. (not used)
 
@@ -174,8 +173,8 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 
 ### 6.4 Settings
 
-- Settings > Media > Preload: the memory (0 to 16384 MB, 0 off), and on or off for local, network and removable
-  drives. The default memory, 512 MB, is a starting value to try, not measured (3.5 leaves it to be tried).
+- Settings > Media > Preload: the memory (0 to 2048 MB, 0 off, 512 MB by default), and on or off for local, network
+  and removable drives. The host clamps a value from the settings file to the same range.
 - Under the slider: what the cache holds now (MB, pictures, folders), with the media store's status.
 
 ### 6.5 Memory in the bottom bar
