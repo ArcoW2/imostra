@@ -21,7 +21,8 @@ it back to fitted or stretched, then closes. Ctrl+Left / Ctrl+Right always step 
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
 the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: what, where (top or
 bottom; left, centre or right), in which colours. Space shows or hides it, remembered while Imostra runs. A zoom
-shows its percentage in the middle of the screen for a while, if the setting says so and for as long as it says.
+shows its percentage in the middle of the screen for a while, if the setting says so and for as long as it says; a
+small frame of the whole picture shows which part is on the screen, where and for as long as the setting says.
 
 ## Status
 
@@ -38,6 +39,7 @@ shows its percentage in the middle of the screen for a while, if the setting say
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Region | a region drawn with the mouse zoomed to fill the screen | open question 3 | 3.2 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to fitted | zoom levels | 3.3 |
+| Overview frame | the small frame of the whole picture, the part shown in it; on or off, its place, how long | moving through | 3.3; 3.7 |
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
 | Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | zoom levels | 3.5 |
 | Information | the fields over the picture, their places and colours; Space on and off | open questions 4, 5, 6, 7 | 3.6 |
@@ -79,8 +81,11 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
   screen's width when it is only too wide); Home / End to its top-left and bottom-right.
 - Escape: back to level 1, fitted or stretched, also when the size mode is Enlarge (which would show part of a large
   picture). Escape at level 1, or with a picture that fits, closes full screen as now.
-- A mark at the side shows where on the picture the screen is (a small frame of the whole picture, the part shown in
-  it), while it does not fit.
+- **The overview frame**: a small frame of the whole picture with the part on the screen marked in it, shown while the
+  picture does not fit, after every zoom or move, at the place set (top or bottom; left, centre or right); it fades
+  after the time set, a zoom or move meanwhile starting the time again. Time 0: it stays as long as the picture does
+  not fit. Switched off in the settings, it never shows. A place shared with information fields (3.6): the frame
+  goes nearest the corner, the fields beside it.
 
 ### 3.4 Stepping through the pane's pictures
 
@@ -112,7 +117,9 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 ### 3.7 Settings
 
 - Settings > Media > Full screen, below the size mode: "Show the zoom percentage" (on or off) and "for ... seconds"
-  (how long it stays), default [not yet decided]; "Show information" (at start), the fields with their places,
+  (how long it stays), default [not yet decided]; "Show the overview frame" (on or off), its place (top or bottom;
+  left, centre or right) and "for ... seconds" (0: always while the picture does not fit), defaults [not yet
+  decided]; "Show information" (at start), the fields with their places,
   the colours and text size. A preview of the layout in the settings: [not yet decided whether wanted].
 
 ### 3.8 Tests
@@ -122,6 +129,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - Keys per state: fits / does not fit, Ctrl or not; the first and last picture.
 - The zoom percentage: the text per level and for a stretched picture; shown for the time set, a second zoom
   restarting it; not shown when switched off.
+- The overview frame: at each place; its marked part following zooms and moves; faded after the time set, kept with
+  time 0, never shown when switched off or when the picture fits.
 - In the test copy, over CDP: a large JPEG zoomed by keys and by a region, moved through, Escape; a HEIC zoomed past
   the screen gets its full resolution; the information shown and placed as set, Space hiding it and still hidden in
   the next full screen.
