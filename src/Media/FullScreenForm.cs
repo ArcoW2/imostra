@@ -73,7 +73,7 @@ sealed class FullScreenForm : Form
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
         var values = SettingsFile.Load(AppHost.DataDir)["values"];
-        placesOnline = Bool(values, "placesOnline", false) && Bool(values, "allowOnline", false);   // the master switch too
+        placesOnline = Bool(values, "placesOnline", true) && Bool(values, "allowOnline", false);   // the master switch too
         Send(new JsonObject
         {
             ["event"] = "show", ["items"] = items, ["index"] = index, ["pane"] = pane,

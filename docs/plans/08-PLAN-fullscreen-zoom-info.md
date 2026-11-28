@@ -175,8 +175,9 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - **GPS place**: a place name for the picture's coordinates.
   - Offline first: a name found once is kept (in the media store, by coordinates rounded to [not yet decided]
     decimals, so pictures taken nearby share it); kept names are used without asking anything.
-  - Online only when the setting "Look up place names online" is on (off by default), and Imostra may go online at
-    all (App > Internet > "Allow Imostra to go online", off by default, the one switch for everything online): a name not kept is asked of an
+  - Online only when the setting "Look up place names online" is on (on by default) and Imostra may go online at
+    all (App > Internet > "Allow Imostra to go online", off by default, the one switch for everything online): so by
+    default nothing goes out, and allowing Imostra online is enough to get place names: a name not kept is asked of an
     online service (OpenStreetMap's Nominatim, its usage rules: one request a second, the app named, results kept),
     in the background; the field shows when the answer is in. Off, a place not kept shows as no value (3.6, a field
     without a value). Everything else of Imostra stays offline.
@@ -190,7 +191,7 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
   [not yet decided]; "Show information"
   (at start); the fields in a list that can be put in order (up and down, or dragged),
   each with "Show" and "With its name"; "Show fields without information"; the place (top, bottom, left, right) and
-  its alignment; the colours and text size; "Look up place names online" (off). No preview of the layout in the settings: it is
+  its alignment; the colours and text size; "Look up place names online" (on; it needs the master switch). No preview of the layout in the settings: it is
   tried in full screen.
 
 ### 3.8 Tests
@@ -265,7 +266,7 @@ None.
 
 - `src/Media/Places.cs`: kept in the central media store (a table `places`) by the coordinates rounded to 2 decimals,
   about a kilometre [chosen, not measured], and in memory. Online only with the setting "Look up place names online"
-  (off by default): Nominatim's reverse lookup, one request a second at most, the app named in the request
+  (on by default, but only with the master switch on, which is off by default): Nominatim's reverse lookup, one request a second at most, the app named in the request
   ("Imostra/1.0"), the system's language asked; "Town, Country" from its answer. Nothing was sent online in the build
   or the tests.
 
@@ -280,8 +281,8 @@ None.
   (Smooth), the zoom percentage (on, 1.5 s), the overview frame (on, bottom right, 3 s), information at start (on), the
   fields (name, number, date taken, GPS coordinates
   and GPS place shown), fields without information (off), the place (bottom, at the start), the
-  text colour (white), the background (a black band at 50%), the text size (14 px), place names online (off). The
-  numbers are starting values, not measured.
+  text colour (white), the background (a black band at 50%), the text size (14 px), place names online (on, with the master switch
+  off). The numbers are starting values, not measured.
 - The fields: a list of their own in the settings window (`settings.js`, kind `infoFields`, marked `Imostra:`): Show,
   With its name (disabled while Show is off: it changes nothing then), Up and Down per field. GPS place shown while
   "Look up place names online" is off: a warning under it that only names found before show.
