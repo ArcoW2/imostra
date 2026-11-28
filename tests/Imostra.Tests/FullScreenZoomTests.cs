@@ -112,6 +112,20 @@ public class FullScreenZoomTests
     }
 
     [Fact]
+    public void AKeptViewComesBackTheSameAlsoOnAnotherScreen()
+    {
+        var e = Engine();
+        e.Execute("var v = moved(toLevel(modeView(6000, 3375, 3440, 1440, 'fit'), 0, 1.5, 3440, 1440), 'End', 3440, 1440); var k = keepView(v, 3440, 1440);");
+        e.Execute("var back = keptView(k, 6000, 3375, 3440, 1440);");
+        Assert.True(e.Evaluate("sameView(back, v)").AsBoolean());
+        // On a screen of another size: the same zoom, the same point of the picture in the middle (kept inside its edges).
+        e.Execute("var m = toLevel(modeView(6000, 3375, 1920, 1080, 'fit'), 0, 1.5, 1920, 1080); m = moveBy(m, 500, 300, 1920, 1080); var o = keptView(keepView(m, 1920, 1080), 6000, 3375, 2560, 1440);");
+        Assert.Equal(1, Num(e, "o.zx"), 6);
+        Assert.Equal(Num(e, "(960 - m.x) / 6000"), Num(e, "(1280 - o.x) / 6000"), 6);
+        Assert.Equal(Num(e, "(540 - m.y) / 3375"), Num(e, "(720 - o.y) / 3375"), 6);
+    }
+
+    [Fact]
     public void ThePercentage()
     {
         var e = Engine();

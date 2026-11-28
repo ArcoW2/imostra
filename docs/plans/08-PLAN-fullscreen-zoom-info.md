@@ -19,7 +19,7 @@ in on a detail, no way to move through a picture larger than the screen, no info
 Full screen gets zoom levels: 0 is the real size (100%), 1 is always fitted, 2 to 9 go up
 from fitted by a factor; zooming goes from 1% to 50000% of the picture's own size; zoomed in, its pixels blend smoothly or show as
 squares, as a setting says. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
-screen, a right drag moves the picture. While the picture does not fit on the screen, the arrows, Page Up / Page Down
+screen, a right drag moves the picture; each picture keeps its zoom and the part shown while Imostra runs. While the picture does not fit on the screen, the arrows, Page Up / Page Down
 and Home / End move through it; Escape first takes it back to the size it opened in (the size mode: stretched when that is the setting); Escape at that
 size or fitted closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
@@ -37,6 +37,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Part | What | Reference |
 |---|---|---|
 | Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | 3.1; 6.1 |
+| Zoom kept per picture | stepping away and back shows a picture as it was left; Escape and Z forget it | 3.1; 6.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | 3.1; 3.7; 6.1 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | 3.2; 6.1 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | 3.3; 6.1 |
@@ -98,8 +99,9 @@ small frame of the whole picture shows which part is on the screen, where and fo
   picture is then a dot, or nothing to see; that is fine).
 - **The wheel** zooms in and out by a factor of its own (a setting, 3.7; small, such as 5% a notch), around the point
   under the mouse. It no longer steps through the pictures (3.4).
-- The size mode (Z, the setting) stays what the picture opens in; a zoom lasts for the picture shown: the next picture
-  opens in the size mode again.
+- The size mode (Z, the setting) is what a picture opens in the first time. A picture zoomed or moved keeps its zoom
+  and the part shown while Imostra runs: stepping away and back (Ctrl+Left / Ctrl+Right) shows it as it was left, so
+  the same part of several pictures can be compared. Escape (back to the size mode) and Z make it forget that.
 - Zooming keeps the point under the middle of the screen (the keys) or under the mouse (the wheel) where it was, and
   draws in one step, from the picture already loaded (the browser scales it; 3.5 for the types it cannot show).
 - **The zoom percentage**: after every zoom (+, -, the wheel, a digit, a region, Escape back) the new size shows in the
@@ -224,6 +226,10 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - A level makes the zoom the same across and down (a stretched picture loses its stretch); +, - and the wheel keep it.
 - Escape: back to the view the picture opened in (its size mode), unless it is that view or fitted: then it closes.
   Z sets the opened view anew.
+- Zoom kept per picture: in the full screen page (it stays loaded while Imostra runs, one per window), by the
+  picture's path: its zoom and the point of the picture in the middle of the screen (`keepView`, `keptView`), so it
+  comes back the same on a screen of another size. A picture shown in its size mode keeps nothing. When a picture
+  opens zoomed, the zoom percentage shows.
 - The wheel no longer steps; on a video it does nothing. Right click has no menu.
 - Full resolution: the host says per item whether the browser shows the type; for one it does not, the picture's own
   size comes with its details (Windows' pixel size), and zoomed past what was loaded, the host is asked for it at that
@@ -272,12 +278,14 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - Unit (`tests/Imostra.Tests/FullScreenZoomTests.cs`): the levels are the table of 3.1, every column; zooming stops
   at 50000% (a level and a region too) and at 1%; the wheel keeps the point under the mouse; a wide and a tall region,
   a click; moving inside the edges (Home, End, an arrow, Page Down, only too wide), a picture that fits stays in the
-  middle; the opened and the fitted view for Escape; the percentage, stretched too; the fields in their order, with
+  middle; the opened and the fitted view for Escape; a kept view back the same, and on a screen of another size the same zoom and middle; the percentage, stretched too; the fields in their order, with
   and without name and value; the values of a picture. `PlacesTests`: the rounding, south and west, the name.
 - In the test copy (over CDP, a 6000 x 3375 JPEG): opened fitted with the information at the bottom; 0 to 100% with
   the percentage and the overview frame (its mark at the bottom right after End); 50000% with square pixels; Escape
   back to fitted, then closed; Right moving the zoomed picture, Ctrl+Right and Ctrl+End stepping, Home on a fitted
-  one going to the first; a region to 489%, the wheel, a right drag; Alt+Space hiding the information and still
+  one going to the first; a region to 489%, the wheel, a right drag; a picture zoomed to 100% at its end, the next one zoomed
+  to level 3 at its start: Ctrl+Left and Ctrl+Right showing each as left, Escape making the second open fitted again;
+  Alt+Space hiding the information and still
   hidden in the next full screen; the size from the picture's details; GPS and place "unknown" with that setting on.
   The settings' field list: Down and Reset.
 - The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes` (plan 01 6.6).

@@ -95,6 +95,16 @@ function moved(v, key, sw, sh) {
   return null;
 }
 
+// A view kept for a picture (3.1, per picture while Imostra runs): its zoom, and the point of the picture in the middle
+// of the screen as fractions of it, so it comes back the same on a screen of another size.
+function keepView(v, sw, sh) {
+  return { zx: v.zx, zy: v.zy, u: (sw / 2 - v.x) / (v.ow * v.zx), t: (sh / 2 - v.y) / (v.oh * v.zy) };
+}
+
+function keptView(k, ow, oh, sw, sh) {
+  return placed({ ow, oh, zx: k.zx, zy: k.zy, x: sw / 2 - k.u * ow * k.zx, y: sh / 2 - k.t * oh * k.zy }, sw, sh);
+}
+
 // The zoom as a percentage of the picture's own size: "150%", "2.5%"; stretched both, "120% x 95%".
 function percentText(v) {
   const p = z => { const n = z * 100; return `${n >= 10 ? Math.round(n) : Math.round(n * 10) / 10}%`; };

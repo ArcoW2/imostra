@@ -62,17 +62,29 @@ function sized(w, h, reset) {
     const k = s.view.ow / ow;
     s.view = { ...s.view, ow, oh, zx: s.view.zx * k, zy: s.view.zy * k };
     s.opened = modeView(ow, oh, sw(), sh(), mode);
-  } else s.view = s.opened = modeView(ow, oh, sw(), sh(), mode);
+  } else {
+    s.opened = modeView(ow, oh, sw(), sh(), mode);
+    // Zoomed or moved before: as it was left (3.1), so parts of several pictures can be compared.
+    const k = kept.get(s.item.id);
+    s.view = k ? keptView(k, ow, oh, sw(), sh()) : s.opened;
+  }
   s.width = w;
   s.height = h;
   draw();
-  if (reset || !s.view) overview(true);
+  if (reset) overview(true);
+  if (reset && kept.has(s.item.id)) percent();   // opened zoomed: say how far
 }
 
-// A new view: drawn, and what goes with a zoom or a move shown.
+// Per picture, while Imostra runs (this page stays loaded): its zoom and the point in the middle of the screen, as it
+// was left. Escape and Z forget it.
+const kept = new Map();
+
+// A new view: drawn, kept for the picture, and what goes with a zoom or a move shown.
 function setView(v, zoomed) {
   if (!shown?.view || !v) return;
   shown.view = v;
+  if (sameView(v, shown.opened)) kept.delete(shown.item.id);
+  else kept.set(shown.item.id, keepView(v, sw(), sh()));
   draw();
   if (zoomed) percent();
   overview(true);
@@ -260,7 +272,10 @@ function close() {
 function setMode(m) {
   mode = m;
   if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
-  else if (shown?.width) sized(shown.width, shown.height, true);
+  else if (shown?.width) {
+    kept.delete(shown.item.id);   // the new size mode, not the zoom it had
+    sized(shown.width, shown.height, true);
+  }
   note(SizeNames[m]);
   post({ op: 'size', size: m });
 }
@@ -361,7 +376,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     // HEIC, RAW: now its own size is known, the zoom is kept as it looks.
     if (shown?.item.id === m.id && !shown.item.browser && shown.view && realSize(shown.item)) {
       const own = realSize(shown.item);
-      if (own.w !== shown.width || own.h !== shown.height) sized(own.w, own.h, sameView(shown.view, shown.opened));
+      if (own.w !== shown.width || own.h !== shown.height) sized(own.w, own.h, sameView(shown.view, shown.opened) || kept.has(m.id));
     }
     if (shown?.item.id === m.id) info();
     return;
