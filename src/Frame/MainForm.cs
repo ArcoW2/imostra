@@ -269,6 +269,7 @@ sealed class MainForm : Form
     {
         replyTo.Value = reply;
         if (JsonNode.Parse(json) is not JsonObject msg) return;
+        Imostra.Media.StallWatch.Note($"the page's request '{msg["op"]?.GetValue<string>()}'");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priority.md 3.5)
         var ids = msg["ids"]?.AsArray().Select(n => n!.GetValue<string>()).ToList() ?? [];
         // Imostra: its own requests (src/Media); answered to the page that asked, also later (full screen closed).
         void MediaAnswer(JsonObject m) { if (reply is not null) reply(m.ToJsonString()); else Tell(m); }
@@ -396,7 +397,8 @@ sealed class MainForm : Form
                     app.Sizes.Forget(msg["location"]!.GetValue<string>());   // its folder sizes too (plan 37 3.6)
                 }
                 await List(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
-                    msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true, msg["tree"]?.GetValue<bool>() == true);
+                    msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true, msg["tree"]?.GetValue<bool>() == true,
+                    msg["path"]?.GetValue<bool>() == true);   // Imostra: the tree's path to a folder (docs/plans/06-PLAN-reading-priority.md 3.4)
                 break;
             case "listElevated":
                 await ListElevated(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
@@ -1129,7 +1131,7 @@ sealed class MainForm : Form
     delegate ShellListing.Result ListFn(string location, Action<JsonArray>? batch, CancellationToken cancel, bool foldersOnly, bool tree,
         Action<int, bool>? count);
 
-    async Task List(string location, int req, string channel, bool foldersOnly, bool tree = false)
+    async Task List(string location, int req, string channel, bool foldersOnly, bool tree = false, bool treePath = false)   // Imostra: treePath
     {
         if (listings.Remove(channel, out var before)) before.Cancel();
         var cancel = listings[channel] = new CancellationTokenSource();
@@ -1171,9 +1173,14 @@ sealed class MainForm : Form
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             });
-        var r = await StaWorker.Once("listing", () => (Shell.PlaceCache.Handles(location) ? (ListFn)app.Places.List : app.Cache.List)(location,
+        ShellListing.Result Listing() => (Shell.PlaceCache.Handles(location) ? (ListFn)app.Places.List : app.Cache.List)(location,
             part => BeginInvoke(() => Post(new JsonObject { ["event"] = "listing", ["req"] = req, ["channel"] = channel, ["entries"] = part })),
-            cancel.Token, foldersOnly, tree, Count));
+            cancel.Token, foldersOnly, tree, Count);
+        // Imostra: a tree's folder on a drive or a share is read by that source's pool, after what is in view (docs/plans/
+        // 06-PLAN-reading-priority.md 3.1, 3.4); a pane's own listing and the shell's places keep a thread of their own.
+        var r = tree && Path.IsPathFullyQualified(location) && !Shell.PlaceCache.Handles(location)
+            ? await Imostra.Media.Reading.Run(location, $"{Handle}:{channel}", treePath ? Imostra.Media.Reading.Kind.TreePath : Imostra.Media.Reading.Kind.Tree, Listing)
+            : await StaWorker.Once("listing", Listing);
         if (listings.GetValueOrDefault(channel) == cancel) listings.Remove(channel);
         app.StartReadAhead();
         if (r.Cancelled) return;
@@ -1201,38 +1208,18 @@ sealed class MainForm : Form
 
     // Thumbnails being made per pane (its channel, docs/plans/executed/22-PLAN-thumbnails.md 3.1): in the background, in the
     // order asked (what is in view first); a new request for the pane replaces what is left of the old one. They come
-    // to the page in small batches; now and then the cache is trimmed back under its size.
-    readonly Dictionary<string, CancellationTokenSource> thumbing = [];
-
+    // to the page in small batches.
+    // Imostra: ranked across all windows and made by the pools of the sources (docs/plans/06-PLAN-reading-priority.md
+    // 3.1), from the media store, served by URL (src/Media/MediaServer.cs) instead of base64 in the message.
     void Thumbs(JsonObject msg, List<string> ids)
     {
         var channel = msg["channel"]?.GetValue<string>() ?? "";
-        if (thumbing.Remove(channel, out var before)) before.Cancel();
-        if (ids.Count == 0) return;
-        var cancel = thumbing[channel] = new CancellationTokenSource();
         var size = msg["size"]?.GetValue<int>() is int s && Shell.Thumbnails.Sizes.Contains(s) ? s : Shell.Thumbnails.Sizes[1];
-        _ = StaWorker.Once("thumbnails", () =>
+        var inView = msg["inView"]?.GetValue<int>() ?? ids.Count;
+        Imostra.Media.ThumbWork.Ask($"{Handle}:{channel}", ids, inView, size, part =>
         {
-            var batch = new JsonArray();
-            var since = System.Diagnostics.Stopwatch.StartNew();
-            void Send()
-            {
-                if (batch.Count == 0) return;
-                var part = batch;
-                batch = [];
-                BeginInvoke(() => Post(new JsonObject { ["event"] = "thumbs", ["channel"] = channel, ["size"] = size, ["items"] = part }));
-                since.Restart();
-            }
-            foreach (var id in ids)
-            {
-                if (cancel.IsCancellationRequested) break;
-                // Imostra: from the media store, served by URL (src/Media/MediaServer.cs) instead of base64 in the message.
-                var t = Imostra.Media.MediaServer.Thumb(id, size);
-                batch.Add(new JsonObject { ["id"] = id, ["url"] = t.Url, ["width"] = t.Width, ["height"] = t.Height });
-                if (batch.Count >= 8 || since.ElapsedMilliseconds > 150) Send();
-            }
-            Send();
-            return 0;
+            try { BeginInvoke(() => Post(new JsonObject { ["event"] = "thumbs", ["channel"] = channel, ["size"] = size, ["items"] = part })); }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { }   // the window closed meanwhile
         });
     }
 

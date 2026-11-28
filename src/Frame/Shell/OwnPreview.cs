@@ -272,6 +272,13 @@ static class OwnPreview
             if (NetworkGuard.IsNetwork(path) && !NetworkGuard.Reachable(path).GetAwaiter().GetResult()) return null;
             // Imostra: a picture read ahead (docs/plans/07-PLAN-preload.md 3.4) from memory.
             if (range is null && Imostra.Media.Preload.TryGet(path, 0) is { } kept) return (new MemoryStream(kept.Data, false), 200, 0, kept.Data.Length, kept.Data.Length);
+            // Imostra: else a picture read whole at the preview's rank, after full screen and the active pane's thumbnails
+            // in view (docs/plans/06-PLAN-reading-priority.md 3.1).
+            if (range is null && KindOf(path) == "image")
+            {
+                var data = Imostra.Media.Reading.Run(path, "preview", Imostra.Media.Reading.Kind.Preview, () => File.ReadAllBytes(path)).GetAwaiter().GetResult();
+                return (new MemoryStream(data, false), 200, 0, data.Length, data.Length);
+            }
             var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024);
             var total = file.Length;
             if (range is null || !range.StartsWith("bytes=")) return (file, 200, 0, total, total);

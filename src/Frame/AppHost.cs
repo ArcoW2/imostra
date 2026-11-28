@@ -207,6 +207,7 @@ sealed class AppHost : ApplicationContext
         // every folder no window shows).
         cacheTimer.Tick += (_, _) =>
         {
+            Imostra.Media.StallWatch.Note("the cache timer");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priority.md 3.5)
             Use.Save();
             if (lowMemory != IntPtr.Zero && QueryMemoryResourceNotification(lowMemory, out var low) && low)
             {

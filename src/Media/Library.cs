@@ -28,6 +28,7 @@ static class Library
     public static void Configure(string dataDirectory, JsonNode? values)
     {
         dataDir = dataDirectory;
+        Reading.Configure(dataDirectory);
         Mode = values?["mediaStore"]?.GetValue<string>() == "folder" ? Place.Folder : Place.Central;
         StoreBytes = (long)(Math.Clamp(values?["mediaStoreMB"]?.GetValue<double>() ?? 1024, 64, 65536) * 1024 * 1024);
         Grace = TimeSpan.FromDays(Math.Clamp(values?["mediaGoneDays"]?.GetValue<double>() ?? 14, 0, 365));
@@ -206,7 +207,6 @@ static class Library
     /// making one needs an STA thread.</summary>
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
-        Volatile.Write(ref Preload.ThumbsAt, Environment.TickCount64);   // reading ahead waits (plan 07 3.3)
         var info = new FileInfo(path);
         if (!info.Exists) return null;
         var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
@@ -252,10 +252,13 @@ static class Library
     static MediaStore.Thumb Make(string path, int px)
     {
         Interlocked.Increment(ref reads);
-        using var bitmap = Frame.Shell.Thumbnails.Make(path, px);
-        if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
-        var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
-        return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+        return Reading.Decode(() =>
+        {
+            using var bitmap = Frame.Shell.Thumbnails.Make(path, px);
+            if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+            var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+            return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+        });
     }
 
     // ---------- Property values ----------
@@ -414,6 +417,7 @@ static class Library
             ["files"] = c.Files, ["thumbs"] = c.Thumbs, ["gone"] = c.Gone, ["bytes"] = c.Bytes,
             ["fellBack"] = FellBack, ["file"] = Central.File,
             ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes, ["preload"] = Preload.Status(), ["map"] = MapTiles.Status(),
+            ["reading"] = Reading.Status(),
         };
     }
 

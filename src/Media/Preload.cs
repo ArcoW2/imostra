@@ -6,8 +6,9 @@ namespace Imostra.Media;
 
 /// <summary>
 /// Pictures read ahead into memory when folders are shown (docs/plans/07-PLAN-preload.md): the active pane's folder
-/// first, then the other panes', each from its focused picture outward, on one background thread that waits while
-/// thumbnails are being made. Full screen and the preview take a picture from here when it is in (<see cref="TryGet"/>).
+/// first, then the other panes', each from its focused picture outward, from one background thread; each read is done
+/// by its source's pool at the lowest rank, after everything else there is for that source
+/// (docs/plans/06-PLAN-reading-priority.md). Full screen and the preview take a picture from here when it is in (<see cref="TryGet"/>).
 /// The pages tell what the panes show (<see cref="Pane"/>, <see cref="Panes"/>) and what was seen (<see cref="Seen"/>).
 /// </summary>
 static class Preload
@@ -119,10 +120,6 @@ static class Preload
 
     // ---------- Reading ahead (3.3) ----------
 
-    /// <summary>When thumbnails were last asked of the library (Library.Thumb): reading ahead waits until they rest.</summary>
-    public static long ThumbsAt;
-    const int ThumbsRestMs = 400;
-
     static readonly AutoResetEvent wake = new(false);
     static Thread? reader;
     static readonly HashSet<string> failed = new(StringComparer.OrdinalIgnoreCase);   // not readable: not tried again until the panes change
@@ -156,11 +153,12 @@ static class Preload
         var side = ScreenSide();
         while (Cache.Budget > 0 && Next() is { } job)
         {
-            // Thumbnails first: wait while they are being made.
-            while (Environment.TickCount64 - Volatile.Read(ref ThumbsAt) < ThumbsRestMs) Thread.Sleep(ThumbsRestMs);
+            // After everything else of its source (plan 06): thumbnails, the tree, full screen, the preview.
+            PreloadCache.Pic? pic;
+            try { pic = Reading.Run(job.Path, "preload", Reading.Kind.ReadAhead, () => Ranks().ContainsKey(job.Folder) ? Read(job.Path, side) : null).GetAwaiter().GetResult(); }
+            catch (Exception ex) when (ex is OperationCanceledException) { continue; }
             var ranks = Ranks();
             if (!ranks.ContainsKey(job.Folder)) continue;   // the pane went elsewhere meanwhile
-            var pic = Read(job.Path, side);
             if (pic is null) { lock (gate) failed.Add(job.Path); continue; }
             if (!Cache.Put(pic, ranks)) return;   // no room (now): until something changes
         }
@@ -247,11 +245,11 @@ static class Preload
                 file.ReadExactly(data);
                 return new PreloadCache.Pic { Path = path, Data = data, Type = type, Length = length, Changed = changed };
             }
-            var picture = StaWorker.Once<(byte[] Data, string Ext)?>("preload picture", () =>
+            var picture = Reading.Decode<(byte[] Data, string Ext)?>(() =>   // on its pool's worker: an STA thread
             {
                 using var bitmap = Thumbnails.Make(path, side);
                 return bitmap is null ? null : Thumbnails.Encode(bitmap);
-            }).GetAwaiter().GetResult();
+            });
             if (picture is not { } p) return null;
             return new PreloadCache.Pic { Path = path, Data = p.Data, Type = p.Ext == ".png" ? "image/png" : "image/jpeg", Side = side,
                 Length = length, Changed = changed };

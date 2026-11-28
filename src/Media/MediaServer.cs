@@ -101,7 +101,7 @@ static partial class MediaServer
     {
         if (!Thumbnails.Sizes.Contains(px)) px = Thumbnails.Sizes[1];
         // Made a moment ago: in memory. Otherwise read from the store, or made (an STA thread).
-        var t = await StaWorker.Once("media thumb", () => Library.Thumb(path, px));
+        var t = await Reading.Run(path, "page", Reading.Kind.InView, () => Library.Thumb(path, px));
         if (t?.Data is null) return Answer.NotFound;
         return new Answer(new MemoryStream(t.Data, false), 200, "OK", $"Content-Type: {t.Type}\nCache-Control: max-age=31536000, immutable");
     }
@@ -123,7 +123,7 @@ static partial class MediaServer
             // the body stream (not checked on which thread it does). A video is read in ranges, as it plays.
             if (range is null && type.StartsWith("image/", StringComparison.Ordinal))
             {
-                var data = await File.ReadAllBytesAsync(path);
+                var data = await Reading.Run(path, "full screen", Reading.Kind.FullScreen, () => File.ReadAllBytes(path));
                 return new Answer(new MemoryStream(data, false), 200, "OK", $"Content-Type: {type}\nAccept-Ranges: bytes\nContent-Length: {data.Length}");
             }
             return Ranged(path, type, range);
@@ -131,11 +131,11 @@ static partial class MediaServer
         // Not shown by the browser (HEIC, TIFF, RAW, ...): Windows' picture of it at the size of the screen.
         var side = Math.Clamp(Math.Max(width, height), 256, 8192);
         if (Preload.TryGet(path, side) is { } made) return new Answer(new MemoryStream(made.Data, false), 200, "OK", $"Content-Type: {made.Type}");
-        var picture = await StaWorker.Once<(byte[] Data, string Ext)?>("media picture", () =>
+        var picture = await Reading.Run<(byte[] Data, string Ext)?>(path, "full screen", Reading.Kind.FullScreen, () => Reading.Decode(() =>
         {
             using var bitmap = Thumbnails.Make(path, side);
-            return bitmap is null ? null : Thumbnails.Encode(bitmap);
-        });
+            return bitmap is null ? ((byte[], string)?)null : Thumbnails.Encode(bitmap);
+        }));
         if (picture is not { } p) return Answer.NotFound;
         return new Answer(new MemoryStream(p.Data, false), 200, "OK", $"Content-Type: {(p.Ext == ".png" ? "image/png" : "image/jpeg")}");
     }
