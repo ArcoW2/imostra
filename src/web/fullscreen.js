@@ -66,6 +66,7 @@ function sized(w, h, reset) {
     s.opened = modeView(ow, oh, sw(), sh(), mode);
     // Zoomed or moved before: as it was left (3.1), so parts of several pictures can be compared.
     const k = kept.get(s.item.id);
+    if (k) keep(s.item.id, k);   // used now: the last to be forgotten
     s.view = k ? keptView(k, ow, oh, sw(), sh()) : s.opened;
   }
   s.width = w;
@@ -76,15 +77,21 @@ function sized(w, h, reset) {
 }
 
 // Per picture, while Imostra runs (this page stays loaded): its zoom and the point in the middle of the screen, as it
-// was left. Escape and Z forget it.
-const kept = new Map();
+// was left; the last KeptMax pictures zoomed or shown so, the one longest ago forgotten first. Escape and Z forget it.
+const KeptMax = 200;
+const kept = new Map();   // id -> keepView; in the order used, the oldest first
+function keep(id, k) {
+  kept.delete(id);
+  kept.set(id, k);
+  while (kept.size > KeptMax) kept.delete(kept.keys().next().value);
+}
 
 // A new view: drawn, kept for the picture, and what goes with a zoom or a move shown.
 function setView(v, zoomed) {
   if (!shown?.view || !v) return;
   shown.view = v;
   if (sameView(v, shown.opened)) kept.delete(shown.item.id);
-  else kept.set(shown.item.id, keepView(v, sw(), sh()));
+  else keep(shown.item.id, keepView(v, sw(), sh()));
   draw();
   if (zoomed) percent();
   overview(true);

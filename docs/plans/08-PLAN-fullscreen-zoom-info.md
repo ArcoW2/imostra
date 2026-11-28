@@ -4,7 +4,7 @@ Status: partly executed; see Status and As built.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the checks with a HEIC or RAW, a picture with GPS, the place name
-  online and Alt+Space with real keys; the settings' preview of the layout is open.
+  online and Alt+Space with real keys.
 
 Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
 is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
@@ -37,7 +37,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Part | What | Reference |
 |---|---|---|
 | Zoom levels | 0 real size; 1 fitted; 2 to 9 by a factor from fitted; 1% to 50000%; smooth or square pixels; + and -, the wheel | 3.1; 6.1 |
-| Zoom kept per picture | stepping away and back shows a picture as it was left; Escape and Z forget it | 3.1; 6.1 |
+| Zoom kept per picture | stepping away and back shows a picture as it was left, the last 200; Escape and Z forget it | 3.1; 6.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | 3.1; 3.7; 6.1 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | 3.2; 6.1 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to the size opened in | 3.3; 6.1 |
@@ -56,7 +56,6 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS (coordinates, its place kept) | test pictures with them | 3.8 |
 | Place names online | a name asked of Nominatim with the setting on, and kept | the user's go to send coordinates out | 3.6; 3.8 |
 | Alt+Space with real keys | the information toggled, Windows' system menu not opening | a check by hand | 3.6; 6.3 |
-| Settings preview | a preview of the information's layout in the settings | open question 1 | 3.7 |
 
 ## 3. Details
 
@@ -100,7 +99,8 @@ small frame of the whole picture shows which part is on the screen, where and fo
 - **The wheel** zooms in and out by a factor of its own (a setting, 3.7; small, such as 5% a notch), around the point
   under the mouse. It no longer steps through the pictures (3.4).
 - The size mode (Z, the setting) is what a picture opens in the first time. A picture zoomed or moved keeps its zoom
-  and the part shown while Imostra runs: stepping away and back (Ctrl+Left / Ctrl+Right) shows it as it was left, so
+  and the part shown while Imostra runs, for the last 200 pictures zoomed or shown so (the one longest ago forgotten
+  first; nothing kept after Imostra closes): stepping away and back (Ctrl+Left / Ctrl+Right) shows it as it was left, so
   the same part of several pictures can be compared. Escape (back to the size mode) and Z make it forget that.
 - Zooming keeps the point under the middle of the screen (the keys) or under the mouse (the wheel) where it was, and
   draws in one step, from the picture already loaded (the browser scales it; 3.5 for the types it cannot show).
@@ -186,7 +186,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
   [not yet decided]; "Show information"
   (at start); the fields in a list that can be put in order (up and down, or dragged),
   each with "Show" and "With its name"; "Show fields without information"; the place (top, bottom, left, right) and
-  its alignment; the colours and text size; "Look up place names online" (off). A preview of the layout in the settings: [not yet decided whether wanted].
+  its alignment; the colours and text size; "Look up place names online" (off). No preview of the layout in the settings: it is
+  tried in full screen.
 
 ### 3.8 Tests
 
@@ -208,9 +209,7 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ## 4. Open questions
 
-1. **A preview of the layout in the settings.** The information's settings (place, alignment, colours, size,
-   fields) are applied in full screen only. Is a small preview of how they look wanted in Settings > Media > Full
-   screen, or is trying it in full screen enough?
+None.
 
 ## 5. (not used)
 
@@ -228,7 +227,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
   Z sets the opened view anew.
 - Zoom kept per picture: in the full screen page (it stays loaded while Imostra runs, one per window), by the
   picture's path: its zoom and the point of the picture in the middle of the screen (`keepView`, `keptView`), so it
-  comes back the same on a screen of another size. A picture shown in its size mode keeps nothing. When a picture
+  comes back the same on a screen of another size. A picture shown in its size mode keeps nothing. At most 200
+  pictures (`KeptMax`), the one used longest ago dropped first. When a picture
   opens zoomed, the zoom percentage shows.
 - The wheel no longer steps; on a video it does nothing. Right click has no menu.
 - Full resolution: the host says per item whether the browser shows the type; for one it does not, the picture's own
