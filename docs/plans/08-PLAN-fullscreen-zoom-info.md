@@ -14,12 +14,10 @@ in on a detail, no way to move through a picture larger than the screen, no info
 
 ## 2. The solution, in brief
 
-Full screen gets zoom levels: 0 is fitted (or stretched, as the setting says); 1, 2, 3 and on go up by a factor from
-the smaller of fitted and real size, so a large picture has zoomed-out levels between fitted and 100%, and 100% and
-fitted are always levels themselves. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed
-to fill the screen, a right drag moves the picture. While the
-picture does not fit on the screen, the arrows, Page Up / Page Down and Home / End move through it; Escape first takes
-it back to fitted or stretched, then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
+Full screen gets zoom levels: 0 is the real size (100%), 1 is fitted (or stretched, as the setting says), 2 to 9 go up
+from fitted by a factor. + and - and the wheel zoom by a factor, a region drawn with the mouse is zoomed to fill the
+screen, a right drag moves the picture. While the picture does not fit on the screen, the arrows, Page Up / Page Down
+and Home / End move through it; Escape first takes it back to the size it opened in (the size mode), then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
 Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
 the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: which fields, in
 which order, each with or without its name, where (at the top or bottom next to each other, at the left or right
@@ -39,7 +37,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Zoom levels | 0 fitted or stretched; 1 and on by a factor from the smaller of fitted and 100%; + and -, the wheel | open question 1 | 3.1 |
+| Zoom levels | 0 real size; 1 fitted or stretched; 2 to 9 by a factor from fitted; + and -, the wheel | open question 1 | 3.1 |
 | Zoom percentage | the percentage in the middle of the screen after a zoom; on or off, how long | zoom levels | 3.1; 3.7 |
 | Mouse | a left drag zooms a region to fill the screen; a right drag moves the picture | zoom levels | 3.2 |
 | Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to fitted | zoom levels | 3.3 |
@@ -55,13 +53,28 @@ small frame of the whole picture shows which part is on the screen, where and fo
 
 ### 3.1 Zoom levels
 
-- **0**: fitted to the screen, or stretched when the size mode setting is Stretch. Enlarge and Shrink open as now; 0
-  takes them to fitted. Escape goes back to it (3.3).
-- **1, 2, 3, ...**: from the smaller of fitted and real size (100%) upward, each level the one before times the zoom
-  factor (a setting, 3.7). The level that would pass 100% or fitted is that size exactly, so both are always a level.
-  With a factor of 1.5: a picture fitted at 50% has 1 = 50%, 2 = 75%, 3 = 100%, 4 = 150%; a picture fitted at 200% has
-  1 = 100%, 2 = 150%, 3 = 200%, 4 = 300%. A large picture so has zoomed-out levels between fitted and 100%. The digit
-  keys 0 to 9 go to that level.
+- **0**: the real size (100%: the picture's own pixels).
+- **1**: fitted to the screen, or stretched when the size mode setting is Stretch.
+- **2 to 9**: from fitted upward, each level the one before times the zoom factor (a setting, 3.7). A picture larger
+  than the screen so has levels between fitted and 100% (zoomed out from the real size); 100% itself is level 0.
+- The digit keys 0 to 9 go to that level. The picture opens in its size mode (Enlarge, Shrink, Fit, Stretch, as now),
+  which may be no level at all (Shrink of a small picture: 100%, which is level 0).
+- The levels as a percentage of the picture's own size, with a zoom factor of 1.5 (an example; the default is not
+  decided, 3.7) on a screen of 1920 x 1080 (an example; the columns' pictures have the screen's proportions, so the
+  percentages depend only on how much larger or smaller the picture is than the screen). "fit" marks fitted:
+
+  | Level | Small (an icon), 128 x 72 | Medium, 1600 x 900 | Fit, 1920 x 1080 | Large, 2400 x 1350 | Very large, 3840 x 2160 | Enormous, 9600 x 5400 |
+  |---|---|---|---|---|---|---|
+  | 0 | 100 | 100 | 100 fit | 100 | 100 | 100 |
+  | 1 | 1500 fit | 120 fit | 100 fit | 80 fit | 50 fit | 20 fit |
+  | 2 | 2250 | 180 | 150 | 120 | 75 | 30 |
+  | 3 | 3375 | 270 | 225 | 180 | 113 | 45 |
+  | 4 | 5063 | 405 | 338 | 270 | 169 | 68 |
+  | 5 | 7594 | 608 | 506 | 405 | 253 | 101 |
+  | 6 | 11391 | 911 | 759 | 608 | 380 | 152 |
+  | 7 | 17086 | 1367 | 1139 | 911 | 570 | 228 |
+  | 8 | 25629 | 2050 | 1709 | 1367 | 854 | 342 |
+  | 9 | 38443 | 3075 | 2563 | 2050 | 1281 | 513 |
 - **+ and -** (the main keys and the numeric keypad's) zoom in and out by the same factor, around the middle of the
   screen; - goes no smaller than the smaller of fitted and real size.
 - **The wheel** zooms in and out by a factor of its own (a setting, 3.7; small, such as 5% a notch), around the point
@@ -70,7 +83,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
   opens in the size mode again.
 - Zooming keeps the point under the middle of the screen (the keys) or under the mouse (the wheel) where it was, and
   draws in one step, from the picture already loaded (the browser scales it; 3.5 for the types it cannot show).
-- **The zoom percentage**: after every zoom (+, -, the wheel, a digit, a region, Escape back to fitted) the new size shows in the
+- **The zoom percentage**: after every zoom (+, -, the wheel, a digit, a region, Escape back) the new size shows in the
   middle of the screen as a percentage of the real size (100%: the picture's own pixels), and fades after the time set (3.7); a zoom
   meanwhile replaces it and starts the time again. Stretched, width and height differ: both are shown (120% x 95%).
   Switched off in the settings, nothing shows.
@@ -90,8 +103,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 - Left / Right / Up / Down: move it by [not yet decided] of the screen; Page Up / Page Down by a screen's height (a
   screen's width when it is only too wide); Home / End to its top-left and bottom-right.
-- Escape: back to level 0, fitted or stretched, also when the size mode is Enlarge (which would show part of a large
-  picture). Escape at level 0, or with a picture that fits, closes full screen as now.
+- Escape: back to the size the picture opened in, as the size mode says (Enlarge: a large picture at its own size,
+  part of it on the screen). Escape at that size closes full screen as now.
 - **The overview frame**: a small frame of the whole picture with the part on the screen marked in it, shown while the
   picture does not fit, after every zoom or move, at the place set (top or bottom; left, centre or right); it fades
   after the time set, a zoom or move meanwhile starting the time again. Time 0: it stays as long as the picture does
@@ -171,6 +184,5 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 
 ## 4. Open questions
 
-1. **Level 0.** The first description had 0 as real size and 1 as fitted; the examples have 0 as fitted and 1 as the
-   smaller of fitted and 100%. The plan takes the examples (3.1): 0 fitted, so Escape and 0 are the same, and 100% is
-   always one of 1, 2, 3, ... Right?
+1. **The highest zoom.** Levels 2 to 9 go up from fitted, so a small picture (the table's first column) reaches 38443%
+   at 9, and + and the wheel go on from there. Stop at a highest percentage (a setting?), or let it go on?
