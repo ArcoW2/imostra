@@ -134,9 +134,12 @@ function control(def) {
         row.append(Object.assign(document.createElement('span'), { textContent: Names[f.id], style: 'min-width: 11em; display: inline-block' }),
           check('Show', 'show'), named, move('Up', -1), move('Down', 1));
         // GPS place without the online lookup: only names found before show; said beside it, so "unknown" is no surprise.
-        if (f.id === 'place' && f.show && !look?.settings.values.placesOnline)
+        const values = look?.settings.values ?? {};
+        if (f.id === 'place' && f.show && !(values.placesOnline && values.allowOnline))
           return [row, Object.assign(document.createElement('div'), { className: 'st-hint', style: 'margin: 0 0 6px 11em',
-            textContent: '! "Look up place names online" is off (below): only place names found before are shown, others are unknown.' })];
+            textContent: !values.allowOnline
+              ? '! "Allow Imostra to go online" (App > Internet) is off: only place names found before are shown, others are unknown.'
+              : '! "Look up place names online" is off (below): only place names found before are shown, others are unknown.' })];
         return [row];
       }));
     };
@@ -265,6 +268,16 @@ function show() {
   for (const r of rows) {
     r.show(look.settings.values[r.def.name]);
     r.el.classList.toggle('mine', look.settings.user.includes(r.def.name));
+    // Imostra: a row that needs another switch on (allowOnline): greyed, with a line saying which, while that is off.
+    if (r.def.needs) {
+      const off = look.settings.values[r.def.needs] !== true;
+      r.el.style.opacity = off ? '0.55' : '';
+      for (const c of r.el.querySelectorAll('.st-control input, .st-control select')) c.disabled = off;
+      let why = r.el.querySelector('.st-needs');
+      if (!why) r.el.querySelector('.st-text').append(why = Object.assign(document.createElement('div'), { className: 'st-hint st-needs' }));
+      const needed = rows.find(x => x.def.name === r.def.needs)?.def;
+      why.textContent = off ? `! Off while "${needed?.title}" (${needed?.tab} > ${needed?.group}) is off.` : '';
+    }
   }
   const problems = [...look.settings.problems, ...look.themes.problems];
   ui.problems.hidden = problems.length === 0;

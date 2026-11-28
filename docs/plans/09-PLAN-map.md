@@ -115,7 +115,8 @@ names), which normally comes from the internet as tiles. Open question 1; the pl
   Natural Earth, public domain) [its size in the exe: not yet measured]. Enough to see in which country and region
   pictures were taken; not streets.
 - **Online, only when allowed**: map tiles from OpenStreetMap when the setting "Map detail from the internet" is on
-  (off by default), as OpenStreetMap's tile usage policy asks (the app named, tiles kept, no bulk download). Tiles
+  (off by default) and Imostra may go online at all (App > Internet > "Allow Imostra to go online", the master
+  switch, plan 08 6.4), as OpenStreetMap's tile usage policy asks (the app named, tiles kept, no bulk download). Tiles
   are kept on disk in the data folder (a budget, a setting), so a region seen before has its detail offline.
 - What goes out when it is on: which tiles are asked, so roughly where the pictures were taken; nothing else. The
   setting's hint says so.

@@ -9,7 +9,7 @@
 // The tabs of the settings window, each with its groups in order: the app itself, the panes, what is in them, and
 // searching and scraps.
 const SETTING_TABS = [
-  ['App', ['Theme', 'Fonts', 'Mouse', 'Ribbon', 'Status line', 'Memory', 'Administrator rights']],
+  ['App', ['Theme', 'Fonts', 'Mouse', 'Ribbon', 'Status line', 'Memory', 'Internet', 'Administrator rights']],   // Imostra: Internet
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
@@ -25,6 +25,9 @@ const SETTING_ROWS = [
     hint: 'The colours of the window, the branch colours included. Your own themes go in themes\\ in the data folder.' },
   { tab: 'App', group: 'Theme', name: 'themeDark', kind: 'theme', title: 'Theme in dark mode',
     hint: 'The colours of the window in dark mode.' },
+  // Imostra: the one switch for everything that goes online; each such row names it as `needs`.
+  { tab: 'App', group: 'Internet', name: 'allowOnline', kind: 'toggle', title: 'Allow Imostra to go online',
+    hint: 'Off: nothing of Imostra goes to the internet, whatever the switch of each feature says. On: each feature still has its own: Look up place names online (Media > Full screen), Remote images in previews (Contents > Preview).' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonRememberTab', kind: 'toggle', title: 'Remember the ribbon tab',
     hint: 'Imostra opens a window on the ribbon tab it showed when it was closed; off: always on Home.' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonGroupNames', kind: 'toggle', title: 'Group names',
@@ -129,7 +132,7 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandColour', kind: 'colour', title: 'Information band colour', hint: 'Default: black.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandOpacity', kind: 'range', range: [0, 100, 5], unit: '%', title: 'Information band opacity' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoSize', kind: 'range', range: [8, 72, 1], unit: ' px', title: 'Information text size' },
-  { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online',
+  { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online', needs: 'allowOnline',
     hint: 'A GPS place name not found before is asked of OpenStreetMap (Nominatim) over the internet, with the coordinates; each name found is kept and used offline after. Off: only names kept are shown, nothing goes online.' },
   // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
   { tab: 'Media', group: 'Preload', name: 'preloadMB', kind: 'range', range: [0, 16384, 64], unit: ' MB', title: 'Memory for preloading pictures',
@@ -140,7 +143,7 @@ const SETTING_ROWS = [
     hint: 'Shares (\\\\server\\share) and mapped network drives, one file at a time.' },
   { tab: 'Media', group: 'Preload', name: 'preloadRemovable', kind: 'toggle', title: 'Preload on removable drives',
     hint: 'USB sticks, memory cards, CDs and DVDs.' },
-  { tab: 'Contents', group: 'Preview', name: 'previewRemoteImages', kind: 'toggle', title: 'Remote images in previews',
+  { tab: 'Contents', group: 'Preview', name: 'previewRemoteImages', kind: 'toggle', title: 'Remote images in previews', needs: 'allowOnline',
     hint: 'Images from the internet in a markdown or HTML preview are shown; off: nothing is fetched from the network. Scripts never run in a preview.' },
   { tab: 'Contents', group: 'Preview', name: 'previewTextKB', kind: 'range', range: [16, 4096, 16], unit: ' KB', title: 'Text read for a preview',
     hint: 'How much of a text, code, markdown or CSV file the preview reads; a larger file shows its start, with Show all above it.' },

@@ -3057,7 +3057,7 @@ class PreviewView {
   // Imostra's own preview, when Windows has none for the file (Shell/OwnPreview.cs): drawn by its page.
   // `find`: F3 from a scrap searched for a text (plan 20 3.5): the page opens its find bar on it.
   showOwn(own) {
-    this.showing({ what: 'own', own, remoteImages: settings.previewRemoteImages !== false, find: this.find ?? null, viewers: this.viewers, viewer: this.viewer });
+    this.showing({ what: 'own', own, remoteImages: settings.previewRemoteImages !== false && settings.allowOnline === true /* Imostra: the master switch */, find: this.find ?? null, viewers: this.viewers, viewer: this.viewer });
   }
   // A native viewer over the pane under the bar (Windows', LexPen's, a plugin's); `text`: why it shows nothing.
   showNative(text = '') { this.showing({ what: 'native', viewers: this.viewers, viewer: this.viewer, text }); }

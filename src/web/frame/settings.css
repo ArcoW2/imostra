@@ -80,6 +80,8 @@
 /* A list in a row (settings.js, kinds 'viewers' and 'listers'): an entry per line, its button after it. */
 .st-list-box { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 420px; }
 .st-list-row { display: flex; align-items: baseline; gap: 8px; }
+/* Imostra: a row the search leaves out is hidden (.st-row's display: flex kept it visible; Foldex has the same). */
+.st-row[hidden] { display: none; }
 
 /* A colour of your own or the default (settings.js, kind 'colour'). */
 .st-colour { display: inline-flex; align-items: center; gap: 8px; }

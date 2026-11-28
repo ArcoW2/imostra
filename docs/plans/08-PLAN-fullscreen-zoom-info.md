@@ -175,7 +175,8 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 - **GPS place**: a place name for the picture's coordinates.
   - Offline first: a name found once is kept (in the media store, by coordinates rounded to [not yet decided]
     decimals, so pictures taken nearby share it); kept names are used without asking anything.
-  - Online only when the setting "Look up place names online" is on (off by default): a name not kept is asked of an
+  - Online only when the setting "Look up place names online" is on (off by default), and Imostra may go online at
+    all (App > Internet > "Allow Imostra to go online", off by default, the one switch for everything online): a name not kept is asked of an
     online service (OpenStreetMap's Nominatim, its usage rules: one request a second, the app named, results kept),
     in the background; the field shows when the answer is in. Off, a place not kept shows as no value (3.6, a field
     without a value). Everything else of Imostra stays offline.
@@ -268,6 +269,11 @@ None.
   ("Imostra/1.0"), the system's language asked; "Town, Country" from its answer. Nothing was sent online in the build
   or the tests.
 
+- The master switch: `allowOnline` (Settings > App > Internet), off by default. Off, no place name is asked whatever
+  "Look up place names online" says; the settings window greys that row and says why, and the field list's warning
+  under GPS place names the switch that is off. The same switch covers the frame's remote images in previews
+  (`previewRemoteImages`; `app.js`, marked `Imostra:`).
+
 ### 6.5 Settings
 
 - Settings > Media > Full screen, after the size mode: the zoom step (50%), the wheel's zoom (5%), pixels zoomed in
@@ -295,5 +301,7 @@ None.
   Alt+Space hiding the information and still
   hidden in the next full screen; a JPEG with GPS and a camera in its EXIF: "GPS: 52.01253 N, 4.35837 E",
   the camera, the place "unknown" (none kept, online off); the size from the picture's details; GPS and place "unknown" with that setting on.
-  The settings' field list: Down and Reset.
+  The settings' field list: Down and Reset. The settings' search for "online": only the matching rows (a row the
+  search left out stayed visible before: `.st-row`'s display, fixed in `settings.css`, marked `Imostra:`; Foldex has
+  the same); the online rows greyed with the master switch off, enabled with it on.
 - The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes` (plan 01 6.6).

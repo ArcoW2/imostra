@@ -7,6 +7,7 @@
   "theme": "light",               // "light" or "dark": the mode when not following Windows
   "themeLight": "light",          // the theme in light mode (a file name in themes\ without .json)
   "themeDark": "dark",            // the theme in dark mode
+  "allowOnline": false,           // Imostra may go to the internet at all (place names, remote images in previews); false: nothing goes out, whatever the switches of each say
 
   // ---------- Projects ----------
   "projectsSort": "used-desc",    // Manage projects: "name", "created" or "used", then "-asc" or "-desc"
