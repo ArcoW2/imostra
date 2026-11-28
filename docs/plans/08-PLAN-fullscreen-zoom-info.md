@@ -122,7 +122,7 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
 1. **What 2, 3, 4 are.** Multiples of the fitted size (2 is twice fitted), or of the real size (2 is 200%)? For a large
    photo fitted at a third of its size, 2 x fitted is still smaller than real size; for a small picture enlarged to fit,
    200% is smaller than fitted. Suggestion: multiples of the fitted size.
-2. **The step of + and -.** A factor per press (suggestion: 1.25, so four presses about double), or from level to
+2. **The step of + and -.** A factor per press (suggestion: 1.25, so three presses about double), or from level to
    level? And how far out - goes: suggestion, down to fitted or real size, whichever is smaller.
 3. **The mouse while zoomed in.** A left drag draws a region (3.2); moving the picture by mouse then needs another
    button: suggestion, a drag with the right or middle button moves it. And Ctrl+wheel zooms at the mouse pointer?
