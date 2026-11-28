@@ -5,8 +5,8 @@ Status: not started; see Status.
 - 2026-11-28: draft.
 
 Builds on the frame's columns (Foldex plan 11, columns; plan 28, column sets: `src/web/frame/columns.js`, `app.js`)
-and its thumbnail views (Foldex's thumbnails plan: `src/web/frame/thumbs.js`). Imostra differs from Foldex here; the
-changes to frame files are marked `Imostra:`.
+and its thumbnail views (Foldex's thumbnails plan: `src/web/frame/thumbs.js`, `app.js` ThumbView). Imostra differs
+from Foldex here; the changes to frame files are marked `Imostra:`.
 
 ## 1. What this is about
 
@@ -17,10 +17,13 @@ beside a picture is a separate choice for all panes at once (Views > Information
 
 ## 2. The solution, in brief
 
-The column bar shows in every view of a files pane, not only in Details. Clicking a column sorts by it, as in
-Details, in any view; its menu chooses the columns, their order and the column set, as now. Those same columns, in
-their order, are the information Details-thumbnails and Cards show for each picture, per pane: what is set up for
-sorting is what is read on the cards. The separate Views > Information choice goes.
+The column bar shows in every view of a files pane, as it is in Details. Clicking a column sorts by it in any view;
+its menu chooses the columns, their order and the column set, as now. Those same columns, in their order, are the
+information Details-thumbnails and Cards show for each picture, per pane, as values without their names (a setting
+adds the names). Grid, Mosaic and River keep only the name under a picture; the columns show in its hint, and two of
+them as small icons at the picture's lower right: a GPS pin while a GPS column is shown and the picture has a
+location, a pen while the description column is shown and the picture has a description. The separate Views >
+Information choice is removed.
 
 ## Status
 
@@ -33,10 +36,12 @@ sorting is what is read on the cards. The separate Views > Information choice go
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | open question 1 | 3.1 |
-| Columns as information | Details-thumbnails and Cards show the pane's columns, in their order | open questions 2, 3 | 3.2 |
-| Views menu | Information (details, cards) taken out; the setting `thumbInfo` no longer used | open question 3 | 3.3 |
-| Tests | the bar per view; a sort in a thumbnail view; the cards' lines from the columns | -- | 3.5 |
+| The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | -- | 3.1 |
+| Columns as information | Details-thumbnails and Cards show the pane's columns, in their order, values only | open question 1 | 3.2 |
+| Hints and icons | Grid, Mosaic, River: the columns in a picture's hint; the GPS pin and the pen at its lower right | -- | 3.3 |
+| Views menu | Information (details, cards) removed; GPS out of Icons on images; `thumbInfo` no longer used | -- | 3.4 |
+| Settings | names on cards (off) | -- | 3.5 |
+| Tests | the bar per view; a sort in a thumbnail view; the cards' lines; the hint; the icons | -- | 3.7 |
 
 ## 3. Details
 
@@ -47,56 +52,75 @@ sorting is what is read on the cards. The separate Views > Information choice go
 - **What it does**, as in Details now (`columns.js`, Foldex plan 28 3.4): a click on a column sorts by it, a second
   click the other way; Ctrl+click opens the Sort window (several sort keys); the sorted columns are marked. Dragging
   a title moves its column; its right-click menu chooses the columns and the column set.
-- **How it looks outside Details**: open question 1 (the columns at their widths, as in Details, or each only as wide
-  as its name, since nothing lines up under them).
+- **How it looks**: the same bar as in Details, the columns at their widths. Outside Details nothing lines up under
+  them, which is expected; a bar wider than the pane scrolls sideways as it does in Details.
 - **Sorting a thumbnail view**: the items are placed again in the new order (the layout functions take the order they
   are given); the focused item stays focused and in view.
 - The bar takes one row of height in every view.
 
 ### 3.2 The columns as the information on cards
 
-- **Details-thumbnails and Cards** show, for each picture, the pane's columns in the bar's order: one line per column,
-  "value" (or "Name: value", open question 2), the name column left out (the picture's name is its label already).
+- **Details-thumbnails and Cards** show, for each picture, the pane's columns in the bar's order, one line per column,
+  the value only ("12-08-2025 14:02"): a card is as wide as its picture, too narrow for names. The setting "Column
+  names on cards" (off by default, 3.5) puts each column's name before its value. The name column is left out (the
+  picture's name is its label already).
 - **Per pane**: each pane has its own columns already, so two panes can show different information; a column set
   chosen in one pane gives its information there.
-- **A column without a value** for a picture: its line left out (the card does not keep an empty line), so cards in
-  one row may differ in height [not yet checked how the cards layout handles that; it may keep a fixed height with
-  the empty lines blank instead].
-- **How many**: open question 2.
-- **Grid, Mosaic, River**: only the name under the picture, as now (open question 4).
+- **A column without a value** for a picture: an empty line, so the lines of the cards in a row stay at the same
+  height and each column is on the same line on every card [the frame draws it so now: `thumb-info` with an empty
+  text].
+- **How many lines**: open question 1.
 - **Values read**: the columns' values are read as for Details (the media store, plan 01 3.7), so a card shows what
   Details would, read once.
 
-### 3.3 The Views menu and the old setting
+### 3.3 Grid, Mosaic, River: the hint and the icons
 
-- Views > Thumbnails > "Information (details, cards)" goes: the columns replace it (open question 3).
-- The setting `thumbInfo` is no longer used; a value in a user's settings.json is left alone and ignored [or taken as
-  the first columns of panes made after: with open question 3].
-- "Icons on images" (GPS, RAW, video, rating, not read yet) stays as it is: icons, not columns.
+- **Under the picture**: only its name, as now.
+- **The hint** (the mouse resting on a picture): its name, then each of the pane's columns with its name and value
+  ("Date taken: 12-08-2025 14:02"), in the bar's order; a column without a value left out. Also in the Details and
+  Cards layouts, where a card's line may be cut.
+- **Icons at the lower right of the picture**, small, side by side (the frame's marks, RAW, video, rating, not read
+  yet, stay at the lower left):
+  - a **GPS pin** while a GPS column (GPS or GPS location) is among the pane's columns and the picture has a location;
+    its hint the coordinates;
+  - a **pen** while the description column ("Description (title)", Windows' `System.Title`) is among the pane's
+    columns and the picture has a description; its hint the description. [Which Windows property holds a picture's
+    EXIF description (ImageDescription, or Windows' own title, XPTitle): not yet checked; `System.Title` as far as
+    known.]
+  - The GPS pin first, the pen beside it (nearest the corner the GPS pin, as asked: "next to gps when that's there").
+  - In every thumbnail layout, Details and Cards too.
 
-### 3.4 Foldex
+### 3.4 The Views menu and the old setting
+
+- Views > Thumbnails > "Information (details, cards)" is removed; the columns are the only way.
+- The setting `thumbInfo` is no longer used: removed from the defaults and the settings window; a value in a user's
+  settings.json is left alone and ignored (the settings file reports a setting it does not know [not yet checked: it
+  may report it as a problem; then it is taken out of the user's file on start, as the frame's renamed settings are]).
+- Views > "Icons on images" loses GPS location (the GPS column decides, 3.3); RAW, video, rating and not read yet stay.
+
+### 3.5 Settings
+
+- Settings > Contents > Thumbnails: "Column names on cards" (off): each line on a card "Name: value" instead of the
+  value only.
+
+### 3.6 Foldex
 
 - Foldex has the same frame: its bar is also hidden outside Details, and its cards also use `thumbInfo`. Whether
   Foldex should get this too is for Foldex; here it is Imostra's change, marked in the frame files.
 
-### 3.5 Tests
+### 3.7 Tests
 
 - Page (Jint or the test copy): the bar shown in each view; a click on a column in Grid sorts the items and the
   layout follows; Ctrl+click the Sort window; the focused item kept.
-- Cards and Details-thumbnails: the lines are the pane's columns in order, without the name; a column moved in the bar
-  moves its line; a column without a value leaves no line (or a blank one, as 3.2 settles).
+- Cards and Details-thumbnails: the lines are the pane's columns in order, without the name column, values only; with
+  the setting, with names; a column moved in the bar moves its line; a column without a value an empty line.
+- The hint in Grid: the name and the columns with their names, an empty one left out.
+- The icons: the GPS pin with a GPS column and a location, not without either; the pen likewise with the description;
+  both at the lower right, the GPS pin first.
 - Two panes with different columns show different information.
-- The Views menu without Information; `thumbInfo` in a user file does no harm.
+- The Views menu without Information and without GPS under Icons on images; `thumbInfo` in a user file does no harm.
 
 ## 4. Open questions
 
-1. **The bar outside Details.** Nothing lines up under the columns in Icons or a thumbnail layout. Show the columns at
-   their Details widths (the same bar in every view; a wide one scrolls sideways on its own), or compact, each column
-   only as wide as its name (all of them in view at once)?
-2. **The lines on a card.** Each line the value only ("12-08-2025 14:02"), or with the column's name ("Date taken:
-   12-08-2025 14:02")? And all the pane's columns, so a pane with many columns has tall cards, or only the first few
-   [how many: a setting]?
-3. **The old Information choice.** Removed outright (the columns are the only way), or kept as the columns a new pane
-   starts with?
-4. **Grid, Mosaic, River.** Only the name under each picture, as now, or the first column (after the name) as a second
-   line too?
+1. **How many lines on a card.** All the pane's columns (a pane with many columns has tall cards; Details has the same
+   columns, so what is wanted on cards is then also in Details), or only the first few, the number a setting?
