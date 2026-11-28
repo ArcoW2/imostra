@@ -389,6 +389,10 @@ has); Imostra takes it over and widens it to everything it reads.
   nothing (the frame would act on the pane following the tree, which was unclear and, in use, failed).
 - **Enter in the folders pane**: Enter (and the ribbon's Open) with the folders pane active does what Enter does in
   the pane of images it feeds, on that pane's focused item: a picture opens full screen, a folder opens there.
+- **The preview on the files pane's focus**: the preview and Info show the focused item of the pane of images they
+  belong to (the active one, else the one active last), also when its focus moves while another pane is active (its
+  folder changed from the folders pane) and at start. A picture in the preview zooms by the wheel, shows its true
+  percentage and has Fit; docked, its zoom and Fit are in the pane's head (no inner bar, no viewer name, no Open).
 - **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
   closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
   time at the right, as before. Kept with the window's layout, so also after a restart.
@@ -511,3 +515,13 @@ None.
   hands on to the window's page; there `execute` takes the first pane of images following the tree and runs it on
   that pane's focused item. Tried in the test copy: Enter in the tree's page opened the pane's focused picture full
   screen, with that pane's pictures.
+- The preview on the focus: `media.js` (`previewFollow`, on the reading ahead's tick) shows the focus of the pane of
+  images when it differs, unless that pane is active and something is shown (the frame does that, after followDelay).
+  Tried in the test copy: at start the focused picture; the focus moved with the folders pane active; the folder
+  changed and back.
+- The preview's picture zoom: `previewpane.js` (marked `Imostra:`): fitted at first, the true percentage (the
+  picture's own pixels; for a HEIC or RAW, whose preview is Windows' smaller picture, the host sends its own size,
+  `MainForm`), +, -, the wheel around the mouse, Ctrl+plus / minus / 0, 1% to 50000%, Fit (four corner arrows).
+  Docked, the page has no bar; it tells the window its controls, which `app.js` (`PreviewView.headTools`) draws in the
+  pane's head. A native viewer keeps the bar (it lies under it). Tried in the test copy: 57% fitted, + to 63%, Fit,
+  the wheel, the head's buttons.

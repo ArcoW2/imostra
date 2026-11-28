@@ -268,6 +268,24 @@ addEventListener('DOMContentLoaded', () => {
   };
 });
 
+// ---------- The preview kept on the files pane's focus ----------
+
+// The preview and Info follow the focused item of a pane of images: the active one, else the one active last, else the
+// first. The frame shows the active pane's focus when it moves (after followDelay); this also covers a focus that
+// moves in a pane that is not active (its folder changed while the folders pane is active) and the start (nothing
+// shown yet), checked with the reading ahead's tick (below).
+let previewList = null;
+function previewFollow() {
+  if (!preview && !infoPane) return;
+  if (isFolderList(activePane)) previewList = activePane;
+  const src = previewList && views.has(previewList) ? previewList : [...views.keys()].find(isFolderList);
+  const focus = src && layout.state(src).focus;
+  const now = (preview ?? infoPane).path;
+  if (!focus || same(now ?? '', focus) || (src === activePane && now)) return;
+  lastPreviewed = focus;
+  frameShowGlobal(focus);
+}
+
 // ---------- Reading ahead (docs/plans/07-PLAN-preload.md 3.3) ----------
 
 // The host reads the panes' pictures ahead into memory: each page tells it, when that changes, the folder of each list
@@ -286,6 +304,7 @@ setInterval(() => {
       ids: e.filter(x => !x.folder && !x.up && mediaKind(x.name)).map(x => x.id) });
   }
   if (typeof PanePage !== 'undefined' && PanePage) return;
+  previewFollow();
   const lists = [...layout.panes.values()].filter(p => p.kind === 'list').map(p => p.id);
   const told = [activePane, ...lists].join('|');
   if (told === preloadPanesTold) return;
