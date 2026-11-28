@@ -27,7 +27,8 @@ another name, and compares any two side by side. Executing can stop at a marker 
 session is saved and restored later from a menu. Removed files go to the Recycle Bin, the kept one is renamed
 afterwards, and every step is logged so it can be undone.
 
-Duplicates can also be worked on in the ordinary panes. In a files pane switched to Grouped, each group shows once,
+Duplicates can also be worked on in the ordinary panes, for one folder, or one folder with its subfolders shown flat
+(as one list). In a files pane switched to Grouped, each group shows once,
 as a stack with its best picture on top (as a JPEG with its RAW is shown already); the pane's child pane shows the
 contents of the group focused, as an ordinary pane: columns, every view, rename, delete. A sort "Best to worst" ranks
 pictures by the quality score.
@@ -54,7 +55,8 @@ pictures by the quality score.
 | Execute up to here, save, restore | a marker, the session saved, restored from a menu, checked for changes | duplicates window | 3.10 |
 | Executing | Recycle Bin, renames, order, log, undo | duplicates window; open question 2 | 3.11 |
 | Exclusions | RAW with JPEG, bursts, edits | grouping | 3.12 |
-| Grouped panes | a files pane showing each group once, as a stack with its best picture on top | grouping; quality score; open questions 8, 10 | 3.15 |
+| Flat view | a files pane showing a folder with all its subfolders' files as one list | -- | 3.15 |
+| Grouped panes | a files pane showing each group once, as a stack with its best picture on top | grouping; quality score; open question 8 | 3.15 |
 | The group's child pane | the focused group's pictures in the child pane, an ordinary pane | grouped panes; open question 9 | 3.15 |
 | Best to worst | a sort by the quality score; the main picture of a group | quality score | 3.15 |
 | Tests | unit, a test set of real duplicates, in the test copy | open question 7 | 3.14 |
@@ -269,15 +271,22 @@ through a folder and dealing with its groups one by one with the ordinary tools.
   decided]). Then every group (3.4) with pictures in that pane shows once: one item, its main picture, drawn as a
   stack (the look of a JPEG with its RAW, plan 01 3.5) with the number of pictures in it on the stack. Pictures in no
   group show as they are. Off, the pane shows every file again.
-- **Which groups**: the groups of the levels the scan settings say (3.2: Same bytes to Same picture by default), for
-  the pane's folder, found in the background when the pane is switched to Grouped (the fingerprints come from the
-  media store, 3.3, so a folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
-  Groups whose pictures are partly in other folders: open question 10.
+- **What it works on**: the pictures the pane shows, and nothing outside them: one folder, or one folder with its
+  subfolders shown flat (below). A group is made of pictures of that set only; a copy in a folder the pane does not
+  show is not part of it (a scan over wider scopes is the duplicates window's, 3.1).
+- **The flat view**: a files pane can show a folder with all its subfolders' files as one list ("With subfolders",
+  a choice of the pane, beside Grouped), each file with its folder (the Folder column). The frame has no such view;
+  it comes with this plan, and is of use without Grouped too. Listing the subfolders runs in the background through
+  the folder cache, files coming in as they are read (plan 01 3.13). [How deep, and a limit for a folder with very
+  many subfolders: not yet decided; the first build lists every level, with Stop.]
+- **Which groups**: the groups of the levels the scan settings say (3.2: Same bytes to Same picture by default), found
+  in the background when the pane is switched to Grouped (the fingerprints come from the media store, 3.3, so a
+  folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
 - **The main picture** of a group is its best (3.5), or the one chosen by hand: "Main picture" on a picture in the
   group's child pane (below). It is also the picture proposed to keep (3.8).
 - **The group's child pane**: the pane's child (as a folders pane has its files pane, plan 01 3.5) shows the pictures
-  of the group the grouped pane focuses, wherever they are: an ordinary files pane with columns (Folder among them,
-  as the pictures may be in several), every view, the preview, full screen, rename, delete (to the Recycle Bin, as
+  of the group the grouped pane focuses: an ordinary files pane with columns (Folder among them in a flat view, where
+  they may be in several subfolders), every view, the preview, full screen, rename, delete (to the Recycle Bin, as
   3.11), copy and move. A picture deleted or moved out leaves the group; a group left with one picture is no group
   and shows as a single picture again. A focused item that is no group: the child pane shows that picture alone.
   [Whether the frame's scrap panes (lists of files from anywhere) can be such a child, following another pane's
@@ -319,7 +328,3 @@ through a folder and dealing with its groups one by one with the ordinary tools.
 9. **The duplicates window beside grouped panes.** Keep the window (keep / remove columns, the marker, saved
    sessions, one execution) for working through many groups at once, with grouped panes for one by one; or do the
    grouped panes replace it? Suggestion: keep both, sharing the groups.
-10. **Groups across folders.** A group can have pictures in other folders (a scan with subfolders or two panes). In a
-    grouped pane: a group shows when at least one of its pictures is in the pane's folder (its main picture shown
-    there, even when that lives elsewhere?), or only the pictures of this folder are grouped? Suggestion: the group
-    shows by its picture in this folder; the child pane shows all of it, with their folders.
