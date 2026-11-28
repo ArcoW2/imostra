@@ -189,9 +189,10 @@ When the picture is larger than the screen (zoomed in, or Enlarge showing a larg
   left, centre or right) and "for ... seconds" (0: always while the picture does not fit), defaults [not yet
   decided]; the zoom factor (levels, + and -) and the wheel's factor, defaults [not yet decided]; "Pixels zoomed in": Smooth or Squares, default
   [not yet decided]; "Show information"
-  (at start); the fields in a list that can be put in order (up and down, or dragged),
+  (at start); "Look up place names online" (on; it needs the master switch; before the fields, as GPS place uses
+  it); the fields in a list that can be put in order (up and down, or dragged),
   each with "Show" and "With its name"; "Show fields without information"; the place (top, bottom, left, right) and
-  its alignment; the colours and text size; "Look up place names online" (on; it needs the master switch). No preview of the layout in the settings: it is
+  its alignment; the colours and text size. No preview of the layout in the settings: it is
   tried in full screen.
 
 ### 3.8 Tests

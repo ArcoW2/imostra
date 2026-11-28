@@ -139,7 +139,7 @@ function control(def) {
           return [row, Object.assign(document.createElement('div'), { className: 'st-hint', style: 'margin: 0 0 6px 11em',
             textContent: !values.allowOnline
               ? '! "Allow Imostra to go online" (App > Internet) is off: only place names found before are shown, others are unknown.'
-              : '! "Look up place names online" is off (below): only place names found before are shown, others are unknown.' })];
+              : '! "Look up place names online" is off (above): only place names found before are shown, others are unknown.' })];
         return [row];
       }));
     };

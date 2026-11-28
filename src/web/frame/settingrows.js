@@ -118,6 +118,9 @@ const SETTING_ROWS = [
     hint: 'After a zoom or a move. 0: as long as the picture does not fit.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfo', kind: 'toggle', title: 'Show information',
     hint: 'Over the picture, when full screen starts. Alt+Space shows or hides it, kept while Imostra runs.' },
+  { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online', needs: 'allowOnline',
+    hint: 'A GPS place name not found before is asked of OpenStreetMap (Nominatim) over the internet, with the coordinates; each name found is kept and used offline after. Off: only names kept are shown, nothing goes online.' },
+  // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoFields', kind: 'infoFields', title: 'Information fields',
     hint: 'Which fields show, in this order, each with its name before it or not. GPS place: a name kept before, or found online when "Look up place names online" is on.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoEmpty', kind: 'toggle', title: 'Show fields without information',
@@ -132,9 +135,6 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandColour', kind: 'colour', title: 'Information band colour', hint: 'Default: black.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandOpacity', kind: 'range', range: [0, 100, 5], unit: '%', title: 'Information band opacity' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoSize', kind: 'range', range: [8, 72, 1], unit: ' px', title: 'Information text size' },
-  { tab: 'Media', group: 'Full screen', name: 'placesOnline', kind: 'toggle', title: 'Look up place names online', needs: 'allowOnline',
-    hint: 'A GPS place name not found before is asked of OpenStreetMap (Nominatim) over the internet, with the coordinates; each name found is kept and used offline after. Off: only names kept are shown, nothing goes online.' },
-  // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
   { tab: 'Media', group: 'Preload', name: 'preloadMB', kind: 'range', range: [0, 16384, 64], unit: ' MB', title: 'Memory for preloading pictures',
     hint: "The pictures of the folders shown are read into memory ahead, so full screen and the preview show them at once: the active pane's folder first, from its focused picture outward, then the other panes'. When it is full, folders no pane shows go first, then the other panes' folders, last the pictures already seen in the active one. 0: nothing is read ahead." },
   { tab: 'Media', group: 'Preload', name: 'preloadLocal', kind: 'toggle', title: 'Preload on local drives',
