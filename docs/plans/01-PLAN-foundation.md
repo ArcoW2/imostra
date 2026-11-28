@@ -172,6 +172,8 @@ the media pane builds on it. [Where the cuts are: not yet checked.]
   without a parent) is always a tree of folders by their names alone, without other columns or a header; a child
   pane is always one folder showing its files and its folders, the folders switched off by the pane menu's Show
   folders (on by default). The pane menu has no Shape.
+- **The preview and Info follow the child panes only.** The folders pane holds nothing but folders: while it is
+  active they keep what the last child pane showed, and it offers no preview or Info pane of its own.
 - Labels (the information shown in details and cards, and optionally under the image): as Foldex's thumbInfo,
   extended with video properties: duration, frame size, frame rate, codec. Read from the media store (3.7), not from
   Windows per view.
@@ -423,7 +425,8 @@ None.
   Foundation's byte stream handlers, sound-only types left out.
 - `src/web/media.js` wraps the frame's functions instead of editing them: `ListView.passes` (folders and media only;
   a RAW with a JPEG or PNG of the same name hidden), `take` (a JPEG come after its RAW), `makeView` (the panes' shapes: a tree of names, a child of files and folders in Grid), `setPaneView` (Details kept as
-  chosen), `paneMenu` (no Shape; Show folders),
+  chosen), `paneMenu` (no Shape; Show folders; no preview of the folders pane), `showGlobal` and `globalPane` (the
+  preview not following the folders pane),
   `renderThumbs` (the marks), `post` (copy, cut, drag and delete of a JPEG take its RAW), `execute` (full screen).
   `execute` is wrapped after every script has run: a pane's own page (viewpage.js) sets its own after media.js.
 - Renaming a JPEG renames its RAW through the frame's own setting renameCompanions.

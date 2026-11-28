@@ -95,6 +95,31 @@ makeView = function (id) {
   return v;
 };
 
+// The preview and Info follow the child panes only: the folders pane holds nothing but folders, so while it is active
+// they keep what the last child pane showed. A preview or Info pane of the folders pane itself is not offered.
+const isFoldersPane = id => !!id && layout.pane(id)?.source === null && layout.pane(id)?.kind === 'tree';
+let lastPreviewed = null;   // the item a child pane last had the preview show
+const frameShowGlobal = showGlobal;
+showGlobal = function (id) {
+  if (isFoldersPane(activePane)) return;
+  lastPreviewed = id;
+  return frameShowGlobal(id);
+};
+const frameGlobalPane = globalPane;
+globalPane = function (info) {
+  const view = frameGlobalPane(info);
+  if (isFoldersPane(activePane)) view.show(lastPreviewed);
+  return view;
+};
+addEventListener('DOMContentLoaded', () => {
+  for (const name of ['preview.pane', 'info.pane']) {
+    const def = actions.get(name);
+    if (!def) continue;
+    const enabled = def.enabled;
+    def.enabled = params => !isFoldersPane(activePane) && (!enabled || enabled(params));
+  }
+});
+
 // Details chosen is kept as such (the frame keeps it as no view, which the rules above would make Grid again).
 const frameSetPaneView = setPaneView;
 setPaneView = function (id, view) {
@@ -112,6 +137,9 @@ paneMenu = function (id) {
   const pane = layout.pane(id);
   return framePaneMenu(id).flatMap(item => {
     if (item?.label === 'Shape') return [];
+    // The folders pane: New child pane without Preview and Info (see showGlobal above).
+    if (item?.label === 'New child pane' && isFoldersPane(id))
+      return [{ ...item, items: item.items.filter(x => x?.label !== 'Preview' && x?.label !== 'Info').filter((x, i, a) => !(x === '-' && (i === a.length - 1))) }];
     if (item?.label !== 'Show') return [item];
     if (pane.kind === 'tree') return item.items.filter(x => x?.label === 'Quick access');
     if (pane.kind !== 'list') return [];
