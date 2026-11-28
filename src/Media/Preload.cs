@@ -179,6 +179,9 @@ static class Preload
         foreach (var s in order)
         {
             if (!done.Add(s.Folder) || !Allowed(s.Folder)) continue;
+            // A share that does not answer is passed over at once (the guard's quick check, then marked down for a
+            // while), not asked a file's size first: that waited Windows' whole timeout and held up every folder after.
+            if (NetworkGuard.IsNetwork(s.Folder) && !NetworkGuard.Reachable(s.Folder).GetAwaiter().GetResult()) continue;
             foreach (var path in Outward(s.Ids, s.Focus))
             {
                 if (Cache.Has(path)) continue;
