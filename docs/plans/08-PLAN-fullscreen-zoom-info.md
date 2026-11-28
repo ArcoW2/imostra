@@ -4,7 +4,7 @@ Status: partly executed; see Status and As built.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the checks with a HEIC or RAW, a picture with GPS, the place name
-  online and Alt+Space with real keys.
+  online and Alt+Space with real keys; the place names online since tried by the user.
 
 Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
 is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
@@ -46,7 +46,7 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | 3.4; 6.1 |
 | Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | 3.5; 6.1 |
 | Information | the fields over the picture: which, their order, names, place and colours; Alt+Space on and off | 3.6; 6.3 |
-| GPS place | the place name: from what was found before, online only when allowed | 3.6; 6.4 |
+| GPS place | the place name: from what was found before, online only when allowed; tried by the user online | 3.6; 6.4 |
 | Settings | Settings > Media > Full screen: the zoom, the overview frame, the information and how it is shown | 3.7; 6.5 |
 | Tests | the levels (the table of 3.1), the limits, the wheel, a region, moving, Escape, the fields; the test copy | 3.8; 6.6 |
 
@@ -55,7 +55,6 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS on the share or from a camera (its place kept) | test pictures with them | 3.8 |
-| Place names online | a name asked of Nominatim with the setting on, and kept | the user's go to send coordinates out | 3.6; 3.8 |
 | Alt+Space with real keys | the information toggled, Windows' system menu not opening | a check by hand | 3.6; 6.3 |
 
 ## 3. Details
@@ -260,8 +259,12 @@ None.
 - The values come from the host (`details`): Windows' property values through the media store (`Library.Props`, on an
   STA thread), asked when a picture is shown and for its neighbours.
 - Alt+Space: kept in the host (`FullScreenForm`, static) while Imostra runs; until the first Alt+Space the setting
-  "Show information" holds. `FullScreenForm` drops Windows' system menu key (WM_SYSCOMMAND SC_KEYMENU with a space),
-  so the menu cannot open [not yet checked with real keys].
+  "Show information" holds. Pressed for real, the key never reached the page: Windows' system keys go from WebView2
+  to the window (`AcceleratorKeyPressed`), which the WinForms control raises as its `KeyDown`. `FullScreenForm` takes
+  Alt+Space there (handled, so not on to Windows) and tells the page (`toggleInfo`); the page's own handler stays for
+  a key that does reach it. `FullScreenForm` also drops Windows' system menu key (WM_SYSCOMMAND SC_KEYMENU with a
+  space). [Not yet checked with real keys after this change: keys posted to WebView2's window from the test did not
+  arrive, the window not having the focus.]
 
 ### 6.4 The GPS place
 
@@ -269,7 +272,7 @@ None.
   about a kilometre [chosen, not measured], and in memory. Online only with the setting "Look up place names online"
   (on by default, but only with the master switch on, which is off by default): Nominatim's reverse lookup, one request a second at most, the app named in the request
   ("Imostra/1.0"), the system's language asked; "Town, Country" from its answer. Nothing was sent online in the build
-  or the tests.
+  or the tests; the user switched it on and the place names came.
 
 - The master switch: `allowOnline` (Settings > App > Internet), off by default. Off, no place name is asked whatever
   "Look up place names online" says; the settings window greys that row and says why, and the field list's warning

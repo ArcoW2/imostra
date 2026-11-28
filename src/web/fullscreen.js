@@ -306,9 +306,7 @@ addEventListener('keydown', e => {
   }
   // Alt+Space: the information on or off, for every full screen while Imostra runs (3.6).
   if (e.altKey && (e.code === 'Space' || k === ' ')) {
-    infoOn = !infoOn;
-    post({ op: 'info', on: infoOn });
-    info();
+    toggleInfo();
     return e.preventDefault();
   }
   if (e.altKey) return;
@@ -339,6 +337,13 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
+
+// Alt+Space: here, or from the host when the key went to the window (FullScreenForm).
+function toggleInfo() {
+  infoOn = !infoOn;
+  post({ op: 'info', on: infoOn });
+  info();
+}
 
 // ---------- The mouse (3.2) ----------
 
@@ -401,6 +406,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     if (shown?.item.id === m.id) info();
     return;
   }
+  if (m.event === 'toggleInfo') return shown && toggleInfo();
   if (m.event === 'place') {
     const d = details.get(m.id) ?? {};
     d.place = m.place;

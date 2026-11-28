@@ -33,6 +33,15 @@ sealed class FullScreenForm : Form
         KeyPreview = true;
         Text = "Imostra";
         Controls.Add(web);
+        // Alt+Space (plan 08 3.6): a system key, which WebView2 hands to the window rather than the page; the page
+        // told to show or hide the information, the key kept from Windows' system menu.
+        web.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Space || !e.Alt || e.Control || e.Shift) return;
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            Send(new JsonObject { ["event"] = "toggleInfo" });
+        };
         _ = Start();
     }
 
