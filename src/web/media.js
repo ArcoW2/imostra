@@ -383,6 +383,22 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   };
 }
 
+// ---------- Space: the previewed video ----------
+
+// Space in a pane (not while typing a name to find, search.js) plays or pauses the video the preview shows, wherever
+// the keyboard is: the pane of images or the folders pane. A pane's own page hands it to the window's page.
+function previewPlayPause() {
+  for (const v of [preview, ...[...views.values()].filter(x => x instanceof PreviewView && x !== preview)])
+    if (v?.shown?.what === 'own' && v.shown.own?.kind === 'video') return v.send({ kind: 'playPause' });
+}
+addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.defaultPrevented || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.repeat
+    || document.querySelector('dialog[open], .menu') || document.activeElement?.matches('input, textarea, select, [contenteditable]:not([contenteditable=false])')) return;
+  e.preventDefault();
+  if (typeof PanePage !== 'undefined' && PanePage) toWindow({ kind: 'windowFn', fn: 'previewPlayPause', args: [] });
+  else previewPlayPause();
+});
+
 // ---------- From the host ----------
 
 Object.assign(events, {

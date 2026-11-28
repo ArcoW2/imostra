@@ -259,7 +259,9 @@ sealed class AppHost : ApplicationContext
     {
         // The page is answered locally, but without this rule the browser first waits for a real DNS lookup of the
         // made-up name to fail, on every start (as LexPen).
-        var options = new CoreWebView2EnvironmentOptions($"--host-resolver-rules=\"MAP {WebFiles.Host} 127.0.0.1, MAP {WebFiles.PaneHost} 127.0.0.1\"")
+        // Imostra: a video may play without a click in its own page: Space in a pane plays the previewed video
+        // (src/web/media.js previewPlayPause), a key pressed in another page than the preview's.
+        var options = new CoreWebView2EnvironmentOptions($"--host-resolver-rules=\"MAP {WebFiles.Host} 127.0.0.1, MAP {WebFiles.PaneHost} 127.0.0.1\" --autoplay-policy=no-user-gesture-required")
         {
             ExclusiveUserDataFolderAccess = true,
         };

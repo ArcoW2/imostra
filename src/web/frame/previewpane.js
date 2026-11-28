@@ -192,6 +192,11 @@ function sendTools() {
   toWindow({ kind: 'tools', viewers: (tools.v?.viewers ?? []).map(w => ({ id: w.id, name: w.name })), viewer: tools.v?.viewer ?? null,
     zoom: ZOOM_KINDS.has(o.kind) ? zoomText() : null, image: o.kind === 'image' });
 }
+// Imostra: Space in a pane while a video is previewed: it plays or pauses (media.js previewPlayPause).
+paneHandlers.playPause = () => {
+  if (!player || player.tagName !== 'VIDEO') return;
+  if (player.paused) player.play(); else player.pause();
+};
 // The head's buttons.
 paneHandlers.zoom = m => {
   const image = shown?.kind === 'image';

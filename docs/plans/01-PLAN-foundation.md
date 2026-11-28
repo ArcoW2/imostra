@@ -395,6 +395,8 @@ has); Imostra takes it over and widens it to everything it reads.
   percentage and has Fit; docked, its zoom and Fit are in the pane's head (no inner bar, no viewer name, no Open).
   The preview's and Info pane's title (a path when the item is not found by name) is cut at its front when too
   long, so the file's name stays in view (`app.js` `frontCutTitle`, marked).
+- **Space plays the previewed video**: while the preview shows a video, Space in the pane of images or the folders
+  pane (not while typing a name to find) plays or pauses it, wherever the keyboard is.
 - **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
   closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
   time at the right, as before. Kept with the window's layout, so also after a restart.
@@ -527,3 +529,9 @@ None.
   Docked, the page has no bar; it tells the window its controls, which `app.js` (`PreviewView.headTools`) draws in the
   pane's head. A native viewer keeps the bar (it lies under it). Tried in the test copy: 57% fitted, + to 63%, Fit,
   the wheel, the head's buttons.
+- Space: `media.js` sends a Space that nothing took (no typing, no text box, no menu) from a pane's page to the
+  window (`previewPlayPause`), which tells the preview showing a video (`playPause`, `previewpane.js`, marked). The
+  browser lets a video start only after a click in its own page, so the WebView2 environment allows playing without
+  one (`--autoplay-policy=no-user-gesture-required`, `AppHost.cs`, marked); nothing plays by itself (the preview's
+  player does not autoplay). Space no longer scrolls a pane a page down (the browser's default). Tried in the test
+  copy: Space in the files pane started the video, Space in the folders pane paused it.
