@@ -7,6 +7,7 @@ namespace Imostra.Tests;
 
 // The media store (docs/plans/01-PLAN-foundation.md 3.7 - 3.9, 3.11). One class: Library is static, so these run one
 // after another.
+[Collection("Library")]
 public class MediaStoreTests : IDisposable
 {
     readonly string dir = Path.Combine(Path.GetTempPath(), "imostra-media-" + Guid.NewGuid().ToString("N"));

@@ -103,9 +103,16 @@ static partial class MediaServer
     static async Task<Answer> FileAnswer(string path, string? range, int width, int height)
     {
         if (!Path.IsPathFullyQualified(path) || !await NetworkGuard.Reachable(path) || !File.Exists(path)) return Answer.NotFound;
-        if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type)) return Ranged(path, type, range);
+        if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type))
+        {
+            // Read ahead (plan 07): from memory.
+            if (range is null && Preload.TryGet(path, 0) is { } kept)
+                return new Answer(new MemoryStream(kept.Data, false), 200, "OK", $"Content-Type: {type}\nAccept-Ranges: bytes\nContent-Length: {kept.Data.Length}");
+            return Ranged(path, type, range);
+        }
         // Not shown by the browser (HEIC, TIFF, RAW, ...): Windows' picture of it at the size of the screen.
         var side = Math.Clamp(Math.Max(width, height), 256, 8192);
+        if (Preload.TryGet(path, side) is { } made) return new Answer(new MemoryStream(made.Data, false), 200, "OK", $"Content-Type: {made.Type}");
         var picture = await StaWorker.Once<(byte[] Data, string Ext)?>("media picture", () =>
         {
             using var bitmap = Thumbnails.Make(path, side);

@@ -97,6 +97,10 @@ sealed class FullScreenForm : Form
                 owner.Activate();
                 tellOwner(new JsonObject { ["event"] = "fullScreenClosed", ["pane"] = msg["pane"]?.DeepClone(), ["id"] = msg["id"]?.DeepClone() });
                 break;
+            case "seen":
+                // A picture shown: read ahead, it may now make room (plan 07 3.2).
+                if (msg["id"]?.GetValue<string>() is { } seen) Preload.Seen(seen);
+                break;
             case "size":
                 // Kept as the setting, so the next full screen opens in it too.
                 if (msg["size"]?.GetValue<string>() is "enlarge" or "shrink" or "fit" or "stretch")
@@ -123,6 +127,18 @@ static class MediaOps
     {
         switch (msg["op"]?.GetValue<string>())
         {
+            // What the panes show and which is active (plan 07 3.3): reading ahead follows it.
+            case "preloadPane":
+                Preload.Pane(msg["pane"]?.GetValue<string>() ?? "", msg["folder"]?.GetValue<string>() ?? "",
+                    msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToArray() ?? [], msg["focus"]?.GetValue<string>());
+                return true;
+            case "preloadPanes":
+                Preload.Panes(msg["active"]?.GetValue<string>(), msg["panes"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToHashSet() ?? []);
+                return true;
+            // The preview shows a picture: seen (plan 07 3.2); the frame goes on and shows it.
+            case "preview":
+                if (msg["path"]?.GetValue<string>() is { } previewed) Preload.Seen(previewed);
+                return false;
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
                 _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>

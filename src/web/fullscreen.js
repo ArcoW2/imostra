@@ -85,6 +85,7 @@ function show(i) {
     stage.replaceChildren(img);
   }
   readAhead();
+  post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
 }
 
 // The pictures either side, read ahead (3.13: full screen never waits); the rest let go.

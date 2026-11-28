@@ -18,7 +18,11 @@
   "mediaStoreMB": 1024,           // the central store at most, in MB (64 to 65536); above it what was used longest ago goes first
   "mediaGoneDays": 14,            // days the entry of a file gone stays (0 to 365), so a file restored or a drive plugged in again keeps it
   "mediaThumbMemoryMB": 128,      // memory for the thumbnails shown lately, in MB (8 to 4096)
-  "mediaInfoMemoryMB": 32,        // memory for the information of the files shown lately, in MB (4 to 1024)
+  "mediaInfoMemoryMB": 32,
+  "preloadMB": 512,               // memory for pictures read ahead, in MB (0 to 16384; 0: none); a starting value, not measured
+  "preloadLocal": true,           // read ahead on local drives
+  "preloadNetwork": true,         // read ahead on network drives and shares
+  "preloadRemovable": true,       // read ahead on removable drives        // memory for the information of the files shown lately, in MB (4 to 1024)
   "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
   "fullScreenSize": "fit",        // full screen: "enlarge" (only a smaller picture grows), "shrink" (only a larger one), "fit" (both) or "stretch" (to the screen's width and height)
 

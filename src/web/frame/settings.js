@@ -289,6 +289,12 @@ function mediaStatusShown(s) {
   now.textContent = `Now: ${(s.bytes / 1048576).toFixed(1)} MB, ${s.files} file(s), ${s.thumbs} thumbnail(s), ${s.gone} gone waiting`
     + (s.fellBack ? `; ${s.fellBack} folder(s) that cannot be written use this store` : '')
     + `; in memory: ${(s.thumbMemory / 1048576).toFixed(1)} MB of thumbnails, ${(s.infoMemory / 1048576).toFixed(1)} MB of information.`;
+  // Imostra: the pictures read ahead (docs/plans/07-PLAN-preload.md 3.5), under their own slider.
+  const pre = rows.find(r => r.def.name === 'preloadMB');
+  if (!pre || !s.preload) return;
+  let line = pre.el.querySelector('.st-now');
+  if (!line) pre.el.querySelector('.st-text').append(line = Object.assign(document.createElement('div'), { className: 'st-hint st-now' }));
+  line.textContent = `Now: ${(s.preload.bytes / 1048576).toFixed(1)} MB, ${s.preload.pictures} picture(s) of ${s.preload.folders} folder(s).`;
 }
 
 host.addEventListener('message', e => {

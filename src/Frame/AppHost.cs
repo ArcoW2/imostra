@@ -216,6 +216,8 @@ sealed class AppHost : ApplicationContext
             // Imostra: the media store kept up (gone entries, its size), every few minutes, in the background.
             if (++mediaTicks % 60 == 0) _ = Task.Run(Imostra.Media.Library.Maintain);
             _ = Task.Run(Imostra.Media.Library.Count);   // for the settings window, read when the cache info goes out
+            // Imostra: the memory the app takes, for the bottom bar (docs/plans/07-PLAN-preload.md 3.6).
+            Imostra.Media.AppMemory.Tick(WebEnvironment, m => { foreach (var w in windows.ToList()) if (w.IsHandleCreated) w.Tell((JsonObject)m.DeepClone()); });
             var cacheInfo = CacheInfo();   // for a Settings pane (its folder cache row)
             foreach (var w in windows) w.Tell((JsonObject)cacheInfo.DeepClone());
         };

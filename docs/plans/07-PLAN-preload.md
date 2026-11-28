@@ -1,8 +1,9 @@
 # Plan 07: Pictures preloaded into memory when a folder is opened
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-28: draft.
+- 2026-11-28: partly executed: everything but the measurements and the tests on a share and a removable drive.
 
 Builds on plan 01 (the media store, `/~media/file`, full screen 3.12, nothing waits 3.13). Plan 06 (reading by
 priority) gives it its place in the reading order; until that is built it runs as described in 3.3.
@@ -32,18 +33,20 @@ its far right, the memory the app uses.
 
 | Part | What | Reference |
 |---|---|---|
+| The cache | per folder: the pictures read, when the folder was last used, per picture when it was seen | 3.1; 6.1 |
+| Making room | folders not shown, oldest first; the other panes' folders; the active folder's seen pictures | 3.2; 6.1 |
+| Reading ahead | active pane first, then the other panes; from the focused picture outward; stopped when a folder is left | 3.3; 6.2 |
+| Serving | `/~media/file` (full screen) and the preview's files from the cache when the picture is there | 3.4; 6.3 |
+| Settings | the budget; the drives preloaded: local, network, removable; the status line | 3.5; 6.4 |
+| Memory in the bottom bar | the app's memory in use, at the far right of the bottom bar | 3.6; 6.5 |
+| Tests | the order of making room, reading outward, a changed file; served from memory in the test copy | 3.7; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The cache | per folder: the pictures read, when the folder was last used, per picture when it was seen | -- | 3.1 |
-| Making room | folders not shown, oldest first; the other panes' folders; the active folder's seen pictures | the cache | 3.2 |
-| Reading ahead | active pane first, then the other panes; from the focused picture outward; stopped when a folder is left | the cache | 3.3 |
-| Serving | `/~media/file` and full screen from the cache when the picture is there | the cache | 3.4 |
-| Settings | the budget; the drives preloaded: local, network, removable | -- | 3.5 |
-| Memory in the bottom bar | the app's memory in use, at the far right of the bottom bar | -- | 3.6 |
-| Tests | the order of making room; reading ahead stopped; served from memory | -- | 3.7 |
+| Measurements | the time to step in full screen with and without preloading, local, on the share, on a removable drive; the default budget | the share, a removable drive | 3.5; 3.7 |
+| Tests on a share and a removable drive | reading ahead on the share (one file at a time) and on a stick; a share that is down | the share, a removable drive | 3.7 |
 
 ## 3. Details
 
@@ -124,3 +127,69 @@ A picture is never pushed out to make room for one of a folder lower in this ord
 ## 4. Open questions
 
 None.
+
+## 5. (not used)
+
+## 6. As built
+
+### 6.1 The cache
+
+- `src/Media/PreloadCache.cs`: only the bookkeeping, no disk, so its order is unit tested. The folders' ranks are handed
+  in per call (0 the active pane's folder, 1, 2, ... the other panes', `NotShown` for the rest), so it needs no
+  knowledge of the panes.
+- Making room as 3.2, generalised: a picture may push out everything of folders ranked lower, and the seen pictures of
+  its own rank; never an unseen picture of its own rank or anything ranked higher. Unseen pictures of a lower folder go
+  in the reverse order of reading (the farthest from that pane's focus first).
+- `CanFit` answers before a file is read (from its size on disk), so a full cache reads nothing in vain.
+- What is kept per picture: the file's bytes for a type the browser shows; for HEIC, TIFF, RAW the JPEG Windows makes
+  at the largest screen's side (`Side`). Full screen asks at its own screen's side: on a second screen of another size
+  that picture is decoded as before, not taken from the cache.
+
+### 6.2 Reading ahead
+
+- `src/Media/Preload.cs`: one background thread (below normal priority), woken by any change (a pane's folder or
+  focus, the active pane, a picture seen, a setting); otherwise asleep. One file at a time on every drive.
+- The panes: each page posts `preloadPane` (folder, media ids in the pane's order, focus) for the list panes whose
+  items it holds, and the window's page `preloadPanes` (the list panes, the active pane), both only when they changed,
+  checked every 500 ms (`src/web/media.js`). The folders pane active leaves the order as it was: the last child pane
+  active stays first (as the preview, plan 01).
+- Waits for thumbnails: reading pauses until no thumbnail was asked of the library (`Library.Thumb`) for 400 ms
+  [chosen, not measured].
+- A file that cannot be read is not tried again until the panes change (a share may be back).
+- Low memory: everything but the active folder's unseen pictures (through `Library.LowMemory`).
+- A file renamed or deleted (the library's watchers): its picture goes. A file changed: found when served (its size
+  and date compared) and read again.
+
+### 6.3 Serving
+
+- `MediaServer.FileAnswer`: a picture of a type the browser shows from memory when asked whole (a range request, a
+  video's, reads the disk as before); a HEIC or RAW from memory when made at the side asked.
+- The preview: `Shell/OwnPreview.cs` (frame, marked `Imostra:`) answers from memory as well.
+- Seen: full screen posts `seen` for every picture it shows (`fullscreen.js`); the preview counts as seen when the
+  page asks the host to preview a file (`MediaOps`, the `preview` op, passed on to the frame).
+
+### 6.4 Settings
+
+- Settings > Media > Preload: the memory (0 to 16384 MB, 0 off), and on or off for local, network and removable
+  drives. The default memory, 512 MB, is a starting value to try, not measured (3.5 leaves it to be tried).
+- Under the slider: what the cache holds now (MB, pictures, folders), with the media store's status.
+
+### 6.5 Memory in the bottom bar
+
+- `src/Media/AppMemory.cs`, from the host's 5-second tick (`AppHost`, marked `Imostra:`): the private bytes of the
+  host process and of every WebView2 process of its environment (`GetProcessInfos`), measured in the background. The
+  bottom bar's far right shows the total; its tooltip the host, the pages, and the pictures read ahead.
+
+### 6.6 Tests
+
+- Unit (`tests/Imostra.Tests/PreloadTests.cs`): folders no pane shows go first, oldest used first; another pane's
+  folder seen before unseen; the active folder only its seen pictures, then no room; a lower folder never pushes out a
+  higher one; a picture over the budget; low memory; reading outward from the focus; the ranks as panes become active
+  and close (the folders pane active keeps the order); a changed file not served. The media tests run in one
+  collection with them (static state).
+- Test copy (over CDP): every picture of the test folder read ahead (the settings' status line: all of the folder's
+  pictures, the same size as on disk); a picture locked on disk (opened by another process without sharing) still
+  shown full screen and fetched whole, while the video, locked the same way and not read ahead, gave 404; the bottom
+  bar showing the memory at its far right with the tooltip's parts.
+- The whole suite: everything passes but Foldex's `FolderSizesTests.WhatARecordTakes`, which fails only in the full
+  parallel run (plan 01 6.6).

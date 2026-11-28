@@ -13,7 +13,7 @@ const SETTING_TABS = [
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
-  ['Media', ['Media store', 'Files', 'Full screen']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
+  ['Media', ['Media store', 'Files', 'Full screen', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
 ];
 
 const SETTING_ROWS = [
@@ -96,6 +96,15 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
     options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
     hint: 'How Enter shows a picture full screen. Z there switches it; Left and Right go through the folder, Esc closes.' },
+  // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
+  { tab: 'Media', group: 'Preload', name: 'preloadMB', kind: 'range', range: [0, 16384, 64], unit: ' MB', title: 'Memory for preloading pictures',
+    hint: "The pictures of the folders shown are read into memory ahead, so full screen and the preview show them at once: the active pane's folder first, from its focused picture outward, then the other panes'. When it is full, folders no pane shows go first, then the other panes' folders, last the pictures already seen in the active one. 0: nothing is read ahead." },
+  { tab: 'Media', group: 'Preload', name: 'preloadLocal', kind: 'toggle', title: 'Preload on local drives',
+    hint: 'The drives inside this PC. Windows keeps files it read lately itself; reading ahead still saves the first read.' },
+  { tab: 'Media', group: 'Preload', name: 'preloadNetwork', kind: 'toggle', title: 'Preload on network drives and shares',
+    hint: 'Shares (\\\\server\\share) and mapped network drives, one file at a time.' },
+  { tab: 'Media', group: 'Preload', name: 'preloadRemovable', kind: 'toggle', title: 'Preload on removable drives',
+    hint: 'USB sticks, memory cards, CDs and DVDs.' },
   { tab: 'Contents', group: 'Preview', name: 'previewRemoteImages', kind: 'toggle', title: 'Remote images in previews',
     hint: 'Images from the internet in a markdown or HTML preview are shown; off: nothing is fetched from the network. Scripts never run in a preview.' },
   { tab: 'Contents', group: 'Preview', name: 'previewTextKB', kind: 'range', range: [16, 4096, 16], unit: ' KB', title: 'Text read for a preview',

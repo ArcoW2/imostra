@@ -6,3 +6,6 @@
 
 /* The folders pane: its one column, the name, fitted to the names; a row as wide as the pane at least. */
 .pane.tree > .body > .rows { min-width: 100%; }
+
+/* The memory Imostra uses, at the far right of the bottom bar (docs/plans/07-PLAN-preload.md 3.6). */
+#app-memory { flex: none; padding: 0 8px; text-align: right; white-space: nowrap; color: var(--fg-dim); font-variant-numeric: tabular-nums; }

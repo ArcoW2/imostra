@@ -33,6 +33,7 @@ static class Library
         Grace = TimeSpan.FromDays(Math.Clamp(values?["mediaGoneDays"]?.GetValue<double>() ?? 14, 0, 365));
         Thumbs.Budget = (long)(Math.Clamp(values?["mediaThumbMemoryMB"]?.GetValue<double>() ?? 128, 8, 4096) * 1024 * 1024);
         Infos.Budget = (long)(Math.Clamp(values?["mediaInfoMemoryMB"]?.GetValue<double>() ?? 32, 4, 1024) * 1024 * 1024);
+        Preload.Configure(values);
     }
 
     // ---------- The stores ----------
@@ -191,6 +192,7 @@ static class Library
     {
         Thumbs.Clear();
         Infos.Clear();
+        Preload.LowMemory();
     }
 
     internal static string MemoryKey(string path, long size, long changed, int px = 0) =>
@@ -203,6 +205,7 @@ static class Library
     /// making one needs an STA thread.</summary>
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
+        Volatile.Write(ref Preload.ThumbsAt, Environment.TickCount64);   // reading ahead waits (plan 07 3.3)
         var info = new FileInfo(path);
         if (!info.Exists) return null;
         var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
@@ -347,6 +350,7 @@ static class Library
     public static void Renamed(string from, string to)
     {
         Thumbs.RemoveWhere(k => k.StartsWith(from.ToLowerInvariant() + "|", StringComparison.Ordinal));
+        Preload.Forget(from);
         var (_, a) = StoresFor(from);
         var (_, b) = StoresFor(to);
         if (a == b) { Writer.Do(a, s => s.Move(from, to)); return; }
@@ -354,7 +358,11 @@ static class Library
     }
 
     /// <summary>A file deleted: its entry marked gone, dropped after the grace time.</summary>
-    public static void Deleted(string path) => Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
+    public static void Deleted(string path)
+    {
+        Preload.Forget(path);
+        Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
+    }
 
     /// <summary>A folder read whole: the entries of files not in it marked gone.</summary>
     public static void Listed(string folder, IReadOnlySet<string> names)
@@ -404,7 +412,7 @@ static class Library
         {
             ["files"] = c.Files, ["thumbs"] = c.Thumbs, ["gone"] = c.Gone, ["bytes"] = c.Bytes,
             ["fellBack"] = FellBack, ["file"] = Central.File,
-            ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes,
+            ["thumbMemory"] = Thumbs.Bytes, ["infoMemory"] = Infos.Bytes, ["preload"] = Preload.Status(),
         };
     }
 

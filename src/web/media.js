@@ -233,6 +233,43 @@ addEventListener('DOMContentLoaded', () => {
   };
 });
 
+// ---------- Reading ahead (docs/plans/07-PLAN-preload.md 3.3) ----------
+
+// The host reads the panes' pictures ahead into memory: each page tells it, when that changes, the folder of each list
+// pane whose items it holds (a pane in its own page tells it there), its media files in its order and its focused
+// item; the window's page also tells which list panes there are and which pane is active.
+const preloadTold = new Map();   // pane id -> what was told last
+let preloadPanesTold = '';
+setInterval(() => {
+  for (const v of views.values()) {
+    if (!(v instanceof ListView) || v instanceof ScrapView || isPaged(v) || !v.location) continue;
+    const focus = layout.state(v.id)?.focus ?? null, e = v.entries;
+    const told = [v.location, e.length, e[0]?.id, e.at(-1)?.id, focus].join('|');
+    if (preloadTold.get(v.id) === told) continue;
+    preloadTold.set(v.id, told);
+    post({ op: 'preloadPane', pane: v.id, folder: v.location, focus,
+      ids: e.filter(x => !x.folder && !x.up && mediaKind(x.name)).map(x => x.id) });
+  }
+  if (typeof PanePage !== 'undefined' && PanePage) return;
+  const lists = [...layout.panes.values()].filter(p => p.kind === 'list').map(p => p.id);
+  const told = [activePane, ...lists].join('|');
+  if (told === preloadPanesTold) return;
+  preloadPanesTold = told;
+  post({ op: 'preloadPanes', active: activePane, panes: lists });
+}, 500);
+
+// ---------- The memory in use, at the far right of the bottom bar (plan 07 3.6) ----------
+
+function appMemoryShown(m) {
+  const line = document.getElementById('statusline');
+  if (!line) return;
+  let el = document.getElementById('app-memory');
+  if (!el) line.append(el = Object.assign(document.createElement('span'), { id: 'app-memory' }));
+  el.textContent = formatSize(m.host + m.web);
+  el.title = `Memory in use by Imostra: ${formatSize(m.host + m.web)}\n- Imostra itself: ${formatSize(m.host)}`
+    + ` (of which pictures read ahead: ${formatSize(m.preload)})\n- its pages (WebView2): ${formatSize(m.web)}`;
+}
+
 // ---------- From the host ----------
 
 Object.assign(events, {
@@ -248,6 +285,7 @@ Object.assign(events, {
     const x = v.entries.find(y => same(y.id, m.id));
     if (x) v.select(x, {});
   },
+  appMemory: appMemoryShown,
 });
 
 post({ op: 'mediaTypes' });
