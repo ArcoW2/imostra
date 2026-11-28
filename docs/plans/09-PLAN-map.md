@@ -206,6 +206,8 @@ None.
   until a click outside (the add-on closes it on a map click) or Escape.
 - The hover picture after 350 ms of rest [chosen, not measured]: the 384 px thumbnail and the name. (The date taken
   of 3.4 is not shown: it would need each picture's details; the name only.)
+- Any zoom (the wheel, + and -, a fit) closes what is shown: the hover picture and a spread circle, also one spread
+  by a click. Tested: a circle spread by a click with its hover picture shown, zoomed in: both gone.
 - Arrows: `mapNeighbour` (in `fullscreenzoom.js`, with the zoom's plain functions) over the pictures' places on the
   screen (a picture in a closed circle at its circle's place); a picture in a circle reached spreads it; the hover
   picture shows for the focused one.

@@ -45,6 +45,8 @@ function mapMake() {
   map.addLayer(cluster);
   map.on('dragstart zoomstart', e => { if (e.type === 'dragstart' || mapUserZoom) mapMoved = true; });
   map.on('moveend zoomend', citiesShown);
+  // Any zoom closes the pictures shown: the hover picture and a spread circle, pinned or not.
+  map.on('zoomstart', () => { hoverHide(); clearTimeout(spreadTimer); if (pinned) pinned = null; cluster.unspiderfy(); });
   map.getContainer().addEventListener('wheel', () => { mapUserZoom = true; setTimeout(() => { mapUserZoom = false; }, 400); }, { passive: true });
   fetch('map/cities.json').then(r => r.json()).then(c => { cities = c; citiesShown(); }).catch(() => { cities = []; });
 }
