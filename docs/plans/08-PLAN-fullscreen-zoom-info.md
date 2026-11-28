@@ -239,8 +239,10 @@ None.
 - The wheel no longer steps; on a video it does nothing. Right click has no menu.
 - Full resolution: the host says per item whether the browser shows the type; for one it does not, the picture's own
   size comes with its details (Windows' pixel size), and zoomed past what was loaded, the host is asked for it at that
-  size (`~media/file` with the picture's own width and height; the host's limit of 8192 px a side holds). [Not yet
-  checked with a real HEIC or RAW: the test copy has none.]
+  size (`~media/file` with the picture's own width and height; the host's limit of 8192 px a side holds). Checked
+  with a RAW on the share (Minolta MRW, 3272 x 2456) on a 3440 x 1440 screen: the host's picture came at its own
+  3272 x 2456, the information said that size, the zoom 59% (1440 / 2456). [Not yet checked: a HEIC, and a RAW larger
+  than the screen, where zooming past the screen asks the host again.]
 - Memory while zooming, in the test copy (a 6000 x 3375 JPEG on a 3440 x 1440 screen, the bottom bar's figure after
   ten seconds each): 897 MB fitted, 817 MB at 50000%, 851 MB fitted again. Zooming in does not take memory.
 
