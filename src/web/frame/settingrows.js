@@ -102,7 +102,7 @@ const SETTING_ROWS = [
   // Imostra: the lines on cards are the pane's columns (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.5).
   { tab: 'Contents', group: 'Thumbnails', name: 'cardColumnNames', kind: 'toggle', title: 'Column names on cards',
     hint: "The cards and the details thumbnails show the pane's columns, one line each, the value only. On: each line with its column's name before it (Date taken: 12-08-2025)." },
-  // Imostra: zooming and the information in full screen (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.7).
+  // Imostra: zooming and the information in full screen (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.7).
   { tab: 'Media', group: 'Full screen', name: 'fullScreenLevelPercent', kind: 'range', range: [5, 300, 5], unit: '%', title: 'Zoom step',
     hint: 'Digits 0 to 9 go to a zoom level: 0 the picture\'s own size, 1 fitted to the screen, 2 to 9 each this much larger than the one before. + and - zoom by this much too.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenWheelPercent', kind: 'range', range: [1, 100, 1], unit: '%', title: 'Wheel zoom',

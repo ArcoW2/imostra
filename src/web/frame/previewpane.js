@@ -131,7 +131,7 @@ addEventListener('wheel', e => {
   setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
 }, { passive: false });
 
-// ---------- Imostra: a picture's zoom (docs/plans/08-PLAN-fullscreen-zoom-info.md 6.7) ----------
+// ---------- Imostra: a picture's zoom (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 6.7) ----------
 
 // Fitted in the pane (null), or a zoom against the picture's own pixels (1: 100%, one picture pixel a screen pixel),
 // from 1% to 50000% as full screen. Each picture opens fitted. The percentage shown is the true one, fitted too.

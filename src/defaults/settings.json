@@ -26,7 +26,7 @@
   "preloadRemovable": true,       // read ahead on removable drives
   "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
   "fullScreenSize": "fit",        // full screen: "enlarge" (only a smaller picture grows), "shrink" (only a larger one), "fit" (both) or "stretch" (to the screen's width and height)
-  // Full screen's zoom and information (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.7); the numbers are starting values, not measured
+  // Full screen's zoom and information (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.7); the numbers are starting values, not measured
   "fullScreenLevelPercent": 50,   // each zoom level (2 to 9) and + / - this much larger than the one before, in % (5 to 300)
   "fullScreenWheelPercent": 5,    // a notch of the wheel zooms this much, in % (1 to 100)
   "fullScreenPixels": "smooth",   // zoomed past 100%: "smooth" (each pixel blended into its neighbours) or "squares" (each pixel a square)

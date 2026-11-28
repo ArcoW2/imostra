@@ -103,7 +103,7 @@ function control(def) {
     }));
     return { el: box, show: v => { paths = v ?? []; post({ op: 'listers' }); } };
   }
-  // Imostra: full screen's information fields (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.6, 3.7): [{ id, show, name }]
+  // Imostra: full screen's information fields (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.6, 3.7): [{ id, show, name }]
   // in their order, each with Show, With its name, and Up / Down.
   if (def.kind === 'infoFields') {
     const Names = { name: 'Name', path: 'Path', number: 'Number in the list', taken: 'Date taken', size: 'Pixel size and file size',

@@ -1,10 +1,11 @@
 # Plan 08: Full screen: zooming, moving through a picture, and information over it
 
-Status: partly executed; see Status and As built.
+Status: executed; see As built.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the checks with a HEIC or RAW, a picture with GPS, the place name
   online and Alt+Space with real keys; the place names online and Alt+Space since tried by the user.
+- 2026-11-28: executed.
 
 Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
 is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
@@ -49,12 +50,12 @@ small frame of the whole picture shows which part is on the screen, where and fo
 | GPS place | the place name: from what was found before, online only when allowed; tried by the user online | 3.6; 6.4 |
 | Settings | Settings > Media > Full screen: the zoom, the overview frame, the information and how it is shown | 3.7; 6.5 |
 | Tests | the levels (the table of 3.1), the limits, the wheel, a region, moving, Escape, the fields; the test copy | 3.8; 6.6 |
+| Checks with real pictures | a RAW on the share at its own size with its information (seen by the user); a picture with GPS and its place (tried by the user) | 3.8; 6.1 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Checks with real pictures | a HEIC or RAW zoomed past the screen (its own size asked); a picture with GPS on the share or from a camera (its place kept) | test pictures with them | 3.8 |
 
 ## 3. Details
 

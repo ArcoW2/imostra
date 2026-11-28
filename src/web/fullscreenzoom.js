@@ -1,5 +1,5 @@
 'use strict';
-// Full screen's sizes and information as plain functions (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.1 - 3.3, 3.6),
+// Full screen's sizes and information as plain functions (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.1 - 3.3, 3.6),
 // without the page, so the tests run them. A view is { ow, oh, zx, zy, x, y }: the picture's own size in CSS px (its
 // pixels / the screen's scale), its zoom across and down (1: its own size, 100%; both the same but when stretched),
 // and where its top-left corner is on the screen, in CSS px. `sw` x `sh`: the screen in CSS px.

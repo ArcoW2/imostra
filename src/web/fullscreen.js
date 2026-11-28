@@ -1,5 +1,5 @@
 'use strict';
-// Full screen (docs/plans/01-PLAN-foundation.md 3.12, 3.13; docs/plans/08-PLAN-fullscreen-zoom-info.md): the items of
+// Full screen (docs/plans/01-PLAN-foundation.md 3.12, 3.13; docs/plans/executed/08-PLAN-fullscreen-zoom-info.md): the items of
 // a pane's list, one at a time. Each shows at once from its largest thumbnail and is replaced by the full picture when
 // that is decoded; the items either side are read ahead. A picture zooms (digits 0 to 9, + and -, the wheel, a region
 // drawn with the right button; Esc cancels it) and moves (the left button, the arrows, Page Up / Down, Home / End while it does not

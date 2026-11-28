@@ -5,7 +5,7 @@ using Jint;
 
 namespace Imostra.Tests;
 
-// Full screen's zoom, moving and information (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.8): the plain functions of
+// Full screen's zoom, moving and information (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.8): the plain functions of
 // src/web/fullscreenzoom.js, run.
 public class FullScreenZoomTests
 {

@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media;
 
 /// <summary>
-/// A place name for a picture's GPS coordinates (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.6). Offline first: a
+/// A place name for a picture's GPS coordinates (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.6). Offline first: a
 /// name found once is kept in the central media store by its coordinates rounded (<see cref="Decimals"/>), so pictures
 /// taken nearby share it, and a kept name is used without asking anything. Online only when the setting allows it:
 /// OpenStreetMap's Nominatim, as its usage rules ask (one request a second at most, the app named, the answers kept).
