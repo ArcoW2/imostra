@@ -1,8 +1,9 @@
 # Plan 10: The column bar in every view: sorting, and the information cards show
 
-Status: not started; see Status.
+Status: executed; see Status and As built.
 
 - 2026-11-28: draft.
+- 2026-11-28: executed.
 
 Builds on the frame's columns (Foldex plan 11, columns; plan 28, column sets: `src/web/frame/columns.js`, `app.js`)
 and its thumbnail views (Foldex's thumbnails plan: `src/web/frame/thumbs.js`, `app.js` ThumbView). Imostra differs
@@ -30,17 +31,17 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 
 | Part | What | Reference |
 |---|---|---|
+| The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | 3.1; 6.1 |
+| Columns as information | Details-thumbnails and Cards show all the pane's columns, in their order, values only | 3.2; 6.1 |
+| Hints and icons | the columns in a picture's hint; the GPS pin and the pen at its lower right | 3.3; 6.2 |
+| Views menu | Information (details, cards) removed; Description added to Icons on images; `thumbInfo` no longer used | 3.4; 6.3 |
+| Settings | names on cards (off) | 3.5; 6.3 |
+| Tests | the bar, a sort in Grid, the cards' lines, the hint, the icons, in the test copy; the suite | 3.7; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The bar in every view | the column bar shown in Icons and every thumbnail layout; sorting by a click | -- | 3.1 |
-| Columns as information | Details-thumbnails and Cards show all the pane's columns, in their order, values only | -- | 3.2 |
-| Hints and icons | Grid, Mosaic, River: the columns in a picture's hint; the GPS pin and the pen at its lower right | -- | 3.3 |
-| Views menu | Information (details, cards) removed; Description added to Icons on images; `thumbInfo` no longer used | -- | 3.4 |
-| Settings | names on cards (off) | -- | 3.5 |
-| Tests | the bar per view; a sort in a thumbnail view; the cards' lines; the hint; the icons | -- | 3.7 |
 
 ## 3. Details
 
@@ -84,8 +85,8 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
   - a **GPS pin** when the picture has a location; its hint the coordinates (it replaces the frame's red "GPS" mark
     at the lower left);
   - a **pen** when the picture has a description (Windows' `System.Title`, shown as "Description (title)"); its hint
-    the description. [Which Windows property holds a picture's EXIF description (ImageDescription, or Windows' own
-    title, XPTitle): not yet checked; `System.Title` as far as known.] Its value is read for every picture shown, as
+    the description. Windows shows a picture's EXIF description (ImageDescription) as `System.Title` (checked: a JPEG
+    with only an ImageDescription got the pen with its text). Its value is read for every picture shown, as
     the GPS location is now.
   - Each on or off under Views > Icons on images (GPS location, and a new Description), as the other icons are.
   - The GPS pin first, the pen beside it (nearest the corner the GPS pin, as asked: "next to gps when that's there").
@@ -94,9 +95,9 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 ### 3.4 The Views menu and the old setting
 
 - Views > Thumbnails > "Information (details, cards)" is removed; the columns are the only way.
-- The setting `thumbInfo` is no longer used: removed from the defaults and the settings window; a value in a user's
-  settings.json is left alone and ignored (the settings file reports a setting it does not know [not yet checked: it
-  may report it as a problem; then it is taken out of the user's file on start, as the frame's renamed settings are]).
+- The setting `thumbInfo` is no longer used: removed from the defaults; a value in a user's settings.json is taken out
+  of it on start, as the frame's renamed settings are (a setting the defaults do not have would be reported as a
+  problem).
 - Views > "Icons on images": GPS location (now the pin at the lower right) and a new Description (the pen), beside
   RAW, video, rating and not read yet.
 
@@ -125,3 +126,43 @@ at the picture's lower right, whatever the columns: a GPS pin when it has a loca
 ## 4. Open questions
 
 None.
+
+## 5. (not used)
+
+## 6. As built
+
+### 6.1 The bar and the cards
+
+- `app.js` (marked `Imostra:`): the column bar is shown for a files pane in every view (the ListView's constructor
+  and `setPaneView`); `renderThumbs` takes the pane's shown columns but the name as the cards' lines (`info`), and
+  writes the value only, or "Name: value" with the setting `cardColumnNames`. `columns.js`: a pane redraws for folder
+  sizes when its columns show the size, in every view.
+- Sorting needed nothing more: the thumbnail layouts place the items in the pane's order, which a click on the bar
+  sorts.
+
+### 6.2 The hint and the icons
+
+- The hint (`renderThumbs`, `el.title`): the name, then "Column: value" per column with a value.
+- The icons (`media.js`, after the frame's `renderThumbs`): a bar at the lower right of the picture, the GPS pin
+  nearest the corner, the pen beside it; small round marks with an SVG drawn in white. The frame's red "GPS" mark at
+  the lower left is not drawn any more (`app.js`, marked).
+- A frame bug found on the way: the frame asked only the latitude for its GPS mark, while "has a location" needs the
+  longitude too, so the mark never showed (Foldex has the same code). `media.js` asks all four GPS values while the
+  pin is on.
+- The pen reads `System.Title` for each picture shown, as the rating is read.
+
+### 6.3 The Views menu and the settings
+
+- `thumbs.js` (marked): Information (details, cards) removed, with `ThumbInfoChoices` and `thumbInfo()`; Icons on
+  images has Description (`desc`), on by default. `SettingsFile.cs` (marked): `thumbInfo` renamed to nothing, so a
+  user's value goes on start. Settings > Contents > Thumbnails: "Column names on cards" (`cardColumnNames`, off).
+
+### 6.4 Tests
+
+- In the test copy (over CDP, the pane's own page, real mouse clicks on the bar): the bar shown in Grid with the
+  pane's columns (Name, Size, Type, Date modified); a click on Name sorting it from Z to A, the layout following;
+  Cards: a picture's lines "71 KB", "FastStone JPG File", "27-11-2026 23:03" (the pane's columns, values only); the
+  hint "gps.jpg / Size: 21 KB / Type: ... / Date modified: ..."; the GPS pin on a JPEG with GPS, its hint the
+  coordinates; the pen on a JPEG with an EXIF description, its hint the description.
+- Not done as unit tests: the page's rendering has no plain functions to test apart; the checks are the test copy's.
+- The whole suite passes.

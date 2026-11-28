@@ -166,6 +166,9 @@ paneMenu = function (id) {
 
 // ---------- Marks on thumbnails (3.6) ----------
 
+// The icons at a picture's lower right (plan 10 3.3), drawn in its text colour.
+const PinIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M8 1a4.5 4.5 0 0 0-4.5 4.5C3.5 9 8 15 8 15s4.5-6 4.5-9.5A4.5 4.5 0 0 0 8 1zm0 6.2A1.7 1.7 0 1 1 8 3.8a1.7 1.7 0 0 1 0 3.4z"/></svg>';
+const PenIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M11.3 1.6a1.5 1.5 0 0 1 2.1 0l1 1a1.5 1.5 0 0 1 0 2.1L5.6 13.5 1.8 14.5l1-3.8z"/></svg>';
 const StackOffset = 7;   // px the second sheet of a stack shows at the lower right [chosen, not measured]
 
 const frameRenderThumbs = ListView.prototype.renderThumbs;
@@ -196,6 +199,25 @@ ListView.prototype.renderThumbs = function () {
       const d = columnText(x, 'System.Media.Duration');
       if (!d) want(x, 'System.Media.Duration');
       marks.push(['video', d ? shortDuration(d) : 'Video', 'A video']);
+    }
+    // At the lower right (plan 10 3.3): a pin for a GPS location, a pen for a description; whatever the columns.
+    const right = [];
+    // The frame asks only the latitude for its GPS mark; the pin needs both, and their N/S, E/W for its hint.
+    if (icons.includes('gps')) for (const n of GpsProps) if (x.props?.[n] === undefined) want(x, n);
+    if (icons.includes('gps') && hasGps(x)) right.push(['gps', PinIcon, gpsText(x) ? `A GPS location: ${gpsText(x)}` : 'A GPS location']);
+    if (icons.includes('desc')) {
+      const d = x.props?.['System.Title'];
+      if (d === undefined) want(x, 'System.Title');
+      else if (d?.[0]) right.push(['desc', PenIcon, `A description: ${d[0]}`]);
+    }
+    if (right.length) {
+      const bar = Object.assign(document.createElement('div'), { className: 'thumb-icons' });
+      for (const [cls, svg, title] of right) {
+        const span = Object.assign(document.createElement('span'), { className: `thumb-icon-mark ${cls}`, title });
+        span.innerHTML = svg;
+        bar.append(span);
+      }
+      el.querySelector('.thumb-pic').append(bar);
     }
     if (!marks.length) continue;
     const pic = el.querySelector('.thumb-pic');

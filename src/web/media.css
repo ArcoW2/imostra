@@ -4,6 +4,13 @@
 .thumb-mark.rating { background: rgba(0, 0, 0, .6); color: #ffcc33; }
 .thumb-mark.unread { background: rgba(0, 0, 0, .45); }
 
+/* The icons at a picture's lower right (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.3): the GPS pin first (nearest the
+   corner), the pen beside it. */
+.thumb-icons { position: absolute; right: 4px; bottom: 4px; display: flex; flex-direction: row-reverse; gap: 3px; }
+.thumb-icon-mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border-radius: 9px; color: #fff; background: rgba(0, 0, 0, .6); }
+.thumb-icon-mark.gps { background: rgba(200, 40, 40, .85); }
+
 /* A picture of more than one file (a JPEG with its RAW): a stack of two, the second sheet at the lower right. The
    shadows follow the picture's own shape (a fitted picture is letterboxed in its box): a gap, then the sheet. */
 .thumb.stacked .thumb-pic { overflow: visible; }

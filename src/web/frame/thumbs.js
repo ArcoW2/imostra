@@ -137,16 +137,9 @@ function thumbZoom(id, step) {
   tellLayout();
 }
 
-// The information details and cards show, and the icons on images: one choice for every pane (3.4, 3.5).
-const ThumbInfoChoices = [['System.Photo.DateTaken', 'Date taken'], ['System.Author', 'Author'], ['System.Copyright', 'Copyright'],
-  ['System.Title', 'Description (title)'], ['System.Comment', 'Comments'], ['System.Image.Dimensions', 'Dimensions'],
-  ['System.Photo.CameraModel', 'Camera'], ['System.Rating', 'Rating'], ['size', 'Size'], ['modified', 'Date modified'],
-  ['gpsLocation', 'GPS location'],
-  // Imostra: a video's properties (docs/plans/01-PLAN-foundation.md 3.6).
-  ['System.Media.Duration', 'Duration'], ['System.Video.FrameWidth', 'Frame width'], ['System.Video.FrameHeight', 'Frame height'],
-  ['System.Video.FrameRate', 'Frame rate'], ['System.Video.Compression', 'Video codec']];
-const thumbInfo = () => Array.isArray(settings.thumbInfo) ? settings.thumbInfo : ['System.Photo.DateTaken', 'System.Author', 'System.Copyright', 'System.Title'];
-const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'raw', 'video', 'rating', 'unread'];   // Imostra: video, rating, not read yet
+// The icons on images: one choice for every pane (3.5). Imostra: the information details and cards show is the pane's
+// columns (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.2), no longer a choice of its own (ThumbInfoChoices, thumbInfo).
+const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'desc', 'raw', 'video', 'rating', 'unread'];   // Imostra: description, video, rating, not read yet
 
 function toggleIn(name, list, value) {
   setSetting(name, list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
@@ -180,10 +173,8 @@ function viewsMenu(id) {
       views.get(id)?.render();
       tellLayout();
     } },
-    { label: 'Information (details, cards)', items: ThumbInfoChoices.map(([prop, label]) => ({ label, checked: thumbInfo().includes(prop),
-      run: () => toggleIn('thumbInfo', thumbInfo(), prop) })) },
     // Imostra: the video mark (src/web/media.js).
-    { label: 'Icons on images', items: [['gps', 'GPS location'], ['raw', 'RAW'], ['video', 'Video and its duration'], ['rating', 'Rating'], ['unread', 'Not read yet']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
+    { label: 'Icons on images', items: [['gps', 'GPS location'], ['desc', 'Description'], ['raw', 'RAW'], ['video', 'Video and its duration'], ['rating', 'Rating'], ['unread', 'Not read yet']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
       run: () => toggleIn('thumbIcons', thumbIcons(), icon) })) },
   ];
 }

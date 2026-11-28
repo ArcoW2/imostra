@@ -782,6 +782,8 @@ body[data-focus-away] .pane.active > .head {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Imostra: a preview's title cut at its front (app.js frontCutTitle). */
+.pane > .head .title.front-cut { direction: rtl; text-align: left; white-space: nowrap; }
 
 /* A pane's name (app.js drawHead; plan 25): a child's before its folder, at most half the head; a root's the whole. */
 .pane > .head .pane-name {

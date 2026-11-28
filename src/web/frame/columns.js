@@ -23,7 +23,7 @@ const OwnColumns = [
   { id: 'git', title: 'Git status', kind: 'git', width: 8 },
   { id: 'gps', title: 'GPS', kind: 'gps', width: 4 },
 ];
-// Not a column, a line on a card (thumbs.js ThumbInfoChoices): the GPS location in one.
+// Not a column, a line on a card: the GPS location in one.
 const InfoOnly = [{ id: 'gpsLocation', title: 'GPS location', kind: 'text', width: 16 }];
 
 // Windows' properties a value of Imostra's own is made of; a property column: itself.
@@ -401,7 +401,7 @@ function sizesShown() {
       // Only a pane that shows sizes (its Size column, or sorted on it) drawn again: a tree without it flickered with
       // every size that came.
       const sorted = !!v.cols?.sort.some(s => s.id === 'size');
-      const shows = v.thumbsView?.() ? thumbInfo().includes('size') : !!v.cols && shownColumns(v.cols).some(c => c.id === 'size');
+      const shows = !!v.cols && shownColumns(v.cols).some(c => c.id === 'size');   // Imostra: cards show the columns too (plan 10 3.2)
       if (!sorted && !shows) {
         if (v instanceof ListView && v.id === activePane) v.tellSelection();
         continue;

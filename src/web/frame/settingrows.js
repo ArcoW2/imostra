@@ -99,6 +99,9 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
     options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
     hint: 'How Enter shows a picture full screen. Z there switches it; Ctrl+Left and Ctrl+Right go through the folder (Left and Right too while the picture fits), Esc goes back to this size, then closes.' },
+  // Imostra: the lines on cards are the pane's columns (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.5).
+  { tab: 'Contents', group: 'Thumbnails', name: 'cardColumnNames', kind: 'toggle', title: 'Column names on cards',
+    hint: "The cards and the details thumbnails show the pane's columns, one line each, the value only. On: each line with its column's name before it (Date taken: 12-08-2025)." },
   // Imostra: zooming and the information in full screen (docs/plans/08-PLAN-fullscreen-zoom-info.md 3.7).
   { tab: 'Media', group: 'Full screen', name: 'fullScreenLevelPercent', kind: 'range', range: [5, 300, 5], unit: '%', title: 'Zoom step',
     hint: 'Digits 0 to 9 go to a zoom level: 0 the picture\'s own size, 1 fitted to the screen, 2 to 9 each this much larger than the one before. + and - zoom by this much too.' },

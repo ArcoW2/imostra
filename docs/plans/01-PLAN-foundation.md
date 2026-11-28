@@ -393,6 +393,8 @@ has); Imostra takes it over and widens it to everything it reads.
   belong to (the active one, else the one active last), also when its focus moves while another pane is active (its
   folder changed from the folders pane) and at start. A picture in the preview zooms by the wheel, shows its true
   percentage and has Fit; docked, its zoom and Fit are in the pane's head (no inner bar, no viewer name, no Open).
+  The preview's and Info pane's title (a path when the item is not found by name) is cut at its front when too
+  long, so the file's name stays in view (`app.js` `frontCutTitle`, marked).
 - **The preview back as it was**: the preview (Alt+P) and the Info pane (Alt+I) come back as they were when last
   closed, by their Close or by Alt+P / Alt+I: floating where their window was, or docked at their place. The first
   time at the right, as before. Kept with the window's layout, so also after a restart.

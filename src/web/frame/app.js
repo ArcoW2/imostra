@@ -1726,7 +1726,7 @@ class ListView {
     });
     this.cols = paneColumns(id);
     this.drawHeader();
-    this.colhead.hidden = this.iconsView() || this.thumbsView();
+    this.colhead.hidden = false;   // Imostra: the column bar in every view, to sort by (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.1)
     this.body.addEventListener('scroll', () => {
       this.colhead.firstChild?.style.setProperty('transform', `translateX(${-this.body.scrollLeft}px)`);
       this.render();
@@ -2011,7 +2011,8 @@ class ListView {
   // ones in view drawn; each its thumbnail when there (else its icon, large), its name or information, its icons.
   renderThumbs() {
     const pane = layout.pane(this.id), kind = pane.thumbLayout ?? 'grid-cut', size = pane.thumbSize ?? 160;
-    const line = Math.round(this.fontPx() * 1.45), info = thumbInfo();
+    // Imostra: the information on details and cards is the pane's columns in their order, but the name (plan 10 3.2).
+    const line = Math.round(this.fontPx() * 1.45), info = this.cols ? shownColumns(this.cols).map(c => c.id).filter(n => n !== 'name') : [];
     const { boxes, height } = thumbLayout(kind, this.entries.map(x => thumbRatios.get(x.id.toLowerCase()) ?? 1),
       Math.max(60, this.body.clientWidth - 4), size, { line, names: pane.thumbNames !== false, info: 1 + info.length, card: 240 });
     this.thumbBoxes = boxes;
@@ -2035,7 +2036,8 @@ class ListView {
       Object.assign(el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
       el.dataset.index = i;
       el.draggable = true;
-      el.title = x.name;
+      // Imostra: its hint the name and the pane's columns with their names, an empty one left out (plan 10 3.3).
+      el.title = [x.name, ...info.map(n => [columnInfo(n).title, columnText(x, n)]).filter(([, v]) => v).map(([t, v]) => `${t}: ${v}`)].join('\n');
       const pic = document.createElement('div');
       pic.className = 'thumb-pic';
       Object.assign(pic.style, { left: `${b.ix}px`, top: `${b.iy}px`, width: `${b.iw}px`, height: `${b.ih}px` });
@@ -2043,7 +2045,7 @@ class ListView {
       else pic.append(Object.assign(iconImage(x, missing, 48), { className: 'thumb-icon', draggable: false }));
       // Its icons (3.5): a map pin for a GPS location, RAW.
       const marks = [];
-      if (icons.includes('gps') && hasGps(x)) marks.push(['gps', 'GPS', gpsText(x) ? `A GPS location: ${gpsText(x)}` : 'A GPS location']);
+      // Imostra: the GPS location is a pin at the lower right (media.js, plan 10 3.3), not a mark here.
       if (icons.includes('raw') && !x.folder && isRaw(x.name)) marks.push(['raw', 'RAW', 'A camera RAW file']);
       if (marks.length) {
         const bar = document.createElement('div');
@@ -2060,7 +2062,8 @@ class ListView {
         if (kind === 'details' || kind === 'cards')
           for (const n of info) {
             const v = columnText(x, n);
-            text.append(Object.assign(document.createElement('div'), { className: 'thumb-info', textContent: v ? `${columnInfo(n).title}: ${v}` : '' }));
+            // Imostra: the value only; with the setting cardColumnNames its column's name before it (plan 10 3.2).
+            text.append(Object.assign(document.createElement('div'), { className: 'thumb-info', textContent: !v ? '' : settings.cardColumnNames ? `${columnInfo(n).title}: ${v}` : v }));
           }
         el.append(text);
       }
@@ -2937,6 +2940,13 @@ function scrapItemMenu(view, ids) {
 // receive(). The preview is one (preview.html, previewpane.js): Imostra's own preview and its messages are drawn by its
 // page, Windows' preview is the host's window over the pane's area docked, over its whole window floating; the Info
 // pane is one too (InfoView). Every other pane of a page extends it (PageView).
+// Imostra: a preview's or Info pane's title (a path) cut at its front when too long, so the file's name stays in view:
+// the box runs right to left, the path in it isolated left to right, so the ellipsis falls at the start.
+function frontCutTitle(el, text) {
+  el.classList.add('front-cut');
+  el.replaceChildren(Object.assign(document.createElement('bdi'), { dir: 'ltr', textContent: text }));
+}
+
 // Imostra: the preview head's Fit button: arrows to the four corners.
 const PvFitIcon = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" '
   + 'stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M2 2l4.5 4.5M14 6V2h-4M14 2 9.5 6.5M2 10v4h4M2 14l4.5-4.5'
@@ -3085,7 +3095,7 @@ class PreviewView {
     }
     this.path = path;
     if (layout.pane(this.id).fixed) layout.pane(this.id).path = path;   // F3's: its item kept with the layout
-    this.el.querySelector('.title').textContent = x?.name ?? path;
+    frontCutTitle(this.el.querySelector('.title'), x?.name ?? path);   // Imostra: cut at its front, the name kept
     this.channel.retitle(x?.name ?? path);   // floating: its window's title bar shows it too
     this.message('');
     if (this.away && !this.channel.floating) return;   // a tab not shown: when it is (the ResizeObserver)
@@ -3182,7 +3192,7 @@ class InfoView extends PreviewView {
     this.path = path || null;
     if (!path) return this.message('Select an item to see what is known of it.');
     const x = itemShown(path, views.get(layout.pane(this.id).source));
-    this.el.querySelector('.title').textContent = x?.name ?? path;
+    frontCutTitle(this.el.querySelector('.title'), x?.name ?? path);   // Imostra: cut at its front, the name kept
     this.channel.retitle(x?.name ?? path);   // floating: its window's title bar shows it too
     if (!isDiskPath(path)) return this.message('Nothing is known of this item.');
     askHost({ op: 'fileInfo', path }).then(m => {
@@ -3881,7 +3891,7 @@ function setPaneView(id, view) {
   const pane = layout.pane(id), v = views.get(id);
   if (!pane || !(v instanceof ListView)) return;
   pane.view = paneViewOf(view);
-  v.colhead.hidden = v.iconsView() || v.thumbsView();
+  v.colhead.hidden = false;   // Imostra: the column bar in every view (plan 10 3.1)
   v.body.scrollTop = 0;
   v.render();
   const i = v.entries.findIndex(x => same(x.id, layout.state(id).focus));

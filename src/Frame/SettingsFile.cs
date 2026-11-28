@@ -23,6 +23,7 @@ static class SettingsFile
     static readonly Dictionary<string, string[]> Renamed = new()
     {
         ["ignorePaneActivationClick"] = ["ignoreRootPaneActivationClick", "ignoreChildPaneActivationClick"],
+        ["thumbInfo"] = [],   // Imostra: the cards show the pane's columns (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.4)
     };
 
     /// <summary>A setting that became another of another kind: its value in your file turned into the new one's, unless
