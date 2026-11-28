@@ -277,7 +277,8 @@ None.
   text colour (white), the background (a black band at 50%), the text size (14 px), place names online (off). The
   numbers are starting values, not measured.
 - The fields: a list of their own in the settings window (`settings.js`, kind `infoFields`, marked `Imostra:`): Show,
-  With its name (disabled while Show is off: it changes nothing then), Up and Down per field.
+  With its name (disabled while Show is off: it changes nothing then), Up and Down per field. GPS place shown while
+  "Look up place names online" is off: a warning under it that only names found before show.
 
 ### 6.6 Tests
 

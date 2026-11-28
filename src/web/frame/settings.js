@@ -113,7 +113,7 @@ function control(def) {
       const list = (Array.isArray(v) ? v : []).filter(f => Names[f?.id]);
       for (const id of Object.keys(Names)) if (!list.some(f => f.id === id)) list.push({ id, show: false, name: true });
       const write = next => set(def.name, next);
-      box.replaceChildren(...list.map((f, i) => {
+      box.replaceChildren(...list.flatMap((f, i) => {
         const row = Object.assign(document.createElement('div'), { className: 'st-list-row' });
         const check = (text, key) => {
           const label = Object.assign(document.createElement('label'), { style: 'white-space: nowrap; margin-right: 8px' });
@@ -133,7 +133,11 @@ function control(def) {
         named.style.opacity = f.show ? '' : '0.45';
         row.append(Object.assign(document.createElement('span'), { textContent: Names[f.id], style: 'min-width: 11em; display: inline-block' }),
           check('Show', 'show'), named, move('Up', -1), move('Down', 1));
-        return row;
+        // GPS place without the online lookup: only names found before show; said beside it, so "unknown" is no surprise.
+        if (f.id === 'place' && f.show && !look?.settings.values.placesOnline)
+          return [row, Object.assign(document.createElement('div'), { className: 'st-hint', style: 'margin: 0 0 6px 11em',
+            textContent: '! "Look up place names online" is off (below): only place names found before are shown, others are unknown.' })];
+        return [row];
       }));
     };
     return { el: box, show: fill };
