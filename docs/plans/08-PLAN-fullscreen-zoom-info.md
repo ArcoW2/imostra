@@ -1,0 +1,138 @@
+# Plan 08: Full screen: zooming, moving through a picture, and information over it
+
+Status: not started; see Status.
+
+- 2026-11-28: draft.
+
+Builds on plan 01 3.12 (full screen: the size modes Enlarge, Shrink, Fit, Stretch; Left / Right; Z) and 6.4 (how it
+is built: `src/web/fullscreen.js`, `src/Media/FullScreenForm.cs`). Plan 04 (slideshow) uses full screen's keys.
+
+## 1. What this is about
+
+Full screen shows a picture in one of four size modes and steps through the pane's pictures, nothing more: no zooming
+in on a detail, no way to move through a picture larger than the screen, no information about the picture shown.
+
+## 2. The solution, in brief
+
+Full screen gets zoom levels: 0 is the picture's real size, 1 fitted (or stretched, as the setting says), 2, 3, 4 and
+on further in; + and - zoom in and out, and a region drawn with the mouse is zoomed to fill the screen. While the
+picture does not fit on the screen, the arrows, Page Up / Page Down and Home / End move through it; Escape first takes
+it back to fitted or stretched, then closes. Ctrl+Left / Ctrl+Right always step to the pane's previous or next picture,
+Ctrl+Home / Ctrl+End to its first and last; when the picture fits, the plain keys do that as well. Information about
+the picture (name, path, GPS, place, ...) is shown over it as Settings > Media > Full screen says: what, where (top or
+bottom; left, centre or right), in which colours. Space shows or hides it, remembered while Imostra runs.
+
+## Status
+
+### Built
+
+| Part | What | Reference |
+|---|---|---|
+
+### Not yet built
+
+| Part | What | Waits for | Reference |
+|---|---|---|---|
+| Zoom levels | 0 real size, 1 fitted or stretched, 2 and on further in; + and - | open questions 1, 2 | 3.1 |
+| Region | a region drawn with the mouse zoomed to fill the screen | open question 3 | 3.2 |
+| Moving through | arrows, Page Up / Down, Home / End while the picture does not fit; Escape back to fitted | zoom levels | 3.3 |
+| Stepping | Ctrl+Left / Right, Ctrl+Home / End always; the plain keys when the picture fits | -- | 3.4 |
+| Full resolution | HEIC, TIFF, RAW at their own size when zoomed past the screen | zoom levels | 3.5 |
+| Information | the fields over the picture, their places and colours; Space on and off | open questions 4, 5, 6, 7 | 3.6 |
+| Settings | Settings > Media > Full screen: the information and how it is shown | information | 3.7 |
+| Tests | the level and box per key; the keys per state; the fields | -- | 3.8 |
+
+## 3. Details
+
+### 3.1 Zoom levels
+
+- **0**: the picture at its real size, one pixel of it on one pixel of the screen (as Enlarge shows a larger one now).
+- **1**: fitted to the screen, or stretched when the size mode setting is Stretch. Enlarge and Shrink open as now; 1
+  takes them to fitted.
+- **2, 3, 4, ...**: further in, each larger than the one before: open question 1. The digit keys 0 to 9 go to that
+  level.
+- **+ and -** (the main keys and the numeric keypad's) zoom in and out by a step (open question 2), around the middle
+  of the screen; at fitted, - goes no smaller than [open question 2].
+- The size mode (Z, the setting) stays what the picture opens in; a zoom lasts for the picture shown: the next picture
+  opens in the size mode again.
+- Zooming keeps the point under the middle of the screen where it was (+, -, digits) and draws in one step, from the
+  picture already loaded (the browser scales it; 3.5 for the types it cannot show).
+
+### 3.2 A region zoomed in
+
+- Drawing a rectangle with the mouse over the picture (pressed, dragged, released) zooms so that the rectangle fills
+  the screen, its proportions kept (the longer side fits; more of the picture shows on the other).
+- While dragging, the rectangle is drawn; a drag smaller than [not yet decided] px is a click, not a region.
+- Moving the picture with the mouse while zoomed in: open question 3.
+
+### 3.3 Moving through a picture that does not fit
+
+When the picture is larger than the screen (zoomed in, or Enlarge showing a large picture at its own size):
+
+- Left / Right / Up / Down: move it by [not yet decided] of the screen; Page Up / Page Down by a screen's height (a
+  screen's width when it is only too wide); Home / End to its top-left and bottom-right.
+- Escape: back to level 1, fitted or stretched, also when the size mode is Enlarge (which would show part of a large
+  picture). Escape at level 1, or with a picture that fits, closes full screen as now.
+- A mark at the side shows where on the picture the screen is (a small frame of the whole picture, the part shown in
+  it), while it does not fit.
+
+### 3.4 Stepping through the pane's pictures
+
+- Always, fitting or not: Ctrl+Left / Ctrl+Right the previous and next picture, Ctrl+Home / Ctrl+End the pane's first
+  and last.
+- When the picture fits: Left / Right, Page Up / Page Down and Home / End do so as well (as now).
+- The wheel steps as now.
+
+### 3.5 Full resolution for the types the browser cannot show
+
+- HEIC, TIFF and RAW come from the host as a JPEG of the screen's size (plan 01 6.4). Zoomed past that size, the host
+  is asked for the picture at its own size, decoded in the background; meanwhile the screen-sized one is shown scaled
+  up. Plan 07 (preloading) keeps the screen-sized one; the full one only while shown.
+- Very large pictures (more pixels than the browser handles well: [not yet measured]) are decoded at a size the
+  screen can use at the level asked, not larger.
+
+### 3.6 Information over the picture
+
+- **Fields** (each on or off): file name; full path; its number in the pane and how many (12 / 240); date taken;
+  pixel size and file size; camera and lens; exposure; GPS coordinates; GPS place (open question 6); rating; the zoom
+  level. Read from the media store (plan 01 3.7), so showing them reads nothing from the disk.
+- **Places**: top or bottom, each left, centre or right (open question 4: one block or a place per field).
+- **Look**: text colour, a background (none with a shadow behind the text, or a band of a colour and transparency),
+  text size.
+- **Space** shows or hides the information (open question 5 for the video's and the slideshow's use of Space);
+  remembered while Imostra runs, for every full screen, starting from the setting "Show information" (open question
+  7).
+
+### 3.7 Settings
+
+- Settings > Media > Full screen, below the size mode: "Show information" (at start), the fields with their places,
+  the colours and text size. A preview of the layout in the settings: [not yet decided whether wanted].
+
+### 3.8 Tests
+
+- Page (fitBox and its zoomed sibling, plain functions): the box for each level, + and -, a region on a wide and a tall
+  picture; moving clamped at the edges; Escape from each state.
+- Keys per state: fits / does not fit, Ctrl or not; the first and last picture.
+- In the test copy, over CDP: a large JPEG zoomed by keys and by a region, moved through, Escape; a HEIC zoomed past
+  the screen gets its full resolution; the information shown and placed as set, Space hiding it and still hidden in
+  the next full screen.
+
+## 4. Open questions
+
+1. **What 2, 3, 4 are.** Multiples of the fitted size (2 is twice fitted), or of the real size (2 is 200%)? For a large
+   photo fitted at a third of its size, 2 x fitted is still smaller than real size; for a small picture enlarged to fit,
+   200% is smaller than fitted. Suggestion: multiples of the fitted size.
+2. **The step of + and -.** A factor per press (suggestion: 1.25, so four presses about double), or from level to
+   level? And how far out - goes: suggestion, down to fitted or real size, whichever is smaller.
+3. **The mouse while zoomed in.** A left drag draws a region (3.2); moving the picture by mouse then needs another
+   button: suggestion, a drag with the right or middle button moves it. And Ctrl+wheel zooms at the mouse pointer?
+   Suggestion: yes.
+4. **One block or a place per field.** All fields together at one place, or each field at its own place (name top
+   left, GPS place bottom right)? Suggestion: a place per field; fields at the same place one under the other.
+5. **Space.** Space now pauses a video, and plan 04's slideshow pauses with it. With Space for the information: a
+   video pauses by a click on it or with K, and the slideshow with P? Suggestion: yes.
+6. **GPS place.** A place name from coordinates needs a list of places. Online (a service such as OpenStreetMap's sends
+   every picture's coordinates out) or offline (a free list of places, GeoNames, downloaded once into the data folder,
+   looked up locally)? Suggestion: offline; downloaded when the field is first switched on.
+7. **"Per session".** Remembered while Imostra runs (back to the setting at the next start), or kept with the project
+   and its session as the layout is? Suggestion: while Imostra runs.
