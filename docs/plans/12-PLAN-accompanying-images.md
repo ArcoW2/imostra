@@ -21,7 +21,8 @@ ordinary pane, opened from the stacked picture's menu when it is not there yet; 
 The rule: a picture shown as a stack in the media pane has all its individual files shown in its child pane. What is
 put together in one stack: the files of a picture with the same name and another extension (other formats, the RAW,
 sidecars), always, as a RAW behind its JPEG is now; and the shots of a burst (shots of the same camera each at most
-0.2 s after the one before, a setting), when the media pane's burst icon in its header says so, else each shot is its
+0.2 s after the one before, a setting; for pictures whose date taken has whole seconds only, the same second, a
+second setting), when the media pane's burst icon in its header says so, else each shot is its
 own picture. A list pane that the user added as a child of the media pane follows the media pane's focused item as a
 child of a folders tree follows the tree: it shows the focused picture's individual files (a picture alone: that
 picture with its sidecars), or the focused folder as now. The child pane is an ordinary files pane, docked or
@@ -44,7 +45,7 @@ same way.
 |---|---|---|---|
 | Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | -- | 3.1 |
 | Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
-| Settings | Settings > Media > Files: the time between two shots of one burst | -- | 3.2 |
+| Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | -- | 3.2 |
 | Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | Same-name files; Bursts | 3.6 |
 | Burst icon | in the media pane's header: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
 | Group listing | the host lists a group as a location of its own | Same-name files | 3.3 |
@@ -81,7 +82,13 @@ same way.
   proposed range 0.05 to 2 s in steps of 0.05 s.
 - The date taken to a fraction of a second: EXIF keeps the seconds in DateTimeOriginal and the fraction in
   SubSecTimeOriginal; whether Windows' property system gives the fraction in `System.Photo.DateTaken`, or it must be
-  read apart: [not yet checked] (open question 1 for pictures without it). A camera's own burst mark, where the file
+  read apart: [not yet checked].
+- **Whole seconds only**: a picture whose date taken has no fraction (none in the file, or none Windows gives) cannot
+  be held against `burstSeconds`. For such pictures only, the shots of the same camera taken in the same whole second
+  are one burst, when the setting Settings > Media > Files, "Shots in the same second as one burst"
+  (`burstSameSecond`), next to `burstSeconds`, is on; off, such pictures are never in a burst. On by default (a
+  proposal). Pictures with a fraction always go by `burstSeconds`, whatever this setting.
+- A camera's own burst mark, where the file
   carries one that Windows' property system can read: [not yet checked].
 - Pictures whose properties the store has not read yet join their burst when they are read (in the background, plan
   06); the group's pane takes them in as they come.
@@ -173,8 +180,9 @@ same way.
 
 - Unit: a picture's same-name files (other extensions, case, sidecars, a file alone); bursts from dates taken and
   cameras: a chain of shots each 0.1 s apart (one burst, longer than 0.2 s from first to last), a gap of 0.3 s (two
-  bursts), the setting changed, two cameras at the same time (two bursts); the group's listing from a folder's
-  entries and properties.
+  bursts), the setting changed, two cameras at the same time (two bursts); whole seconds only: three shots in the
+  same second one burst with `burstSameSecond` on, none with it off, and shots with fractions in the same second still
+  split by `burstSeconds`; the group's listing from a folder's entries and properties.
 - In the test copy over CDP: a folder with `PICT3791.JPG`, `PICT3791.MRW`, `PICT3791.xmp`, a burst of three JPEGs and
   a file alone. Show individual images on the stack with no child pane: one opens at the right, showing the three
   files. The burst icon off: each burst shot apart, the child pane showing that shot only; on: the burst one stack,
@@ -186,7 +194,6 @@ same way.
 
 ## 4. Open questions
 
-1. Pictures whose date taken has whole seconds only (no fraction in the file, or none that Windows gives): count
-   shots in the same second of the same camera as one burst, or never as a burst?
+None.
 
 ## 5. (not used)
