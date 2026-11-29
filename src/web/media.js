@@ -554,6 +554,15 @@ Object.assign(events, {
   // A RAW's .xmp sidecar changed (turned here or edited elsewhere): its RAW's thumbnail asked again (plan 13 3.6).
   folderChanged(m) {
     frameFolderChanged(m);
+    // A picture's group (plan 12 3.5): read again when a file of its name changed in its folder (a sidecar made by a
+    // turn, a RAW come or gone), or the whole folder (no ids).
+    const stem = id => id.slice(id.lastIndexOf('\\') + 1).replace(/\.[^.]*$/, '').toLowerCase();
+    for (const v of views.values()) {
+      if (isPaged(v) || !(v instanceof ListView) || !isGroupLocation(v.location)) continue;
+      const picture = v.location.slice('group:'.length);
+      if (!same(picture.slice(0, picture.lastIndexOf('\\')), m.folder)) continue;
+      if (!m.ids || m.ids.some(id => stem(id) === stem(picture))) v.reread();
+    }
     const xmps = (m.ids ?? []).filter(id => /\.xmp$/i.test(id));
     if (!xmps.length) return;
     const stems = new Set(xmps.map(id => id.slice(0, id.lastIndexOf('.')).toLowerCase()));
