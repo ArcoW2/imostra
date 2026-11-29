@@ -52,6 +52,10 @@
   "fullScreenInfoBandColour": "", // the band's colour; "" black
   "fullScreenInfoBandOpacity": 50,// the band's opacity in % (0 to 100)
   "fullScreenInfoSize": 14,       // the text's size in px (8 to 72)
+  "infoPanelWidth": 420,          // the information panel's width in px (260 to 1600); I in full screen
+  "infoKeepDates": true,          // saving information keeps the files' created and modified dates
+  "infoUnsaved": "ask",           // information changed and not saved, leaving the picture: "ask" or "save"
+  "infoHistogram": "lumrgb",      // the histogram: "lumrgb", "lum", "rgb", "r", "g" or "b"
   "mapOnline": true,              // the map's detail: OpenStreetMap's tiles of a place zoomed to, when allowOnline is on too; kept on disk
   "mapCacheMB": 512,              // the disk for those tiles, in MB (64 to 65536); a starting value, not measured. The Netherlands' tiles down to level 12 are kept whatever the size
   "mapThumbPx": 56,               // a picture's size on the map, in px (24 to 160)

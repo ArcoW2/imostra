@@ -57,7 +57,8 @@ function hostLook() {
   const root = document.documentElement, style = getComputedStyle(root);
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const colours = {};
-  for (const name of ['--bg', '--fg', '--bg-bar', '--border', '--accent']) {
+  // Imostra: also --bg-side, --fg-dim and --warning, for full screen's information panel (infopanel.css).
+  for (const name of ['--bg', '--fg', '--bg-bar', '--border', '--accent', '--bg-side', '--fg-dim', '--warning']) {
     ctx.clearRect(0, 0, 1, 1);
     ctx.fillStyle = '#000';
     ctx.fillStyle = style.getPropertyValue(name).trim() || '#000';

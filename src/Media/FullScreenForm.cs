@@ -94,6 +94,7 @@ sealed class FullScreenForm : Form
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
             ["settings"] = Settings(values), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
             ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/executed/09-PLAN-map.md)
+            ["look"] = (owner as MainForm)?.Look?.DeepClone(),   // the information panel's colours and font (plan 11 3.1)
         });
         if (!Visible) Show(owner);
         Activate();
@@ -134,6 +135,11 @@ sealed class FullScreenForm : Form
         ["infoBandColour"] = Choice(values, "fullScreenInfoBandColour", ""),
         ["infoBandOpacity"] = Number(values, "fullScreenInfoBandOpacity", 50, 0, 100),
         ["infoSize"] = Number(values, "fullScreenInfoSize", 14, 8, 72),
+        // The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md 3.10).
+        ["infoWidth"] = Number(values, "infoPanelWidth", 420, 260, 1600),
+        ["infoKeepDates"] = Bool(values, "infoKeepDates", true),
+        ["infoUnsaved"] = Choice(values, "infoUnsaved", "ask", "ask", "save"),
+        ["infoHistogram"] = Choice(values, "infoHistogram", "lumrgb", "lumrgb", "lum", "rgb", "r", "g", "b"),
     };
 
     /// <summary>What the information shows of a picture (plan 08 3.6): Windows' property values, from the media store

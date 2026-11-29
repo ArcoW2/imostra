@@ -22,7 +22,8 @@ const details = new Map();   // id -> { props, place }: from the host, for the i
 
 const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
-const sw = () => innerWidth, sh = () => innerHeight;
+// The room for the picture: the screen less the information panel while it is open (docs/plans/11-PLAN-fullscreen-info-panel.md 3.1).
+const sw = () => innerWidth - panelWidth(), sh = () => innerHeight;
 
 // `keep`: until another picture is shown (one that is not there any more, docs/plans/executed/07-PLAN-preload.md 3.8).
 function note(text, keep = false) {
@@ -247,6 +248,7 @@ function show(i) {
   askDetails(item);
   info();
   overview(false);
+  if (panelState.open) infoPanel().show([item.id]);   // the information panel: this picture's (plan 11 3.1)
   post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
 }
 
@@ -286,6 +288,7 @@ function close() {
   $('overview').classList.remove('on');
   $('zoom').classList.remove('on');
   $('info').hidden = true;
+  panelHide();   // the information panel never outlives full screen (plan 11 3.1)
   post({ op: 'close', pane, id: lastId });
 }
 
@@ -304,6 +307,12 @@ function setMode(m) {
 function escape() {
   const s = shown;
   if (isPicture() && !sameView(s.view, s.opened) && !isFitted(s.view, sw(), sh())) return setView(s.opened, true);
+  closeAsked();
+}
+
+// Full screen ended by its keys or a double-click: changes in the information panel asked about first (plan 11 3.8).
+async function closeAsked() {
+  if (panelState.open && !(await panelClose())) return;
   close();
 }
 
@@ -337,8 +346,13 @@ addEventListener('keydown', e => {
     return e.preventDefault();
   }
   if (e.altKey) return;
+  // I: the information panel opened pinned, or closed however it was opened (plan 11 3.1).
+  if ((k === 'i' || k === 'I') && !e.ctrlKey && !e.shiftKey) {
+    e.preventDefault();
+    return void (panelState.open ? panelClose() : panelOpen(true));
+  }
   const picture = isPicture(), fitting = pictureFits();
-  const step = d => show(d === 'first' ? 0 : d === 'last' ? items.length - 1 : index + d);
+  const step = d => stepTo(d === 'first' ? 0 : d === 'last' ? items.length - 1 : index + d);
   const stepKeys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1, Home: 'first', End: 'last' };
   if (e.ctrlKey && (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End')) step(stepKeys[k]);
   else if (k in stepKeys && (fitting || !picture)) step(stepKeys[k]);
@@ -347,10 +361,10 @@ addEventListener('keydown', e => {
   else if (picture && (k === '+' || k === '=')) setView(zoomBy(shown.view, fs.levelFactor ?? 1.5, sw() / 2, sh() / 2, sw(), sh()), true);
   else if (picture && (k === '-' || k === '_')) setView(zoomBy(shown.view, 1 / (fs.levelFactor ?? 1.5), sw() / 2, sh() / 2, sw(), sh()), true);
   else if (k === 'Escape') escape();
-  else if (k === 'Enter') close();
+  else if (k === 'Enter') closeAsked();
   else if (k === ' ') {
     const v = stage.querySelector('video');
-    if (!v) return show(index + 1);
+    if (!v) return void stepTo(index + 1);
     if (v.paused) v.play(); else v.pause();
     $('paused').style.display = v.paused ? 'block' : 'none';
   } else if (k === 'z' || k === 'Z') setMode(SizeModes[(SizeModes.indexOf(mode) + (e.shiftKey ? 3 : 1)) % 4]);
@@ -376,7 +390,7 @@ function toggleInfo() {
 
 // The wheel zooms around the point under the mouse, by its own factor a notch.
 addEventListener('wheel', e => {
-  if (mapMode || !isPicture() || !e.deltaY) return;
+  if (mapMode || !isPicture() || !e.deltaY || e.target.closest?.('#panel')) return;
   e.preventDefault();
   const f = fs.wheelFactor ?? 1.05;
   setView(zoomBy(shown.view, e.deltaY < 0 ? f : 1 / f, e.clientX, e.clientY, sw(), sh()), true);
@@ -385,7 +399,7 @@ addEventListener('wheel', e => {
 // Left: the picture moved while it does not fit. Right: a region drawn, zoomed to fill the screen; Esc cancels it.
 let drag = null;
 addEventListener('pointerdown', e => {
-  if (mapMode || !isPicture() || (e.button !== 0 && e.button !== 2)) return;
+  if (mapMode || !isPicture() || (e.button !== 0 && e.button !== 2) || e.target.closest?.('#panel')) return;
   drag = { button: e.button, x: e.clientX, y: e.clientY, view: shown.view, id: e.pointerId };
   document.documentElement.setPointerCapture?.(e.pointerId);
 });
@@ -410,17 +424,102 @@ addEventListener('pointerup', e => {
     w: Math.abs(e.clientX - d.x), h: Math.abs(e.clientY - d.y) }, sw(), sh());
   if (v) setView(v, true);
 });
-addEventListener('contextmenu', e => e.preventDefault());   // full screen has no menu
-addEventListener('dblclick', () => { if (!mapMode) close(); });
+addEventListener('contextmenu', e => { if (!e.target.closest?.('#panel input, #panel textarea')) e.preventDefault(); });   // full screen has no menu
+addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel')) closeAsked(); });
 addEventListener('resize', () => {
   if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, true);
+});
+
+// ---------- The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md 3.1) ----------
+
+// Opened by I (pinned: until I or the end of full screen) or by the mouse pushed against the right edge (not pinned:
+// it closes when the mouse leaves it); the pin in its header switches. Its width a setting, dragged at its left edge.
+const panelState = { open: false, pinned: false, width: 400 };
+let panel = null;
+function panelWidth() { return panelState.open ? Math.min(panelState.width, Math.max(200, innerWidth - 200)) : 0; }
+const answers = new Map();
+let lastAsk = 0;
+function ask(msg) {
+  const req = ++lastAsk;
+  return new Promise(done => { answers.set(req, done); post({ ...msg, req }); });
+}
+function infoPanel() {
+  if (panel) return panel;
+  panel = new InfoPanel($('panel'), {
+    ask,
+    settings: () => ({ keepDates: fs.infoKeepDates, unsaved: fs.infoUnsaved, histogram: fs.infoHistogram }),
+    setSetting: (name, value) => {
+      if (name === 'infoHistogram') fs.infoHistogram = value;
+      post({ op: 'setSetting', name, value });
+    },
+    picture: () => shown?.item.kind === 'video' ? undefined : shown?.el ?? null,
+    pin: { pinned: () => panelState.pinned, toggle: () => { panelState.pinned = !panelState.pinned; } },
+  });
+  // Its left edge dragged: its width, kept as the setting infoPanelWidth.
+  const grip = Object.assign(document.createElement('div'), { className: 'ip-resize' });
+  $('panel').append(grip);
+  grip.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    const move = m => { panelState.width = Math.round(Math.min(innerWidth - 200, Math.max(260, innerWidth - m.clientX))); panelPlaced(); };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      post({ op: 'setSetting', name: 'infoPanelWidth', value: panelState.width });
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  $('panel').addEventListener('mouseleave', () => { if (panelState.open && !panelState.pinned) panelClose(); });
+  return panel;
+}
+// The panel's room set, and the picture fitted in what is left (a zoomed picture keeps its zoom).
+function panelPlaced() {
+  document.body.style.setProperty('--panel-w', `${panelWidth()}px`);
+  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  else if (shown?.width) sized(shown.width, shown.height, !shown.view || sameView(shown.view, shown.opened));
+}
+function panelOpen(pinned) {
+  if (panelState.open || mapMode) return;
+  Object.assign(panelState, { open: true, pinned });
+  $('panel').hidden = false;
+  panelPlaced();
+  infoPanel().show(shown ? [shown.item.id] : []);
+}
+// Closed (changes asked about first, 3.8): false when the user stays.
+async function panelClose() {
+  if (!panelState.open) return true;
+  if (panel && !(await panel.leave())) return false;
+  panelHide();
+  return true;
+}
+function panelHide() {
+  if (!panelState.open) return;
+  panelState.open = false;
+  panel?.revert();
+  $('panel').hidden = true;
+  panelPlaced();
+}
+// To another picture: changes in the panel asked about first (3.8).
+async function stepTo(i) {
+  if (panelState.open && panel?.dirty() && !(await panel.leave())) return;
+  show(i);
+}
+// The mouse pushed against the right edge: the panel, not pinned.
+addEventListener('mousemove', e => {
+  if (!panelState.open && !mapMode && items.length && e.clientX >= innerWidth - 2) panelOpen(false);
 });
 
 // ---------- From the host ----------
 
 window.chrome?.webview?.addEventListener('message', e => {
   const m = e.data;
+  if (m.event === 'answer') {   // the information panel's requests (ask)
+    answers.get(m.req)?.(m);
+    answers.delete(m.req);
+    return;
+  }
   if (m.event === 'details') {
     const d = details.get(m.id) ?? {};
     d.props = m.props ?? {};
@@ -451,6 +550,11 @@ window.chrome?.webview?.addEventListener('message', e => {
   mode = SizeModes.includes(m.size) ? m.size : 'fit';
   fs = m.settings ?? {};
   infoOn = !!m.infoOn;
+  // The information panel: its width, and the window's look (its colours and font, not full screen's black).
+  panelState.width = Number(fs.infoWidth) || panelState.width;
+  if (m.look?.colours) for (const [name, [r, g, b]] of Object.entries(m.look.colours)) $('panel').style.setProperty(name, `rgb(${r}, ${g}, ${b})`);
+  if (m.look?.font) $('panel').style.setProperty('--ip-font', m.look.font);
+  if (m.look?.size) $('panel').style.setProperty('--ip-size', `${m.look.size}px`);
   ahead.clear();
   details.clear();
   mapThumb = m.mapThumb ?? mapThumb;

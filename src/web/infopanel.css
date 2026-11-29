@@ -1,0 +1,75 @@
+/* The information panel (infopanel.js; docs/plans/11-PLAN-fullscreen-info-panel.md): in the look's colours (the theme's
+   variables, set on the panel by its page), not full screen's black. */
+.ip {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--bg, #1e1f22);
+  color: var(--fg, #d7dae0);
+  font: var(--ip-size, 13px) var(--ip-font, "Segoe UI", sans-serif);
+  user-select: text;
+  cursor: auto;
+}
+.ip button {
+  font: inherit;
+  color: var(--fg, #d7dae0);
+  background: var(--bg-bar, #2b2d31);
+  border: 1px solid var(--border, #3a3d44);
+  border-radius: 4px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.ip button:hover:not(:disabled), .ip button:focus-visible { border-color: var(--accent, #58a6ff); }
+.ip button:disabled { opacity: .45; cursor: default; }
+
+.ip-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border, #3a3d44); }
+.ip-title { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip .ip-pin { padding: 2px 4px; line-height: 0; background: none; border-color: transparent; }
+.ip-pin svg { width: 16px; height: 16px; fill: none; stroke: var(--fg-dim, #8b929c); stroke-width: 1.3; }
+.ip-pin.on svg { fill: var(--accent, #58a6ff); stroke: var(--accent, #58a6ff); }
+
+.ip-tabs { display: flex; gap: 2px; padding: 6px 10px 0; border-bottom: 1px solid var(--border, #3a3d44); }
+.ip .ip-tabs button { border-radius: 4px 4px 0 0; border-bottom: none; background: none; color: var(--fg-dim, #8b929c); }
+.ip .ip-tabs button.on { background: var(--bg-bar, #2b2d31); color: var(--fg, #d7dae0); border-color: var(--border, #3a3d44); }
+.ip-tabs button.changed::after { content: ' *'; color: var(--accent, #58a6ff); }
+
+.ip-body { flex: 1; overflow: auto; padding: 6px 10px 12px; }
+.ip-group { margin: 12px 0 4px; font-weight: 600; color: var(--accent, #58a6ff); }
+.ip-group:first-child { margin-top: 4px; }
+.ip-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; align-items: center; gap: 8px; padding: 2px 0 2px 6px;
+  border-left: 3px solid transparent; }
+.ip-row.changed { border-left-color: var(--accent, #58a6ff); }
+.ip-row.big { grid-template-columns: 1fr; }
+.ip-row label { color: var(--fg-dim, #8b929c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.ip-mixed svg { width: 13px; height: 13px; fill: none; stroke: var(--accent, #58a6ff); stroke-width: 1.4; display: block; }
+.ip-fixed { opacity: .55; overflow-wrap: anywhere; }
+.ip-edit:not(.ip-stars) {
+  font: inherit;
+  color: var(--fg, #d7dae0);
+  background: var(--bg-side, #25262a);
+  border: 1px solid var(--border, #3a3d44);
+  border-radius: 3px;
+  padding: 3px 6px;
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+.ip-edit:focus { outline: none; border-color: var(--accent, #58a6ff); }
+textarea.ip-edit { min-height: 9em; resize: vertical; }
+input[type=checkbox].ip-edit { width: auto; }
+.ip-stars { display: flex; gap: 2px; }
+.ip .ip-stars button { padding: 0; background: none; border: none; line-height: 0; }
+.ip-stars svg { width: 18px; height: 18px; fill: none; stroke: var(--fg-dim, #8b929c); stroke-width: 1.1; }
+.ip-stars button.on svg { fill: #f5b301; stroke: #f5b301; }
+
+.ip-histogram { width: 100%; height: auto; margin: 8px 0; background: var(--bg-side, #25262a); border: 1px solid var(--border, #3a3d44); }
+.ip-body select { font: inherit; color: var(--fg, #d7dae0); background: var(--bg-side, #25262a); border: 1px solid var(--border, #3a3d44); padding: 2px 4px; }
+.ip-note { color: var(--fg-dim, #8b929c); margin-top: 6px; }
+
+.ip-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border, #3a3d44); }
+.ip-status { flex: 1; color: var(--fg-dim, #8b929c); white-space: pre-line; overflow: hidden; }
+.ip-status.error { color: var(--warning, #d29922); }
+
+.ip-question { position: absolute; inset: auto 10px 52px 10px; padding: 12px; background: var(--bg-bar, #2b2d31);
+  border: 2px solid var(--accent, #58a6ff); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.ip-question > div + div { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }

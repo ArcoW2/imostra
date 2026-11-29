@@ -228,11 +228,15 @@ static class InfoEdit
             finally { PropVariantClear(ref value); }
         if (onlyWithValue && string.IsNullOrEmpty(shown)) return null;
         var gps = name.StartsWith("System.GPS.", StringComparison.OrdinalIgnoreCase);
-        var writable = kind != "other" && !gps && Writable(caps, name);
+        // A number Windows shows as a name (Metering mode: Pattern) or with a unit: editing its raw number means nothing
+        // to a reader; read-only until such fields get their choices.
+        var named = kind == "number" && !string.IsNullOrEmpty(shown) && !double.TryParse(shown, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out _);
+        var writable = kind != "other" && !gps && !named && Writable(caps, name);
         return new JsonObject
         {
             ["name"] = name, ["title"] = title, ["kind"] = kind == "other" ? "text" : kind, ["shown"] = shown, ["value"] = raw, ["writable"] = writable,
-            ["reason"] = writable ? null : gps ? GpsReason : kind == "other" ? "Imostra cannot edit a value of this kind" : "Windows cannot write this for this file type",
+            ["reason"] = writable ? null : gps ? GpsReason : named ? "Shown by Windows as a name or with a unit: editing it is not built yet"
+                : kind == "other" ? "Imostra cannot edit a value of this kind" : "Windows cannot write this for this file type",
         };
     }
 
