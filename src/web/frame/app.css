@@ -1562,7 +1562,16 @@ dialog.pick-column { width: 26em; }
   color: var(--fg-dim);
 }
 
+/* Imostra: a folder that takes long to read (app.js ListView.slowNote), above the pane's rows. */
+.slow-folder {
+  flex: none;
+  padding: 6px 12px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--border);
+}
+
 /* Log on..., Try again, List as administrator (app.js render): in the theme's colours, as a dialog's buttons. */
+.slow-folder button,
 .message button {
   margin-left: 8px;
   color: var(--fg);
@@ -1572,6 +1581,7 @@ dialog.pick-column { width: 26em; }
   padding: 3px 14px;
 }
 
+.slow-folder button:hover, .slow-folder button:focus,
 .message button:hover, .message button:focus {
   border-color: var(--accent);
 }

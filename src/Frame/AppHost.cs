@@ -226,6 +226,7 @@ sealed class AppHost : ApplicationContext
         // Imostra: the window's thread watched for stalls (docs/plans/01-PLAN-foundation.md 3.13), through a handle of its own.
         stallAnchor.CreateControl();
         Stalls = new Imostra.Media.StallWatch(stallAnchor, DataFolder.StateDir(DataDir));
+        if (bookmarksToStart) StartBookmarks();   // Imostra
         // The status line's disk icon: shown while the cache reads from disk or a share (a short read for one tick at
         // least); a window is told only when that changes.
         diskTimer.Tick += (_, _) =>
@@ -393,13 +394,30 @@ sealed class AppHost : ApplicationContext
 
     // The bookmarks, quick access among them (docs/plans/executed/26-PLAN-bookmarks.md 3.1), kept here for every window. Without
     // bookmarks.json yet: plan 23's two lists taken over, or else Explorer's pinned folders (read once, on an STA thread).
-    List<Bookmark> bookmarks = Bookmarks.Load(DataDir) ?? StartBookmarks();
+    // Imostra: Explorer's pinned folders read in the background (StartBookmarks), not waited for before the first window:
+    // a pinned share that does not answer held the start up for as long as Windows waits.
+    List<Bookmark> bookmarks = Bookmarks.Load(DataDir) ?? [];
+    readonly bool bookmarksToStart = !File.Exists(Path.Combine(DataDir, Bookmarks.FileName));
 
-    static List<Bookmark> StartBookmarks()
+    // Imostra: the first list made off the window's thread; every window is told once it is in. Bookmarks set by hand
+    // meanwhile stay.
+    void StartBookmarks()
     {
-        var list = Bookmarks.Start(DataDir, () => Shell.StaWorker.Once("quickAccess", Bookmarks.ExplorerPinned).GetAwaiter().GetResult());
-        try { return Bookmarks.Save(DataDir, list); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return list; }
+        _ = Task.Run(() => Bookmarks.Start(DataDir, () => Shell.StaWorker.Once("quickAccess", Bookmarks.ExplorerPinned).GetAwaiter().GetResult()))
+            .ContinueWith(t =>
+            {
+                if (!t.IsCompletedSuccessfully) return;
+                try
+                {
+                    stallAnchor.BeginInvoke(() =>
+                    {
+                        if (bookmarks.Count > 0) return;
+                        try { SetBookmarks(t.Result); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    });
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { }
+            }, TaskScheduler.Default);
     }
 
     public IReadOnlyList<Bookmark> BookmarkList => bookmarks;
@@ -505,6 +523,7 @@ sealed class AppHost : ApplicationContext
     /// </summary>
     MainForm Open(IReadOnlyList<string> paths, int key = 0, ProjectStore.Project? project = null, bool toDesktop = false, bool reopenHere = false)
     {
+        Imostra.Media.StallWatch.Note("opening a window");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priorities.md 3.5)
         var entry = key != 0 ? projects.WindowOf(key) : null;
         entry ??= projects.AddWindow(project ?? projects.NewProject(""));
         var w = new MainForm(this, entry.Key, paths) { ToDesktop = toDesktop, ReopenHere = reopenHere };
@@ -675,22 +694,35 @@ sealed class AppHost : ApplicationContext
 
     /// <summary>What a window's page starts with (plan 15 3.2): its own layout, else that of its project's last used
     /// window, else the default layout of the settings (defaultLayout; {}: the page's own default).</summary>
-    public JsonObject? LayoutFor(MainForm w) =>
-        projects.LayoutOf(w.Key) as JsonObject ?? DefaultLayout();
+    public JsonObject? LayoutFor(MainForm w, JsonNode? settings = null) =>   // Imostra: `settings` read already (MainForm's hello)
+        projects.LayoutOf(w.Key) as JsonObject ?? DefaultLayout(settings);
 
     public JsonObject? DefaultLayoutOrNull() => DefaultLayout();
 
-    static JsonObject? DefaultLayout() =>
-        SettingsFile.Load(DataDir)["values"]?["defaultLayout"] is JsonObject { Count: > 0 } d ? (JsonObject)d.DeepClone() : null;
+    static JsonObject? DefaultLayout(JsonNode? settings = null) =>
+        (settings ?? SettingsFile.Load(DataDir))["values"]?["defaultLayout"] is JsonObject { Count: > 0 } d ? (JsonObject)d.DeepClone() : null;
 
     /// <summary>The window moved, changed size or desktop: kept with its session.</summary>
     public void WindowPlaceChanged(MainForm w)
     {
-        if (projects.WindowOf(w.Key) is not { } entry || w.WindowState == FormWindowState.Minimized || !w.IsHandleCreated) return;
+        if (projects.WindowOf(w.Key) is null || w.WindowState == FormWindowState.Minimized || !w.IsHandleCreated) return;
+        // Imostra: the desktop asked off the window's thread (a call into Explorer, which a share that does not answer can
+        // hold up; docs/plans/01-PLAN-foundation.md 3.13); the place kept as it is when the answer is in.
+        var handle = w.Handle;
+        _ = Task.Run(() => VirtualDesktop.DesktopOf(handle)).ContinueWith(t =>
+        {
+            try { if (!w.IsDisposed && w.IsHandleCreated) w.BeginInvoke(() => KeepPlace(w, t.Result)); }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { }
+        }, TaskScheduler.Default);
+    }
+
+    void KeepPlace(MainForm w, string? asked)   // Imostra: WindowPlaceChanged's second half, on the window's thread
+    {
+        if (w.IsDisposed || projects.WindowOf(w.Key) is not { } entry || w.WindowState == FormWindowState.Minimized) return;
         var b = w.WindowState == FormWindowState.Normal ? w.Bounds : w.RestoreBounds;
         int[] bounds = [b.X, b.Y, b.Width, b.Height];
         var maximized = w.WindowState == FormWindowState.Maximized;
-        var desktop = VirtualDesktop.DesktopOf(w.Handle) ?? entry.Desktop;
+        var desktop = asked ?? entry.Desktop;
         if (entry.Bounds is not null && entry.Bounds.SequenceEqual(bounds) && entry.Maximized == maximized && entry.Desktop == desktop) return;
         (entry.Bounds, entry.Maximized, entry.Desktop) = (bounds, maximized, desktop);
         SaveProjectsSoon();

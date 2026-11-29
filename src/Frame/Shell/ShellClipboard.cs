@@ -54,6 +54,19 @@ static class ShellClipboard
         catch (ExternalException) { return null; }   // the clipboard held by another program a moment
     }
 
+    // Imostra: the clipboard read off the window's thread (docs/plans/01-PLAN-foundation.md 3.13): Windows Forms tries
+    // again for about a second while another program holds it open, and a program that does not answer holds it longer.
+    /// <summary>The link source as read last (<see cref="ReadLinkSource"/>): for the menus and a page's hello.</summary>
+    public static (string Kind, string Path)? Known { get; private set; }
+
+    /// <summary>The link source on the clipboard (<see cref="LinkSource"/>), read on an STA thread of its own.</summary>
+    public static async Task<(string Kind, string Path)?> ReadLinkSource()
+    {
+        var source = await StaWorker.Once("clipboard", LinkSource);
+        Known = source;
+        return source;
+    }
+
     /// <summary>The files on the clipboard, and whether they were cut.</summary>
     public static (List<string> Files, bool Move) Take()
     {

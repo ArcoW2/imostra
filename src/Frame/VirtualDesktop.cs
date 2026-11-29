@@ -22,15 +22,17 @@ static class VirtualDesktop
     [ComImport, Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a")]
     class VirtualDesktopManagerClass;
 
-    static IVirtualDesktopManager? manager;
-    static bool failed;
+    static volatile IVirtualDesktopManager? manager;
+    static volatile bool failed;
 
     static IVirtualDesktopManager? Manager
     {
         get
         {
             if (manager is null && !failed)
-                try { manager = (IVirtualDesktopManager)new VirtualDesktopManagerClass(); }
+                // Imostra: made on a thread of the MTA (it is registered for both), so a call from a background thread
+                // (AppHost.WindowPlaceChanged) is made there, not handed back to the window's thread.
+                try { manager = Task.Run(() => (IVirtualDesktopManager)new VirtualDesktopManagerClass()).GetAwaiter().GetResult(); }
                 catch (Exception ex) when (ex is COMException or InvalidCastException) { failed = true; }
             return manager;
         }

@@ -199,6 +199,8 @@ function list(channel, location, foldersOnly, onPart, onDone, elevated = false, 
 // items come, against the count the host sends for a folder on disk ("listCount"); without a count (another place) a
 // piece of it runs from left to right.
 const ProgressAfter = 400;
+// Imostra: how long a pane's folder may take to read before the pane says so (ListView.watchSlow); chosen, not measured.
+const SlowFolderAfter = 3000;
 const progressRun = { listings: new Set(), shown: 0 };   // the listings of this run of the bar (done ones count as full)
 function showProgress() {
   const now = performance.now();
@@ -1965,6 +1967,40 @@ class ListView {
     if (!location) return;
     let first = true;
     list(this.id, location, this.content() === 'folders', part => this.take(part, first && !(first = false)), m => this.done(m, first), elevated, false, fresh);
+    this.watchSlow();   // Imostra
+  }
+
+  // Imostra: a folder that takes long to read says so in its own pane, with the way back to This PC or to wait on; the
+  // note goes when the folder is read (done) or the pane goes elsewhere (load). Not in Foldex.
+  watchSlow() {
+    this.slowNote(false);
+    const req = listeners.get(this.id)?.req;
+    if (!req) return;
+    this.slowTimer = setTimeout(() => {
+      if (listeners.get(this.id)?.req === req) this.slowNote(true);
+    }, SlowFolderAfter);
+  }
+
+  slowNote(on) {
+    clearTimeout(this.slowTimer);
+    this.slowTimer = null;
+    this.el.querySelector('.slow-folder')?.remove();
+    if (!on) return;
+    const note = document.createElement('div');
+    note.className = 'slow-folder';
+    const text = document.createElement('span');
+    const name = (this.location ?? '').replace(/\\+$/, '').split('\\').pop() || this.location;
+    text.textContent = `${name} takes long to read.`;
+    note.append(text);
+    const button = (label, run) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.addEventListener('click', run);
+      note.append(b);
+    };
+    button('Go to This PC', () => { this.slowNote(false); goTo(this.id, ThisPC); });
+    button('Keep waiting', () => this.slowNote(false));
+    this.body.before(note);
   }
 
   // Show (plan 18 3.2): folders, files or both.
@@ -2343,6 +2379,7 @@ class ListView {
   }
 
   done(m, first) {
+    this.slowNote(false);   // Imostra: read (watchSlow)
     this.take(m.entries, first);
     // A link that may not be listed itself shows its target's contents (plan 05 3.1).
     headTitle(this.el, m.target ? `${m.name} -> ${m.target}` : m.name, m.target ? null : this.location);

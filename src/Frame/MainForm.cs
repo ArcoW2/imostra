@@ -175,7 +175,9 @@ sealed class MainForm : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        Imostra.Media.StallWatch.Note("the window shown");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priorities.md 3.5)
         await app.WindowShown(this);
+        Imostra.Media.StallWatch.Note("the browser started");   // Imostra
         if (!await StartPage()) Close();
     }
 
@@ -376,10 +378,15 @@ sealed class MainForm : Form
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["choice"] = AskForm.Choose(app, this, msg) });
                 break;
             case "ready":
+            {
+                // Imostra: the files read off the window's thread (docs/plans/01-PLAN-foundation.md 3.13): on a fresh data
+                // folder the window was seen waiting here for a file to open.
+                var read = await Task.Run(HelloFiles);
+                if (IsDisposed) break;
                 pageReady = true;
-                var hello = Hello();
+                var hello = Hello(read);
                 hello["paths"] = PathsArray(paths);
-                hello["layout"] = freshLayout ? null : pageLayout?.DeepClone() ?? app.LayoutFor(this);
+                hello["layout"] = freshLayout ? null : pageLayout?.DeepClone() ?? app.LayoutFor(this, hello["settings"]);
                 Post(hello);
                 // In front already (the start): the keyboard to the page now that it is there, which gives it to the
                 // pane that was active (web/app.js); given when the window came to the front, the page was not ready.
@@ -388,6 +395,7 @@ sealed class MainForm : Form
                 queue.Clear();
                 freshLayout = false;
                 break;
+            }
             case "list":
                 // F5: from disk again, not from the cache; a share found down is tried again at once.
                 if (msg["fresh"]?.GetValue<bool>() == true)
@@ -492,7 +500,7 @@ sealed class MainForm : Form
                 // Put (`set`: { kind, path }) or read the link source on the clipboard (plan 31 3.2).
                 string? error = null;
                 if (msg["set"] is JsonObject set) error = ShellClipboard.PutLinkSource(set["path"]!.GetValue<string>(), set["kind"]!.GetValue<string>());
-                var source = ShellClipboard.LinkSource();
+                var source = await ShellClipboard.ReadLinkSource();   // Imostra: off the window's thread
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["error"] = error,
                     ["kind"] = source?.Kind, ["path"] = source?.Path });
                 break;
@@ -1365,7 +1373,7 @@ sealed class MainForm : Form
             items.Add(new ShellMenu.OwnItem("Create link", true, link));
         }
         items.Add(Leaf("Take ownership...", "item.takeOwnership"));
-        if (ids.Count == 1 && Directory.Exists(ids[0]) && ShellClipboard.LinkSource() is { } source)
+        if (ids.Count == 1 && Directory.Exists(ids[0]) && ShellClipboard.Known is { } source)   // Imostra: as read last
             items.Add(Leaf($"Paste {Links.Words(source.Kind)} to {Path.GetFileName(source.Path.TrimEnd('\\')).Replace("&", "&&")}", "link.paste", ids[0]));
         return items;
     }
@@ -1393,36 +1401,49 @@ sealed class MainForm : Form
     static bool IsDiskPath(string path) => path.Length >= 3 && (path[1] == ':' && path[2] == '\\' || path.StartsWith(@"\\"));
 
     // What a page gets first: the settings, the keys, the bars, ... (the window's page also its paths and layout).
-    JsonObject Hello()
+    // Imostra: what is read from files (HelloFiles) is read beforehand, off the window's thread.
+    JsonObject Hello(JsonObject files)
     {
         var (version, commit) = AppHost.Version();
-        return new JsonObject
+        var hello = new JsonObject
         {
             ["event"] = "hello",
             ["version"] = version,
             ["commit"] = commit,
             ["doubleClickTime"] = SystemInformation.DoubleClickTime,
             ["inFront"] = InFront(),
-            ["settings"] = SettingsFile.Load(AppHost.DataDir),
-            ["themes"] = ThemeFile.Load(AppHost.DataDir),
-            ["keys"] = KeysFile.Load(AppHost.DataDir),
-            ["ribbon"] = RibbonFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, RibbonFile.Name)),
-            ["bars"] = BarsFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, BarsFile.Name)),
-            ["columnSets"] = AppHost.ColumnSets(),
             ["project"] = app.ProjectInfo(this),
             ["profile"] = AppHost.ProfileInfo(),
             ["ops"] = new JsonArray(app.FileOps.All.Select(o => (JsonNode)o.ToJson()).ToArray()),
-            ["searches"] = SearchesFile.Load(AppHost.DataDir),
-            ["filters"] = FiltersFile.Load(AppHost.DataDir),
-            ["macros"] = MacrosFile.Load(AppHost.DataDir),
-            ["renames"] = RenamesFile.Load(AppHost.DataDir),
             ["bookmarks"] = app.BookmarksJson(),
             ["run"] = AppHost.RunId,
             // Plan 31: the clipboard's link source and whether the elevated helper runs, from the start.
-            ["linkSource"] = ShellClipboard.LinkSource() is { } source ? new JsonObject { ["kind"] = source.Kind, ["path"] = source.Path } : null,
+            // Imostra: as read last; a read under way tells it after (TellLinkSource).
+            ["linkSource"] = ShellClipboard.Known is { } source ? new JsonObject { ["kind"] = source.Kind, ["path"] = source.Path } : null,
             ["helper"] = app.Elevated.Running,
         };
+        foreach (var (name, value) in files.ToList())
+        {
+            files.Remove(name);
+            hello[name] = value;
+        }
+        return hello;
     }
+
+    // Imostra: Hello's parts read from files, on any thread.
+    static JsonObject HelloFiles() => new()
+    {
+        ["settings"] = SettingsFile.Load(AppHost.DataDir),
+        ["themes"] = ThemeFile.Load(AppHost.DataDir),
+        ["keys"] = KeysFile.Load(AppHost.DataDir),
+        ["ribbon"] = RibbonFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, RibbonFile.Name)),
+        ["bars"] = BarsFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, BarsFile.Name)),
+        ["columnSets"] = AppHost.ColumnSets(),
+        ["searches"] = SearchesFile.Load(AppHost.DataDir),
+        ["filters"] = FiltersFile.Load(AppHost.DataDir),
+        ["macros"] = MacrosFile.Load(AppHost.DataDir),
+        ["renames"] = RenamesFile.Load(AppHost.DataDir),
+    };
 
     // The page gives positions in its own pixels times devicePixelRatio: the browser's client pixels; a pane's page
     // (plan 14 stage 6) gives them on the screen (`screen`), as it does not know where its frame or window is.
@@ -1503,14 +1524,16 @@ sealed class MainForm : Form
     {
         base.OnHandleCreated(e);
         AddClipboardFormatListener(Handle);
+        TellLinkSource();   // Imostra: read once at the start (Known), told the page when it is ready
     }
 
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool AddClipboardFormatListener(IntPtr hwnd);
 
-    void TellLinkSource()
+    async void TellLinkSource()
     {
-        var source = ShellClipboard.LinkSource();
+        var source = await ShellClipboard.ReadLinkSource();   // Imostra: off the window's thread
+        if (IsDisposed) return;
         Tell(new JsonObject { ["event"] = "linkSource", ["kind"] = source?.Kind, ["path"] = source?.Path });
     }
 
