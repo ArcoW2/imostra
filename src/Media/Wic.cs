@@ -88,6 +88,16 @@ static class Wic
         [PreserveSig] new int GetResolution(out double x, out double y);
         [PreserveSig] new int CopyPalette(IntPtr palette);
         [PreserveSig] new int CopyPixels(IntPtr rect, uint stride, uint size, IntPtr buffer);
+        [PreserveSig] int GetMetadataQueryReader(out IWICMetadataQueryReader reader);
+    }
+
+    // A frame's metadata read by its query path (SubSec: the fraction of a second a picture was taken).
+    [ComImport, Guid("30989668-e1c9-4597-b395-458eedb808df"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IWICMetadataQueryReader
+    {
+        [PreserveSig] int GetContainerFormat(out Guid format);
+        [PreserveSig] int GetLocation(uint max, IntPtr buffer, out uint length);
+        [PreserveSig] int GetMetadataByName([MarshalAs(UnmanagedType.LPWStr)] string name, ref PropVariant value);
     }
 
     [ComImport, Guid("00000301-a8f2-4877-ba0a-fd2b6645fb94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

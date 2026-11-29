@@ -10,12 +10,29 @@ namespace Imostra.Media;
 /// </summary>
 static class Groups
 {
-    public const string Prefix = "group:";
+    public const string Prefix = "group:", BurstPrefix = "burst:";
 
-    public static bool Handles(string location) => location.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+    public static bool Handles(string location) => location.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || IsBurst(location);
+
+    static bool IsBurst(string location) => location.StartsWith(BurstPrefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The picture a group's location is of.</summary>
-    public static string PathOf(string location) => location[Prefix.Length..];
+    public static string PathOf(string location) => location[(IsBurst(location) ? BurstPrefix : Prefix).Length..];
+
+    /// <summary>The burst settings the page gave last (Settings > Media > Files), for a `burst:` location.</summary>
+    public static (double Seconds, bool SameSecond) BurstSettings { get; set; } = (0.2, true);
+
+    // A burst's files: each shot's same-name files, the shots in the order taken; the picture's group when in no burst.
+    static (IReadOnlyList<string> Files, bool Burst) BurstFiles(string path)
+    {
+        var folder = Path.GetDirectoryName(path);
+        if (folder is null || !Directory.Exists(folder)) return ([], false);
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var (seconds, same) = BurstSettings;
+        var burst = Bursts.Of(Bursts.Pictures(folder), seconds, same)
+            .FirstOrDefault(b => b.Any(id => string.Equals(Path.GetFileNameWithoutExtension(id), stem, StringComparison.OrdinalIgnoreCase)));
+        return burst is null ? (Files(path), false) : (burst.SelectMany(Files).ToList(), true);
+    }
 
     /// <summary>The files of the picture's group, the picture first known: same folder, same stem, any extension.</summary>
     public static IReadOnlyList<string> Files(string path)
@@ -35,11 +52,11 @@ static class Groups
         var path = PathOf(location);
         try
         {
-            var files = Files(path);
+            var (files, burst) = IsBurst(location) ? BurstFiles(path) : (Files(path), false);
             var entries = new JsonArray();
             foreach (var f in files) entries.Add(ShellListing.DiskEntry(new FileInfo(f)));
             var stem = Path.GetFileNameWithoutExtension(path);
-            return (entries, $"{stem} ({files.Count} file{(files.Count == 1 ? "" : "s")})", files.Count == 0 ? "The picture is not there any more." : null);
+            return (entries, $"{(burst ? "Burst of " : "")}{stem} ({files.Count} file{(files.Count == 1 ? "" : "s")})", files.Count == 0 ? "The picture is not there any more." : null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return ([], Path.GetFileName(path), ex.Message); }
     }

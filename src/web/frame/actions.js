@@ -250,6 +250,11 @@ for (const [name, title, hint] of [
   ['flip.vertical', 'Flip vertical', 'the selected pictures mirrored top to bottom, without loss; the dates kept'],
   ['orientation.correct', 'Correct orientation', "the pixels of the selected pictures turned as their orientation tag says, the tag set to normal: right in programs that ignore the tag"],
 ]) action(name, { title, hint, group: 'items', enabled: () => turnEnabled(), run: () => turnSelected(name) });
+// Imostra: bursts as one stack in the active pane of pictures, or each shot apart (docs/plans/12-PLAN-accompanying-images.md
+// 3.6; media.js setPaneBursts): the same switch as the burst icon in its head.
+action('bursts.toggle', { title: 'Group bursts', hint: 'in the active pane of pictures: the shots of a burst as one stack (the first taken on top), or each shot apart',
+  group: 'view', enabled: () => isFolderList(activePane ?? ''), checked: () => !!activePane && showsBursts(activePane),
+  run: () => setPaneBursts(activePane, !showsBursts(activePane)) });
 // Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12; media.js EditInfoView).
 action('info.edit', { title: 'Edit info', hint: "a pane to see and change the information of the selected pictures: every field, the histogram, the description; Save writes it",
   group: 'view', checked: () => !!paneOfKind('editinfo'), run: () => editInfoToggle() });

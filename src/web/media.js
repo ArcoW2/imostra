@@ -60,10 +60,78 @@ function mediaPairs(view) {
       if (others.length) sidecars.set(x.id, others);
     }
   }
+  // Bursts as one stack (plan 12 3.2, 3.6), when the pane's burst icon says so: the shot first taken on top, the other
+  // shots (and what they stand for) behind it; the number of shots on it.
+  const bursts = new Map();
+  if (showsBursts(view.id) && view.mediaBursts) {
+    const shown = new Set(view.all.filter(x => !x.folder && !x.up && !hidden.has(x.id)).map(x => x.id));
+    for (const burst of view.mediaBursts) {
+      const shots = burst.filter(id => shown.has(id));
+      if (shots.length < 2) continue;
+      const [top, ...rest] = shots;
+      for (const id of rest) hidden.add(id);
+      stacks.set(top, [...(stacks.get(top) ?? []), ...rest.flatMap(id => [id, ...(stacks.get(id) ?? [])])]);
+      const side = [...(sidecars.get(top) ?? []), ...rest.flatMap(id => sidecars.get(id) ?? [])];
+      if (side.length) sidecars.set(top, side);
+      bursts.set(top, shots.length);
+    }
+  }
   view.mediaStacks = stacks;
   view.mediaSidecars = sidecars;
+  view.mediaBurstTops = bursts;
   return hidden;
 }
+
+// ---------- Bursts (docs/plans/12-PLAN-accompanying-images.md 3.2, 3.6) ----------
+
+// A pane's choice (its burst icon, Home > Filter > Group bursts): bursts as one stack, else each shot apart (the default).
+const showsBursts = id => !!layout.pane(id)?.bursts;
+const burstSettings = () => ({ seconds: Number(settings.burstSeconds ?? 0.2) || 0.2, sameSecond: settings.burstSameSecond !== false });
+// The host tells which of the pane's pictures are bursts (from their date taken and camera, read in the background);
+// asked again when its pictures or the settings change; the pane shown again with them.
+function askBursts(view, ids) {
+  const key = JSON.stringify([ids, burstSettings()]);
+  if (view.burstsKey === key) return;
+  view.burstsKey = key;
+  askHost({ op: 'bursts', ids, ...burstSettings() }).then(m => {
+    if (view.burstsKey !== key) return;
+    view.mediaBursts = m.bursts ?? [];
+    if (showsBursts(view.id)) view.searchChanged();
+  });
+}
+function setPaneBursts(id, on) {
+  const pane = layout.pane(id), v = views.get(id);
+  if (!pane || !v) return;
+  pane.bursts = on;
+  drawHeads();   // first: a pane in its own page gets the new choice before it is asked to show its items again
+  tellLayout();
+  if (isPaged(v)) v.reshow();
+  else v.searchChanged();
+}
+// The burst icon in a pane of pictures' head, beside its other marks: lit while bursts are one stack.
+const BurstIcon = '<svg viewBox="0 0 16 16"><path d="M5 1h10v10h-1.5V2.5H5zM3 3h10v10h-1.5V4.5H3zM1 5h10v10H1z"/></svg>';
+const frameDrawHead = drawHead;
+drawHead = function (v, branch) {
+  frameDrawHead(v, branch);
+  const head = v.el?.querySelector('.head');
+  if (!head) return;
+  let b = head.querySelector('.bursts');
+  const shown = isFolderList(v.id) && !isGroupLocation(layout.state(v.id)?.location);
+  if (!b && !shown) return;
+  if (!b) {
+    b = Object.assign(document.createElement('button'), { className: 'bursts', innerHTML: BurstIcon });
+    b.addEventListener('mousedown', e => e.stopPropagation());
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (typeof PanePage !== 'undefined' && PanePage) toWindow({ kind: 'windowFn', fn: 'setPaneBursts', args: [v.id, !showsBursts(v.id)] });
+      else setPaneBursts(v.id, !showsBursts(v.id));
+    });
+    head.insertBefore(b, head.querySelector('.marks'));
+  }
+  b.hidden = !shown;
+  b.classList.toggle('on', showsBursts(v.id));
+  b.title = showsBursts(v.id) ? 'Bursts as one stack: a click shows each shot apart' : 'Each shot of a burst apart: a click shows bursts as one stack';
+};
 
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
@@ -74,6 +142,11 @@ ListView.prototype.passes = function () {
     return frame;
   }
   const hidden = mediaPairs(this);
+  if (showsBursts(this.id)) {
+    // Its pictures, a RAW behind its JPEG not apart (not what the bursts hide: the question stays the same).
+    const behind = new Set(this.mediaPairs?.values() ?? []);
+    askBursts(this, this.all.filter(x => !x.folder && !x.up && ['image', 'raw'].includes(mediaKind(x.name)) && !behind.has(x.id)).map(x => x.id));
+  }
   return x => frame(x) && (x.up || x.folder || (!!mediaKind(x.name) && !hidden.has(x.id)));
 };
 
@@ -89,7 +162,8 @@ ListView.prototype.take = function (entries, reset) {
 // ---------- A picture's group in a child pane (docs/plans/12-PLAN-accompanying-images.md) ----------
 
 // A group's location: the host lists the picture's same-name files (src/Media/Groups.cs).
-const isGroupLocation = location => typeof location === 'string' && location.toLowerCase().startsWith('group:');
+const isGroupLocation = location => typeof location === 'string' && /^(group|burst):/i.test(location);
+const groupPicture = location => location.slice(location.indexOf(':') + 1);
 
 // A list child of a pane of pictures follows a focused picture too, not only a folder: its group (3.4); as a child of a
 // folders tree follows the tree. The frame's rule moves a list follower for a focused folder only.
@@ -100,7 +174,8 @@ Layout.prototype.follow = function (id, item) {
   if (!['image', 'raw', 'video'].includes(mediaKind(item.id.split('\\').pop()))) return updates;
   for (const f of this.followers(id, this.keyOf(id))) {
     if (f.pinned || f.kind !== 'list') continue;
-    const location = `group:${item.id}`, s = this.state(f.id);
+    // A pane showing bursts as one stack: the focused picture's whole burst (the host finds it; alone, its group).
+    const location = `${showsBursts(id) ? 'burst' : 'group'}:${item.id}`, s = this.state(f.id);
     if ((s.location ?? '').toLowerCase() === location.toLowerCase()) continue;
     Object.assign(s, { location, focus: item.id, selection: [], focusAt: null });
     updates.push({ pane: f.id, location });
@@ -240,6 +315,7 @@ ListView.prototype.renderThumbs = function () {
       if (r == null) want(x, 'System.Rating');
       else if (r > 0) marks.push(['rating', Star.repeat(stars(r)), `Rated ${stars(r)} of 5`]);
     }
+    if (this.mediaBurstTops?.has(x.id)) marks.push(['burst', `${this.mediaBurstTops.get(x.id)} shots`, `A burst of ${this.mediaBurstTops.get(x.id)} shots`]);
     if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
     if (icons.includes('video') && mediaKind(x.name) === 'video') {
       const d = columnText(x, 'System.Media.Duration');
@@ -593,7 +669,7 @@ Object.assign(events, {
     const stem = id => id.slice(id.lastIndexOf('\\') + 1).replace(/\.[^.]*$/, '').toLowerCase();
     for (const v of views.values()) {
       if (isPaged(v) || !(v instanceof ListView) || !isGroupLocation(v.location)) continue;
-      const picture = v.location.slice('group:'.length);
+      const picture = groupPicture(v.location);
       if (!same(picture.slice(0, picture.lastIndexOf('\\')), m.folder)) continue;
       if (!m.ids || m.ids.some(id => stem(id) === stem(picture))) v.reread();
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -328,10 +329,14 @@ static class Library
         }
         if (missing.Count == 0) return result;
         Interlocked.Add(ref reads, missing.Count);
-        var read = ShellProps.Values(missing, names);
+        // Windows' properties through its property system; Imostra's own (the fraction of a second taken) read apart.
+        var shellNames = names.Where(n => n != SubSec.Name).ToList();
+        var read = shellNames.Count > 0 ? ShellProps.Values(missing, shellNames) : new JsonObject();
         foreach (var id in missing)
         {
             var values = read[id] as JsonObject ?? [];
+            if (shellNames.Count < names.Count && SubSec.Fraction(id) is { } fraction)
+                values[SubSec.Name] = new JsonArray(fraction.ToString(CultureInfo.InvariantCulture), fraction);
             result[id] = values.DeepClone();
             if (!known.TryGetValue(id, out var k)) continue;   // not a file on disk: not kept
             var mem = MemoryKey(id, k.Size, k.Changed);

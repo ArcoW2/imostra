@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-11-29: draft.
 - 2026-11-29: partly executed: same-name files as a group location, a list child following a focused picture.
+- 2026-11-29: partly executed: bursts, their settings, stacks, the burst icon and Group bursts, sidecars along.
 
 Builds on plan 01 (the default window: a folders pane and its media pane, 3.5; a RAW with its JPEG shown once, as a
 stack, 3.5; full screen and the preview, 3.12). Plan 03 (duplicates) reuses it for its grouped panes (3.8 below).
@@ -42,18 +43,18 @@ same way.
 | Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | 3.1; 6.1 |
 | Group listing | the host lists a group as a location of its own (`group:`) | 3.3; 6.1 |
 | Following the focus | a list child of the media pane shows the focused picture's group | 3.4; 6.1 |
+| Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | 3.2; 6.2 |
+| Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | 3.2; 6.2 |
+| Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | 3.6; 6.2 |
+| Burst icon | in the media pane's header and Home > Filter, Group bursts: bursts as one stack or each shot apart; per pane, kept with the layout | 3.6; 6.2 |
+| Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | 3.7; 6.2 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
-| Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | -- | 3.2 |
-| Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | Same-name files; Bursts | 3.6 |
-| Burst icon | in the media pane's header and Home > Filter, Group bursts: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
 | Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
-| Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
 | Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
 | Tests | unit, and the test copy | the parts above | 3.9 |
 
@@ -82,8 +83,10 @@ same way.
 - The setting: Settings > Media > Files, "Time between the shots of a burst" (`burstSeconds`), 0.2 s by default;
   proposed range 0.05 to 2 s in steps of 0.05 s.
 - The date taken to a fraction of a second: EXIF keeps the seconds in DateTimeOriginal and the fraction in
-  SubSecTimeOriginal; whether Windows' property system gives the fraction in `System.Photo.DateTaken`, or it must be
-  read apart: [not yet checked].
+  SubSecTimeOriginal. Windows' `System.Photo.DateTaken` has the fraction in it when the file has SubSecTimeOriginal
+  (checked), but a value on a whole second cannot tell no fraction from .000. So whether there is one, and its value,
+  is read apart: SubSecTimeOriginal (EXIF 0x9291) through WIC's metadata reader, by the media store with the other
+  properties, in the background; the whole second comes from the date taken.
 - **Whole seconds only**: a picture whose date taken has no fraction (none in the file, or none Windows gives) cannot
   be held against `burstSeconds`. For such pictures only, the shots of the same camera taken in the same whole second
   are one burst, when the setting Settings > Media > Files, "Shots in the same second as one burst"
@@ -215,3 +218,33 @@ None.
   media pane, PICT3807.JPG focused: the child showed PICT3807.JPG, PICT3807.MRW and PICT3807.xmp; another picture
   focused: its group.
 - Not yet: the address box shows the `group:` location itself.
+
+### 6.2 Bursts and stacks
+
+- The date taken: Windows' `System.Photo.DateTaken` carries the fraction when the file has SubSecTimeOriginal, but
+  cannot tell none from .000; `src/Media/SubSec.cs` reads SubSecTimeOriginal through WIC's metadata query reader
+  (`/app1/ifd/exif/{ushort=37521}`, `/ifd/exif/...`), kept in the media store as `Imostra.SubSecTaken` beside
+  Windows' properties (`Library.Props` reads it apart). A burst takes the whole second from the date taken and the
+  fraction from it.
+- `src/Media/Bursts.cs`: `Find` is the rule of 3.2 (per camera, make and model; a chain of shots; with fractions by
+  `burstSeconds`, both without by the same whole second when `burstSameSecond` is on; a shot with a fraction and one
+  without never join); `Of` reads the properties through the media store; `Pictures` gives a folder's pictures, a RAW
+  behind a picture of its name left out.
+- The page asks the host (`bursts`) for the bursts among a pane's pictures while that pane shows bursts as one stack,
+  again when its pictures or the settings change. `media.js mediaPairs` folds a burst into the stack of its first
+  shot: the other shots and what they stand for behind it, their sidecars with it, a mark with the number of shots.
+- `burst:<path>` (`Groups.cs`): the focused shot's burst, each shot with its same-name files; the pane's head "Burst
+  of B1 (4 files)"; a shot in no burst lists its group, as `group:`. A list child of a pane showing bursts as one
+  stack follows to `burst:`, else to `group:`.
+- The burst icon in a pane of pictures' head (`media.js`, wrapping the frame's `drawHead`) and the action
+  `bursts.toggle` (Home > Filter, Group bursts; frame `actions.js` and `ribbonicons.js`, marked) set `pane.bursts`,
+  kept with the layout.
+- Settings > Media > Files: "Time between the shots of a burst" (`burstSeconds`, 0.2 s) and "Shots in the same second
+  as one burst" (`burstSameSecond`, on).
+- Sidecars along: `media.js` `PairOps` adds a picture's stack and sidecars to copy, cut, drag out and delete, except
+  in a group's pane; rename through the frame's companions setting.
+- Tests: unit (`BurstTests`): the cases of 3.9 for the rule, the fraction from EXIF's digits, the fraction read from a
+  JPEG and kept in the media store, and the bursts of the test folder `D:\prive\_TestImg\burst` (made for it: B1 to
+  B3 0.15 s apart with fractions, S1 and S2 in one whole second without, L1 alone, a sidecar B1.xmp). In the test
+  copy, that folder: each shot apart with the icon off; Group bursts on: B1 with "3 shots", S1 with "2 shots", L1
+  alone, the icon lit; B1 focused: the child pane at `burst:` showing B1.jpg, B1.xmp, B2.jpg, B3.jpg.

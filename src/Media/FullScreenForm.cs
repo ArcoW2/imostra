@@ -343,6 +343,20 @@ static class MediaOps
                         post(answer);
                     }), TaskScheduler.Default);
                 return true;
+            // The bursts among a pane's pictures (docs/plans/12-PLAN-accompanying-images.md 3.2), off the window's thread.
+            case "bursts":
+            {
+                var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
+                var seconds = msg["seconds"]?.GetValue<double>() is { } s and > 0 ? s : 0.2;
+                var same = msg["sameSecond"]?.GetValue<bool>() != false;
+                Groups.BurstSettings = (seconds, same);
+                _ = StaWorker.Once("bursts", () => Bursts.Of(ids, seconds, same)).ContinueWith(t => window.BeginInvoke(() => post(new JsonObject
+                {
+                    ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
+                    ["bursts"] = t.IsCompletedSuccessfully ? new JsonArray([.. t.Result.Select(b => (JsonNode)new JsonArray([.. b.Select(id => (JsonNode)id)]))]) : new JsonArray(),
+                })), TaskScheduler.Default);
+                return true;
+            }
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
                 _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>

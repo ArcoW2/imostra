@@ -49,7 +49,8 @@
         { "action": "refresh", "label": "Refresh" }, { "action": "drives.list", "label": "Drives", "stack": true, "tip": "D" } ] },
       { "name": "Filter", "corners": { "left": "filters.manage", "right": "filters.list" }, "items": [
         { "action": "filters.list", "size": "large" },
-        { "action": "hidden.toggle", "size": "large", "label": "Hidden", "tip": "H" } ] },
+        { "action": "hidden.toggle", "size": "large", "label": "Hidden", "tip": "H" },
+        { "action": "bursts.toggle", "size": "large", "label": "Group\nbursts", "tip": "B" } ] },
       { "name": "Show", "items": [
         { "action": "view.menu", "size": "large", "label": "Views" },
         { "action": "map.open", "size": "large", "label": "Map" },
