@@ -24,7 +24,7 @@ const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
 const sw = () => innerWidth, sh = () => innerHeight;
 
-// `keep`: until another picture is shown (one that is not there any more, docs/plans/07-PLAN-preload.md 3.8).
+// `keep`: until another picture is shown (one that is not there any more, docs/plans/executed/07-PLAN-preload.md 3.8).
 function note(text, keep = false) {
   const n = $('note');
   n.textContent = text;

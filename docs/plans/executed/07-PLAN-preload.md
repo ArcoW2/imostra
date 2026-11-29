@@ -1,12 +1,13 @@
 # Plan 07: Pictures preloaded into memory when a folder is opened
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-11-28: draft.
 - 2026-11-28: partly executed: everything but the measurements and the tests on a share and a removable drive.
 - 2026-11-28: partly executed: the measurements and tests on the share and the local disk.
 - 2026-11-28: partly executed: reading ahead through plan 06's pools; the budget 0 to 2048 MB.
 - 2026-11-29: partly executed: a drive pulled out or a folder gone; reading ahead tested on a USB stick.
+- 2026-11-29: executed.
 
 Builds on plan 01 (the media store, `/~media/file`, full screen 3.12, nothing waits 3.13). Plan 06 (reading by
 priority) gives it its place in the reading order; until that is built it runs as described in 3.3.
@@ -50,12 +51,9 @@ is back, and then read again.
 | Budget range | 512 MB by default; 0 (off) to 2048 MB | 3.5; 6.4 |
 | Not there | a drive pulled out, a share gone, a folder deleted or moved: kept, striped, read again when back | 3.8; 6.8 |
 | Tests on a removable drive | reading ahead on a USB stick; the stick pulled out and put back with Imostra open | 3.7; 6.8 |
+| Measurement: removable | the time to serve a picture with and without preloading on a USB stick | 3.7; 6.9 |
 
 ### Not yet built
-
-| Part | What | Waits for | Reference |
-|---|---|---|---|
-| Measurement: removable | the time to serve a picture with and without preloading on a stick or card | -- | 3.7 |
 
 ## 3. Details
 
@@ -275,3 +273,20 @@ to 0) each file came from the disk. A folder was used once only, so no run gets 
   - No stall logged through the pulls and the putting back.
   - This PC listed 214 ms and 355 ms after the stick came, measured by a tool waiting for it.
 - Unit: `AvailabilityTests` (the chain of folders; a folder gone and what was in it).
+
+### 6.9 Measured on a USB stick
+
+On this machine (3440 x 1440 screen), 2026-11-29, a 4 GB USB stick that reads about 15 MB/s (plan 06 6.3), pulled out
+and put back first so Windows' file cache held none of it; in a fresh test copy over CDP, as 6.7: every picture the
+pane shows fetched one after another as full screen asks it (a RAW with a JPEG of the same name: the JPEG). A different
+folder for each run.
+
+| Preloading | Folder | JPEG: answer, median (range) | Minolta MRW: answer, median (range) |
+|---|---|---|---|
+| off | 3 JPEGs, 8 MRW | 205 ms (189 to 218) | 1118 ms (1092 to 1378) |
+| on | 3 JPEGs, 14 MRW | 23 ms (22 to 23) | 10 ms (7 to 12) |
+
+- Reading ahead: the 17 pictures (21 MB in memory: the JPEGs as they are, the MRWs as screen-sized JPEGs) in 16.8 s
+  after the folder was opened.
+- A RAW without preloading is made at the screen's size when full screen asks it: over a second per picture on the
+  stick. Read ahead, it is there at once.

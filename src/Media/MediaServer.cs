@@ -115,7 +115,7 @@ static partial class MediaServer
     {
         if (!Path.IsPathFullyQualified(path)) return Answer.NotFound;
         // Read ahead (plan 07) is asked before the file is: its drive pulled out or its share gone, what was read is
-        // still shown (docs/plans/07-PLAN-preload.md 3.8).
+        // still shown (docs/plans/executed/07-PLAN-preload.md 3.8).
         async Task<bool> There() => await NetworkGuard.Reachable(path) && File.Exists(path);
         if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type))
         {

@@ -5,7 +5,7 @@ using Microsoft.Web.WebView2.Core;
 namespace Imostra.Media;
 
 /// <summary>
-/// The memory Imostra takes from Windows, for the bottom bar (docs/plans/07-PLAN-preload.md 3.6): the private bytes of
+/// The memory Imostra takes from Windows, for the bottom bar (docs/plans/executed/07-PLAN-preload.md 3.6): the private bytes of
 /// the host process and of its WebView2 processes (the browser, its renderers, GPU, utilities), with the preload
 /// cache's share. Measured with the host's tick, off the window's thread but for asking WebView2 its processes.
 /// </summary>

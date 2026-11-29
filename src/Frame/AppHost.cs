@@ -217,7 +217,7 @@ sealed class AppHost : ApplicationContext
             // Imostra: the media store kept up (gone entries, its size), every few minutes, in the background.
             if (++mediaTicks % 60 == 0) _ = Task.Run(Imostra.Media.Library.Maintain);
             _ = Task.Run(Imostra.Media.Library.Count);   // for the settings window, read when the cache info goes out
-            // Imostra: the memory the app takes, for the bottom bar (docs/plans/07-PLAN-preload.md 3.6).
+            // Imostra: the memory the app takes, for the bottom bar (docs/plans/executed/07-PLAN-preload.md 3.6).
             Imostra.Media.AppMemory.Tick(WebEnvironment, m => { foreach (var w in windows.ToList()) if (w.IsHandleCreated) w.Tell((JsonObject)m.DeepClone()); });
             var cacheInfo = CacheInfo();   // for a Settings pane (its folder cache row)
             foreach (var w in windows) w.Tell((JsonObject)cacheInfo.DeepClone());
@@ -228,7 +228,7 @@ sealed class AppHost : ApplicationContext
         Stalls = new Imostra.Media.StallWatch(stallAnchor, DataFolder.StateDir(DataDir));
         if (bookmarksToStart) StartBookmarks();   // Imostra
         // Imostra: a drive put in or pulled out: every page checks whether its panes' folders are there
-        // (docs/plans/07-PLAN-preload.md 3.8).
+        // (docs/plans/executed/07-PLAN-preload.md 3.8).
         Imostra.Media.DriveWatch.Start(() => Imostra.Media.Availability.TellWindows(this, drives: true));
         // The status line's disk icon: shown while the cache reads from disk or a share (a short read for one tick at
         // least); a window is told only when that changes.

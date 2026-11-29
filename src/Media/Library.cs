@@ -231,7 +231,7 @@ static class Library
         return made;
     }
 
-    // Its drive pulled out or its share gone (docs/plans/07-PLAN-preload.md 3.8): the thumbnail as the store has it for
+    // Its drive pulled out or its share gone (docs/plans/executed/07-PLAN-preload.md 3.8): the thumbnail as the store has it for
     // that path, so the panes and full screen still show it; nothing written.
     static MediaStore.Thumb? KeptThumb(string path, int px)
     {

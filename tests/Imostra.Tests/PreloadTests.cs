@@ -3,7 +3,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-// Pictures read ahead (docs/plans/07-PLAN-preload.md 3.2, 3.3, 3.7): the order in which room is made, and the order
+// Pictures read ahead (docs/plans/executed/07-PLAN-preload.md 3.2, 3.3, 3.7): the order in which room is made, and the order
 // in which a folder is read.
 public class PreloadCacheTests
 {

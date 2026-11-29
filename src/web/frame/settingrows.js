@@ -130,7 +130,7 @@ const SETTING_ROWS = [
     hint: 'When it is full, the tiles used longest ago go first. The Netherlands (down to zoom level 12) is kept whatever the size.' },
   { tab: 'Media', group: 'Map', name: 'mapThumbPx', kind: 'range', range: [24, 160, 4], unit: ' px', title: 'Pictures on the map',
     hint: 'The size of each picture on the map. Ctrl+M (or Home > Map) opens the map; M in full screen goes to it and back.' },
-  // Imostra: pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.5).
+  // Imostra: pictures read ahead into memory (docs/plans/executed/07-PLAN-preload.md 3.5).
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoFields', kind: 'infoFields', title: 'Information fields',
     hint: 'Which fields show, in this order, each with its name before it or not. GPS place: a name kept before, or found online when "Look up place names online" is on.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoEmpty', kind: 'toggle', title: 'Show fields without information',

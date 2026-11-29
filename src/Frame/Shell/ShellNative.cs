@@ -318,7 +318,7 @@ static class Native
         var name = DisplayName(item, Sigdn.DesktopAbsoluteParsing);
         // Imostra: a drive's root is its path. This PC's item of a removable drive (a USB stick) is not the item parsed
         // from "E:\" byte for byte, and got a token: the tree could not find a folder on it, nor tell it was pulled out
-        // (docs/plans/07-PLAN-preload.md 3.8). Foldex has the same.
+        // (docs/plans/executed/07-PLAN-preload.md 3.8). Foldex has the same.
         if (name.Length == 3 && char.IsAsciiLetter(name[0]) && name[1] == ':' && name[2] == '\\') return name;
         SHGetIDListFromObject(item, out var pidl);
         if (SHParseDisplayName(name, IntPtr.Zero, out var parsed, 0, out _) >= 0)

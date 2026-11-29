@@ -1,7 +1,7 @@
 namespace Imostra.Media;
 
 /// <summary>
-/// The pictures read ahead into memory (docs/plans/07-PLAN-preload.md 3.1, 3.2): only the bookkeeping, nothing read
+/// The pictures read ahead into memory (docs/plans/executed/07-PLAN-preload.md 3.1, 3.2): only the bookkeeping, nothing read
 /// here. Per folder its pictures and when it was last used; per picture what is kept, the file's size and date when it
 /// was read, and when it was seen (shown full screen or in the preview; 0: not yet).
 /// Making room goes by the folders' ranks, which the caller gives: 0 the active pane's folder, 1, 2, ... the other

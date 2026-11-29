@@ -308,7 +308,7 @@ function previewFollow() {
   frameShowGlobal(focus);
 }
 
-// ---------- Reading ahead (docs/plans/07-PLAN-preload.md 3.3) ----------
+// ---------- Reading ahead (docs/plans/executed/07-PLAN-preload.md 3.3) ----------
 
 // The host reads the panes' pictures ahead into memory: each page tells it, when that changes, the folder of each list
 // pane whose items it holds (a pane in its own page tells it there), its media files in its order and its focused

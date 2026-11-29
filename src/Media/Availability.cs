@@ -5,7 +5,7 @@ using Imostra.Frame.Shell;
 namespace Imostra.Media;
 
 /// <summary>
-/// Whether folders are there (docs/plans/07-PLAN-preload.md 3.8): a drive pulled out, a share gone, a folder deleted or
+/// Whether folders are there (docs/plans/executed/07-PLAN-preload.md 3.8): a drive pulled out, a share gone, a folder deleted or
 /// moved. The pages ask for the folders their panes show (<see cref="Check"/>); a pane on one that is not there keeps
 /// what it showed, striped, and so does the tree's row of it. Drives coming and going are told to the pages
 /// (<see cref="DriveWatch"/>), which then ask again.

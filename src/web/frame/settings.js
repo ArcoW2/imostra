@@ -348,7 +348,7 @@ function mediaStatusShown(s) {
   reading.textContent = !s.reading?.length ? '' : 'Reading: ' + s.reading.map(p => `${p.source} ${p.workers} worker(s)`
     + (p.running || p.waiting ? `, ${p.running} busy, ${p.waiting} waiting` : '') + (p.perSecond ? `, ${p.perSecond}/s` : '')
     + (p.remembered ? `, remembered ${p.remembered}` : '')).join('; ') + '.';
-  // Imostra: the pictures read ahead (docs/plans/07-PLAN-preload.md 3.5), under their own slider.
+  // Imostra: the pictures read ahead (docs/plans/executed/07-PLAN-preload.md 3.5), under their own slider.
   const pre = rows.find(r => r.def.name === 'preloadMB');
   if (!pre || !s.preload) return;
   let line = pre.el.querySelector('.st-now');

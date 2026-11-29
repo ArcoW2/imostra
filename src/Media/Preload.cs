@@ -5,7 +5,7 @@ using Imostra.Frame.Shell;
 namespace Imostra.Media;
 
 /// <summary>
-/// Pictures read ahead into memory when folders are shown (docs/plans/07-PLAN-preload.md): the active pane's folder
+/// Pictures read ahead into memory when folders are shown (docs/plans/executed/07-PLAN-preload.md): the active pane's folder
 /// first, then the other panes', each from its focused picture outward, from one background thread; each read is done
 /// by its source's pool at the lowest rank, after everything else there is for that source
 /// (docs/plans/executed/06-PLAN-reading-priorities.md). Full screen and the preview take a picture from here when it is in (<see cref="TryGet"/>).
