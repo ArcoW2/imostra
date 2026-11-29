@@ -17,12 +17,15 @@ changed and is written to the file only with a Save button, never by itself.
 
 I opens or closes a panel at the right edge of full screen, and the mouse pushed against the screen's right edge opens
 it too; opened by I it stays until I again or the end of full screen, opened by the mouse it closes as soon as the
-mouse leaves it. It never outlives full screen. The picture fits in the space left of it. The panel has
-three tabs: Information (every property Windows' property system knows of the file, grouped as Explorer's Details
-tab, the place of plan 09 under GPS), Histogram (drawn by the page from the picture shown), and Description (the
-picture's title, subject and comments as text boxes). A field Windows can write is editable; one it cannot is shown
-greyed. Changes are kept in the panel, marked, until Save writes them all at once through the property system off
-the window's thread; Revert drops them.
+mouse leaves it, unless its pin is clicked. It never outlives full screen. The picture fits in the space left of it.
+The panel has three tabs: Information (every property Windows' property system knows of the file, grouped as
+Explorer's Details tab, the place of plan 09 under GPS), Histogram (drawn by the page from the picture shown, as
+luminance with RGB or another view chosen and remembered), and Description (the comments as a text box, the other
+describing fields single-line). A field Windows can write is editable; one it cannot is shown greyed. With several
+pictures, a field the same in all shows its value, a different one is blank and marked; a change goes to all. Changes
+are kept in the panel, marked, until Save writes them through the property system off the window's thread, keeping
+the files' dates unless a setting says otherwise; Revert drops them. Leaving a picture with changes asks, or saves
+them when a setting says so.
 
 ## Status
 
@@ -35,13 +38,16 @@ the window's thread; Revert drops them.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the picture fits beside it; tabs; width | -- | 3.1 |
+| Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the pin; the picture fits beside it; tabs; width | -- | 3.1 |
 | Information | Every property of the file, grouped, read off the window's thread | -- | 3.2 |
-| Histogram | Luminance and RGB from the picture shown | Open question 3 | 3.3 |
-| Description | Title, subject, comments, tags as text | Open question 1 | 3.4 |
+| Histogram | Luminance with RGB, or luminance, RGB, one channel; the choice remembered | -- | 3.3 |
+| Description | Comments as a text box; title, subject, tags, authors, copyright single-line | -- | 3.4 |
 | Editing | Writable fields editable, changes marked, Revert | Panel | 3.5 |
-| Save | Changed properties written in one commit, off the window's thread; errors shown | Editing | 3.6 |
-| Keys | Full screen's keys kept out of the fields | Panel | 3.7 |
+| Several pictures | One value where all agree, blank and marked where they differ; a change to all | Open question 1 | 3.6 |
+| Save | Changed properties written off the window's thread, the dates kept (setting); errors shown | Editing | 3.7 |
+| Leaving with changes | Ask (Save, Discard, Cancel), or save (setting) | Save | 3.8 |
+| Keys | Full screen's keys kept out of the fields | Panel | 3.9 |
+| Settings | Width, keeping the dates, leaving with changes, the histogram's view | Panel | 3.10 |
 
 ## 3. Details
 
@@ -53,13 +59,17 @@ the window's thread; Revert drops them.
   - **I** (no Ctrl, Alt or Shift): it stays open until I is pressed again or full screen ends.
   - **The mouse pushed against the right edge** (on the screen's last column of pixels): it opens there and closes
     as soon as the mouse leaves the panel, or when full screen ends.
+- **The pin** in the panel's header shows which: pinned when I opened it, not pinned when the mouse did. Clicking the
+  pin pins the panel (it stays when the mouse leaves, until I or the end of full screen) or unpins it (it closes when
+  the mouse leaves it next). Working in the panel (clicking a field, typing, choosing a tab) does not change it.
+- I with the panel open closes it, however it was opened.
 - Full screen ending always closes it: the next full screen starts without it. It opens on the tab last used.
 - The picture fits in the screen's width less the panel's (the zoom's fit of plan 08 with a smaller area); zoomed,
   the view keeps its centre. The overview frame and the information of Alt+Space move to the area left of the panel.
-- Width: dragged at its left edge, kept as a setting (Settings > Media > Full screen); a default
-  `[not yet checked]` against a 1920 px screen.
-- Stepping to another picture (arrows, Ctrl+arrows, the map's Enter) shows that picture's information in the panel.
-  A video: Information and Description as for a picture; Histogram says it is for pictures only.
+- Width: dragged at its left edge, kept as a setting (3.10); a default `[not yet checked]` against a 1920 px screen.
+- Stepping to another picture (arrows, Ctrl+arrows, the map's Enter) shows that picture's information in the panel
+  (with changes not saved: 3.8). A video: Information and Description as for a picture; Histogram says it is for
+  pictures only.
 - Colours: the panel uses the look's colours (the frame's `look.js` variables), not full screen's black, so its
   fields read as the rest of Imostra's.
 
@@ -68,7 +78,7 @@ the window's thread; Revert drops them.
 - The host reads every property of the file's property store (`IPropertyStore`, `GetCount`/`GetAt`), with each
   one's display name, its group (the property description's `PKEY_PropGroup`-ordered list as Explorer's Details tab
   shows: Description, Origin, Image, Camera, Advanced photo, GPS, File) and whether it is writable
-  (`IPropertyStoreCapabilities.IsPropertyWritable`). The store is opened for writing only by Save (3.6); reading
+  (`IPropertyStoreCapabilities.IsPropertyWritable`). The store is opened for writing only by Save (3.7); reading
   opens it as now. On the STA worker (`Frame.Shell.StaWorker`), never the window's thread.
 - Values shown as Explorer shows them (`PSFormatForDisplay`), the raw value kept for editing.
 - Under GPS: the place of plan 09 (`Places`), when known; it is not a property and is not editable.
@@ -82,71 +92,102 @@ the window's thread; Revert drops them.
   `[not yet checked]` pixels on its long side, its pixels counted per channel in 256 bins, off the page's main
   work with `createImageBitmap` and a worker. HEIC and RAW: from the picture the host gives full screen (smaller
   than the file; said under the histogram).
-- Shown: luminance filled, R, G and B as lines over it; under it the share of clipped pixels at 0 and at 255 per
-  channel.
-- Not editable (it is the picture's, not its information); "All the info can be changed" applies to tabs 1 and 3.
+- Views, chosen above the histogram: **Luminance and RGB** (luminance filled, R, G and B as lines over it; the
+  default), Luminance, RGB (the three channels filled, overlapping), Red, Green, Blue. The view chosen is remembered
+  (3.10) for the next picture and the next full screen.
+- Under it: the share of clipped pixels at 0 and at 255 per channel shown.
+- Not editable (it is the picture's, not its information).
+- Several pictures (3.6): the histogram of the picture shown.
 
 ### 3.4 Description
 
-- The text properties that describe the picture, each as a text box: Title (`System.Title`: in a JPEG, EXIF's
-  ImageDescription and XMP's dc:title, which Windows writes together), Subject (`System.Subject`), Comments
-  (`System.Comment`), Tags (`System.Keywords`, one per line), Authors (`System.Author`), Copyright
-  (`System.Copyright`).
+- **Comments** (`System.Comment`): the picture's description, a text box of several lines filling the tab's top.
+- Below it, each a single-line field: Title (`System.Title`: in a JPEG, EXIF's ImageDescription and XMP's dc:title,
+  which Windows writes together), Subject (`System.Subject`), Tags (`System.Keywords`), Authors (`System.Author`),
+  Copyright (`System.Copyright`). Tags and Authors, which hold several values, are written in their line separated
+  by semicolons, as Explorer's Details tab does.
 - The same properties also show in Information; editing either is one change.
 
 ### 3.5 Editing
 
-- A writable field is edited in place: text as text, a number as a number box, a date as a date and time, Rating as
-  five stars, a list (Tags, Authors) one per line. A field Windows cannot write for this file type is greyed, with
-  the reason as hint ("Windows cannot write this for .cr2").
+- A writable field is edited in place: text as text (single-line, but Comments), a number as a number box, a date as
+  a date and time, Rating as five stars, a list (Tags, Authors) as one line separated by semicolons. A field Windows
+  cannot write for this file type is greyed, with the reason as hint ("Windows cannot write this for .cr2").
 - GPS: the decimal latitude and longitude are what is edited; Save writes them as Windows wants
   (`System.GPS.Latitude`/`Longitude` as degrees, minutes, seconds and `LatitudeRef`/`LongitudeRef`), the decimal
   ones being read-only in the property system.
 - A changed field is marked, and the tab with it; Save and Revert at the panel's bottom are enabled while there is a
   change. Revert puts every field back to what was read.
 
-### 3.6 Save
+### 3.6 Several pictures
 
-- Save sends the changed properties (name, raw value) to the host, which opens the file's store `GPS_READWRITE` on
-  the STA worker, sets each one, and commits once. The panel shows "Saving..." meanwhile, then reads the file again.
+- The panel can show and edit the information of several pictures at once (which pictures: open question 1). Its
+  header says how many ("12 pictures").
+- Every field of Information and Description: when it holds the same value in all of them, that value is shown;
+  otherwise the field is blank, with an icon in front of it saying the values differ (its hint: "Different in these
+  pictures"). A field that is writable in some of them only is editable, and Save says which files it could not
+  write.
+- A field changed is written to all of them; a field left as it was is not touched, so each file keeps its own value.
+- Read off the window's thread as 3.2, the pictures one after another; the panel fills in as they come.
+
+### 3.7 Save
+
+- Save sends the changed properties (name, raw value) and the files to the host, which, per file, opens its store
+  `GPS_READWRITE` on the STA worker, sets each one, and commits once. The panel shows "Saving..." meanwhile, then reads
+  the files again.
+- **The files' dates**: by default kept as they were. The host reads the file's created and modified date before
+  writing and sets them back after the commit. A setting (3.10) lets the write change them instead.
+- The media store and the thumbnails must hear of the change themselves when the dates are kept (their caches key on
+  size and date, which may then be unchanged): Save tells the library the file changed (`Library`, as a file changed on
+  disk), and every window's panes ask its thumbnail and values again.
 - A failure (file read-only, in use, the handler refusing a value) is shown in the panel with Windows' message; the
   changes stay so they can be saved again or reverted.
-- The file's date changes with the write; the media store and the thumbnails pick it up as any changed file
-  (Library's cache keys on size and date). Whether to keep the file's modified date: open question 2.
 - Writing goes through Windows' handlers only (WIC for JPEG, TIFF, PNG; the HEIF extension for HEIC; Media
   Foundation for MP4); Imostra writes no format itself. Which file types turn out writable: `[not yet checked]`,
   tested per type during the build.
 
-### 3.7 Keys
+### 3.8 Leaving with changes
+
+- Changes not saved, and the panel is about to show something else or go: stepping to another picture, full screen
+  ending, the panel closed by I, or (opened by the mouse, not pinned) the mouse leaving it.
+- By default the panel asks: Save, Discard, Cancel. Cancel stays on the picture with the panel open (the mouse having
+  left: the panel stays until the question is answered). A setting (3.10) saves them instead, without asking.
+
+### 3.9 Keys
 
 - While the focus is in a field, the keys go to the field: I, M, P, Z, Space, the arrows, + and - do not act on full
   screen. Escape in a field leaves the field (the focus back to the picture), it does not close full screen. Ctrl+S
   is Save while the panel has a change.
-- With the focus on the picture, the keys of plan 08 and 09 work as before; I closes the panel (open question 6 for
-  a panel the mouse opened).
+- With the focus on the picture, the keys of plan 08 and 09 work as before; I closes the panel.
 
-### 3.8 Tests
+### 3.10 Settings
+
+Settings > Media > Full screen:
+- The panel's width (also set by dragging its edge).
+- "Keep the files' dates when saving information": on by default.
+- "Information changed and not saved": Ask (default) or Save.
+- The histogram's view: set by choosing it in the panel; Luminance and RGB by default.
+
+### 3.11 Tests
 
 - Unit: the GPS decimal to degrees, minutes, seconds and back; the histogram's bins of a known small picture
-  (fullscreenzoom.js's plain functions, Jint, as plan 08's).
-- Host: a JPEG copy in the test folder: Title, Rating, Tags and GPS written, read back by the property system;
-  a read-only file: the error shown, nothing lost.
-- In the test copy over CDP: I opens and closes; the mouse at the right edge opens it and leaving it closes it; full
-  screen ended and opened again: no panel; the picture refits; stepping shows the next picture's
-  information; a change marked, Revert; Save and the pane's column showing the new value; keys typed in a field do
-  not step or zoom.
+  (fullscreenzoom.js's plain functions, Jint, as plan 08's); the values of several pictures merged (the same, or
+  different: blank and marked).
+- Host: a JPEG copy in the test folder: Comments, Title, Rating, Tags and GPS written, read back by the property
+  system; its dates the same after the write with the setting on, changed with it off; a read-only file: the error
+  shown, nothing lost; two files with different titles and one tag changed: each keeps its title, both get the tag.
+- In the test copy over CDP: I opens and closes; the mouse at the right edge opens it and leaving it closes it; the
+  pin keeps it; full screen ended and opened again: no panel; the picture refits; stepping shows the next picture's
+  information; a change marked, Revert; stepping with a change asks, and saves with the setting; Save and the pane's
+  thumbnail and column showing the new value with the dates kept; keys typed in a field do not step or zoom; the
+  histogram's view kept for the next full screen.
 
 ## 4. Open questions
 
-1. "The jpeg description": is that only Title (EXIF ImageDescription, what Explorer calls Title), or the set of 3.4
-   (Title, Subject, Comments, Tags, Authors, Copyright)?
-2. Save changes the file's modified date. Keep it as it was (Imostra sets it back after the write), or let it change?
-3. The histogram: luminance with RGB lines as in 3.3, or a choice (luminance, RGB, each channel)?
-4. Unsaved changes and stepping to another picture or closing full screen: ask (Save, Discard, Cancel), or drop them
-   silently, or save them?
-5. Several selected pictures: should the panel also edit a field for all selected at once (as Explorer does for a
-   selection), or is it one picture at a time?
-6. The panel opened by the mouse, then I pressed: does I close it (I always toggles), or keep it open as if I had
-   opened it, so it no longer closes when the mouse leaves?
+1. Several pictures in full screen: full screen shows one picture at a time. Which pictures does the panel work on?
+   Proposal: when full screen was opened with more than one item selected in the pane, the panel has a switch in its
+   header, "This picture" or "All N selected", starting on "All N selected"; stepping changes the picture shown and
+   the histogram, not the set the panel edits. Opened with one item selected (or none), it is always the picture
+   shown.
 
 ## 5. (not used)
