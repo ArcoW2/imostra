@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-11-27: draft.
 - 2026-11-28: partly executed: everything but the measurements on a removable drive and of RAW files.
+- 2026-11-29: partly executed: a first measurement of RAW files on a USB stick.
 
 Taken out of plan 01 (3.13) while building it. Plan 01 built the rule that nothing is read on the window's thread
 (every listing, decode and store access is in the background) and a watch that logs stalls. What is left, ordering
@@ -48,7 +49,7 @@ drive, has a pool of its own. The tree reads the folders on the path to the acti
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Measuring: removable, RAW | the tool on a USB stick or card, and on RAW files Windows has not seen yet | a removable drive; a RAW folder not shown before | 3.3; 6.3 |
+| Measuring: removable, RAW | the workers compared on a USB stick or card, with RAW files Windows has not seen yet | RAW folders on the stick not shown before, several, each with enough files | 3.3; 6.3 |
 
 ## 3. Details
 
@@ -191,8 +192,15 @@ None.
   (sizes differ); adapting settled on 3 workers, 175 files in 8.1 s.
 - The processor's use the tool shows stays low (0 to 27 percent of the process): Windows' thumbnail extraction for
   these files does not run in the tool's own process all the time [not checked where].
-- Not measured: a removable drive (none here); a local hard disk (none here); RAW files Windows has not seen (the
-  only RAW folder, five MRW files, was in Windows' thumbnail cache from plan 08's tests).
+- 2026-11-29, a 4 GB USB stick (E:\, Minolta MRW files of about 12 MB, in its root only), 1 worker each:
+  - Two MRW files nothing had read before: thumbnails (192 px) 2 files in 0.3 s; read whole 14.7 MB/s (1.6 s for
+    23.1 MB). The thumbnail's MB/s is not a read rate: Windows takes the picture embedded in the RAW file.
+  - Imostra's screen-sized picture of an MRW (1920 px, as full screen and reading ahead make it): 469 and 562 ms for
+    the two files above; 1291 ms, then 321, 298 and 275 ms for four others after the test copy had shown them.
+  - Not usable: reading the root's 17 MRW files whole after the test copy had shown them gave 2333 MB/s, Windows' file
+    cache, not the stick.
+- Not measured: the workers compared on a removable drive (its root is one folder, and the tool needs a fresh folder
+  per run); a local hard disk (none here).
 
 ### 6.4 The tree's path first
 
