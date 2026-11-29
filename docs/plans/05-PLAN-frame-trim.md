@@ -22,7 +22,9 @@ The parts left out are taken out of the frame one at a time, each where it is a 
 buttons and actions, its settings rows and defaults, its host requests, and its tests. Where a part is woven into a
 file that stays (`web/frame/app.js`, `MainForm.cs`), its code there goes too, marked `// Imostra: removed <part>` at
 the place, so a diff against Foldex shows it. Until a part is out, its ribbon buttons are hidden from Imostra's ribbon
-so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` loses the files taken out.
+so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` loses the files taken out. The scrap
+stays: a scrap pane is a normal files pane whose items come from a list kept in memory instead of a folder, with
+everything a pane of pictures has (views, preview, full screen, editing), and its dotted frame.
 
 ## Status
 
@@ -38,7 +40,8 @@ so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` lo
 | Ribbon first | Imostra's own ribbon: the parts left out off it | open question 1 | 3.1 |
 | Macros | macros, macro language, macro pane, macro files | -- | 3.2 |
 | Bars and bookmarks | bars, bookmarks, quick access, bookmark folders | open question 2 | 3.2 |
-| Search and scrap | Find, scraps, Everything, Windows search, text search | open question 2 | 3.2 |
+| Scrap pane as a pane of pictures | the scrap's items fed from memory, everything else as a pane of pictures | -- | 3.4 |
+| Search | Find, Everything, Windows search, text search | open question 2 | 3.2 |
 | The rest | multi-rename, filter sets, preview plugins, folder sizes, elevation, languages, profiles | open question 2 | 3.2 |
 | Tests | the frame's tests of what is gone removed; the rest must pass | -- | 3.3 |
 
@@ -59,6 +62,20 @@ so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` lo
 - Order: macros first (most code, fewest ties: `macrolang.js`, `macros.js`, `macrospane.js`, `MacroRun.cs`,
   `MacrosFile.cs`, Jint), then the others.
 
+### 3.4 The scrap pane
+
+- The scrap stays. A scrap pane is a normal files pane in every way but where its items come from: a list kept in
+  memory (what was put in or found), not a folder on disk. It keeps its dotted frame, so it is told from a folder's
+  pane at a glance.
+- Everything else is the same as a pane of pictures (plan 01 3.6, Imostra's media pane): the views (the thumbnail
+  layouts, Details, Cards), the columns, the preview following its focus, a double click for full screen stepping
+  through its pictures, the marks on thumbnails, the Edit info pane, turning and flipping (plan 13), copy, move,
+  delete, rename. Editing writes where it would for that file in its folder, a RAW's information to its .xmp sidecar
+  beside it (plan 14) included.
+- Where the frame's scrap pane differs from a pane of pictures today (`ScrapView` in `web/frame/app.js`, Imostra's
+  wrappers in `media.js` that pass scraps over: the media filter, the stacks, the group following): the differences
+  go, as far as the feeder allows (a scrap has no folder to watch: its items are checked when shown, as now).
+
 ### 3.3 Tests
 
 - After each part: `dotnet build` without new warnings, `dotnet test`, and the app started in the test copy showing a
@@ -68,6 +85,6 @@ so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` lo
 
 1. **The ribbon.** Should Imostra's ribbon be laid out now (3.1, a proposal per tab), or stay Foldex's with the left
    out parts' buttons hidden until a ribbon plan of its own? Suggestion: laid out now, small.
-2. **What stays after all.** Some parts left out may be wanted in a media viewer: bookmarks and quick access (favourite
-   photo folders), search (find pictures by name or date), folder sizes. Take them out as plan 01 says, or keep any?
-   Suggestion: keep bookmarks and quick access, take the rest out.
+2. **What stays after all.** The scrap stays (3.4). Other parts left out may be wanted in a media viewer: bookmarks and
+   quick access (favourite photo folders), search (find pictures by name or date), folder sizes. Take them out as
+   plan 01 says, or keep any? Suggestion: keep bookmarks and quick access, take the rest out.
