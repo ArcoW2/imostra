@@ -1,4 +1,4 @@
-# 11 Full screen: the information panel
+# 11 Full screen: the information panel, and the Edit info pane
 
 Status: not started; see Status below.
 - 2026-11-28: draft.
@@ -11,7 +11,8 @@ places of GPS locations).
 In full screen there is no way to see everything known of a picture, nor to change it. The information of plan 08
 (Alt+Space) shows a few chosen fields over the picture, read-only. Wanted: a key, I, that opens a panel at the right
 side with tabs: all of the picture's information, its histogram, and its description. Everything in it can be
-changed and is written to the file only with a Save button, never by itself.
+changed and is written to the file only with a Save button, never by itself. The same, with editing, is wanted outside
+full screen too, as a pane, where several selected pictures can be edited at once.
 
 ## 2. The solution, in brief
 
@@ -21,8 +22,10 @@ mouse leaves it, unless its pin is clicked. It never outlives full screen. The p
 The panel has three tabs: Information (every property Windows' property system knows of the file, grouped as
 Explorer's Details tab, the place of plan 09 under GPS), Histogram (drawn by the page from the picture shown, as
 luminance with RGB or another view chosen and remembered), and Description (the comments as a text box, the other
-describing fields single-line). A field Windows can write is editable; one it cannot is shown greyed. With several
-pictures, a field the same in all shows its value, a different one is blank and marked; a change goes to all. Changes
+describing fields single-line). A field Windows can write is editable; one it cannot is shown greyed. Outside full
+screen the same tabs are a pane, Edit info (Ctrl+Alt+I, or the View ribbon's Edit info button under Info), working on
+the selected items of the pane with the keyboard; with several, a field the same in all shows its value, a different
+one is blank and marked, and a change goes to all. Full screen's panel is for the picture shown. Changes
 are kept in the panel, marked, until Save writes them through the property system off the window's thread, keeping
 the files' dates unless a setting says otherwise; Revert drops them. Leaving a picture with changes asks, or saves
 them when a setting says so.
@@ -43,7 +46,8 @@ them when a setting says so.
 | Histogram | Luminance with RGB, or luminance, RGB, one channel; the choice remembered | -- | 3.3 |
 | Description | Comments as a text box; title, subject, tags, authors, copyright single-line | -- | 3.4 |
 | Editing | Writable fields editable, changes marked, Revert | Panel | 3.5 |
-| Several pictures | One value where all agree, blank and marked where they differ; a change to all | Open question 1 | 3.6 |
+| Edit info pane | The tabs as a pane: Ctrl+Alt+I, the View ribbon's Edit info; the selected items of the pane with the keyboard | Panel | 3.12 |
+| Several pictures | In the pane: one value where all agree, blank and marked where they differ; a change to all | Edit info pane | 3.6 |
 | Save | Changed properties written off the window's thread, the dates kept (setting); errors shown | Editing | 3.7 |
 | Leaving with changes | Ask (Save, Discard, Cancel), or save (setting) | Save | 3.8 |
 | Keys | Full screen's keys kept out of the fields | Panel | 3.9 |
@@ -97,7 +101,7 @@ them when a setting says so.
   (3.10) for the next picture and the next full screen.
 - Under it: the share of clipped pixels at 0 and at 255 per channel shown.
 - Not editable (it is the picture's, not its information).
-- Several pictures (3.6): the histogram of the picture shown.
+- In the Edit info pane (3.12): the histogram of the focused item when it is a picture.
 
 ### 3.4 Description
 
@@ -121,8 +125,8 @@ them when a setting says so.
 
 ### 3.6 Several pictures
 
-- The panel can show and edit the information of several pictures at once (which pictures: open question 1). Its
-  header says how many ("12 pictures").
+- The Edit info pane (3.12) shows and edits the information of every item selected in the pane it follows; its
+  header says how many ("12 pictures"). Full screen's panel is always for the picture shown, one at a time.
 - Every field of Information and Description: when it holds the same value in all of them, that value is shown;
   otherwise the field is blank, with an icon in front of it saying the values differ (its hint: "Different in these
   pictures"). A field that is writable in some of them only is editable, and Save says which files it could not
@@ -156,7 +160,7 @@ them when a setting says so.
 ### 3.9 Keys
 
 - While the focus is in a field, the keys go to the field: I, M, P, Z, Space, the arrows, + and - do not act on full
-  screen. Escape in a field leaves the field (the focus back to the picture), it does not close full screen. Ctrl+S
+  screen (in the Edit info pane: nor on the panes). Escape in a field leaves the field (the focus back to the picture), it does not close full screen. Ctrl+S
   is Save while the panel has a change.
 - With the focus on the picture, the keys of plan 08 and 09 work as before; I closes the panel.
 
@@ -180,14 +184,23 @@ Settings > Media > Full screen:
   pin keeps it; full screen ended and opened again: no panel; the picture refits; stepping shows the next picture's
   information; a change marked, Revert; stepping with a change asks, and saves with the setting; Save and the pane's
   thumbnail and column showing the new value with the dates kept; keys typed in a field do not step or zoom; the
-  histogram's view kept for the next full screen.
+  histogram's view kept for the next full screen; Ctrl+Alt+I and the ribbon's Edit info open the pane, which follows
+  the selection; three pictures with different titles selected: Title blank and marked, a tag added to all three.
+
+### 3.12 The Edit info pane
+
+- Outside full screen, the panel's tabs (Information, Histogram, Description) are a pane of their own: Edit info.
+  Docked or floating, as the frame's other panes (a pane of the layout like Info).
+- Opened and closed by **Ctrl+Alt+I** (action `info.edit`; Alt+I stays the Info pane, `info.toggle`) and by the View
+  ribbon's **Edit info** button, under the Info button in the Preview group.
+- It follows the pane with the keyboard, as the Info pane does, but works on that pane's **selected** items, not only
+  the focused one (several: 3.6). Folders and files that are no pictures or videos in the selection are left out, the
+  header saying so ("12 pictures; 2 other items left out").
+- Editing, Save, Revert, the dates and leaving with changes as in full screen (3.5, 3.7, 3.8): leaving is the
+  selection changing or the pane closing with changes not saved.
 
 ## 4. Open questions
 
-1. Several pictures in full screen: full screen shows one picture at a time. Which pictures does the panel work on?
-   Proposal: when full screen was opened with more than one item selected in the pane, the panel has a switch in its
-   header, "This picture" or "All N selected", starting on "All N selected"; stepping changes the picture shown and
-   the histogram, not the set the panel edits. Opened with one item selected (or none), it is always the picture
-   shown.
+None.
 
 ## 5. (not used)
