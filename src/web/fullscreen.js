@@ -22,7 +22,7 @@ const details = new Map();   // id -> { props, place }: from the host, for the i
 
 const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
-// The room for the picture: the screen less the information panel while it is open (docs/plans/11-PLAN-fullscreen-info-panel.md 3.1).
+// The room for the picture: the screen less the information panel while it is open (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.1).
 const sw = () => innerWidth - panelWidth(), sh = () => innerHeight;
 
 // `keep`: until another picture is shown (one that is not there any more, docs/plans/executed/07-PLAN-preload.md 3.8).
@@ -431,7 +431,7 @@ addEventListener('resize', () => {
   else if (shown?.width) sized(shown.width, shown.height, true);
 });
 
-// ---------- The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md 3.1) ----------
+// ---------- The information panel (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.1) ----------
 
 // Opened by I (pinned: until I or the end of full screen) or by the mouse pushed against the right edge (not pinned:
 // it closes when the mouse leaves it); the pin in its header switches. Its width a setting, dragged at its left edge.

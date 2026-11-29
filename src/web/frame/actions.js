@@ -242,7 +242,7 @@ action('preview.nextViewer', { title: 'Next viewer', hint: "the preview's file i
 const ownPreview = info =>layout.followers(activePane ?? '').some(f => f.kind === 'preview' && !!f.info === info);
 action('preview.pane', { title: 'Pane preview', hint: 'a preview of the active pane only: its child, following its focused item', group: 'view',
   enabled: () => !!activeView() && !(activeView() instanceof PreviewView), checked: () => ownPreview(false), run: () => togglePanePreview(activePane, false) });
-// Imostra: the Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md 3.12; media.js EditInfoView).
+// Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12; media.js EditInfoView).
 action('info.edit', { title: 'Edit info', hint: "a pane to see and change the information of the selected pictures: every field, the histogram, the description; Save writes it",
   group: 'view', checked: () => !!paneOfKind('editinfo'), run: () => editInfoToggle() });
 action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane only: its child, following its focused item', group: 'view',

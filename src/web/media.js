@@ -426,7 +426,7 @@ addEventListener('keydown', e => {
   else previewPlayPause();
 });
 
-// ---------- The Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md 3.12) ----------
+// ---------- The Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12) ----------
 
 // The information panel (infopanel.js) as a pane of its own, docked or floating: it follows the pane with the keyboard
 // and works on its selected pictures and videos (the focused one when none is selected); folders and other files are
@@ -447,6 +447,20 @@ class EditInfoView extends PageView {
   receive(m) {
     if (m.kind === 'host') askHost(m.msg).then(value => this.send({ kind: 'answer', key: `answer:${m.req}`, req: m.req, value }));
     else if (m.kind === 'setSetting') post({ op: 'setSetting', name: m.name, value: m.value });
+    else if (m.kind === 'leaving') this.leaving?.get(m.req)?.ack();
+    else if (m.kind === 'left') this.leaving?.get(m.req)?.done(m.ok);
+  }
+  // Closing (app.js closePane, marked Imostra): its page asks about changes not saved, or saves them (3.8); a page that
+  // does not say within a second that it is asking (a window already going) lets it close.
+  beforeClose() {
+    this.leaving ??= new Map();
+    const req = ++editInfoAsks;
+    return new Promise(resolve => {
+      const done = ok => { this.leaving.delete(req); resolve(ok); };
+      const timer = setTimeout(() => done(true), 1000);
+      this.leaving.set(req, { ack: () => clearTimeout(timer), done });
+      this.send({ kind: 'leave', key: `leave:${req}`, req });
+    });
   }
   follow() {
     const pane = id => { const v = views.get(id); return v && !(v instanceof PreviewView) && (v instanceof ListView || v instanceof TreeView) ? v : null; };
@@ -465,6 +479,7 @@ class EditInfoView extends PageView {
   }
   tabTitle() { return 'Edit info'; }
 }
+let editInfoAsks = 0;
 const editInfoSettings = () => ({ keepDates: settings.infoKeepDates !== false, unsaved: settings.infoUnsaved === 'save' ? 'save' : 'ask' });
 // Ctrl+Alt+I, View > Edit info (the action info.edit, frame actions.js): opened, or closed when it is open.
 function editInfoToggle() {

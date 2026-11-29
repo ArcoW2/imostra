@@ -6,7 +6,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>The information panel's reading and writing (docs/plans/11-PLAN-fullscreen-info-panel.md 3.11): a JPEG's
+/// <summary>The information panel's reading and writing (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.11): a JPEG's
 /// properties written through Windows' property system and read back, its dates kept or not, GPS as degrees.</summary>
 public class InfoEditTests
 {

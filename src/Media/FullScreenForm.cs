@@ -135,7 +135,7 @@ sealed class FullScreenForm : Form
         ["infoBandColour"] = Choice(values, "fullScreenInfoBandColour", ""),
         ["infoBandOpacity"] = Number(values, "fullScreenInfoBandOpacity", 50, 0, 100),
         ["infoSize"] = Number(values, "fullScreenInfoSize", 14, 8, 72),
-        // The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md 3.10).
+        // The information panel (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.10).
         ["infoWidth"] = Number(values, "infoPanelWidth", 420, 260, 1600),
         ["infoKeepDates"] = Bool(values, "infoKeepDates", true),
         ["infoUnsaved"] = Choice(values, "infoUnsaved", "ask", "ask", "save"),
@@ -205,7 +205,7 @@ sealed class FullScreenForm : Form
                 break;
             case "infoRead":
             case "infoSave":
-                // The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md), as the windows' pages ask it.
+                // The information panel (docs/plans/executed/11-PLAN-fullscreen-info-panel.md), as the windows' pages ask it.
                 _ = InfoOps.Answer(msg).ContinueWith(t => BeginInvoke(() => Send(t.Result)), TaskScheduler.Default);
                 break;
             case "setSetting":
@@ -299,7 +299,7 @@ static class MediaOps
                     .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
                         ["available"] = t.IsCompletedSuccessfully ? t.Result : new JsonObject() })), TaskScheduler.Default);
                 return true;
-            // The information panel / Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md): read and save, off
+            // The information panel / Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md): read and save, off
             // the window's thread.
             case "infoRead":
             case "infoSave":
@@ -339,7 +339,7 @@ static class MediaOps
     }
 }
 
-/// <summary>The information panel's requests (docs/plans/11-PLAN-fullscreen-info-panel.md 3.2, 3.6, 3.7), answered as
+/// <summary>The information panel's requests (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.2, 3.6, 3.7), answered as
 /// { event: "answer", req, ... } for the page that asked.</summary>
 static class InfoOps
 {
@@ -349,9 +349,13 @@ static class InfoOps
         JsonObject result;
         try
         {
-            result = msg["op"]?.GetValue<string>() == "infoSave"
-                ? await InfoEdit.SaveMany(ids, msg["changes"] as JsonObject ?? [], msg["keepDates"]?.GetValue<bool>() != false)
-                : await InfoEdit.ReadMany(ids);
+            if (msg["op"]?.GetValue<string>() == "infoSave")
+                result = await InfoEdit.SaveMany(ids, msg["changes"] as JsonObject ?? [], msg["keepDates"]?.GetValue<bool>() != false);
+            else
+            {
+                result = await InfoEdit.ReadMany(ids);
+                await AddPlace(result);
+            }
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
@@ -360,5 +364,32 @@ static class InfoOps
         result["event"] = "answer";
         result["req"] = msg["req"]?.DeepClone();
         return result;
+    }
+
+    /// <summary>How long the panel waits for a place name asked online; later, it is kept for the next time [chosen,
+    /// not measured].</summary>
+    const int PlaceWaitMs = 2000;
+
+    // The place of the GPS position (plan 09), read-only after the decimal longitude: the name kept, or asked online
+    // when allowed; else why it is unknown. Several pictures: only when they share the position.
+    static async Task AddPlace(JsonObject read)
+    {
+        var gps = read["groups"]?.AsArray().OfType<JsonObject>().FirstOrDefault(g => g["title"]?.GetValue<string>() == "GPS");
+        if (gps?["fields"] is not JsonArray fields) return;
+        double? Value(string name) => fields.OfType<JsonObject>().FirstOrDefault(f => f["name"]?.GetValue<string>() == name)?["value"] is JsonValue v
+            && v.TryGetValue<double>(out var d) ? d : null;
+        if (Value(InfoEdit.GpsLat) is not { } lat || Value(InfoEdit.GpsLon) is not { } lon) return;
+        var online = Places.Online((await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"]);
+        var find = Places.Find(lat, lon, online);
+        var name = await Task.WhenAny(find, Task.Delay(PlaceWaitMs)) == find ? find.Result : null;
+        var text = name
+            ?? (!online ? "unknown (Allow Imostra to go online, App > Internet, and Look up place names online, to look it up)"
+                : find.IsCompleted ? "not found" : "being looked up; shown the next time");
+        var at = fields.OfType<JsonObject>().ToList().FindIndex(f => f["name"]?.GetValue<string>() == InfoEdit.GpsLon);
+        fields.Insert(at + 1, new JsonObject
+        {
+            ["name"] = "place", ["title"] = "Place", ["kind"] = "text", ["shown"] = text, ["value"] = name, ["writable"] = false,
+            ["reason"] = "Found from the GPS position (plan 09)",
+        });
     }
 }

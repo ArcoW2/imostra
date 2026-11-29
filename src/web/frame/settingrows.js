@@ -155,7 +155,7 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandColour', kind: 'colour', title: 'Information band colour', hint: 'Default: black.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoBandOpacity', kind: 'range', range: [0, 100, 5], unit: '%', title: 'Information band opacity' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenInfoSize', kind: 'range', range: [8, 72, 1], unit: ' px', title: 'Information text size' },
-  // Imostra: the information panel (I, or the mouse at the right edge) and the Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md 3.10).
+  // Imostra: the information panel (I, or the mouse at the right edge) and the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.10).
   { tab: 'Media', group: 'Full screen', name: 'infoPanelWidth', kind: 'range', range: [260, 1600, 10], unit: ' px', title: 'Information panel width',
     hint: 'The panel I opens at the right of full screen; also set by dragging its left edge.' },
   { tab: 'Media', group: 'Full screen', name: 'infoKeepDates', kind: 'toggle', title: "Keep the files' dates when saving information",

@@ -1,5 +1,5 @@
 'use strict';
-// The Edit info pane's page (docs/plans/11-PLAN-fullscreen-info-panel.md 3.12; its pane: media.js EditInfoView): the
+// The Edit info pane's page (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12; its pane: media.js EditInfoView): the
 // information panel for what the window says (target: the selected pictures, the focused one for the histogram), its
 // reading and saving asked of the host through the window. A new selection with changes not saved: asked first (3.8);
 // Cancel keeps the pictures it had.
@@ -36,6 +36,13 @@ function pictureOf(id) {
   img.onload = () => editPanel.pictureChanged();
   return img;
 }
+
+// The pane about to close (media.js EditInfoView.beforeClose): changes asked about or saved first (3.8); at once a
+// word that it is asking, then whether it may go.
+paneHandlers.leave = async m => {
+  toWindow({ kind: 'leaving', req: m.req });
+  toWindow({ kind: 'left', req: m.req, ok: await editPanel.leave() });
+};
 
 const sameIds = (a, b) => a.length === b.length && a.every((id, k) => id.toLowerCase() === b[k]?.toLowerCase());
 let pending = null, busy = false;

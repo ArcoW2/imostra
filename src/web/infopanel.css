@@ -8,7 +8,14 @@
 .ip-map-pin circle { fill: #fff; }
 .ip .ip-map-open { margin: 4px 0 4px 6px; }
 
-/* The information panel (infopanel.js; docs/plans/11-PLAN-fullscreen-info-panel.md): in the look's colours (the theme's
+/* The changes not saved, under the tabs (infopanel.js marks): never scrolled away. */
+.ip-changes { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: color-mix(in srgb, var(--accent, #58a6ff) 18%, var(--bg, #1e1f22));
+  border-bottom: 1px solid var(--accent, #58a6ff); }
+.ip-changes[hidden] { display: none; }
+.ip-count { flex: 1; font-weight: 600; }
+select.ip-edit { padding: 2px 4px; }
+
+/* The information panel (infopanel.js; docs/plans/executed/11-PLAN-fullscreen-info-panel.md): in the look's colours (the theme's
    variables, set on the panel by its page), not full screen's black. */
 .ip {
   display: flex;

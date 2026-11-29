@@ -4305,6 +4305,17 @@ function followParent(id) {
 function closePane(id) {
   const view = views.get(id);
   if (!view) return;
+  // Imostra: a pane that asks before it goes (the Edit info pane with changes not saved: media.js EditInfoView).
+  if (view.beforeClose && !view.closeAsked) {
+    view.closeAsked = true;
+    view.beforeClose().then(ok => {
+      view.closeAsked = false;
+      if (!ok) return;
+      view.beforeClose = null;
+      closePane(id);
+    });
+    return;
+  }
   // Imostra: the global preview and Info pane keep where they were, for Alt+P / Alt+I (globalPane).
   if (view === preview || view === infoPane) {
     const pane = layout.pane(id);

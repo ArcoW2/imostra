@@ -1,8 +1,9 @@
 # 11 Full screen: the information panel, and the Edit info pane
 
-Status: partly executed; see Status below.
+Status: executed; see Status below.
 - 2026-11-28: draft.
 - 2026-11-29: partly executed: the panel in full screen, the Edit info pane, reading, editing, saving, several pictures, the histogram, the settings.
+- 2026-11-29: executed.
 
 Builds on plan 08 (full screen, its zoom and the information over the picture with Alt+Space) and plan 09 (the
 places of GPS locations).
@@ -50,14 +51,12 @@ them when a setting says so.
 | Settings | Width, keeping the dates, leaving with changes | 3.10; 6.5 |
 | GPS writing | The decimal latitude and longitude written (WIC, lossless, checked), JPEG and TIFF | 3.5; 6.2 |
 | Pin on the map | Set on the map: the position by a pin on a map in the panel | 3.5; 6.2 |
+| Choices | A value Windows names (Metering mode: Pattern) edited as a list of its names | 3.5; 6.2 |
+| Place under GPS | The place of plan 09 under GPS, read-only | 3.2; 6.2 |
+| Closing the pane | The Edit info pane closed with changes not saved: asked, or saved (setting) | 3.8; 6.4 |
+| Changes bar | Under the tabs while there are changes: their number, Revert and Save, never scrolled away | 3.5; 6.1 |
 
 ### Not yet built
-
-| Part | What | Waits for | Reference |
-|---|---|---|---|
-| Choices | A number Windows shows as a name (Metering mode: Pattern) edited as a list of its names; read-only meanwhile | -- | 3.5; 6.2 |
-| Place under GPS | The place of plan 09 under GPS | -- | 3.2 |
-| Closing the pane | The Edit info pane closed with changes not saved: asked as leaving | -- | 3.8; 6.4 |
 
 ## 3. Details
 
@@ -91,7 +90,7 @@ them when a setting says so.
   (`IPropertyStoreCapabilities.IsPropertyWritable`). The store is opened for writing only by Save (3.7); reading
   opens it as now. On the STA worker (`Frame.Shell.StaWorker`), never the window's thread.
 - Values shown as Explorer shows them (`PSFormatForDisplay`), the raw value kept for editing.
-- Under GPS: the place of plan 09 (`Places`), when known; it is not a property and is not editable.
+- Under GPS: the place of plan 09 (`Places`), when known, else why not; found from the position, so read-only.
 - Not the media store's cache: the panel asks the file itself, so what it shows is what Save writes against.
 - The fields of plan 08's `DetailNames` keep coming as they do; the panel's read is separate and only while it is
   open.
@@ -127,8 +126,10 @@ them when a setting says so.
   N/S, E/W). In place when the file has room for it; otherwise the file is written anew with all its metadata copied
   and its pixels copied as they are, and only when both decode to the same pixels does the new file replace the old
   (no lossy re-encode ever goes through: it is refused with a message). JPEG (and TIFF) only; other types say so.
-- A changed field is marked, and the tab with it; Save and Revert at the panel's bottom are enabled while there is a
-  change. Revert puts every field back to what was read.
+- A value Windows names (Metering mode: Pattern, Spot, ...) is edited as a list of its names.
+- A changed field is marked, and the tab with it. While there are changes a bar under the tabs, never scrolled away,
+  says how many and has Revert and Save (Save and Revert are also at the panel's bottom). Revert puts every field back
+  to what was read.
 
 ### 3.6 Several pictures
 
@@ -240,7 +241,11 @@ None.
   BGRA pixels, then swapped in (`File.Replace`). The dates are set back after, as for the other fields.
 - Set on the map (infopanel.js `openMap`): a Leaflet map over the panel with plan 09's tiles; a click places the pin
   or moves it, the pin can be dragged; Use this place sets the decimal fields (six decimals), saved with Save.
-- A number Windows shows as a name or with a unit (Metering mode, Flash mode) is read-only for now (Choices).
+- Choices: a property whose description lists its values (`GetEnumTypeList`, single values only) is a list of its
+  names (Metering mode: 7, Flash: 22, Light source: 10 on the test camera's JPEG). A number shown with a unit and no
+  such list (1/80 sec.) stays read-only.
+- The place: after the decimal longitude, as the Info pane finds it (plan 09: kept, or asked online when allowed,
+  waiting 2 s at most, chosen); several pictures only when they share the position.
 
 ### 6.3 The histogram
 
@@ -252,6 +257,9 @@ None.
 - `EditInfoView` (media.js) and its page `editinfo.html` / `editinfo.js`; a pane there is one of (OnePanes), docked at
   the right the first time, floating as any page pane. It follows the last pane of items that had the keyboard (not
   itself), looking at its selection every 300 ms (chosen), and asks the host through the window (kind host).
+- Closing it with changes: `closePane` (app.js, marked) asks a pane with `beforeClose` first; its page answers at once
+  that it asks, then Save, Discard or Cancel (or saves, the setting); no answer within a second (a window already
+  going): it closes.
 - Ribbon: View > Preview: Info became a small button with Edit info under it (the shipped ribbon; a ribbon of your own
   keeps its own buttons). Key: Ctrl+Alt+I.
 
@@ -266,6 +274,9 @@ None.
   changed with the setting off; GPS written in place and read back, the other metadata kept; GPS on a file without
   room rewritten, read back, both dates kept, no file left beside it; one of latitude and longitude alone refused; a
   read-only file gives an error; several files merged; degrees, minutes and seconds.
+- In the test copy: choices shown with their names (Metering mode: Pattern); the place said why it is unknown (going
+  online not allowed there); a choice changed showed "1 change not saved" with Revert and Save under the tabs; closing
+  the pane asked (Save, Discard, Cancel) and Discard closed it.
 - In the test copy: the pin placed on the panel's map and Save wrote the position (read back 30.145127, 0); another
   picture's position saved with its modified date kept. Once, the first such save left the modified date at the time
   of saving; not seen again [not yet checked why].

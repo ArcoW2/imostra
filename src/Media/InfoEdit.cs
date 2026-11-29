@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media;
 
 /// <summary>
-/// The information panel's reading and writing (docs/plans/11-PLAN-fullscreen-info-panel.md 3.2, 3.5, 3.7): every
+/// The information panel's reading and writing (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.2, 3.5, 3.7): every
 /// property Explorer's Details tab shows for a file (its type's System.PropList.FullDetails, in its groups, also the
 /// empty ones, so they can be filled in), then the others the file has; per property its kind, its value as Explorer
 /// shows it and as it is edited, and whether Windows can write it. Writing goes through the file's property store
@@ -249,14 +249,17 @@ static class InfoEdit
             finally { PropVariantClear(ref value); }
         if (onlyWithValue && string.IsNullOrEmpty(shown)) return null;
         var gps = name.StartsWith("System.GPS.", StringComparison.OrdinalIgnoreCase);
-        // A number Windows shows as a name (Metering mode: Pattern) or with a unit: editing its raw number means nothing
-        // to a reader; read-only until such fields get their choices.
+        // A value Windows names (Metering mode: Pattern): edited as a list of its names (3.5).
+        var choices = kind is "number" or "text" ? Choices(key) : null;
+        if (choices is not null) kind = "choice";
+        // A number Windows shows with a unit and no list of names (1/80 sec.): its raw number means nothing to a reader.
         var named = kind == "number" && !string.IsNullOrEmpty(shown) && !double.TryParse(shown, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out _);
         var writable = kind != "other" && !gps && !named && Writable(caps, name);
         return new JsonObject
         {
             ["name"] = name, ["title"] = title, ["kind"] = kind == "other" ? "text" : kind, ["shown"] = shown, ["value"] = raw, ["writable"] = writable,
-            ["reason"] = writable ? null : gps ? GpsReason : named ? "Shown by Windows as a name or with a unit: editing it is not built yet"
+            ["choices"] = choices,
+            ["reason"] = writable ? null : gps ? GpsReason : named ? "Shown by Windows with a unit: Imostra does not edit it"
                 : kind == "other" ? "Imostra cannot edit a value of this kind" : "Windows cannot write this for this file type",
         };
     }
@@ -306,6 +309,47 @@ static class InfoEdit
         try { return v.vt != 0 && PropVariantToDouble(ref v, out var d) >= 0 ? d : null; }
         finally { PropVariantClear(ref v); }
     }
+
+    // The values a property names (its description's list: Metering mode's Pattern, Spot, ...): [{ value, text }]; null
+    // when it has none, or not only single values (ranges).
+    static JsonArray? Choices(PropertyKey key)
+    {
+        var iid = typeof(IPropertyDescription).GUID;
+        if (PSGetPropertyDescription(ref key, ref iid, out var d) < 0) return null;
+        try
+        {
+            var listIid = typeof(IPropertyEnumTypeList).GUID;
+            if (d.GetEnumTypeList(ref listIid, out var list) < 0 || list is null) return null;
+            try
+            {
+                if (list.GetCount(out var count) < 0 || count == 0) return null;
+                var choices = new JsonArray();
+                var typeIid = typeof(IPropertyEnumType).GUID;
+                for (uint i = 0; i < count; i++)
+                {
+                    if (list.GetAt(i, ref typeIid, out var e) < 0) continue;
+                    try
+                    {
+                        if (e.GetEnumType(out var type) < 0 || type != PetDiscreteValue) return null;   // a range: no list
+                        if (e.GetValue(out var v) < 0) continue;
+                        try
+                        {
+                            JsonNode? value = v.vt == VtLpwstr ? Marshal.PtrToStringUni(v.p) : PropVariantToDouble(ref v, out var n) >= 0 ? n : null;
+                            if (value is null || e.GetDisplayText(out var text) < 0 || string.IsNullOrWhiteSpace(text)) continue;
+                            choices.Add(new JsonObject { ["value"] = value, ["text"] = text });
+                        }
+                        finally { PropVariantClear(ref v); }
+                    }
+                    finally { Marshal.ReleaseComObject(e); }
+                }
+                return choices.Count > 0 ? choices : null;
+            }
+            finally { Marshal.ReleaseComObject(list); }
+        }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    const int PetDiscreteValue = 0;
 
     static string? Title(string name)
     {
@@ -427,7 +471,7 @@ static class InfoEdit
         [PreserveSig] int IsPropertyWritable(ref PropertyKey key);
     }
 
-    // Only the first methods, in their order; the rest are not called.
+    // The methods up to GetEnumTypeList, in their order; the rest are not called.
     [ComImport, Guid("6f79d558-3e96-4549-a1d1-7d75d2288814"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IPropertyDescription
     {
@@ -437,6 +481,35 @@ static class InfoEdit
         [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
         [PreserveSig] int GetEditInvitation(out IntPtr invitation);
         [PreserveSig] int GetTypeFlags(int mask, out int flags);
+        [PreserveSig] int GetViewFlags(out int flags);
+        [PreserveSig] int GetDefaultColumnWidth(out uint chars);
+        [PreserveSig] int GetDisplayType(out int display);
+        [PreserveSig] int GetColumnState(out int flags);
+        [PreserveSig] int GetGroupingRange(out int range);
+        [PreserveSig] int GetRelativeDescriptionType(out int type);
+        [PreserveSig] int GetRelativeDescription(IntPtr a, IntPtr b, out IntPtr desc1, out IntPtr desc2);
+        [PreserveSig] int GetSortDescription(out int sort);
+        [PreserveSig] int GetSortDescriptionLabel(int descending, out IntPtr label);
+        [PreserveSig] int GetAggregationType(out int type);
+        [PreserveSig] int GetConditionType(out int condition, out int op);
+        [PreserveSig] int GetEnumTypeList(ref Guid riid, out IPropertyEnumTypeList list);
+    }
+
+    [ComImport, Guid("a99400f4-3d84-4557-94ba-1242fb2cc9a6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyEnumTypeList
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, ref Guid riid, out IPropertyEnumType type);
+    }
+
+    [ComImport, Guid("11e1fbf9-2d56-4a6b-8db3-7cd193a471f2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyEnumType
+    {
+        [PreserveSig] int GetEnumType(out int type);
+        [PreserveSig] int GetValue(out PropVariant value);
+        [PreserveSig] int GetRangeMinValue(out PropVariant value);
+        [PreserveSig] int GetRangeSetValue(out PropVariant value);
+        [PreserveSig] int GetDisplayText([MarshalAs(UnmanagedType.LPWStr)] out string text);
     }
 
     [DllImport("propsys.dll")]

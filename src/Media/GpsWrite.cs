@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Imostra.Media;
 
 /// <summary>
-/// A picture's GPS position written through WIC's metadata writer (docs/plans/11-PLAN-fullscreen-info-panel.md 3.5):
+/// A picture's GPS position written through WIC's metadata writer (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.5):
 /// Windows' property system does not write GPS. The EXIF GPS fields (degrees, minutes, seconds; N/S, E/W) are set in
 /// place when the file has room for them (WIC's fast metadata encoder); otherwise the file is written anew next to it,
 /// its metadata copied whole, padding added and its pixels copied as they are, and it replaces the file only when both

@@ -1,5 +1,5 @@
 'use strict';
-// The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md): a picture's information (every property of its
+// The information panel (docs/plans/executed/11-PLAN-fullscreen-info-panel.md): a picture's information (every property of its
 // Details, grouped; its description, Comments, as a box of several lines) and its histogram, editable; changes kept and marked until Save writes them all
 // (the host, off the window's thread), Revert drops them. Used by full screen (fullscreen.js, its right edge) and the
 // Edit info pane (3.12). Several pictures (3.6): a field the same in all shows its value, a different one is blank and
@@ -25,7 +25,9 @@ class InfoPanel {
     this.reading = 0;
     root.classList.add('ip');
     root.innerHTML = '<div class="ip-head"><span class="ip-title"></span><button class="ip-pin"></button></div>' +
-      '<div class="ip-tabs"></div><div class="ip-body"></div>' +
+      '<div class="ip-tabs"></div>' +
+      '<div class="ip-changes" hidden><span class="ip-count"></span><button class="ip-revert2">Revert</button><button class="ip-save2">Save</button></div>' +
+      '<div class="ip-body"></div>' +
       '<div class="ip-foot"><span class="ip-status"></span><button class="ip-revert">Revert</button><button class="ip-save">Save</button></div>';
     this.el = name => root.querySelector(`.ip-${name}`);
     for (const [id, label] of InfoTabs) {
@@ -36,6 +38,9 @@ class InfoPanel {
     }
     this.el('save').addEventListener('click', () => this.save());
     this.el('revert').addEventListener('click', () => this.revert());
+    // The same at the top, shown while there are changes: never scrolled away (3.5).
+    this.el('save2').addEventListener('click', () => this.save());
+    this.el('revert2').addEventListener('click', () => this.revert());
     const pin = this.el('pin');
     pin.hidden = !host.pin;
     pin.innerHTML = '<svg viewBox="0 0 16 16"><path d="M5 1h6l-1 5 3 3H9v6l-1 0-1-6H3l3-3z"/></svg>';
@@ -108,9 +113,7 @@ class InfoPanel {
     const body = this.el('body');
     const count = this.data?.count ?? this.ids.length;
     this.el('title').textContent = count > 1 ? `${count} pictures` : this.ids[0]?.slice(this.ids[0].lastIndexOf('\\') + 1) ?? '';
-    for (const b of this.el('tabs').children)
-      b.classList.toggle('changed', b.dataset.tab !== 'histogram' && this.tabChanged(b.dataset.tab));
-    this.el('save').disabled = this.el('revert').disabled = !this.dirty();
+    this.marks();
     body.replaceChildren();
     if (this.tab === 'histogram') return this.renderHistogram(body);
     if (!this.data) return;
@@ -157,8 +160,16 @@ class InfoPanel {
     else this.edits.set(f.name, value);
     // The marks (row, tab, buttons) without drawing the fields again, so the caret stays.
     for (const r of this.root.querySelectorAll('.ip-row')) if (r.dataset.name === f.name) r.classList.toggle('changed', this.edits.has(f.name));
+    this.marks();
+  }
+
+  // What shows that there are changes: the tab, the bar at the top with their number, Revert and Save enabled.
+  marks() {
     for (const b of this.el('tabs').children) b.classList.toggle('changed', b.dataset.tab !== 'histogram' && this.tabChanged(b.dataset.tab));
-    this.el('save').disabled = this.el('revert').disabled = !this.dirty();
+    const n = this.edits.size;
+    this.el('save').disabled = this.el('revert').disabled = !n;
+    this.el('changes').hidden = !n;
+    this.el('count').textContent = `${n} change${n === 1 ? '' : 's'} not saved`;
   }
 
   editor(f, big) {
@@ -188,6 +199,16 @@ class InfoPanel {
           el.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
         }
         el.addEventListener('input', () => this.set(f, el.value ? new Date(el.value).getTime() : null));
+        break;
+      }
+      case 'choice': {
+        // Its names (Metering mode: Pattern, Spot, ...); blank when it has none or the pictures differ.
+        el = document.createElement('select');
+        el.append(new Option('', ''));
+        for (const c of f.choices ?? []) el.append(new Option(c.text, JSON.stringify(c.value)));
+        el.value = value == null ? '' : JSON.stringify(value);
+        if (value != null && el.value === '') el.append(new Option(f.shown ?? String(value), JSON.stringify(value), true, true));   // a value not in the list
+        el.addEventListener('change', () => this.set(f, el.value === '' ? null : JSON.parse(el.value)));
         break;
       }
       case 'bool':
@@ -229,13 +250,13 @@ class InfoPanel {
     if (!this.dirty()) return true;
     const changes = Object.fromEntries(this.edits);
     this.status('Saving...');
-    this.el('save').disabled = this.el('revert').disabled = true;
+    this.el('save').disabled = this.el('revert').disabled = this.el('save2').disabled = this.el('revert2').disabled = true;
     const m = await this.host.ask({ op: 'infoSave', ids: this.ids, changes, keepDates: this.host.settings().keepDates !== false });
     const errors = m.error ? [{ error: m.error }] : m.errors ?? [];
     if (errors.length) {
       const name = id => id ? id.slice(id.lastIndexOf('\\') + 1) + ': ' : '';
       this.status(errors.map(e => name(e.id) + e.error).join('\n'), true);
-      this.el('save').disabled = this.el('revert').disabled = false;
+      this.el('save').disabled = this.el('revert').disabled = this.el('save2').disabled = this.el('revert2').disabled = false;
       return false;
     }
     await this.show(this.ids);
