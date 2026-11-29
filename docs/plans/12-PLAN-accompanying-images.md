@@ -1,8 +1,9 @@
 # Plan 12: Accompanying images in a child pane
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-29: draft.
+- 2026-11-29: partly executed: same-name files as a group location, a list child following a focused picture.
 
 Builds on plan 01 (the default window: a folders pane and its media pane, 3.5; a RAW with its JPEG shown once, as a
 stack, 3.5; full screen and the preview, 3.12). Plan 03 (duplicates) reuses it for its grouped panes (3.8 below).
@@ -38,18 +39,18 @@ same way.
 
 | Part | What | Reference |
 |---|---|---|
+| Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | 3.1; 6.1 |
+| Group listing | the host lists a group as a location of its own (`group:`) | 3.3; 6.1 |
+| Following the focus | a list child of the media pane shows the focused picture's group | 3.4; 6.1 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | -- | 3.1 |
 | Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
 | Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | -- | 3.2 |
 | Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | Same-name files; Bursts | 3.6 |
 | Burst icon | in the media pane's header: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
-| Group listing | the host lists a group as a location of its own | Same-name files | 3.3 |
-| Following the focus | a list child of the media pane shows the focused picture's group, as a tree's child follows the tree | Group listing | 3.4 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
 | Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
@@ -197,3 +198,18 @@ same way.
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 The group, and following it
+
+- `src/Media/Groups.cs`: `group:<path>` lists the files of the picture's folder with the same name before the
+  extension (case not counting), as a folder's listing gives its entries; the pane's head says "PICT3807 (3 files)".
+  `MainForm.List` (frame, marked) answers such a location from it, on a thread of its own.
+- `media.js`: `Layout.follow` wrapped: a list child of a list pane follows a focused picture or video too, its location
+  becoming that picture's group; a group's pane shows every file (sidecars, the RAW beside its JPEG), not the media
+  pane's filter.
+- Tested in the test copy (`D:\prive\_TestImg\withRaw`, a sidecar `PICT3807.xmp` added): a child pane added to the
+  media pane, PICT3807.JPG focused: the child showed PICT3807.JPG, PICT3807.MRW and PICT3807.xmp; another picture
+  focused: its group.
+- Not yet: the address box shows the `group:` location itself.
