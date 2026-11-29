@@ -130,9 +130,11 @@ static class Turn
         var factory = (IWICImagingFactory)new WICImagingFactory();
         try
         {
-            if (Write(factory, path, temp, options, jpeg) is { } failed) return failed;
+            // A turn and a flip together (orientations 5 and 7) in two steps, each lossless; WIC's both at once is not.
+            int[] Steps(int o) => (o & 3) != 0 && (o & 24) != 0 ? [o & 3, o & 24] : [o];
+            if (Run(factory, path, temp, Steps(options), jpeg) is { } failed) return failed;
             // Lossless or nothing: the turned file turned back must give the original's pixels.
-            if (Write(factory, temp, check, WicOptions(Inverse(m)), jpeg) is { } back) return $"the turn could not be checked: {back}";
+            if (Run(factory, temp, check, Steps(WicOptions(Inverse(m))), jpeg) is { } back) return $"the turn could not be checked: {back}";
             if (!SamePixels(factory, path, check)) return "Windows could not turn it without changing its pixels; the file is left as it is";
             File.SetAttributes(temp, File.GetAttributes(path));
             File.Replace(temp, path, null, ignoreMetadataErrors: true);
@@ -145,6 +147,18 @@ static class Turn
             TryDelete(temp);
             TryDelete(check);
         }
+    }
+
+    // The steps one after another, through a file between them.
+    static string? Run(IWICImagingFactory factory, string from, string to, int[] steps, bool jpeg)
+    {
+        if (steps.Length == 1) return Write(factory, from, to, steps[0], jpeg);
+        var between = to + ".step";
+        try
+        {
+            return Write(factory, from, between, steps[0], jpeg) ?? Write(factory, between, to, steps[1], jpeg);
+        }
+        finally { TryDelete(between); }
     }
 
     internal static M Inverse(M m) { for (var k = 1; k < 8; k++) if (m.Pow(k) * m == M.I) return m.Pow(k); return M.I; }
