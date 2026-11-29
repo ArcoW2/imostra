@@ -88,8 +88,9 @@ static class Turn
             // RAW, HEIC, WebP, AVIF, ...: their pixels are never touched; only the tag, when Windows can write it.
             if (how == How.Correct) return "its pixels are not turned (only a JPEG, PNG, TIFF or BMP); its orientation is left as it is";
             error = InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = TagOf(Of(how) * Upright(tag)) }, keepDates);
-            if (error is null) Library.InfoWritten(path);
-            return error;
+            if (error is null) { Library.InfoWritten(path); return null; }
+            // Windows' handler of this type only reads it (a RAW: access denied): said so, the file untouched.
+            return $"Windows cannot write the orientation of a {ext.TrimStart('.').ToUpperInvariant()} file (its handler only reads it); the file is left as it is";
         }
         if (error is not null) return error;
         if (keepDates)
