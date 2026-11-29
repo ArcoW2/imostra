@@ -26,7 +26,8 @@
 
 /* A card's focus and selection as borders, not a filled background (the name keeps the pane's colours): the focused
    card a border in the accent, whether its pane has the keyboard or not; a selected one a slightly fainter one; focused
-   and selected: the focused one's. Outlines, drawn over the picture, which fills the card. */
+   and selected: the focused one's. The picture and text are set in from the card's edge (thumbs.js ThumbInset), so
+   the border goes round them. */
 .thumb.selected, .thumb.selected.focused {
   background: transparent;
   color: inherit;

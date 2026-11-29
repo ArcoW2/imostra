@@ -2106,7 +2106,10 @@ class ListView {
       el.title = [x.name, ...info.map(n => [columnInfo(n).title, columnText(x, n)]).filter(([, v]) => v).map(([t, v]) => `${t}: ${v}`)].join('\n');
       const pic = document.createElement('div');
       pic.className = 'thumb-pic';
-      Object.assign(pic.style, { left: `${b.ix}px`, top: `${b.iy}px`, width: `${b.iw}px`, height: `${b.ih}px` });
+      // Imostra: the picture and the text set in from the card's edge, so the card's border (media.css: focused, selected)
+      // goes round them, not over the picture.
+      const inset = ThumbInset;
+      Object.assign(pic.style, { left: `${b.ix + inset}px`, top: `${b.iy + inset}px`, width: `${Math.max(1, b.iw - 2 * inset)}px`, height: `${Math.max(1, b.ih - 2 * inset)}px` });
       if (t?.url) pic.append(thumbImg(imgs, x.id, t.url, used));
       else pic.append(Object.assign(iconImage(x, missing, 48), { className: 'thumb-icon', draggable: false }));
       // Its icons (3.5): a map pin for a GPS location, RAW.
@@ -2123,7 +2126,7 @@ class ListView {
       if (b.th > 0) {
         const text = document.createElement('div');
         text.className = 'thumb-text';
-        Object.assign(text.style, { left: `${b.tx}px`, top: `${b.ty}px`, width: `${b.tw}px`, height: `${b.th}px` });
+        Object.assign(text.style, { left: `${b.tx + inset}px`, top: `${b.ty}px`, width: `${Math.max(1, b.tw - 2 * inset)}px`, height: `${Math.max(1, b.th - inset)}px` });   // Imostra: inset
         text.append(Object.assign(document.createElement('div'), { className: 'thumb-name', textContent: x.name }));
         if (kind === 'details' || kind === 'cards')
           for (const n of info) {

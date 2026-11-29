@@ -85,6 +85,9 @@ function thumbNeighbour(boxes, i, key) {
   return best;
 }
 
+// Imostra: how far a card's picture and text are set in from its edge: room for its border (2 px, media.css) and a pixel.
+const ThumbInset = 3;
+
 // The size of thumbnail the host makes for a size drawn: the smallest of its sizes not smaller (the screen's pixels).
 const thumbBucket = (size, ratio = 1) => [96, 192, 384].find(s => s >= size * ratio) ?? 384;
 
