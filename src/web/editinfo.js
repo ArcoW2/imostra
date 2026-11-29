@@ -23,10 +23,7 @@ let picture = null;   // the focused picture, for the histogram: an <img> from t
 const editPanel = new InfoPanel(document.getElementById('panel'), {
   ask: hostAsk,
   settings: () => target.settings ?? {},
-  setSetting: (name, value) => {
-    if (name === 'infoHistogram') target.settings.histogram = value;
-    toWindow({ kind: 'setSetting', name, value });
-  },
+  setSetting: (name, value) => toWindow({ kind: 'setSetting', name, value }),
   picture: () => target.video ? undefined : picture,
   pin: null,
 });

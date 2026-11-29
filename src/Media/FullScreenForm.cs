@@ -139,7 +139,6 @@ sealed class FullScreenForm : Form
         ["infoWidth"] = Number(values, "infoPanelWidth", 420, 260, 1600),
         ["infoKeepDates"] = Bool(values, "infoKeepDates", true),
         ["infoUnsaved"] = Choice(values, "infoUnsaved", "ask", "ask", "save"),
-        ["infoHistogram"] = Choice(values, "infoHistogram", "lumrgb", "lumrgb", "lum", "rgb", "r", "g", "b"),
     };
 
     /// <summary>What the information shows of a picture (plan 08 3.6): Windows' property values, from the media store
@@ -210,7 +209,7 @@ sealed class FullScreenForm : Form
                 _ = InfoOps.Answer(msg).ContinueWith(t => BeginInvoke(() => Send(t.Result)), TaskScheduler.Default);
                 break;
             case "setSetting":
-                // The panel's width and histogram view, kept as settings (3.10).
+                // The panel's width, kept as a setting (3.10).
                 try { app.SetSetting(msg["name"]!.GetValue<string>(), msg["value"]?.DeepClone()); }
                 catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException) { }
                 break;

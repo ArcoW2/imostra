@@ -465,8 +465,7 @@ class EditInfoView extends PageView {
   }
   tabTitle() { return 'Edit info'; }
 }
-const editInfoSettings = () => ({ keepDates: settings.infoKeepDates !== false, unsaved: settings.infoUnsaved === 'save' ? 'save' : 'ask',
-  histogram: settings.infoHistogram ?? 'lumrgb' });
+const editInfoSettings = () => ({ keepDates: settings.infoKeepDates !== false, unsaved: settings.infoUnsaved === 'save' ? 'save' : 'ask' });
 // Ctrl+Alt+I, View > Edit info (the action info.edit, frame actions.js): opened, or closed when it is open.
 function editInfoToggle() {
   const open = paneOfKind('editinfo');

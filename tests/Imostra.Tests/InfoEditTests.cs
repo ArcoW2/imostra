@@ -54,12 +54,41 @@ public class InfoEditTests
             Assert.Equal("The title", FieldOf(after, "System.Title")?["value"]?.GetValue<string>());
             Assert.Equal(["one", "two"], FieldOf(after, "System.Keywords")!["value"]!.AsArray().Select(n => n!.GetValue<string>()));
             Assert.Equal(75, FieldOf(after, "System.Rating")?["value"]?.GetValue<double>());
-            // GPS: Windows' property system refuses to write it (access denied), so it is read-only for now.
-            Assert.NotNull(await Sta(() => InfoEdit.Write(path, new JsonObject { [InfoEdit.GpsLat] = 52.0907 }, keepDates: true)));
+            // GPS: written through WIC (the property system refuses it), read back as Windows reads it; the pixels as
+            // they were, the date kept.
+            Assert.Null(await Sta(() => InfoEdit.Write(path, new JsonObject { [InfoEdit.GpsLat] = 52.0907, [InfoEdit.GpsLon] = -5.1214 }, keepDates: true)));
+            var gps = await Sta(() => InfoEdit.Read(path));
+            Assert.Equal(52.0907, FieldOf(gps, InfoEdit.GpsLat)!["value"]!.GetValue<double>(), 4);
+            Assert.Equal(-5.1214, FieldOf(gps, InfoEdit.GpsLon)!["value"]!.GetValue<double>(), 4);
+            Assert.Equal("The title", FieldOf(gps, "System.Title")?["value"]?.GetValue<string>());   // the other metadata kept
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(path));
+            // Only one of the two: refused.
+            Assert.NotNull(await Sta(() => InfoEdit.Write(path, new JsonObject { [InfoEdit.GpsLat] = null }, keepDates: true)));
 
             // Without keeping the dates, the write changes the modified date.
             Assert.Null(await Sta(() => InfoEdit.Write(path, new JsonObject { ["System.Title"] = "Again" }, keepDates: false)));
             Assert.NotEqual(modified, File.GetLastWriteTimeUtc(path));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public async Task GpsOnAFileWithoutRoomRewritesItLosslesslyAndKeepsItsDates()
+    {
+        var path = Jpeg();
+        try
+        {
+            var created = new DateTime(2019, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+            var modified = new DateTime(2020, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+            File.SetCreationTimeUtc(path, created);
+            File.SetLastWriteTimeUtc(path, modified);
+            Assert.Null(await Sta(() => InfoEdit.Write(path, new JsonObject { [InfoEdit.GpsLat] = -33.8568, [InfoEdit.GpsLon] = 151.2153 }, keepDates: true)));
+            var read = await Sta(() => InfoEdit.Read(path));
+            Assert.Equal(-33.8568, FieldOf(read, InfoEdit.GpsLat)!["value"]!.GetValue<double>(), 4);
+            Assert.Equal(151.2153, FieldOf(read, InfoEdit.GpsLon)!["value"]!.GetValue<double>(), 4);
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(path));
+            Assert.Equal(created, File.GetCreationTimeUtc(path));
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, "*.imostra-gps"));
         }
         finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
     }

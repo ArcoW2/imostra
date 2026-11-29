@@ -57,16 +57,19 @@ static class InfoEdit
                 Group("Other");
                 foreach (var f in others.OrderBy(f => f["title"]!.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase)) fields!.Add(f);
             }
-            // The decimal GPS position, when there is one. Read-only for now: Windows' property system refuses to write
-            // GPS (a JPEG: access denied); writing it needs WIC's metadata writer (plan 11, As built).
-            if (Decimal(store, "System.GPS.LatitudeDecimal") is { } lat && Decimal(store, "System.GPS.LongitudeDecimal") is { } lon)
+            // The decimal GPS position: shown when there is one, and always where it can be written (JPEG, TIFF:
+            // through WIC, GpsWrite), so one can be added.
+            var lat = Decimal(store, "System.GPS.LatitudeDecimal");
+            var lon = Decimal(store, "System.GPS.LongitudeDecimal");
+            var gpsWritable = GpsWritable(path);
+            if (lat is not null && lon is not null || gpsWritable)
             {
-                const bool gpsWritable = false;
                 var gps = groups.OfType<JsonObject>().FirstOrDefault(g => g["title"]!.GetValue<string>() == "GPS");
                 if (gps is null) { Group("GPS"); gps = (JsonObject)groups[^1]!; }
                 var list = (JsonArray)gps["fields"]!;
-                list.Insert(0, new JsonObject { ["name"] = GpsLat, ["title"] = "Latitude (decimal)", ["kind"] = "number", ["shown"] = lat.ToString("0.######"), ["value"] = lat, ["writable"] = gpsWritable, ["reason"] = GpsReason });
-                list.Insert(1, new JsonObject { ["name"] = GpsLon, ["title"] = "Longitude (decimal)", ["kind"] = "number", ["shown"] = lon.ToString("0.######"), ["value"] = lon, ["writable"] = gpsWritable, ["reason"] = GpsReason });
+                var reason = gpsWritable ? null : GpsReason;
+                list.Insert(0, new JsonObject { ["name"] = GpsLat, ["title"] = "Latitude (decimal)", ["kind"] = "number", ["shown"] = lat?.ToString("0.######"), ["value"] = lat, ["writable"] = gpsWritable, ["reason"] = reason });
+                list.Insert(1, new JsonObject { ["name"] = GpsLon, ["title"] = "Longitude (decimal)", ["kind"] = "number", ["shown"] = lon?.ToString("0.######"), ["value"] = lon, ["writable"] = gpsWritable, ["reason"] = reason });
             }
         }
         finally { Marshal.ReleaseComObject(store); }
@@ -83,6 +86,37 @@ static class InfoEdit
         if (keepDates)
             try { (created, modified) = (File.GetCreationTimeUtc(path), File.GetLastWriteTimeUtc(path)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { keepDates = false; }
+        // GPS: Windows' property system does not write it; WIC does, after the rest (GpsWrite).
+        var gpsChanged = changes.ContainsKey(GpsLat) || changes.ContainsKey(GpsLon);
+        double? gpsLat = null, gpsLon = null;
+        var iid = typeof(IPropertyStore).GUID;
+        if (gpsChanged && SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, GpsDefault, ref iid, out var reading) >= 0)
+            try
+            {
+                gpsLat = changes.ContainsKey(GpsLat) ? changes[GpsLat]?.GetValue<double>() : Decimal(reading, "System.GPS.LatitudeDecimal");
+                gpsLon = changes.ContainsKey(GpsLon) ? changes[GpsLon]?.GetValue<double>() : Decimal(reading, "System.GPS.LongitudeDecimal");
+            }
+            finally { Marshal.ReleaseComObject(reading); }
+        var others = changes.Where(c => c.Key is not (GpsLat or GpsLon)).ToList();
+        if (others.Count > 0 && Commit(path, others) is { } failed) return failed;
+        if (gpsChanged)
+        {
+            if (gpsLat is null != gpsLon is null) return "GPS: give both the latitude and the longitude, or neither.";
+            if (GpsWrite.Set(path, gpsLat, gpsLon) is { } gpsError) return gpsError;
+        }
+        if (keepDates)
+            try
+            {
+                File.SetCreationTimeUtc(path, created);
+                File.SetLastWriteTimeUtc(path, modified);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"Saved, but the dates could not be kept: {ex.Message}"; }
+        return null;
+    }
+
+    // The changes but GPS set through the property store, all in one commit.
+    static string? Commit(string path, List<KeyValuePair<string, JsonNode?>> changes)
+    {
         var iid = typeof(IPropertyStore).GUID;
         var hr = SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, GpsReadWrite, ref iid, out var store);
         if (hr < 0) return Message(hr);
@@ -90,12 +124,6 @@ static class InfoEdit
         {
             foreach (var (name, value) in changes)
             {
-                if (name is GpsLat or GpsLon)
-                {
-                    var error = SetGps(store, name == GpsLat, value?.GetValue<double>());
-                    if (error is not null) return error;
-                    continue;
-                }
                 if (PSGetPropertyKeyFromName(name, out var key) < 0) return $"Windows does not know {name}.";
                 var vt = TypeOf(key);
                 var pv = ToPropVariant(value, vt);
@@ -110,13 +138,6 @@ static class InfoEdit
             if (hr < 0) return Message(hr);
         }
         finally { Marshal.ReleaseComObject(store); }
-        if (keepDates)
-            try
-            {
-                File.SetCreationTimeUtc(path, created);
-                File.SetLastWriteTimeUtc(path, modified);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"Saved, but the dates could not be kept: {ex.Message}"; }
         return null;
     }
 
@@ -349,31 +370,6 @@ static class InfoEdit
         }
     }
 
-    // A decimal latitude or longitude as Windows wants it: degrees, minutes, seconds, and N/S or E/W; null removes both.
-    static string? SetGps(IPropertyStore store, bool latitude, double? value)
-    {
-        var (name, refName) = latitude ? ("System.GPS.Latitude", "System.GPS.LatitudeRef") : ("System.GPS.Longitude", "System.GPS.LongitudeRef");
-        if (PSGetPropertyKeyFromName(name, out var key) < 0 || PSGetPropertyKeyFromName(refName, out var refKey) < 0) return $"Windows does not know {name}.";
-        PropVariant pv = default, rv = default;
-        try
-        {
-            if (value is { } v)
-            {
-                var (deg, min, sec) = Dms(v);
-                Check(InitPropVariantFromDoubleVector([deg, min, sec], 3, out pv));
-                rv = new PropVariant { vt = VtLpwstr, p = Marshal.StringToCoTaskMemUni(latitude ? (v < 0 ? "S" : "N") : (v < 0 ? "W" : "E")) };
-            }
-            var hr = store.SetValue(ref key, ref pv);
-            if (hr >= 0) hr = store.SetValue(ref refKey, ref rv);
-            return hr < 0 ? $"{(latitude ? "Latitude" : "Longitude")}: {Message(hr)}" : null;
-        }
-        finally
-        {
-            PropVariantClear(ref pv);
-            PropVariantClear(ref rv);
-        }
-    }
-
     /// <summary>A decimal degree as whole degrees, whole minutes and seconds (the sign left out: the Ref says it).</summary>
     internal static (double Deg, double Min, double Sec) Dms(double value)
     {
@@ -393,7 +389,8 @@ static class InfoEdit
 
     static readonly System.Text.RegularExpressions.Regex DirectionMarks = new("[\u200E\u200F\u202A-\u202E]");
 
-    const string GpsReason = "Windows cannot write a GPS position (not built yet)";
+    const string GpsReason = "A GPS position can be written to JPEG and TIFF files only";
+    static bool GpsWritable(string path) => Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jfif" or ".tif" or ".tiff";
     const int GpsDefault = 0, GpsReadWrite = 2, PdtfIsInnate = 0x2;
     const ushort VtBstr = 8, VtBool = 11, VtR8 = 5, VtLpwstr = 31, VtFiletime = 64, VtVector = 0x1000;
 
@@ -459,9 +456,6 @@ static class InfoEdit
 
     [DllImport("propsys.dll", CharSet = CharSet.Unicode)]
     static extern int InitPropVariantFromStringVector([MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPWStr)] string[] values, uint count, out PropVariant pv);
-
-    [DllImport("propsys.dll")]
-    static extern int InitPropVariantFromDoubleVector(double[] values, uint count, out PropVariant pv);
 
     [DllImport("ole32.dll")]
     static extern int PropVariantClear(ref PropVariant value);

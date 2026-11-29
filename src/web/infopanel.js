@@ -1,16 +1,14 @@
 'use strict';
 // The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md): a picture's information (every property of its
-// Details, grouped), its histogram and its description, editable; changes kept and marked until Save writes them all
+// Details, grouped; its description, Comments, as a box of several lines) and its histogram, editable; changes kept and marked until Save writes them all
 // (the host, off the window's thread), Revert drops them. Used by full screen (fullscreen.js, its right edge) and the
 // Edit info pane (3.12). Several pictures (3.6): a field the same in all shows its value, a different one is blank and
 // marked; a change goes to all.
 //
-// new InfoPanel(root, { ask(msg) -> Promise, settings() -> { keepDates, unsaved, histogram }, setSetting(name, value),
+// new InfoPanel(root, { ask(msg) -> Promise, settings() -> { keepDates, unsaved }, setSetting(name, value),
 //   picture() -> an <img> of the picture shown or null, pin: { pinned() , toggle() } | null })
 
-const InfoTabs = [['info', 'Information'], ['histogram', 'Histogram'], ['description', 'Description']];
-const DescriptionFields = ['System.Title', 'System.Subject', 'System.Keywords', 'System.Author', 'System.Copyright'];
-const HistogramViews = [['lumrgb', 'Luminance and RGB'], ['lum', 'Luminance'], ['rgb', 'RGB'], ['r', 'Red'], ['g', 'Green'], ['b', 'Blue']];
+const InfoTabs = [['info', 'Information'], ['histogram', 'Histogram']];
 const HistogramSide = 512;   // the long side the picture is counted at, CSS px; chosen, not measured
 // Windows' stars as System.Rating holds them (0 to 99).
 const RatingOfStars = [0, 1, 25, 50, 75, 99];
@@ -116,28 +114,22 @@ class InfoPanel {
     body.replaceChildren();
     if (this.tab === 'histogram') return this.renderHistogram(body);
     if (!this.data) return;
-    if (this.tab === 'description') return this.renderDescription(body);
     for (const g of this.data.groups) {
       const h = Object.assign(document.createElement('div'), { className: 'ip-group', textContent: g.title || 'Details' });
       body.append(h);
-      for (const f of g.fields) body.append(this.row(f));
+      for (const f of g.fields) {
+        body.append(this.row(f));
+        // After the decimal longitude: the position set by a pin on a map (3.5).
+        if (f.name === 'gps:lon' && f.writable && typeof L !== 'undefined') {
+          const b = Object.assign(document.createElement('button'), { className: 'ip-map-open', textContent: 'Set on the map...' });
+          b.addEventListener('click', () => this.openMap());
+          body.append(b);
+        }
+      }
     }
   }
 
-  tabChanged(tab) {
-    if (tab === 'info') return this.dirty();
-    if (tab === 'description') return [...this.edits.keys()].some(n => n === 'System.Comment' || DescriptionFields.includes(n));
-    return false;
-  }
-
-  renderDescription(body) {
-    const comment = this.field('System.Comment') ?? { name: 'System.Comment', title: 'Comments', kind: 'text', value: null, writable: false, reason: 'Windows does not keep comments for this file type' };
-    body.append(this.row(comment, true));
-    for (const name of DescriptionFields) {
-      const f = this.field(name);
-      if (f) body.append(this.row(f));
-    }
-  }
+  tabChanged(tab) { return tab === 'info' && this.dirty(); }
 
   // A field's row: its name and its value, edited in place when Windows can write it.
   row(f, big = false) {
@@ -279,14 +271,49 @@ class InfoPanel {
     });
   }
 
+  // ---------- The position on a map (3.5) ----------
+
+  // A map over the panel (Leaflet, the host's tiles): the pin where the picture is, moved by a click or dragged; Use
+  // this place sets the decimal latitude and longitude (saved with Save, as any change).
+  openMap() {
+    const lat = this.field('gps:lat'), lon = this.field('gps:lon');
+    if (!lat || !lon) return;
+    const at = [this.valueOf(lat), this.valueOf(lon)], has = at[0] != null && at[1] != null;
+    const box = document.createElement('div');
+    box.className = 'ip-map';
+    box.innerHTML = '<div class="ip-map-view"></div><div class="ip-map-bar"><span>Click on the map or drag the pin.</span>' +
+      '<button class="ip-map-cancel">Cancel</button><button class="ip-map-use">Use this place</button></div>';
+    this.root.append(box);
+    const map = L.map(box.querySelector('.ip-map-view'), { minZoom: 1, maxZoom: 19, keyboard: false, worldCopyJump: true });
+    map.attributionControl.setPrefix(false);
+    L.imageOverlay('map/world.jpg', [[-85.0511, -180], [85.0511, 180]], { attribution: 'Natural Earth' }).addTo(map);
+    L.tileLayer('/~media/tile?z={z}&x={x}&y={y}', { maxZoom: 19, attribution: '(c) OpenStreetMap contributors' }).addTo(map);
+    map.setView(has ? at : [30, 0], has ? 15 : 2);
+    const icon = L.divIcon({ className: 'ip-map-pin', iconSize: [26, 34], iconAnchor: [13, 33],
+      html: '<svg viewBox="0 0 26 34"><path d="M13 33C13 33 2 19 2 12a11 11 0 0 1 22 0c0 7-11 21-11 21z"/><circle cx="13" cy="12" r="4"/></svg>' });
+    let pin = has ? L.marker(at, { draggable: true, icon }).addTo(map) : null;
+    const use = box.querySelector('.ip-map-use');
+    use.disabled = !pin;
+    map.on('click', e => {
+      if (pin) pin.setLatLng(e.latlng);
+      else pin = L.marker(e.latlng, { draggable: true, icon }).addTo(map);
+      use.disabled = false;
+    });
+    const done = () => { map.remove(); box.remove(); };
+    box.querySelector('.ip-map-cancel').addEventListener('click', done);
+    use.addEventListener('click', () => {
+      const ll = pin.getLatLng().wrap(), round = v => Math.round(v * 1e6) / 1e6;
+      this.set(lat, round(ll.lat));
+      this.set(lon, round(ll.lng));
+      done();
+      this.render();
+    });
+    requestAnimationFrame(() => map.invalidateSize());
+  }
+
   // ---------- Histogram (3.3) ----------
 
   renderHistogram(body) {
-    const views = document.createElement('select');
-    for (const [id, label] of HistogramViews) views.append(new Option(label, id));
-    views.value = HistogramViews.some(([id]) => id === this.host.settings().histogram) ? this.host.settings().histogram : 'lumrgb';
-    views.addEventListener('change', () => { this.host.setSetting('infoHistogram', views.value); this.render(); });
-    body.append(views);
     const img = this.host.picture();
     if (!img || !img.naturalWidth) {
       body.append(Object.assign(document.createElement('div'), { className: 'ip-note', textContent: img === undefined ? 'The histogram is for pictures only.' : 'The picture is not there yet.' }));
@@ -298,7 +325,7 @@ class InfoPanel {
     canvas.width = 512;
     canvas.height = 220;
     body.append(canvas);
-    drawHistogram(canvas, bins, views.value, getComputedStyle(this.root));
+    drawHistogram(canvas, bins, getComputedStyle(this.root));
     const n = bins.count, pct = v => `${(v / n * 100).toFixed(1)}%`;
     const clip = document.createElement('div');
     clip.className = 'ip-note';
@@ -333,12 +360,13 @@ function countBins(data) {
   return { r, g, b, lum, count: data.length / 4 };
 }
 
-function drawHistogram(canvas, bins, view, css) {
+// Luminance filled, R, G and B as lines over it (3.3).
+function drawHistogram(canvas, bins, css) {
   const g = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   g.clearRect(0, 0, W, H);
   const channels = { lum: bins.lum, r: bins.r, g: bins.g, b: bins.b };
-  const shown = view === 'lumrgb' ? ['lum', 'r', 'g', 'b'] : view === 'rgb' ? ['r', 'g', 'b'] : [view];
+  const shown = ['lum', 'r', 'g', 'b'];
   const max = Math.max(1, ...shown.flatMap(c => [...channels[c]].slice(1, 255)));   // the ends left out: clipping
   const colour = { lum: css.getPropertyValue('--fg').trim() || '#ccc', r: '#e5484d', g: '#30a46c', b: '#3e8ef7' };
   const path = (c, fill) => {
@@ -346,11 +374,9 @@ function drawHistogram(canvas, bins, view, css) {
     g.moveTo(0, H);
     for (let x = 0; x < 256; x++) g.lineTo(x / 255 * W, H - Math.min(1, channels[c][x] / max) * H);
     g.lineTo(W, H);
-    if (fill) { g.globalAlpha = view === 'rgb' ? 0.45 : 0.6; g.fillStyle = colour[c]; g.fill(); g.globalAlpha = 1; }
+    if (fill) { g.globalAlpha = 0.6; g.fillStyle = colour[c]; g.fill(); g.globalAlpha = 1; }
     else { g.strokeStyle = colour[c]; g.lineWidth = 1.5; g.stroke(); }
   };
-  if (view === 'lumrgb') {
-    path('lum', true);
-    for (const c of ['r', 'g', 'b']) path(c, false);
-  } else for (const c of shown) path(c, true);
+  path('lum', true);
+  for (const c of ['r', 'g', 'b']) path(c, false);
 }

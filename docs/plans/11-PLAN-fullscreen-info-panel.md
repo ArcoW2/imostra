@@ -11,7 +11,7 @@ places of GPS locations).
 
 In full screen there is no way to see everything known of a picture, nor to change it. The information of plan 08
 (Alt+Space) shows a few chosen fields over the picture, read-only. Wanted: a key, I, that opens a panel at the right
-side with tabs: all of the picture's information, its histogram, and its description. Everything in it can be
+side with tabs: all of the picture's information, its description among it, and its histogram. Everything in it can be
 changed and is written to the file only with a Save button, never by itself. The same, with editing, is wanted outside
 full screen too, as a pane, where several selected pictures can be edited at once.
 
@@ -20,10 +20,10 @@ full screen too, as a pane, where several selected pictures can be edited at onc
 I opens or closes a panel at the right edge of full screen, and the mouse pushed against the screen's right edge opens
 it too; opened by I it stays until I again or the end of full screen, opened by the mouse it closes as soon as the
 mouse leaves it, unless its pin is clicked. It never outlives full screen. The picture fits in the space left of it.
-The panel has three tabs: Information (every property Windows' property system knows of the file, grouped as
-Explorer's Details tab, the place of plan 09 under GPS), Histogram (drawn by the page from the picture shown, as
-luminance with RGB or another view chosen and remembered), and Description (the comments as a text box, the other
-describing fields single-line). A field Windows can write is editable; one it cannot is shown greyed. Outside full
+The panel has two tabs: Information (every property Windows' property system knows of the file, grouped as
+Explorer's Details tab, the description, Comments, as a box of several lines, the place of plan 09 under GPS) and
+Histogram (drawn by the page from the picture shown: luminance filled, R, G and B as lines over it). A
+field Windows can write is editable; one it cannot is shown greyed. Outside full
 screen the same tabs are a pane, Edit info (Ctrl+Alt+I, or the View ribbon's Edit info button under Info), working on
 the selected items of the pane with the keyboard; with several, a field the same in all shows its value, a different
 one is blank and marked, and a change goes to all. Full screen's panel is for the picture shown. Changes
@@ -39,22 +39,22 @@ them when a setting says so.
 |---|---|---|
 | Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the pin; the picture fits beside it; tabs; width | 3.1; 6.1 |
 | Information | Every property of the file's Details, grouped, read off the window's thread | 3.2; 6.2 |
-| Histogram | Luminance with RGB, or luminance, RGB, one channel; the choice remembered | 3.3; 6.3 |
-| Description | Comments as a text box; title, subject, tags, authors, copyright single-line | 3.4; 6.1 |
+| Histogram | Luminance filled with R, G and B as lines over it | 3.3; 6.3 |
+| Comments | The description, Comments, as a box of several lines in Information; the other fields single-line | 3.4; 6.1 |
 | Editing | Writable fields editable, changes marked, Revert | 3.5; 6.2 |
 | Edit info pane | The tabs as a pane: Ctrl+Alt+I, the View ribbon's Edit info; the selected items of the pane with the keyboard | 3.12; 6.4 |
 | Several pictures | In the pane: one value where all agree, blank and marked where they differ; a change to all | 3.6; 6.4 |
 | Save | Changed properties written off the window's thread, the dates kept (setting); errors shown | 3.7; 6.2 |
 | Leaving with changes | Ask (Save, Discard, Cancel), or save (setting): stepping, I, the mouse leaving, the end of full screen, a new selection | 3.8; 6.1 |
 | Keys | Full screen's keys kept out of the fields; Escape leaves a field; Ctrl+S | 3.9; 6.1 |
-| Settings | Width, keeping the dates, leaving with changes, the histogram's view | 3.10; 6.5 |
+| Settings | Width, keeping the dates, leaving with changes | 3.10; 6.5 |
+| GPS writing | The decimal latitude and longitude written (WIC, lossless, checked), JPEG and TIFF | 3.5; 6.2 |
+| Pin on the map | Set on the map: the position by a pin on a map in the panel | 3.5; 6.2 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| GPS writing | The decimal latitude and longitude written (WIC, lossless), JPEG and TIFF | -- | 3.5; 6.2 |
-| Pin on the map | Set on the map: the position by a pin on a map in the panel | GPS writing | 3.5 |
 | Choices | A number Windows shows as a name (Metering mode: Pattern) edited as a list of its names; read-only meanwhile | -- | 3.5; 6.2 |
 | Place under GPS | The place of plan 09 under GPS | -- | 3.2 |
 | Closing the pane | The Edit info pane closed with changes not saved: asked as leaving | -- | 3.8; 6.4 |
@@ -78,7 +78,7 @@ them when a setting says so.
   the view keeps its centre. The overview frame and the information of Alt+Space move to the area left of the panel.
 - Width: dragged at its left edge, kept as a setting (3.10); a default `[not yet checked]` against a 1920 px screen.
 - Stepping to another picture (arrows, Ctrl+arrows, the map's Enter) shows that picture's information in the panel
-  (with changes not saved: 3.8). A video: Information and Description as for a picture; Histogram says it is for
+  (with changes not saved: 3.8). A video: Information as for a picture; Histogram says it is for
   pictures only.
 - Colours: the panel uses the look's colours (the frame's `look.js` variables), not full screen's black, so its
   fields read as the rest of Imostra's.
@@ -102,21 +102,19 @@ them when a setting says so.
   `[not yet checked]` pixels on its long side, its pixels counted per channel in 256 bins, off the page's main
   work with `createImageBitmap` and a worker. HEIC and RAW: from the picture the host gives full screen (smaller
   than the file; said under the histogram).
-- Views, chosen above the histogram: **Luminance and RGB** (luminance filled, R, G and B as lines over it; the
-  default), Luminance, RGB (the three channels filled, overlapping), Red, Green, Blue. The view chosen is remembered
-  (3.10) for the next picture and the next full screen.
+- Shown: luminance filled, R, G and B as lines over it; no other views.
 - Under it: the share of clipped pixels at 0 and at 255 per channel shown.
 - Not editable (it is the picture's, not its information).
 - In the Edit info pane (3.12): the histogram of the focused item when it is a picture.
 
-### 3.4 Description
+### 3.4 Comments
 
-- **Comments** (`System.Comment`): the picture's description, a text box of several lines filling the tab's top.
-- Below it, each a single-line field: Title (`System.Title`: in a JPEG, EXIF's ImageDescription and XMP's dc:title,
-  which Windows writes together), Subject (`System.Subject`), Tags (`System.Keywords`), Authors (`System.Author`),
-  Copyright (`System.Copyright`). Tags and Authors, which hold several values, are written in their line separated
-  by semicolons, as Explorer's Details tab does.
-- The same properties also show in Information; editing either is one change.
+- **Comments** (`System.Comment`) is the picture's description: in Information's Description group, a text box of
+  several lines.
+- The other describing fields there are single-line: Title (`System.Title`: in a JPEG, EXIF's ImageDescription and
+  XMP's dc:title, which Windows writes together), Subject (`System.Subject`), Tags (`System.Keywords`), Authors
+  (`System.Author`), Copyright (`System.Copyright`). Tags and Authors, which hold several values, are written in their
+  line separated by semicolons, as Explorer's Details tab does.
 
 ### 3.5 Editing
 
@@ -136,7 +134,7 @@ them when a setting says so.
 
 - The Edit info pane (3.12) shows and edits the information of every item selected in the pane it follows; its
   header says how many ("12 pictures"). Full screen's panel is always for the picture shown, one at a time.
-- Every field of Information and Description: when it holds the same value in all of them, that value is shown;
+- Every field of Information: when it holds the same value in all of them, that value is shown;
   otherwise the field is blank, with an icon in front of it saying the values differ (its hint: "Different in these
   pictures"). A field that is writable in some of them only is editable, and Save says which files it could not
   write.
@@ -179,7 +177,6 @@ Settings > Media > Full screen:
 - The panel's width (also set by dragging its edge).
 - "Keep the files' dates when saving information": on by default.
 - "Information changed and not saved": Ask (default) or Save.
-- The histogram's view: set by choosing it in the panel; Luminance and RGB by default.
 
 ### 3.11 Tests
 
@@ -192,13 +189,13 @@ Settings > Media > Full screen:
 - In the test copy over CDP: I opens and closes; the mouse at the right edge opens it and leaving it closes it; the
   pin keeps it; full screen ended and opened again: no panel; the picture refits; stepping shows the next picture's
   information; a change marked, Revert; stepping with a change asks, and saves with the setting; Save and the pane's
-  thumbnail and column showing the new value with the dates kept; keys typed in a field do not step or zoom; the
-  histogram's view kept for the next full screen; Ctrl+Alt+I and the ribbon's Edit info open the pane, which follows
+  thumbnail and column showing the new value with the dates kept; keys typed in a field do not step or zoom;
+  Ctrl+Alt+I and the ribbon's Edit info open the pane, which follows
   the selection; three pictures with different titles selected: Title blank and marked, a tag added to all three.
 
 ### 3.12 The Edit info pane
 
-- Outside full screen, the panel's tabs (Information, Histogram, Description) are a pane of their own: Edit info.
+- Outside full screen, the panel's tabs (Information, Histogram) are a pane of their own: Edit info.
   Docked or floating, as the frame's other panes (a pane of the layout like Info).
 - Opened and closed by **Ctrl+Alt+I** (action `info.edit`; Alt+I stays the Info pane, `info.toggle`) and by the View
   ribbon's **Edit info** button, under the Info button in the Preview group.
@@ -236,7 +233,13 @@ None.
   modified dates set back after when kept. A file written is dropped from the media store (`Library.InfoWritten`) so
   its values are read again.
 - GPS: Windows' property system refuses to write it (access denied on a JPEG, also through the file type's own
-  handler); written through WIC instead (3.5).
+  handler). `src/Media/GpsWrite.cs` writes it through WIC: the EXIF GPS fields (version, N/S and E/W, three
+  rationals each) set in place by WIC's fast metadata encoder when the file has room; otherwise a new file beside it
+  (`.name.imostra-gps`) with every metadata block copied (`IWICMetadataBlockWriter.InitializeFromBlockReader`),
+  4096 bytes of padding (chosen) and the frame written from the decoder, kept only when both decode to the same
+  BGRA pixels, then swapped in (`File.Replace`). The dates are set back after, as for the other fields.
+- Set on the map (infopanel.js `openMap`): a Leaflet map over the panel with plan 09's tiles; a click places the pin
+  or moves it, the pin can be dragged; Use this place sets the decimal fields (six decimals), saved with Save.
 - A number Windows shows as a name or with a unit (Metering mode, Flash mode) is read-only for now (Choices).
 
 ### 6.3 The histogram
@@ -255,13 +258,17 @@ None.
 ### 6.5 Settings
 
 - Settings > Media > Full screen: Information panel width, Keep the files' dates when saving information (on),
-  Information changed and not saved (Ask), Histogram (Luminance and RGB).
+  Information changed and not saved (Ask).
 
 ### 6.6 Tests
 
 - Unit (`InfoEditTests`): Comments, Title, Tags and Rating of a JPEG written and read back with its date kept, and
-  changed with the setting off; a read-only file gives an error; GPS refused; several files merged; degrees, minutes
-  and seconds.
+  changed with the setting off; GPS written in place and read back, the other metadata kept; GPS on a file without
+  room rewritten, read back, both dates kept, no file left beside it; one of latitude and longitude alone refused; a
+  read-only file gives an error; several files merged; degrees, minutes and seconds.
+- In the test copy: the pin placed on the panel's map and Save wrote the position (read back 30.145127, 0); another
+  picture's position saved with its modified date kept. Once, the first such save left the modified date at the time
+  of saving; not seen again [not yet checked why].
 - In the test copy over CDP: I opened the panel pinned with every group of the Details; Title and Rating changed, the
   right arrow asked, Save wrote them (the file's date kept) and stepped on; the histogram drawn; the mouse at the right
   edge opened it not pinned and leaving closed it; the end of full screen closed it. The Edit info pane with three

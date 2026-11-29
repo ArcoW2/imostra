@@ -448,11 +448,8 @@ function infoPanel() {
   if (panel) return panel;
   panel = new InfoPanel($('panel'), {
     ask,
-    settings: () => ({ keepDates: fs.infoKeepDates, unsaved: fs.infoUnsaved, histogram: fs.infoHistogram }),
-    setSetting: (name, value) => {
-      if (name === 'infoHistogram') fs.infoHistogram = value;
-      post({ op: 'setSetting', name, value });
-    },
+    settings: () => ({ keepDates: fs.infoKeepDates, unsaved: fs.infoUnsaved }),
+    setSetting: (name, value) => post({ op: 'setSetting', name, value }),
     picture: () => shown?.item.kind === 'video' ? undefined : shown?.el ?? null,
     pin: { pinned: () => panelState.pinned, toggle: () => { panelState.pinned = !panelState.pinned; } },
   });
