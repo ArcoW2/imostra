@@ -53,7 +53,8 @@ them when a setting says so.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| GPS writing | The decimal latitude and longitude written | Open question 1 | 3.5; 6.2 |
+| GPS writing | The decimal latitude and longitude written (WIC, lossless), JPEG and TIFF | -- | 3.5; 6.2 |
+| Pin on the map | Set on the map: the position by a pin on a map in the panel | GPS writing | 3.5 |
 | Choices | A number Windows shows as a name (Metering mode: Pattern) edited as a list of its names; read-only meanwhile | -- | 3.5; 6.2 |
 | Place under GPS | The place of plan 09 under GPS | -- | 3.2 |
 | Closing the pane | The Edit info pane closed with changes not saved: asked as leaving | -- | 3.8; 6.4 |
@@ -122,9 +123,12 @@ them when a setting says so.
 - A writable field is edited in place: text as text (single-line, but Comments), a number as a number box, a date as
   a date and time, Rating as five stars, a list (Tags, Authors) as one line separated by semicolons. A field Windows
   cannot write for this file type is greyed, with the reason as hint ("Windows cannot write this for .cr2").
-- GPS: the decimal latitude and longitude are what is edited; Save writes them as Windows wants
-  (`System.GPS.Latitude`/`Longitude` as degrees, minutes, seconds and `LatitudeRef`/`LongitudeRef`), the decimal
-  ones being read-only in the property system.
+- GPS: the decimal latitude and longitude are what is edited, typed or set by a pin on a map (Set on the map: a map in
+  the panel, the pin dragged or placed with a click, plan 09's tiles). Windows' property system does not write GPS, so
+  Save writes it through WIC's metadata writer: the GPS fields of the file's EXIF (degrees, minutes, seconds and
+  N/S, E/W). In place when the file has room for it; otherwise the file is written anew with all its metadata copied
+  and its pixels copied as they are, and only when both decode to the same pixels does the new file replace the old
+  (no lossy re-encode ever goes through: it is refused with a message). JPEG (and TIFF) only; other types say so.
 - A changed field is marked, and the tab with it; Save and Revert at the panel's bottom are enabled while there is a
   change. Revert puts every field back to what was read.
 
@@ -206,10 +210,7 @@ Settings > Media > Full screen:
 
 ## 4. Open questions
 
-1. GPS: Windows' property system refuses to write it (access denied on a JPEG, also through the file type's own
-   handler), as Explorer cannot edit it either. Writing it needs WIC's metadata writer (Windows' too, but a format
-   route): in place when the file has room for it, otherwise the file written again with its pixels copied as they are.
-   Build that, or leave GPS read-only?
+None.
 
 ## 5. (not used)
 
@@ -234,7 +235,8 @@ Settings > Media > Full screen:
   `IPropertyStoreCapabilities`. Writing: one `GPS_READWRITE` store, every change set, one commit; the created and
   modified dates set back after when kept. A file written is dropped from the media store (`Library.InfoWritten`) so
   its values are read again.
-- GPS: Windows refuses to write it (open question 1); the decimal latitude and longitude are shown read-only.
+- GPS: Windows' property system refuses to write it (access denied on a JPEG, also through the file type's own
+  handler); written through WIC instead (3.5).
 - A number Windows shows as a name or with a unit (Metering mode, Flash mode) is read-only for now (Choices).
 
 ### 6.3 The histogram
