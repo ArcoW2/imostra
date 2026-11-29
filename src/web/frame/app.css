@@ -1984,6 +1984,21 @@ body.docking, body.docking * {
   outline: none;
 }
 
+/* Imostra: a hint drawn by the page (menu.js hintShow), in the theme's colours. */
+.page-hint {
+  position: fixed;
+  z-index: 1000;
+  max-width: 420px;
+  padding: 4px 8px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+  font-size: 12px;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
 .menu-item {
   display: flex;
   align-items: center;

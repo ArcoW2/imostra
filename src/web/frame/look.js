@@ -29,6 +29,10 @@ function applyLook(settings, themes) {
   const barSize = (v, fallback) => `${Math.min(30, Math.max(4, Number(v) || fallback))}px`;
   root.style.setProperty('--scrollbar-w', barSize(settings.scrollbarWidth, 12));
   root.style.setProperty('--scrollbar-h', barSize(settings.scrollbarHeight, 12));
+  // Imostra: where a hint shows from the mouse pointer (menu.js hintShow).
+  const hintOffset = v => `${Math.min(64, Math.max(0, Number(v) || 0))}px`;
+  root.style.setProperty('--hint-dx', hintOffset(settings.hintOffsetX));
+  root.style.setProperty('--hint-dy', hintOffset(settings.hintOffsetY));
   root.dataset.scrollbars = settings.scrollbarsSlim === false ? 'full' : 'slim';
   root.style.setProperty('--tree-line-mix', `${Math.min(100, Math.max(1, Number(settings.treeLinesIntensity) || 55))}%`);
   // Rows with stripes or lines (plan 11 3.5): the text colour mixed in at rowLinesIntensity %.

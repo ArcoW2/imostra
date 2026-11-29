@@ -284,3 +284,58 @@ function fieldMenu(f, x, y) {
     { label: 'Select all', key: 'Ctrl+A', enabled: !!f.value, run: () => { f.focus(); f.select(); } },
   ], 0, null, { focus: false });
 }
+
+// ---------- Imostra: hints drawn by the page ----------
+
+// Every element's hint (its title) shown by the page itself instead of the browser, which puts it under the mouse
+// pointer: at the pointer moved by the settings hintOffsetX / hintOffsetY (look.js: --hint-dx, --hint-dy; a pane's own
+// page gets them with the window's look), within the page. The title is taken off while the mouse is over the element
+// (so the browser shows nothing) and put back when it leaves, so the page's code reads and sets titles as before.
+const HintDelay = 500;   // ms the mouse rests before a hint shows; chosen, not measured
+const hint = { el: null, of: null, title: null, timer: 0, x: 0, y: 0 };
+function hintHide() {
+  clearTimeout(hint.timer);
+  hint.el?.remove();
+  hint.el = null;
+  if (hint.of && hint.title !== null && !hint.of.hasAttribute('title')) hint.of.setAttribute('title', hint.title);
+  hint.of = null;
+  hint.title = null;
+}
+function hintShow() {
+  if (!hint.of?.isConnected || !hint.title) return;
+  const css = getComputedStyle(document.documentElement);
+  const dx = parseFloat(css.getPropertyValue('--hint-dx')) || 0, dy = parseFloat(css.getPropertyValue('--hint-dy')) || 0;
+  const el = hint.el = document.createElement('div');
+  el.className = 'page-hint';
+  el.textContent = hint.title;
+  document.body.append(el);
+  // Within the page: past its right or bottom edge, it goes left of or above the pointer instead.
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const x = hint.x + dx + w <= innerWidth ? hint.x + dx : Math.max(0, hint.x - w);
+  const y = hint.y + dy + h <= innerHeight ? hint.y + dy : Math.max(0, hint.y - h);
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('mouseover', e => {
+    const of = e.target.closest?.('[title]');
+    if (of === hint.of) return;
+    hintHide();
+    if (!of || !of.getAttribute('title')) return;
+    hint.of = of;
+    hint.title = of.getAttribute('title');
+    of.removeAttribute('title');
+    hint.x = e.clientX;
+    hint.y = e.clientY;
+    hint.timer = setTimeout(hintShow, HintDelay);
+  }, true);
+  document.addEventListener('mousemove', e => {
+    if (hint.el) return;   // shown: it stays where it came
+    hint.x = e.clientX;
+    hint.y = e.clientY;
+  }, true);
+  document.addEventListener('mouseout', e => {
+    if (hint.of && (!e.relatedTarget || !hint.of.contains(e.relatedTarget))) hintHide();
+  }, true);
+  for (const type of ['mousedown', 'keydown', 'wheel', 'blur']) addEventListener(type, hintHide, true);
+}

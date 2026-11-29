@@ -53,6 +53,11 @@ const SETTING_ROWS = [
     hint: 'A root pane: one without a parent, normally a folder tree. On: a click in it while it is not the active pane only makes it the active pane; it does not select, open or press anything there (its head works at once), and nothing in it lights up under the mouse. Off: that click also acts.' },
   { tab: 'App', group: 'Mouse', name: 'ignoreChildPaneActivationClick', kind: 'toggle', title: 'Ignore the first click on a child pane that is not active',
     hint: 'A child pane: one following another, normally the files and folders of the folder chosen in a tree (a tab too). On: a click in it while it is not the active pane only makes it the active pane, as above. Off: that click also acts.' },
+  // Imostra: hints drawn by the page (menu.js), moved from the pointer.
+  { tab: 'App', group: 'Mouse', name: 'hintOffsetX', kind: 'range', range: [0, 64, 1], unit: 'px', title: 'Hint offset to the right',
+    hint: 'How far right of the mouse pointer a hint shows, so the pointer does not cover it.' },
+  { tab: 'App', group: 'Mouse', name: 'hintOffsetY', kind: 'range', range: [0, 64, 1], unit: 'px', title: 'Hint offset down',
+    hint: 'How far below the mouse pointer a hint shows.' },
   { tab: 'App', group: 'Fonts', name: 'appSize', kind: 'size', title: 'Window font size', hint: 'In points, 4 to 36.' },
   { tab: 'Contents', group: 'Rows', name: 'paneFont', kind: 'font', title: 'Pane font', hint: 'The rows of every tree and list.' },
   { tab: 'Contents', group: 'Rows', name: 'paneSize', kind: 'size', title: 'Pane font size',
