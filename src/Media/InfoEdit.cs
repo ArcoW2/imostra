@@ -387,7 +387,7 @@ static class InfoEdit
 
     static string Message(int hr) => Marshal.GetExceptionForHR(hr)?.Message ?? $"error 0x{hr:X8}";
 
-    static readonly System.Text.RegularExpressions.Regex DirectionMarks = new("[‎‏‪-‮]");
+    static readonly System.Text.RegularExpressions.Regex DirectionMarks = new("[\u200E\u200F\u202A-\u202E]");
 
     const string GpsReason = "Windows cannot write a GPS position (not built yet)";
     const int GpsDefault = 0, GpsReadWrite = 2, PdtfIsInnate = 0x2;
