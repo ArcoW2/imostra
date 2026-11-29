@@ -44,6 +44,24 @@ function mediaPairs(view) {
       hidden.add(r.id);
     }
   view.mediaPairs = pairOf;
+  // A picture's stack (docs/plans/12-PLAN-accompanying-images.md 3.6): the other pictures of its name not shown on their
+  // own here (its RAW behind it): drawn as a stack. Its sidecars (.xmp and other files of its name that are no pictures):
+  // a mark on it. Both go along with it (3.7).
+  const byName = new Map();
+  for (const x of view.all) if (!x.folder && !x.up) (byName.get(stemOf(x.name)) ?? byName.set(stemOf(x.name), []).get(stemOf(x.name))).push(x);
+  const stacks = new Map(), sidecars = new Map();
+  for (const files of byName.values()) {
+    if (files.length < 2) continue;
+    const shown = files.filter(x => mediaKind(x.name) && !hidden.has(x.id));
+    const pictures = files.filter(x => !shown.includes(x) && mediaKind(x.name)).map(x => x.id);
+    const others = files.filter(x => !mediaKind(x.name)).map(x => x.id);
+    for (const x of shown) {
+      if (pictures.length) stacks.set(x.id, pictures);
+      if (others.length) sidecars.set(x.id, others);
+    }
+  }
+  view.mediaStacks = stacks;
+  view.mediaSidecars = sidecars;
   return hidden;
 }
 
@@ -51,7 +69,10 @@ const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
   if (this instanceof ScrapView) return frame;   // a scrap's items are what was put in or found
-  if (isGroupLocation(this.location)) return frame;      // a picture's group: every file of it, sidecars and the RAW too (plan 12 3.5)
+  if (isGroupLocation(this.location)) {                  // a picture's group: every file of it, sidecars and the RAW too (plan 12 3.5)
+    this.mediaPairs = this.mediaStacks = this.mediaSidecars = null;
+    return frame;
+  }
   const hidden = mediaPairs(this);
   return x => frame(x) && (x.up || x.folder || (!!mediaKind(x.name) && !hidden.has(x.id)));
 };
@@ -191,6 +212,8 @@ paneMenu = function (id) {
 
 // The icons at a picture's lower right (plan 10 3.3), drawn in its text colour.
 const PinIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M8 1a4.5 4.5 0 0 0-4.5 4.5C3.5 9 8 15 8 15s4.5-6 4.5-9.5A4.5 4.5 0 0 0 8 1zm0 6.2A1.7 1.7 0 1 1 8 3.8a1.7 1.7 0 0 1 0 3.4z"/></svg>';
+const TitleIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M2.5 2h11v3h-1.6V3.6H8.8v9.3h1.8V14.5H5.4v-1.6h1.8V3.6H4.1V5H2.5z"/></svg>';
+const PageIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M3 1h6.5L13 4.5V15H3zm6 1v3h3zM5 7.2h6v1.2H5zm0 2.4h6v1.2H5zm0 2.4h4v1.2H5z" fill-rule="evenodd"/></svg>';
 const PenIcon = '<svg viewBox="0 0 16 16" width="12" height="12"><path fill="currentColor" d="M11.3 1.6a1.5 1.5 0 0 1 2.1 0l1 1a1.5 1.5 0 0 1 0 2.1L5.6 13.5 1.8 14.5l1-3.8z"/></svg>';
 const StackOffset = 7;   // px the second sheet of a stack shows at the lower right [chosen, not measured]
 
@@ -204,7 +227,7 @@ ListView.prototype.renderThumbs = function () {
     if (!x || x.folder) continue;
     // A picture shown for more than one file (a JPEG with its RAW): drawn as a stack of two, the second sheet at its
     // lower right, in room taken from the picture (the cell clips anything outside it).
-    if (this.mediaPairs?.has(x.id)) {
+    if (this.mediaStacks?.has(x.id)) {
       const pic = el.querySelector('.thumb-pic');
       el.classList.add('stacked');
       for (const side of ['width', 'height']) pic.style[side] = `${Math.max(8, parseFloat(pic.style[side]) - StackOffset)}px`;
@@ -223,16 +246,24 @@ ListView.prototype.renderThumbs = function () {
       if (!d) want(x, 'System.Media.Duration');
       marks.push(['video', d ? shortDuration(d) : 'Video', 'A video']);
     }
-    // At the lower right (plan 10 3.3): a pin for a GPS location, a pen for a description; whatever the columns.
+    // At the lower right (plan 10 3.3): a pin for a GPS location, a pen for a description (its comments), a T for a
+    // title, a page for a sidecar (plan 12 3.6); whatever the columns.
     const right = [];
     // The frame asks only the latitude for its GPS mark; the pin needs both, and their N/S, E/W for its hint.
     if (icons.includes('gps')) for (const n of GpsProps) if (x.props?.[n] === undefined) want(x, n);
     if (icons.includes('gps') && hasGps(x)) right.push(['gps', PinIcon, gpsText(x) ? `A GPS location: ${gpsText(x)}` : 'A GPS location']);
     if (icons.includes('desc')) {
-      const d = x.props?.['System.Title'];
-      if (d === undefined) want(x, 'System.Title');
+      const d = x.props?.['System.Comment'];
+      if (d === undefined) want(x, 'System.Comment');
       else if (d?.[0]) right.push(['desc', PenIcon, `A description: ${d[0]}`]);
     }
+    if (icons.includes('title')) {
+      const t = x.props?.['System.Title'];
+      if (t === undefined) want(x, 'System.Title');
+      else if (t?.[0]) right.push(['title', TitleIcon, `A title: ${t[0]}`]);
+    }
+    if (icons.includes('sidecar') && this.mediaSidecars?.has(x.id))
+      right.push(['sidecar', PageIcon, `A sidecar: ${this.mediaSidecars.get(x.id).map(id => id.split('\\').pop()).join(', ')}`]);
     if (right.length) {
       const bar = Object.assign(document.createElement('div'), { className: 'thumb-icons' });
       for (const [cls, svg, title] of right) {
@@ -265,14 +296,15 @@ function shortDuration(d) {
 
 // ---------- A RAW along with its JPEG (3.5) ----------
 
-// Copy, cut, drag out and delete of a JPEG take its RAW too.
+// Copy, cut, drag out and delete of a picture take the rest of its stack too: its RAW behind it, its sidecars (plan 12
+// 3.7). Not in a group's pane: every file is there on its own, and one acted on alone is acted on alone.
 const PairOps = new Set(['clipboard', 'dragOut', 'fileOp']);
 const framePost = post;
 post = function (msg) {
-  if (PairOps.has(msg?.op) && Array.isArray(msg.ids) && rawOnce()) {
-    const v = activeView(), pairs = v?.mediaPairs;
-    if (pairs?.size) {
-      const more = msg.ids.map(id => pairs.get(id)).filter(Boolean);
+  if (PairOps.has(msg?.op) && Array.isArray(msg.ids)) {
+    const v = activeView(), stacks = v?.mediaStacks, sidecars = v?.mediaSidecars;
+    if ((stacks?.size || sidecars?.size) && !isGroupLocation(v.location)) {
+      const more = msg.ids.flatMap(id => [...(stacks?.get(id) ?? []), ...(sidecars?.get(id) ?? [])]);
       if (more.length) msg = { ...msg, ids: [...msg.ids, ...more.filter(id => !msg.ids.includes(id))] };
     }
   }

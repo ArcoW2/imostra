@@ -154,7 +154,7 @@ function thumbZoom(id, step) {
 
 // The icons on images: one choice for every pane (3.5). Imostra: the information details and cards show is the pane's
 // columns (docs/plans/executed/10-PLAN-columns-in-every-view.md 3.2), no longer a choice of its own (ThumbInfoChoices, thumbInfo).
-const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'desc', 'raw', 'video', 'rating', 'unread'];   // Imostra: description, video, rating, not read yet
+const thumbIcons = () => Array.isArray(settings.thumbIcons) ? settings.thumbIcons : ['gps', 'desc', 'title', 'sidecar', 'raw', 'video', 'rating', 'unread'];   // Imostra: description, title, sidecar, video, rating, not read yet
 
 function toggleIn(name, list, value) {
   setSetting(name, list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
@@ -189,7 +189,7 @@ function viewsMenu(id) {
       tellLayout();
     } },
     // Imostra: the video mark (src/web/media.js).
-    { label: 'Icons on images', items: [['gps', 'GPS location'], ['desc', 'Description'], ['raw', 'RAW'], ['video', 'Video and its duration'], ['rating', 'Rating'], ['unread', 'Not read yet']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
+    { label: 'Icons on images', items: [['gps', 'GPS location'], ['desc', 'Description'], ['title', 'Title'], ['sidecar', 'Sidecar (.xmp)'], ['raw', 'RAW'], ['video', 'Video and its duration'], ['rating', 'Rating'], ['unread', 'Not read yet']].map(([icon, label]) => ({ label, checked: thumbIcons().includes(icon),
       run: () => toggleIn('thumbIcons', thumbIcons(), icon) })) },
   ];
 }
