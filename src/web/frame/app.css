@@ -1562,7 +1562,7 @@ dialog.pick-column { width: 26em; }
   color: var(--fg-dim);
 }
 
-/* Imostra: not there (app.js checkAvailable; docs/plans/07-PLAN-preload.md 3.7): diagonal stripes over a list pane on
+/* Imostra: not there (app.js checkAvailable; docs/plans/07-PLAN-preload.md 3.8): diagonal stripes over a list pane on
    a drive pulled out or a folder gone, and over the tree's rows of such folders. */
 .pane.unavailable .body,
 .pane.unavailable .body .row,

@@ -2,7 +2,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>Whether folders are there (docs/plans/07-PLAN-preload.md 3.7): a folder and every folder above it, nothing
+/// <summary>Whether folders are there (docs/plans/07-PLAN-preload.md 3.8): a folder and every folder above it, nothing
 /// asked below one that is not there.</summary>
 public class AvailabilityTests
 {

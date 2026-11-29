@@ -6,6 +6,7 @@ Status: partly executed; see Status.
 - 2026-11-28: partly executed: everything but the measurements and the tests on a share and a removable drive.
 - 2026-11-28: partly executed: the measurements and tests on the share and the local disk.
 - 2026-11-28: partly executed: reading ahead through plan 06's pools; the budget 0 to 2048 MB.
+- 2026-11-29: partly executed: a drive pulled out or a folder gone; reading ahead tested on a USB stick.
 
 Builds on plan 01 (the media store, `/~media/file`, full screen 3.12, nothing waits 3.13). Plan 06 (reading by
 priority) gives it its place in the reading order; until that is built it runs as described in 3.3.
@@ -27,7 +28,9 @@ screen and the preview take a picture from the cache when it is there. The cache
 which drives are preloaded (local, network, removable) is a setting too. When the cache is full, folders no pane shows
 go first, the one used longest ago first; then the other panes' folders; last the active pane's folder, whose seen
 pictures go, the one seen longest ago first, and whose unseen pictures are never pushed out. The bottom bar shows, at
-its far right, the memory the app uses.
+its far right, the memory the app uses. When a drive is pulled out, a share goes or a folder is deleted or moved, what
+was read stays shown; a pane on a folder that is not there, and the tree's rows of such folders, are striped until it
+is back, and then read again.
 
 ## Status
 
@@ -45,12 +48,14 @@ its far right, the memory the app uses.
 | Measurements: share, local | the time to serve a picture with and without preloading, on the share and the local disk | 3.7; 6.7 |
 | Tests on a share | reading ahead on the share; a share that is down passed over, the window answering | 3.7; 6.7 |
 | Budget range | 512 MB by default; 0 (off) to 2048 MB | 3.5; 6.4 |
+| Not there | a drive pulled out, a share gone, a folder deleted or moved: kept, striped, read again when back | 3.8; 6.8 |
+| Tests on a removable drive | reading ahead on a USB stick; the stick pulled out and put back with Imostra open | 3.7; 6.8 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Removable drive | the measurement and reading ahead on a stick or card | a removable drive | 3.7 |
+| Measurement: removable | the time to serve a picture with and without preloading on a stick or card | -- | 3.7 |
 
 ## 3. Details
 
@@ -127,6 +132,23 @@ A picture is never pushed out to make room for one of a folder lower in this ord
   emptied.
 - Measured, not assumed: the time to step to the next picture in full screen, with and without preloading, on a local
   disk, on the share and on a removable drive: [not yet measured].
+- Not there (3.8): a USB stick pulled out with a pane and the tree on a folder of it, then put back; a folder deleted
+  while a pane shows it; full screen on pictures read ahead and on one not read ahead after the stick is out.
+
+### 3.8 Not there
+
+- A drive pulled out (a USB stick, a card), a share gone, a folder deleted or moved: a pane on it keeps what it showed,
+  and its background is striped (diagonal stripes); in a tree the row of that folder, and of every folder above it
+  that is not there either, is striped. A drive the tree is open on (or has its focus in) stays in This PC, striped.
+- What is checked: each pane's folder and every folder above it up to its drive or share; below a folder that is not
+  there nothing is asked. A check that does not answer within a limit leaves the state as it was. Off the window's
+  thread.
+- When: a drive comes or goes (Windows tells), a listing fails or comes from the folder cache (which does not look at
+  the drive), the folder above a pane's changes, full screen cannot read a picture, and every few seconds while
+  something is not there (a share coming back gives no event).
+- Back: the stripes go, and the folders are read again, This PC too.
+- A picture read ahead is served while its drive or share is gone; a thumbnail from the media store as well. Full
+  screen on a picture that is not there and was not read ahead says so, instead of a black screen.
 
 ## 4. Open questions
 
@@ -226,3 +248,30 @@ to 0) each file came from the disk. A folder was used once only, so no run gets 
   (the page's timer late by 16 ms at most; no stalls logged).
 - Not measured: stepping in full screen itself (the page also loads the neighbours, which hides most of the
   difference when stepping at a normal pace); a removable drive.
+
+### 6.8 Not there, and the USB stick
+
+- `src/Media/Availability.cs`: `DriveWatch`, a hidden window of its own for Windows' `WM_DEVICECHANGE` (a volume
+  arriving or removed), tells every window's pages (event `checkAvailable`, with `drives`); `Check` answers the
+  pages' op `available` (handled in `MediaOps`) for each folder and the folders above it, 2 s per folder at most
+  (chosen, not measured), a share through the network guard first.
+- The pages (`app.js`, marked `Imostra:`): `checkAvailable` collects the list panes' folders and the trees' open
+  folders and focus, keeps the ones not there (`unavailable`), and toggles the stripes (`app.css`); every 10 s again
+  while something is not there (chosen, not measured). A list pane whose re-read fails keeps its items; a drive the
+  tree is open on stays in This PC (`TreeView.put`). Each pane's page checks its own panes (`checkAvailable` is one of
+  the events every page gets).
+- Serving: `MediaServer.FileAnswer` asks read-ahead before it looks at the file; `Preload.TryGet` keeps a picture
+  whose drive or share is gone; `Library.Thumb` gives the stored thumbnail of a file whose drive is gone.
+- Full screen: a picture it cannot read is asked about (`unreadable`); not there: it says so until the next picture,
+  and every window's panes check.
+- Found on the stick: This PC gave a removable drive a session token as id, not `E:\`, so the tree could not find a
+  folder on it (Foldex has the same). `ShellNative.IdOf` gives a drive's root its path (frame, marked).
+- Tested on a 4 GB USB stick, 2026-11-29, in the test copy:
+  - Started with the stick out and the pane on E:\SCAN_00: the pane striped with Windows' error and Try again; E:    and E:\SCAN_00 found not there.
+  - Put in: the pane read the folder again (6 pictures), the stripes went.
+  - Read ahead with the stick in: 6 pictures, 5.9 MB (the settings' status). Pulled out with Imostra open: the pane
+    kept its 6 thumbnails, striped; the tree's rows E:\ and E:\SCAN_00 striped; all six shown full screen.
+  - Before the serving fix, a picture full screen after the pull said it was not there any more.
+  - No stall logged through the pulls and the putting back.
+  - This PC listed 214 ms and 355 ms after the stick came, measured by a tool waiting for it.
+- Unit: `AvailabilityTests` (the chain of folders; a folder gone and what was in it).

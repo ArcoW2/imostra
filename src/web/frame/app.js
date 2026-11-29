@@ -1125,7 +1125,7 @@ class TreeView {
   put(n, next) {
     const shown = n ? n.children : this.top;
     // Imostra: a drive pulled out that the tree is open on (or has the focus in) stays in This PC, striped, until it is
-    // back (checkAvailable; docs/plans/07-PLAN-preload.md 3.7).
+    // back (checkAvailable; docs/plans/07-PLAN-preload.md 3.8).
     if (n && same(n.id, ThisPC)) {
       const focus = this.focusNode?.id ?? '';
       const kept = (shown ?? []).filter(c => !next.includes(c) && isUnavailable(c.id) && (c.children || isUnavailable(focus) && same(focus.slice(0, 2), c.id.slice(0, 2))));
@@ -4697,7 +4697,7 @@ function tellWatched() {
   }, 500);
 }
 
-// ---------- Imostra: what is not there (docs/plans/07-PLAN-preload.md 3.7) ----------
+// ---------- Imostra: what is not there (docs/plans/07-PLAN-preload.md 3.8) ----------
 
 // The folders found not there (a drive pulled out, a share gone, a folder deleted or moved), by lower-case path without
 // a trailing backslash, each with its path as asked. A list pane on one keeps what it showed, striped; in a tree its row

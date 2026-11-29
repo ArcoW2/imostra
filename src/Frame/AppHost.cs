@@ -228,7 +228,7 @@ sealed class AppHost : ApplicationContext
         Stalls = new Imostra.Media.StallWatch(stallAnchor, DataFolder.StateDir(DataDir));
         if (bookmarksToStart) StartBookmarks();   // Imostra
         // Imostra: a drive put in or pulled out: every page checks whether its panes' folders are there
-        // (docs/plans/07-PLAN-preload.md 3.7).
+        // (docs/plans/07-PLAN-preload.md 3.8).
         Imostra.Media.DriveWatch.Start(() => Imostra.Media.Availability.TellWindows(this, drives: true));
         // The status line's disk icon: shown while the cache reads from disk or a share (a short read for one tick at
         // least); a window is told only when that changes.

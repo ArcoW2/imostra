@@ -24,7 +24,7 @@ const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
 const sw = () => innerWidth, sh = () => innerHeight;
 
-// `keep`: until another picture is shown (one that is not there any more, docs/plans/07-PLAN-preload.md 3.7).
+// `keep`: until another picture is shown (one that is not there any more, docs/plans/07-PLAN-preload.md 3.8).
 function note(text, keep = false) {
   const n = $('note');
   n.textContent = text;
@@ -238,7 +238,7 @@ function show(i) {
       full.onerror = () => {
         if (shown !== s) return;
         if (!img.src) note(`${name(item)}: cannot be shown`);
-        post({ op: 'unreadable', id: item.id });   // still there? Not: said so, and the panes check its folder (3.7)
+        post({ op: 'unreadable', id: item.id });   // still there? Not: said so, and the panes check its folder (plan 07 3.8)
       };
     }
     stage.replaceChildren(img);
