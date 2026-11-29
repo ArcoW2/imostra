@@ -23,7 +23,9 @@ is selected), in the background; the keys are the chords Ctrl+E then L, R, U, H 
 full screen. Only lossless: a turn or flip moves a JPEG's compressed blocks or a PNG's, TIFF's or BMP's exact pixels,
 then sets the orientation tag to normal; what cannot be done without loss is refused and named in the status line,
 never done lossy. A JPEG whose sides are not whole blocks cannot have its partial edge blocks turned for some turns:
-a setting says whether such a turn is refused, asked about, or done by dropping those few edge pixels. A RAW's pixels are never touched: only its orientation tag changes, when Windows can write it.
+a setting says whether such a turn is refused, asked about, or done by dropping those few edge pixels. A RAW's pixels are never touched: its orientation is
+written to a .xmp sidecar beside it (the default), or, as a setting says, into the RAW's own orientation value (two
+bytes, in place, checked); Windows' RAW handler only reads RAW files.
 Correct orientation turns the pixels of a picture whose tag says it is turned so they match, and sets the tag to
 normal. The files' dates are kept. The thumbnails, the media store, the preview and full screen show the result at
 once.
@@ -49,6 +51,7 @@ once.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
+| RAW orientation | the setting rawOrientation: a .xmp sidecar (default) or the RAW's own two bytes; Imostra showing a RAW turned by its sidecar | -- | 3.6 |
 | Partial edge blocks: Ask, Drop the edge | the setting jpegPartialEdge with Ask and Drop the edge: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
@@ -142,9 +145,19 @@ once.
 - PNG, TIFF, BMP: lossless by nature. Decoded through WIC, turned (`IWICBitmapFlipRotator`), encoded again through
   WIC with the same pixel format and, for TIFF, the same compression: the same pixels, turned. Their metadata carried
   over through WIC's metadata `[not yet checked]` per format. The orientation tag (TIFF has one) set to normal.
-- RAW: its pixels are never touched. When Windows can write its orientation (`System.Photo.Orientation` through the
-  property system, plan 11's way, asked per file), only the tag changes; else refused, named. Correct orientation
-  leaves a RAW as it is (its pixels must not change).
+- RAW: its pixels are never touched. Windows' RAW handler (the Raw Image Extension) only reads RAW files: writing its
+  orientation through the property system is refused (access denied, seen on an MRW). The setting **rawOrientation**
+  (Settings > Media, "RAW orientation") says where the orientation goes:
+  - **In a .xmp sidecar** (default): `<name>.xmp` beside the RAW gets `tiff:Orientation` (made when there is none, the
+    rest of an existing one kept), as RAW editors (Lightroom, darktable) keep it. The RAW is never written. Imostra
+    shows the RAW turned by it: its thumbnail, full screen, the preview and read-ahead (the picture Windows makes of
+    the RAW turned by the sidecar's orientation). Explorer and Windows' own thumbnails do not read sidecars.
+  - **In the RAW itself**: only the orientation value in the RAW's own TIFF header (EXIF tag 274, two bytes) is
+    written, in place; nothing else of the file changes. For RAW types whose header Imostra finds (TIFF-based RAWs such
+    as NEF, CR2, ARW, DNG, ORF, PEF; MRW through its TTW block); checked by Windows reading the new orientation back,
+    and put back as it was when it does not. A RAW without that value: refused, named.
+  A sidecar's orientation counts before the RAW's own. Correct orientation leaves a RAW as it is (its pixels must not
+  change).
 - HEIC, WebP, AVIF: encoding them again loses quality, so their pixels are not touched either: as a RAW, only the
   orientation tag changes when Windows can write it (`[not yet checked]` per type), else refused, named. Correct
   orientation leaves them as they are.
