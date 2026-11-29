@@ -289,44 +289,58 @@ function fieldMenu(f, x, y) {
 
 // Every element's hint (its title) shown by the page itself instead of the browser, which puts it under the mouse
 // pointer: at the pointer moved by the settings hintOffsetX / hintOffsetY (look.js: --hint-dx, --hint-dy; a pane's own
-// page gets them with the window's look), within the page. The title is taken off while the mouse is over the element
-// (so the browser shows nothing) and put back when it leaves, so the page's code reads and sets titles as before.
+// page gets them with the window's look), within the page. A title is moved to data-hint the moment it is set (an
+// observer of the whole page), so the browser never has one to show, also on rows and thumbnails drawn again under the
+// mouse. Drawn again with the same hint, the hint shown stays.
 const HintDelay = 500;   // ms the mouse rests before a hint shows; chosen, not measured
-const hint = { el: null, of: null, title: null, timer: 0, x: 0, y: 0 };
+const hint = { el: null, of: null, text: null, timer: 0, x: 0, y: 0 };
+function hintTake(el) {
+  const t = el.getAttribute?.('title');
+  if (t === null || t === undefined) return;
+  el.removeAttribute('title');
+  if (t) el.dataset.hint = t;
+  else delete el.dataset.hint;
+}
 function hintHide() {
   clearTimeout(hint.timer);
   hint.el?.remove();
-  hint.el = null;
-  if (hint.of && hint.title !== null && !hint.of.hasAttribute('title')) hint.of.setAttribute('title', hint.title);
-  hint.of = null;
-  hint.title = null;
+  Object.assign(hint, { el: null, of: null, text: null });
 }
 function hintShow() {
-  if (!hint.of?.isConnected || !hint.title) return;
+  if (!hint.text) return;   // its element may have been drawn again meanwhile: the hint is the same
   const css = getComputedStyle(document.documentElement);
   const dx = parseFloat(css.getPropertyValue('--hint-dx')) || 0, dy = parseFloat(css.getPropertyValue('--hint-dy')) || 0;
   const el = hint.el = document.createElement('div');
   el.className = 'page-hint';
-  el.textContent = hint.title;
+  el.textContent = hint.text;
   document.body.append(el);
-  // Within the page: past its right or bottom edge, it goes left of or above the pointer instead.
+  // Within the page: past its right or bottom edge, it goes left of or above the pointer instead; never past its left
+  // or top edge (an offset below 0).
   const w = el.offsetWidth, h = el.offsetHeight;
-  const x = hint.x + dx + w <= innerWidth ? hint.x + dx : Math.max(0, hint.x - w);
-  const y = hint.y + dy + h <= innerHeight ? hint.y + dy : Math.max(0, hint.y - h);
+  const x = Math.max(0, hint.x + dx + w <= innerWidth ? hint.x + dx : hint.x - w);
+  const y = Math.max(0, hint.y + dy + h <= innerHeight ? hint.y + dy : hint.y - h);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
 }
 if (typeof document !== 'undefined') {
+  for (const el of document.querySelectorAll('[title]')) hintTake(el);
+  new MutationObserver(records => {
+    for (const r of records) {
+      if (r.type === 'attributes') hintTake(r.target);
+      else for (const n of r.addedNodes) if (n.nodeType === 1) {
+        hintTake(n);
+        for (const el of n.querySelectorAll('[title]')) hintTake(el);
+      }
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
   document.addEventListener('mouseover', e => {
-    const of = e.target.closest?.('[title]');
+    const of = e.target.closest?.('[data-hint]');
     if (of === hint.of) return;
+    const text = of?.dataset.hint ?? null;
+    if (of && text && text === hint.text) return void (hint.of = of);   // drawn again: the hint (shown or waiting) stays
     hintHide();
-    if (!of || !of.getAttribute('title')) return;
-    hint.of = of;
-    hint.title = of.getAttribute('title');
-    of.removeAttribute('title');
-    hint.x = e.clientX;
-    hint.y = e.clientY;
+    if (!of || !text) return;
+    Object.assign(hint, { of, text, x: e.clientX, y: e.clientY });
     hint.timer = setTimeout(hintShow, HintDelay);
   }, true);
   document.addEventListener('mousemove', e => {
@@ -335,7 +349,10 @@ if (typeof document !== 'undefined') {
     hint.y = e.clientY;
   }, true);
   document.addEventListener('mouseout', e => {
-    if (hint.of && (!e.relatedTarget || !hint.of.contains(e.relatedTarget))) hintHide();
+    if (hint.of && hint.of.isConnected && (!e.relatedTarget || !hint.of.contains(e.relatedTarget))) {
+      // Onto an element drawn in its place with the same hint: mouseover keeps it.
+      if (!e.relatedTarget?.closest?.('[data-hint]') || e.relatedTarget.closest('[data-hint]').dataset.hint !== hint.text) hintHide();
+    }
   }, true);
   for (const type of ['mousedown', 'keydown', 'wheel', 'blur']) addEventListener(type, hintHide, true);
 }

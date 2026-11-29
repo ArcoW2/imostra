@@ -4,6 +4,8 @@
 <head>
   <meta charset="utf-8">
   <title>Imostra</title>
+  <!-- Imostra: the look of the last run at once (look.js keeps it), not the light theme's white until the host answers. -->
+  <script>try { const k = JSON.parse(localStorage.getItem('imostra.look')); if (k) { document.documentElement.style.cssText = k.css; Object.assign(document.documentElement.dataset, k.data); } } catch { /* none kept */ }</script>
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="media.css"><!-- Imostra -->
   <script src="buttons.js" defer></script>

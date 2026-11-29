@@ -30,7 +30,7 @@ function applyLook(settings, themes) {
   root.style.setProperty('--scrollbar-w', barSize(settings.scrollbarWidth, 12));
   root.style.setProperty('--scrollbar-h', barSize(settings.scrollbarHeight, 12));
   // Imostra: where a hint shows from the mouse pointer (menu.js hintShow).
-  const hintOffset = v => `${Math.min(64, Math.max(0, Number(v) || 0))}px`;
+  const hintOffset = v => `${Math.min(100, Math.max(-100, Number(v) || 0))}px`;
   root.style.setProperty('--hint-dx', hintOffset(settings.hintOffsetX));
   root.style.setProperty('--hint-dy', hintOffset(settings.hintOffsetY));
   root.dataset.scrollbars = settings.scrollbarsSlim === false ? 'full' : 'slim';
@@ -39,6 +39,8 @@ function applyLook(settings, themes) {
   root.dataset.rowLines = ['stripes', 'lines'].includes(settings.rowLines) ? settings.rowLines : 'none';
   root.style.setProperty('--row-line-mix', `${Math.min(100, Math.max(1, Number(settings.rowLinesIntensity) || 8))}%`);
   applyFonts(settings);
+  // Imostra: kept for the next start (index.html, view.html put it back before the first paint).
+  try { localStorage.setItem('imostra.look', JSON.stringify({ css: root.style.cssText, data: { ...root.dataset } })); } catch { /* no storage */ }
 }
 
 // The look for Imostra's own windows (AskForm.cs, as LexPen's): the window's colours as RGB (worked out by drawing

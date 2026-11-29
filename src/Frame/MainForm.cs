@@ -36,6 +36,7 @@ sealed class MainForm : Form
         Text = "Imostra";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.Manual;   // AppHost.Place
+        BackColor = app.StartBackground();   // Imostra: the theme's colour from the start, not white (AddBrowser uses it)
         AddBrowser();
         // Drives that come or go (plan 10 3.2): Windows' device messages (WndProc) for sticks and cards; a drive mapped
         // or made with subst sends none, so the letters are also looked at every few seconds.
@@ -281,6 +282,7 @@ sealed class MainForm : Form
             // The page's look, for Imostra's own windows over this one (AskForm).
             case "look":
                 Look = msg["look"] as JsonObject is { } look ? (JsonObject)look.DeepClone() : null;
+                app.KeepBackground(Look);   // Imostra: for the next start
                 foreach (var pane in floating.Values) pane.ApplyTheme();   // its floating panes' windows follow
                 break;
             // A yes / no question of the page (askYes), in Imostra's own window, as LexPen's: never behind Windows' preview.

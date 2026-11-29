@@ -69,6 +69,9 @@ sealed class AppHost : ApplicationContext
         public int Width { get; set; }
         public int Height { get; set; }
         public bool Maximized { get; set; }
+        /// <summary>Imostra: the theme's base colour (the page's --bg) as last shown: a window's colour until its page is
+        /// there, so it does not start white.</summary>
+        public int[]? Background { get; set; }
     }
 
     static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -83,6 +86,7 @@ sealed class AppHost : ApplicationContext
 
     public void SaveState(AppState state)
     {
+        state.Background ??= State?.Background;   // Imostra: kept
         State = state;
         try
         {
@@ -90,6 +94,36 @@ sealed class AppHost : ApplicationContext
             File.WriteAllText(StatePath, JsonSerializer.Serialize(state, Indented));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Imostra: the page's look came (MainForm, op look): its base colour kept for the next start, written in the
+    /// background (nothing waits on the disk on the window's thread).</summary>
+    public void KeepBackground(JsonObject? look)
+    {
+        if (look?["colours"]?["--bg"] is not JsonArray { Count: 3 } c) return;
+        int[] bg = [c[0]!.GetValue<int>(), c[1]!.GetValue<int>(), c[2]!.GetValue<int>()];
+        if (State?.Background is { } kept && kept.SequenceEqual(bg)) return;
+        var state = State ?? new AppState();
+        state.Background = bg;
+        State = state;
+        var json = JsonSerializer.Serialize(state, Indented);
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                Directory.CreateDirectory(DataFolder.StateDir(DataDir));
+                File.WriteAllText(StatePath, json);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        });
+    }
+
+    /// <summary>Imostra: a new window's colour until its page is there: the base colour kept, else Windows' app mode's.</summary>
+    public Color StartBackground()
+    {
+        if (State?.Background is [var r, var g, var b]) return Color.FromArgb(r, g, b);
+        var light = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")?.GetValue("AppsUseLightTheme") as int?;
+        return light == 0 ? Color.FromArgb(0x1e, 0x1f, 0x22) : Color.White;
     }
 
     readonly List<MainForm> windows = [];   // opening order
