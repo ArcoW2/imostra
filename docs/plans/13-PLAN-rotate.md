@@ -21,7 +21,8 @@ vertical and Correct orientation. Each works on the selected pictures of the act
 is selected), in the background; the keys are the chords Ctrl+E then L, R, U, H or V (E for edit), in the panes and in
 full screen. Only lossless: a turn or flip moves a JPEG's compressed blocks or a PNG's, TIFF's or BMP's exact pixels,
 then sets the orientation tag to normal; what cannot be done without loss is refused and named in the status line,
-never done lossy. A RAW's pixels are never touched: only its orientation tag changes, when Windows can write it.
+never done lossy. A JPEG whose sides are not whole blocks cannot have its partial edge blocks turned for some turns:
+a setting says whether such a turn is refused, asked about, or done by dropping those few edge pixels. A RAW's pixels are never touched: only its orientation tag changes, when Windows can write it.
 Correct orientation turns the pixels of a picture whose tag says it is turned so they match, and sets the tag to
 normal. The files' dates are kept. The thumbnails, the media store, the preview and full screen show the result at
 once.
@@ -41,7 +42,7 @@ once.
 | Actions | rotate.left / right / 180, flip.horizontal / vertical, orientation.correct on the selected pictures | -- | 3.2 |
 | Keys | the chords Ctrl+E, L / R / U / H / V in the panes | -- | 3.3 |
 | Lossless JPEG | a JPEG's blocks turned or flipped: Windows' way if it has one, else Imostra's own | -- | 3.4 |
-| Partial edge blocks | a JPEG whose sides are not whole blocks | Open question 1 | 3.5 |
+| Partial edge blocks | a JPEG whose sides are not whole blocks: the setting Refuse, Ask, Drop the edge | Lossless JPEG | 3.5 |
 | Other types | PNG, TIFF, BMP with the same pixels; RAW, HEIC, WebP, AVIF by the tag only; the rest refused | -- | 3.6 |
 | Correct orientation | the pixels turned to match the tag, the tag set to normal | Lossless JPEG | 3.7 |
 | Following | thumbnails, media store, read-ahead, preview, full screen show the result | Lossless JPEG | 3.8 |
@@ -117,9 +118,21 @@ once.
   `-perfect` refuses the transform, `-trim` drops the partial blocks (up to 15 pixels go from one edge; not
   reversible). FastStone: a review says it drops the partial blocks as IrfanView does `[not yet checked]` from
   FastStone's own documentation, and which edge loses them differs between programs.
-- Imostra refuses a turn or flip that would be imperfect for that file (as `-perfect`), naming it with the reason
-  ("its width is not a whole number of 16-pixel blocks"). Turns that are perfect for that file still go: a picture
-  with partial blocks only at the bottom can be flipped horizontally. Open question 1.
+- Turns that are perfect for a file always go: a picture with partial blocks only at the bottom can be flipped
+  horizontally. For a turn that would be imperfect for that file, the setting **jpegPartialEdge** (Settings > Media,
+  "JPEG sides that are not whole blocks") decides:
+  - **Refuse**: the file is left as it is and named in the status line with the reason ("its width is not a whole
+    number of 16-pixel blocks").
+  - **Ask** (proposed default; the user named the three choices, not the default): one question for all such files
+    of the action, before any of them is turned, listing each file with how many pixels would go from which edge
+    ("IMG_0012.jpg: 7 pixels from the right edge"), with Drop the edges, Skip these and Cancel. One question for the
+    whole action, not one per file: pictures turned together mostly come from one camera and share their size, so a
+    question per file would ask the same thing many times.
+  - **Drop the edge**: done without asking. The whole blocks are turned losslessly and the partial edge rows or
+    columns are dropped (as `jpegtran -trim`: fewer than one block, at most 15 pixels, from one edge); never encoded
+    again. The status line names each file and what went.
+- The warning in each case says what goes and that the rest stays lossless; a trimmed picture is not turned back to
+  its old size by the opposite turn (the dropped pixels are gone).
 - Sources for 3.4 and 3.5: libjpeg-turbo's jpegtran manual (man.archlinux.org/man/extra/libjpeg-turbo/jpegtran.1.en) and transupp.c; Microsoft Learn, WIC's JPEG format overview and IWICBitmapSourceTransform; a review on FastStone's and IrfanView's lossless rotation (whatsoftware.com).
 
 ### 3.6 Other types
@@ -172,7 +185,8 @@ once.
 - Unit: each operation on a small JPEG whose sides are whole blocks: decoded pixels compared with the original turned
   in memory, the orientation tag normal after, its dates kept; four turns right give back the same file contents
   `[not yet checked]` whether byte for byte or pixel for pixel; Correct orientation on each of the tags 2 to 8; a JPEG
-  with partial blocks at the right: Flip horizontal refused, Flip vertical done; a PNG turned: the same pixels; a RAW:
+  with partial blocks at the right: Flip vertical done, and Flip horizontal refused, asked, or done with the right
+  edge's partial columns dropped as the setting says; a PNG turned: the same pixels; a RAW:
   only its tag changed, or refused.
 - Host: a read-only file: named, unchanged; a write that fails half way: the original unchanged.
 - In the test copy over CDP: three pictures selected and turned right by the button and by Ctrl+E, R: their
@@ -181,8 +195,6 @@ once.
 
 ## 4. Open questions
 
-1. A JPEG with partial edge blocks where the turn would be imperfect: refuse it (as proposed in 3.5, lossless only),
-   or offer to drop the partial blocks (as FastStone and IrfanView are said to: up to 15 pixels go from one edge, the
-   rest lossless), asked per file or as a setting?
+None.
 
 ## 5. (not used)
