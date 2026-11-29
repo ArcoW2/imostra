@@ -293,8 +293,9 @@ function fieldMenu(f, x, y) {
 // observer of the whole page), so the browser never has one to show, also on rows and thumbnails drawn again under the
 // mouse. Drawn again with the same hint, the hint shown stays.
 const HintDelay = 500;   // ms the mouse rests before a hint shows; chosen, not measured
-const hint = { el: null, of: null, text: null, timer: 0, x: 0, y: 0 };
+const hint = { el: null, tail: null, of: null, text: null, timer: 0, x: 0, y: 0 };
 function hintTake(el) {
+  if (el.tagName === 'IFRAME') return;   // a pane's frame: its title names it for screen readers; the browser shows none
   const t = el.getAttribute?.('title');
   if (t === null || t === undefined) return;
   el.removeAttribute('title');
@@ -304,7 +305,8 @@ function hintTake(el) {
 function hintHide() {
   clearTimeout(hint.timer);
   hint.el?.remove();
-  Object.assign(hint, { el: null, of: null, text: null });
+  hint.tail?.remove();
+  Object.assign(hint, { el: null, tail: null, of: null, text: null });
 }
 function hintShow() {
   if (!hint.text) return;   // its element may have been drawn again meanwhile: the hint is the same
@@ -321,6 +323,39 @@ function hintShow() {
   const y = Math.max(0, hint.y + dy + h <= innerHeight ? hint.y + dy : hint.y - h);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
+  if (dx > 0 || dy > 0) hint.tail = hintTail(el.getBoundingClientRect(), hint.x, hint.y);
+}
+
+// The mark from the hint to the pointer, as a comic's balloon: a point at (px, py), its base on the hint's side nearest
+// to it, drawn over the hint's border so they join; none when the pointer is at or in the hint.
+function hintTail(r, px, py) {
+  const inset = 2;   // how far into the hint the base reaches, over its border
+  // The base's half width: 12 px, less on a side too short for it.
+  const across = py <= r.top - 4 || py >= r.bottom + 4 ? r.width : r.height;
+  const half = Math.max(3, Math.min(12, across / 2 - 6));
+  let b1, b2;
+  if (py <= r.top - 4) {
+    const cx = Math.min(Math.max(px, r.left + half + 4), r.right - half - 4);
+    [b1, b2] = [[cx - half, r.top + inset], [cx + half, r.top + inset]];
+  } else if (py >= r.bottom + 4) {
+    const cx = Math.min(Math.max(px, r.left + half + 4), r.right - half - 4);
+    [b1, b2] = [[cx - half, r.bottom - inset], [cx + half, r.bottom - inset]];
+  } else if (px <= r.left - 4) {
+    const cy = Math.min(Math.max(py, r.top + half + 4), r.bottom - half - 4);
+    [b1, b2] = [[r.left + inset, cy - half], [r.left + inset, cy + half]];
+  } else if (px >= r.right + 4) {
+    const cy = Math.min(Math.max(py, r.top + half + 4), r.bottom - half - 4);
+    [b1, b2] = [[r.right - inset, cy - half], [r.right - inset, cy + half]];
+  } else return null;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'page-hint-tail');
+  Object.assign(svg.style, { left: '0', top: '0', width: `${innerWidth}px`, height: `${innerHeight}px` });
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', `M ${b1[0]} ${b1[1]} L ${px} ${py} L ${b2[0]} ${b2[1]}`);
+  svg.append(path);
+  document.body.append(svg);
+  return svg;
 }
 if (typeof document !== 'undefined') {
   for (const el of document.querySelectorAll('[title]')) hintTake(el);

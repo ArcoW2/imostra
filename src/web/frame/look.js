@@ -33,6 +33,14 @@ function applyLook(settings, themes) {
   const hintOffset = v => `${Math.min(100, Math.max(-100, Number(v) || 0))}px`;
   root.style.setProperty('--hint-dx', hintOffset(settings.hintOffsetX));
   root.style.setProperty('--hint-dy', hintOffset(settings.hintOffsetY));
+  // Imostra: the hint's border: flat in the accent, or raised / sunken: the sides facing the light (hintLight: where it
+  // comes from, degrees clockwise from the top) lighter and the others darker, or the other way round.
+  const bevel = ['raised', 'sunken'].includes(settings.hintBorder) ? settings.hintBorder : 'flat';
+  const sun = (Number(settings.hintLight ?? 315) || 0) * Math.PI / 180;
+  for (const [side, lit] of [['t', Math.cos(sun)], ['r', Math.sin(sun)], ['b', -Math.cos(sun)], ['l', -Math.sin(sun)]]) {
+    const d = bevel === 'flat' ? 0 : bevel === 'raised' ? lit : -lit, mix = Math.round(Math.abs(d) * 50);
+    root.style.setProperty(`--hint-b${side}`, mix < 1 ? 'var(--accent)' : `color-mix(in srgb, var(--accent), ${d > 0 ? 'white' : 'black'} ${mix}%)`);
+  }
   root.dataset.scrollbars = settings.scrollbarsSlim === false ? 'full' : 'slim';
   root.style.setProperty('--tree-line-mix', `${Math.min(100, Math.max(1, Number(settings.treeLinesIntensity) || 55))}%`);
   // Rows with stripes or lines (plan 11 3.5): the text colour mixed in at rowLinesIntensity %.

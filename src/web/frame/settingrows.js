@@ -9,7 +9,7 @@
 // The tabs of the settings window, each with its groups in order: the app itself, the panes, what is in them, and
 // searching and scraps.
 const SETTING_TABS = [
-  ['App', ['Theme', 'Fonts', 'Mouse', 'Ribbon', 'Status line', 'Memory', 'Internet', 'Administrator rights']],   // Imostra: Internet
+  ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet', 'Administrator rights']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
@@ -54,10 +54,15 @@ const SETTING_ROWS = [
   { tab: 'App', group: 'Mouse', name: 'ignoreChildPaneActivationClick', kind: 'toggle', title: 'Ignore the first click on a child pane that is not active',
     hint: 'A child pane: one following another, normally the files and folders of the folder chosen in a tree (a tab too). On: a click in it while it is not the active pane only makes it the active pane, as above. Off: that click also acts.' },
   // Imostra: hints drawn by the page (menu.js), moved from the pointer.
-  { tab: 'App', group: 'Mouse', name: 'hintOffsetX', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset to the right',
+  { tab: 'App', group: 'Hints', name: 'hintOffsetX', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset to the right',
     hint: 'How far right of the mouse pointer a hint shows, so the pointer does not cover it; below 0: to the left.' },
-  { tab: 'App', group: 'Mouse', name: 'hintOffsetY', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset down',
-    hint: 'How far below the mouse pointer a hint shows; below 0: above it.' },
+  { tab: 'App', group: 'Hints', name: 'hintOffsetY', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset down',
+    hint: 'How far below the mouse pointer a hint shows; below 0: above it. With an offset right or down, a mark points from the hint to the pointer.' },
+  { tab: 'App', group: 'Hints', name: 'hintBorder', kind: 'choice', title: 'Hint border',
+    options: [['flat', 'Flat'], ['raised', 'Raised'], ['sunken', 'Sunken']],
+    hint: 'In the theme\'s accent colour; raised or sunken: lit from the side the light comes from.' },
+  { tab: 'App', group: 'Hints', name: 'hintLight', kind: 'range', range: [0, 355, 5], unit: ' degrees', title: 'Light from',
+    hint: 'Where the light on a raised or sunken border comes from, clockwise from the top: 315 is the top left.' },
   { tab: 'App', group: 'Fonts', name: 'appSize', kind: 'size', title: 'Window font size', hint: 'In points, 4 to 36.' },
   { tab: 'Contents', group: 'Rows', name: 'paneFont', kind: 'font', title: 'Pane font', hint: 'The rows of every tree and list.' },
   { tab: 'Contents', group: 'Rows', name: 'paneSize', kind: 'size', title: 'Pane font size',
