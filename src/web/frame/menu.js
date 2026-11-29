@@ -326,7 +326,7 @@ function hintShow() {
   if (dx > 0 || dy > 0) hint.tail = hintTail(el.getBoundingClientRect(), hint.x, hint.y);
 }
 
-// The mark from the hint to the pointer, as a comic's balloon: a point at (px, py), its base on the hint's side nearest
+// The mark from the hint to the pointer, as a comic's balloon: a point 3 px short of (px, py), its base on the hint's side nearest
 // to it, drawn over the hint's border so they join; none when the pointer is at or in the hint.
 function hintTail(r, px, py) {
   const inset = 2;   // how far into the hint the base reaches, over its border
@@ -352,7 +352,11 @@ function hintTail(r, px, py) {
   svg.setAttribute('class', 'page-hint-tail');
   Object.assign(svg.style, { left: '0', top: '0', width: `${innerWidth}px`, height: `${innerHeight}px` });
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', `M ${b1[0]} ${b1[1]} L ${px} ${py} L ${b2[0]} ${b2[1]}`);
+  // Its point a little short of the pointer, towards the hint, so the pointer does not cover it.
+  const gap = 3, mx = (b1[0] + b2[0]) / 2 - px, my = (b1[1] + b2[1]) / 2 - py, len = Math.hypot(mx, my);
+  if (len <= gap + 4) return null;
+  const ax = px + mx / len * gap, ay = py + my / len * gap;
+  path.setAttribute('d', `M ${b1[0]} ${b1[1]} L ${ax} ${ay} L ${b2[0]} ${b2[1]}`);
   svg.append(path);
   document.body.append(svg);
   return svg;
