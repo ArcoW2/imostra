@@ -1,10 +1,11 @@
 # Plan 06: Reading by priority: what is on the screen first, the tree last
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-11-27: draft.
 - 2026-11-28: partly executed: everything but the measurements on a removable drive and of RAW files.
 - 2026-11-29: partly executed: a first measurement of RAW files on a USB stick.
+- 2026-11-29: executed.
 
 Taken out of plan 01 (3.13) while building it. Plan 01 built the rule that nothing is read on the window's thread
 (every listing, decode and store access is in the background) and a watch that logs stalls. What is left, ordering
@@ -44,12 +45,9 @@ drive, has a pool of its own. The tree reads the folders on the path to the acti
 | The tree's path first | the folders a reveal opens read before the tree's others | 3.4; 6.4 |
 | Stalls with a cause | the stall watch says what the window's thread was doing | 3.5; 6.5 |
 | Tests | the pools in unit tests; a share and one down in the test copy | 3.6; 6.6 |
+| Measuring: removable, RAW | the tool on a USB stick, with RAW files Windows had not seen | 3.3; 6.3 |
 
 ### Not yet built
-
-| Part | What | Waits for | Reference |
-|---|---|---|---|
-| Measuring: removable, RAW | the workers compared on a USB stick or card, with RAW files Windows has not seen yet | RAW folders on the stick not shown before, several, each with enough files | 3.3; 6.3 |
 
 ## 3. Details
 
@@ -199,8 +197,18 @@ None.
     the two files above; 1291 ms, then 321, 298 and 275 ms for four others after the test copy had shown them.
   - Not usable: reading the root's 17 MRW files whole after the test copy had shown them gave 2333 MB/s, Windows' file
     cache, not the stick.
-- Not measured: the workers compared on a removable drive (its root is one folder, and the tool needs a fresh folder
-  per run); a local hard disk (none here).
+- 2026-11-29, the same stick, two folders of MRW files copied onto it, the stick pulled out and put back first (so
+  Windows' file cache held none of them), each folder measured on its own:
+
+  | Workers | Folder | Thumbnails (192 px) | Read whole afterwards |
+  |---|---|---|---|
+  | 1 | 17 MRW, 196 MB | 17.0 files/s, first thumbnail 1.0 s for all | 1.3 files/s, 15.1 MB/s |
+  | 2 | 11 MRW, 127 MB | 29.4 files/s | 1.3 files/s, 15.1 MB/s |
+
+  The stick reads about 15 MB/s whatever the workers. A RAW's thumbnail is the picture embedded in it, a small part
+  of the file: 2 workers did more than 1 (one folder each, so the folders differ too). No more fresh folders were
+  there for more workers or for the adapting.
+- Not measured: more than 2 workers on a removable drive; a local hard disk (none here).
 
 ### 6.4 The tree's path first
 

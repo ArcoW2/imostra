@@ -341,7 +341,7 @@ function mediaStatusShown(s) {
   now.textContent = `Now: ${(s.bytes / 1048576).toFixed(1)} MB, ${s.files} file(s), ${s.thumbs} thumbnail(s), ${s.gone} gone waiting`
     + (s.fellBack ? `; ${s.fellBack} folder(s) that cannot be written use this store` : '')
     + `; in memory: ${(s.thumbMemory / 1048576).toFixed(1)} MB of thumbnails, ${(s.infoMemory / 1048576).toFixed(1)} MB of information.`;
-  // Imostra: the pools reading per source (docs/plans/06-PLAN-reading-priorities.md 3.3): their workers now, the work
+  // Imostra: the pools reading per source (docs/plans/executed/06-PLAN-reading-priorities.md 3.3): their workers now, the work
   // they did per second when last measured, the size remembered for the source.
   let reading = row.el.querySelector('.st-reading');
   if (!reading) row.el.querySelector('.st-text').append(reading = Object.assign(document.createElement('div'), { className: 'st-hint st-reading' }));

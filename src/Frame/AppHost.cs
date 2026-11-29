@@ -207,7 +207,7 @@ sealed class AppHost : ApplicationContext
         // every folder no window shows).
         cacheTimer.Tick += (_, _) =>
         {
-            Imostra.Media.StallWatch.Note("the cache timer");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priorities.md 3.5)
+            Imostra.Media.StallWatch.Note("the cache timer");   // Imostra: a stall's cause (docs/plans/executed/06-PLAN-reading-priorities.md 3.5)
             Use.Save();
             if (lowMemory != IntPtr.Zero && QueryMemoryResourceNotification(lowMemory, out var low) && low)
             {
@@ -526,7 +526,7 @@ sealed class AppHost : ApplicationContext
     /// </summary>
     MainForm Open(IReadOnlyList<string> paths, int key = 0, ProjectStore.Project? project = null, bool toDesktop = false, bool reopenHere = false)
     {
-        Imostra.Media.StallWatch.Note("opening a window");   // Imostra: a stall's cause (docs/plans/06-PLAN-reading-priorities.md 3.5)
+        Imostra.Media.StallWatch.Note("opening a window");   // Imostra: a stall's cause (docs/plans/executed/06-PLAN-reading-priorities.md 3.5)
         var entry = key != 0 ? projects.WindowOf(key) : null;
         entry ??= projects.AddWindow(project ?? projects.NewProject(""));
         var w = new MainForm(this, entry.Key, paths) { ToDesktop = toDesktop, ReopenHere = reopenHere };

@@ -8,7 +8,7 @@ using Imostra.Frame.Shell;
 namespace Imostra.Media;
 
 /// <summary>
-/// Reading by priority (docs/plans/06-PLAN-reading-priorities.md): every read of a file or a folder that waits on a
+/// Reading by priority (docs/plans/executed/06-PLAN-reading-priorities.md): every read of a file or a folder that waits on a
 /// drive goes through here, ranked across all windows (<see cref="Kind"/>), and is done by a pool of workers per
 /// source (a drive, a share) that takes the most urgent work there is for it. A slow source holds up only its own
 /// work. Each pool finds its own size while it works (<see cref="Pool"/>), starting from the size remembered for its
@@ -175,7 +175,7 @@ static class Reading
 }
 
 /// <summary>
-/// The workers of one source (docs/plans/06-PLAN-reading-priorities.md 3.2): STA threads, as Windows' thumbnail handlers
+/// The workers of one source (docs/plans/executed/06-PLAN-reading-priorities.md 3.2): STA threads, as Windows' thumbnail handlers
 /// and shell listings need, each taking the most urgent work waiting. The size adapts while there is more work than
 /// workers: one more worker is tried, and kept when the work done per second rose by a tenth or more; one fewer is
 /// tried after a while, and kept when the work done stays within a tenth (fewer do as well). The size settled on is

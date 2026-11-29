@@ -270,7 +270,7 @@ static class MediaOps
                     msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToArray() ?? [], msg["focus"]?.GetValue<string>());
                 return true;
             case "preloadPanes":
-                // Its work first too (docs/plans/06-PLAN-reading-priorities.md 3.1): the pools rank by the active pane.
+                // Its work first too (docs/plans/executed/06-PLAN-reading-priorities.md 3.1): the pools rank by the active pane.
                 Reading.Active(msg["active"]?.GetValue<string>() is { } activePane ? $"{window.Handle}:{activePane}" : null);
                 Preload.Panes(msg["active"]?.GetValue<string>(), msg["panes"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToHashSet() ?? []);
                 return true;

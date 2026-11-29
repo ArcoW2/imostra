@@ -1,4 +1,4 @@
-// Reading and decoding pictures with 1, 2, 4, 8 and 16 workers (docs/plans/06-PLAN-reading-priorities.md 3.3), then with
+// Reading and decoding pictures with 1, 2, 4, 8 and 16 workers (docs/plans/executed/06-PLAN-reading-priorities.md 3.3), then with
 // a pool that finds its own size, all with Imostra's own code (its Pool, Windows' thumbnail handlers as the media
 // store calls them).
 //
