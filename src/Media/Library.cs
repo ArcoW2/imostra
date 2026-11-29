@@ -370,6 +370,16 @@ static class Library
         Writer.Do(a, s => s.MarkGone(from));   // another folder's store: read again there (3.7.1)
     }
 
+    /// <summary>A file's information written (docs/plans/11-PLAN-fullscreen-info-panel.md 3.7): its values in memory and
+    /// its entry go, so it is read again; with its dates kept its size and date may be the same as before.</summary>
+    public static void InfoWritten(string path)
+    {
+        var key = path.ToLowerInvariant() + "|";
+        Infos.RemoveWhere(k => k.StartsWith(key, StringComparison.Ordinal));
+        Preload.Forget(path);
+        Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
+    }
+
     /// <summary>A file deleted: its entry marked gone, dropped after the grace time.</summary>
     public static void Deleted(string path)
     {

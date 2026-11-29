@@ -198,6 +198,16 @@ sealed class FullScreenForm : Form
                 // A picture shown: read ahead, it may now make room (plan 07 3.2).
                 if (msg["id"]?.GetValue<string>() is { } seen) Preload.Seen(seen);
                 break;
+            case "infoRead":
+            case "infoSave":
+                // The information panel (docs/plans/11-PLAN-fullscreen-info-panel.md), as the windows' pages ask it.
+                _ = InfoOps.Answer(msg).ContinueWith(t => BeginInvoke(() => Send(t.Result)), TaskScheduler.Default);
+                break;
+            case "setSetting":
+                // The panel's width and histogram view, kept as settings (3.10).
+                try { app.SetSetting(msg["name"]!.GetValue<string>(), msg["value"]?.DeepClone()); }
+                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException) { }
+                break;
             case "unreadable":
                 // A picture that could not be read (docs/plans/executed/07-PLAN-preload.md 3.8): not there any more, it says so, and
                 // every window's panes check whether their folders are there.
@@ -284,6 +294,12 @@ static class MediaOps
                     .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
                         ["available"] = t.IsCompletedSuccessfully ? t.Result : new JsonObject() })), TaskScheduler.Default);
                 return true;
+            // The information panel / Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md): read and save, off
+            // the window's thread.
+            case "infoRead":
+            case "infoSave":
+                _ = InfoOps.Answer(msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
+                return true;
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
                 _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>
@@ -315,5 +331,29 @@ static class MediaOps
                 return true;
         }
         return false;
+    }
+}
+
+/// <summary>The information panel's requests (docs/plans/11-PLAN-fullscreen-info-panel.md 3.2, 3.6, 3.7), answered as
+/// { event: "answer", req, ... } for the page that asked.</summary>
+static class InfoOps
+{
+    public static async Task<JsonObject> Answer(JsonObject msg)
+    {
+        var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
+        JsonObject result;
+        try
+        {
+            result = msg["op"]?.GetValue<string>() == "infoSave"
+                ? await InfoEdit.SaveMany(ids, msg["changes"] as JsonObject ?? [], msg["keepDates"]?.GetValue<bool>() != false)
+                : await InfoEdit.ReadMany(ids);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            result = new JsonObject { ["error"] = ex.Message };
+        }
+        result["event"] = "answer";
+        result["req"] = msg["req"]?.DeepClone();
+        return result;
     }
 }

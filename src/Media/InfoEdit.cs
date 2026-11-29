@@ -1,0 +1,467 @@
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+
+namespace Imostra.Media;
+
+/// <summary>
+/// The information panel's reading and writing (docs/plans/11-PLAN-fullscreen-info-panel.md 3.2, 3.5, 3.7): every
+/// property Explorer's Details tab shows for a file (its type's System.PropList.FullDetails, in its groups, also the
+/// empty ones, so they can be filled in), then the others the file has; per property its kind, its value as Explorer
+/// shows it and as it is edited, and whether Windows can write it. Writing goes through the file's property store
+/// (Windows' handlers), all changes in one commit, the file's dates kept when asked. Run on an STA thread.
+/// </summary>
+static class InfoEdit
+{
+    /// <summary>Pseudo properties for GPS (3.5): the decimal latitude and longitude, written as Windows wants them.</summary>
+    public const string GpsLat = "gps:lat", GpsLon = "gps:lon";
+
+    /// <summary>{ groups: [{ title, fields: [{ name, title, kind, shown, value, writable }] }] }; kind text, list, number,
+    /// date, bool or rating; value as edited (a list an array of strings, a date ms since 1970).</summary>
+    public static JsonObject Read(string path)
+    {
+        var groups = new JsonArray();
+        var iid = typeof(IPropertyStore).GUID;
+        if (SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, GpsDefault, ref iid, out var store) < 0)
+            return new JsonObject { ["groups"] = groups, ["error"] = "Windows cannot read the information of this file." };
+        try
+        {
+            var caps = store as IPropertyStoreCapabilities;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            JsonArray? fields = null;
+            void Group(string title)
+            {
+                fields = [];
+                groups.Add(new JsonObject { ["title"] = title, ["fields"] = fields });
+            }
+            // Explorer's Details: its groups and properties in its order.
+            foreach (var name in FullDetails(store))
+            {
+                if (!seen.Add(name)) continue;
+                if (name.StartsWith("System.PropGroup.", StringComparison.OrdinalIgnoreCase))
+                {
+                    Group(Title(name) ?? name["System.PropGroup.".Length..]);
+                    continue;
+                }
+                if (Field(store, caps, name) is { } f) { if (fields is null) Group(""); fields!.Add(f); }
+            }
+            // The rest the file has, under Other.
+            var others = new List<JsonObject>();
+            store.GetCount(out var count);
+            for (uint i = 0; i < count; i++)
+            {
+                if (store.GetAt(i, out var key) < 0 || NameOf(key) is not { } name || !seen.Add(name)) continue;
+                if (Field(store, caps, name, onlyWithValue: true) is { } f) others.Add(f);
+            }
+            if (others.Count > 0)
+            {
+                Group("Other");
+                foreach (var f in others.OrderBy(f => f["title"]!.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase)) fields!.Add(f);
+            }
+            // The decimal GPS position, when there is one. Read-only for now: Windows' property system refuses to write
+            // GPS (a JPEG: access denied); writing it needs WIC's metadata writer (plan 11, As built).
+            if (Decimal(store, "System.GPS.LatitudeDecimal") is { } lat && Decimal(store, "System.GPS.LongitudeDecimal") is { } lon)
+            {
+                const bool gpsWritable = false;
+                var gps = groups.OfType<JsonObject>().FirstOrDefault(g => g["title"]!.GetValue<string>() == "GPS");
+                if (gps is null) { Group("GPS"); gps = (JsonObject)groups[^1]!; }
+                var list = (JsonArray)gps["fields"]!;
+                list.Insert(0, new JsonObject { ["name"] = GpsLat, ["title"] = "Latitude (decimal)", ["kind"] = "number", ["shown"] = lat.ToString("0.######"), ["value"] = lat, ["writable"] = gpsWritable, ["reason"] = GpsReason });
+                list.Insert(1, new JsonObject { ["name"] = GpsLon, ["title"] = "Longitude (decimal)", ["kind"] = "number", ["shown"] = lon.ToString("0.######"), ["value"] = lon, ["writable"] = gpsWritable, ["reason"] = GpsReason });
+            }
+        }
+        finally { Marshal.ReleaseComObject(store); }
+        // Groups left empty (a group header with nothing Windows knows under it) out.
+        foreach (var g in groups.OfType<JsonObject>().Where(g => ((JsonArray)g["fields"]!).Count == 0).ToList()) groups.Remove(g);
+        return new JsonObject { ["groups"] = groups };
+    }
+
+    /// <summary>The changes ({ name: value as Read gives it }) written in one commit; the file's created and modified
+    /// dates set back after when `keepDates`. Null, or Windows' message.</summary>
+    public static string? Write(string path, JsonObject changes, bool keepDates)
+    {
+        DateTime created = default, modified = default;
+        if (keepDates)
+            try { (created, modified) = (File.GetCreationTimeUtc(path), File.GetLastWriteTimeUtc(path)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { keepDates = false; }
+        var iid = typeof(IPropertyStore).GUID;
+        var hr = SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, GpsReadWrite, ref iid, out var store);
+        if (hr < 0) return Message(hr);
+        try
+        {
+            foreach (var (name, value) in changes)
+            {
+                if (name is GpsLat or GpsLon)
+                {
+                    var error = SetGps(store, name == GpsLat, value?.GetValue<double>());
+                    if (error is not null) return error;
+                    continue;
+                }
+                if (PSGetPropertyKeyFromName(name, out var key) < 0) return $"Windows does not know {name}.";
+                var vt = TypeOf(key);
+                var pv = ToPropVariant(value, vt);
+                try
+                {
+                    hr = store.SetValue(ref key, ref pv);
+                    if (hr < 0) return $"{Title(name) ?? name}: {Message(hr)}";
+                }
+                finally { PropVariantClear(ref pv); }
+            }
+            hr = store.Commit();
+            if (hr < 0) return Message(hr);
+        }
+        finally { Marshal.ReleaseComObject(store); }
+        if (keepDates)
+            try
+            {
+                File.SetCreationTimeUtc(path, created);
+                File.SetLastWriteTimeUtc(path, modified);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"Saved, but the dates could not be kept: {ex.Message}"; }
+        return null;
+    }
+
+    // ---------- Several files (3.6) ----------
+
+    /// <summary>The files' information read on an STA thread of its own and merged (<see cref="Merge"/>).</summary>
+    public static Task<JsonObject> ReadMany(IReadOnlyList<string> ids) =>
+        Frame.Shell.StaWorker.Once("info", () => Merge(ids.Select(Read).ToList()));
+
+    /// <summary>Several files' information as one: the groups and fields in the order they come; a field with the same
+    /// value in all keeps it, else its value is null and it is `mixed`; writable when it is in any (Save says which
+    /// files refused). `count`: how many files.</summary>
+    internal static JsonObject Merge(IReadOnlyList<JsonObject> reads)
+    {
+        if (reads.Count == 1)
+        {
+            var one = (JsonObject)reads[0].DeepClone();
+            one["count"] = 1;
+            return one;
+        }
+        var groups = new List<(string Title, List<string> Names)>();
+        var fields = new Dictionary<string, (JsonObject Field, List<string?> Values, List<string?> Shown, bool Writable)>();
+        foreach (var read in reads)
+            foreach (var g in read["groups"]!.AsArray().OfType<JsonObject>())
+            {
+                var title = g["title"]!.GetValue<string>();
+                var group = groups.FirstOrDefault(x => x.Title == title);
+                if (group.Names is null) groups.Add(group = (title, []));
+                foreach (var f in g["fields"]!.AsArray().OfType<JsonObject>())
+                {
+                    var name = f["name"]!.GetValue<string>();
+                    if (!fields.TryGetValue(name, out var have))
+                    {
+                        have = ((JsonObject)f.DeepClone(), [], [], false);
+                        group.Names.Add(name);
+                    }
+                    have.Values.Add(f["value"]?.ToJsonString());
+                    have.Shown.Add(f["shown"]?.GetValue<string>());
+                    fields[name] = have with { Writable = have.Writable || f["writable"]?.GetValue<bool>() == true };
+                }
+            }
+        var result = new JsonArray();
+        foreach (var (title, names) in groups)
+        {
+            var list = new JsonArray();
+            foreach (var name in names)
+            {
+                var (field, values, shown, writable) = fields[name];
+                // A file without the field counts as empty: it differs from one that has a value.
+                while (values.Count < reads.Count) { values.Add(null); shown.Add(null); }
+                var same = values.Distinct().Count() == 1;
+                field["value"] = same && values[0] is { } v ? JsonNode.Parse(v) : null;
+                field["shown"] = same ? shown[0] : null;
+                field["mixed"] = !same;
+                field["writable"] = writable;
+                if (writable) field["reason"] = null;
+                list.Add(field);
+            }
+            result.Add(new JsonObject { ["title"] = title, ["fields"] = list });
+        }
+        return new JsonObject { ["groups"] = result, ["count"] = reads.Count };
+    }
+
+    /// <summary>The changes written to every file (an STA thread of its own): { errors: [{ id, error }] }. A file written
+    /// is read again by the media store (its dates may be the same as before).</summary>
+    public static Task<JsonObject> SaveMany(IReadOnlyList<string> ids, JsonObject changes, bool keepDates) =>
+        Frame.Shell.StaWorker.Once("info save", () =>
+        {
+            var errors = new JsonArray();
+            foreach (var id in ids)
+            {
+                var error = Write(id, changes, keepDates);
+                if (error is not null) errors.Add(new JsonObject { ["id"] = id, ["error"] = error });
+                else Library.InfoWritten(id);
+            }
+            return new JsonObject { ["errors"] = errors };
+        });
+
+    // ---------- Reading ----------
+
+    static IEnumerable<string> FullDetails(IPropertyStore store)
+    {
+        if (PSGetPropertyKeyFromName("System.PropList.FullDetails", out var key) < 0 || store.GetValue(ref key, out var value) < 0) yield break;
+        string? list;
+        try { list = value.vt == VtLpwstr ? Marshal.PtrToStringUni(value.p) : null; }
+        finally { PropVariantClear(ref value); }
+        foreach (var part in (list ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            yield return part.StartsWith("prop:", StringComparison.OrdinalIgnoreCase) ? part[5..].TrimStart('*', '~') : part.TrimStart('*', '~');
+    }
+
+    static JsonObject? Field(IPropertyStore store, IPropertyStoreCapabilities? caps, string name, bool onlyWithValue = false)
+    {
+        if (PSGetPropertyKeyFromName(name, out var key) < 0) return null;
+        var title = Title(name);
+        if (string.IsNullOrWhiteSpace(title)) return null;
+        var vt = TypeOf(key);
+        var kind = name == "System.Rating" ? "rating" : KindOf(vt);
+        string? shown = null;
+        JsonNode? raw = null;
+        if (store.GetValue(ref key, out var value) >= 0)
+            try
+            {
+                if (value.vt != 0)
+                {
+                    if (PSFormatForDisplayAlloc(ref key, ref value, 0, out var text) >= 0) shown = DirectionMarks.Replace(text, "").Trim();
+                    raw = RawOf(ref value);
+                }
+            }
+            finally { PropVariantClear(ref value); }
+        if (onlyWithValue && string.IsNullOrEmpty(shown)) return null;
+        var gps = name.StartsWith("System.GPS.", StringComparison.OrdinalIgnoreCase);
+        var writable = kind != "other" && !gps && Writable(caps, name);
+        return new JsonObject
+        {
+            ["name"] = name, ["title"] = title, ["kind"] = kind == "other" ? "text" : kind, ["shown"] = shown, ["value"] = raw, ["writable"] = writable,
+            ["reason"] = writable ? null : gps ? GpsReason : kind == "other" ? "Imostra cannot edit a value of this kind" : "Windows cannot write this for this file type",
+        };
+    }
+
+    static bool Writable(IPropertyStoreCapabilities? caps, string name)
+    {
+        if (PSGetPropertyKeyFromName(name, out var key) < 0) return false;
+        if (caps is not null) return caps.IsPropertyWritable(ref key) == 0;   // S_OK writable, S_FALSE not
+        var iid = typeof(IPropertyDescription).GUID;
+        if (PSGetPropertyDescription(ref key, ref iid, out var d) < 0) return false;
+        try { return d.GetTypeFlags(PdtfIsInnate, out var flags) >= 0 && (flags & PdtfIsInnate) == 0; }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    static string KindOf(ushort vt) => vt switch
+    {
+        VtLpwstr or VtBstr => "text",
+        VtVector | VtLpwstr => "list",
+        VtFiletime => "date",
+        VtBool => "bool",
+        2 or 3 or 4 or 5 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 => "number",
+        _ => "other",
+    };
+
+    static JsonNode? RawOf(ref PropVariant v)
+    {
+        switch (v.vt)
+        {
+            case VtLpwstr: return Marshal.PtrToStringUni(v.p);
+            case VtBstr: return Marshal.PtrToStringBSTR(v.p);
+            case VtFiletime: return DateTimeOffset.FromFileTime(v.l).ToUnixTimeMilliseconds();
+            case VtBool: return (short)v.l != 0;
+            case VtVector | VtLpwstr:
+            {
+                var list = new JsonArray();
+                var n = (int)(uint)v.l;   // the count, then the pointer to the strings
+                for (var i = 0; i < n; i++) list.Add(Marshal.PtrToStringUni(Marshal.ReadIntPtr(v.elems + i * IntPtr.Size)));
+                return list;
+            }
+        }
+        return PropVariantToDouble(ref v, out var d) >= 0 ? d : null;
+    }
+
+    static double? Decimal(IPropertyStore store, string name)
+    {
+        if (PSGetPropertyKeyFromName(name, out var key) < 0 || store.GetValue(ref key, out var v) < 0) return null;
+        try { return v.vt != 0 && PropVariantToDouble(ref v, out var d) >= 0 ? d : null; }
+        finally { PropVariantClear(ref v); }
+    }
+
+    static string? Title(string name)
+    {
+        if (PSGetPropertyKeyFromName(name, out var key) < 0) return null;
+        var iid = typeof(IPropertyDescription).GUID;
+        if (PSGetPropertyDescription(ref key, ref iid, out var d) < 0) return null;
+        try { return d.GetDisplayName(out var title) >= 0 ? title : null; }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    static string? NameOf(PropertyKey key)
+    {
+        var iid = typeof(IPropertyDescription).GUID;
+        if (PSGetPropertyDescription(ref key, ref iid, out var d) < 0) return null;
+        try { return d.GetCanonicalName(out var name) >= 0 ? name : null; }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    static ushort TypeOf(PropertyKey key)
+    {
+        var iid = typeof(IPropertyDescription).GUID;
+        if (PSGetPropertyDescription(ref key, ref iid, out var d) < 0) return 0;
+        try { return d.GetPropertyType(out var vt) >= 0 ? vt : (ushort)0; }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+
+    // ---------- Writing ----------
+
+    // A value as the page edits it, as the PROPVARIANT of the property's type; null or "" empties it.
+    static PropVariant ToPropVariant(JsonNode? value, ushort vt)
+    {
+        var pv = default(PropVariant);
+        if (value is null || value is JsonValue s0 && s0.TryGetValue<string>(out var e) && e.Length == 0) return pv;   // VT_EMPTY
+        PropVariant src;
+        switch (vt)
+        {
+            case VtVector | VtLpwstr:
+            {
+                var items = value is JsonArray a ? a.Select(n => n?.GetValue<string>() ?? "").ToArray()
+                    : value.GetValue<string>().Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                Check(InitPropVariantFromStringVector(items, (uint)items.Length, out pv));
+                return pv;
+            }
+            case VtFiletime:
+                return new PropVariant { vt = VtFiletime, l = DateTimeOffset.FromUnixTimeMilliseconds((long)value.GetValue<double>()).ToFileTime() };
+            case VtBool:
+                return new PropVariant { vt = VtBool, l = value.GetValue<bool>() ? -1 : 0 };
+            case VtLpwstr:
+                return new PropVariant { vt = VtLpwstr, p = Marshal.StringToCoTaskMemUni(value.ToString()) };
+            default:
+                // A number (or other type): from a double or text, changed to the property's type by Windows.
+                src = value is JsonValue jv && jv.TryGetValue<double>(out var d)
+                    ? new PropVariant { vt = VtR8, l = BitConverter.DoubleToInt64Bits(d) }
+                    : new PropVariant { vt = VtLpwstr, p = Marshal.StringToCoTaskMemUni(value.ToString()) };
+                try
+                {
+                    if (vt == 0) return src.vt == VtR8 ? src : throw new ArgumentException("no type");
+                    Check(PropVariantChangeType(out pv, ref src, 0, vt));
+                    return pv;
+                }
+                finally { if (src.vt == VtLpwstr) PropVariantClear(ref src); }
+        }
+    }
+
+    // A decimal latitude or longitude as Windows wants it: degrees, minutes, seconds, and N/S or E/W; null removes both.
+    static string? SetGps(IPropertyStore store, bool latitude, double? value)
+    {
+        var (name, refName) = latitude ? ("System.GPS.Latitude", "System.GPS.LatitudeRef") : ("System.GPS.Longitude", "System.GPS.LongitudeRef");
+        if (PSGetPropertyKeyFromName(name, out var key) < 0 || PSGetPropertyKeyFromName(refName, out var refKey) < 0) return $"Windows does not know {name}.";
+        PropVariant pv = default, rv = default;
+        try
+        {
+            if (value is { } v)
+            {
+                var (deg, min, sec) = Dms(v);
+                Check(InitPropVariantFromDoubleVector([deg, min, sec], 3, out pv));
+                rv = new PropVariant { vt = VtLpwstr, p = Marshal.StringToCoTaskMemUni(latitude ? (v < 0 ? "S" : "N") : (v < 0 ? "W" : "E")) };
+            }
+            var hr = store.SetValue(ref key, ref pv);
+            if (hr >= 0) hr = store.SetValue(ref refKey, ref rv);
+            return hr < 0 ? $"{(latitude ? "Latitude" : "Longitude")}: {Message(hr)}" : null;
+        }
+        finally
+        {
+            PropVariantClear(ref pv);
+            PropVariantClear(ref rv);
+        }
+    }
+
+    /// <summary>A decimal degree as whole degrees, whole minutes and seconds (the sign left out: the Ref says it).</summary>
+    internal static (double Deg, double Min, double Sec) Dms(double value)
+    {
+        var a = Math.Abs(value);
+        var deg = Math.Floor(a);
+        var minutes = (a - deg) * 60;
+        var min = Math.Floor(minutes);
+        var sec = Math.Round((minutes - min) * 60, 4);
+        if (sec >= 60) { sec = 0; min++; }
+        if (min >= 60) { min = 0; deg++; }
+        return (deg, min, sec);
+    }
+
+    static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
+
+    static string Message(int hr) => Marshal.GetExceptionForHR(hr)?.Message ?? $"error 0x{hr:X8}";
+
+    static readonly System.Text.RegularExpressions.Regex DirectionMarks = new("[‎‏‪-‮]");
+
+    const string GpsReason = "Windows cannot write a GPS position (not built yet)";
+    const int GpsDefault = 0, GpsReadWrite = 2, PdtfIsInnate = 0x2;
+    const ushort VtBstr = 8, VtBool = 11, VtR8 = 5, VtLpwstr = 31, VtFiletime = 64, VtVector = 0x1000;
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropertyKey
+    {
+        public Guid fmtid;
+        public uint pid;
+    }
+
+    // PROPVARIANT: the type, 6 bytes reserved, then the value (8 bytes; a vector: its count, then its pointer).
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    struct PropVariant
+    {
+        [FieldOffset(0)] public ushort vt;
+        [FieldOffset(8)] public long l;
+        [FieldOffset(8)] public IntPtr p;
+        [FieldOffset(16)] public IntPtr elems;
+    }
+
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PropertyKey key);
+        [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+        [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
+        [PreserveSig] int Commit();
+    }
+
+    [ComImport, Guid("c8e2d566-186e-4d49-bf41-6909ead56acc"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStoreCapabilities
+    {
+        [PreserveSig] int IsPropertyWritable(ref PropertyKey key);
+    }
+
+    // Only the first methods, in their order; the rest are not called.
+    [ComImport, Guid("6f79d558-3e96-4549-a1d1-7d75d2288814"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyDescription
+    {
+        [PreserveSig] int GetPropertyKey(out PropertyKey key);
+        [PreserveSig] int GetCanonicalName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+        [PreserveSig] int GetPropertyType(out ushort vt);
+        [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+        [PreserveSig] int GetEditInvitation(out IntPtr invitation);
+        [PreserveSig] int GetTypeFlags(int mask, out int flags);
+    }
+
+    [DllImport("propsys.dll")]
+    static extern int PSGetPropertyDescription(ref PropertyKey key, ref Guid riid, out IPropertyDescription description);
+
+    [DllImport("propsys.dll", CharSet = CharSet.Unicode)]
+    static extern int PSGetPropertyKeyFromName(string name, out PropertyKey key);
+
+    [DllImport("propsys.dll", CharSet = CharSet.Unicode)]
+    static extern int PSFormatForDisplayAlloc(ref PropertyKey key, ref PropVariant value, int flags, [MarshalAs(UnmanagedType.LPWStr)] out string text);
+
+    [DllImport("propsys.dll")]
+    static extern int PropVariantToDouble(ref PropVariant value, out double d);
+
+    [DllImport("propsys.dll")]
+    static extern int PropVariantChangeType(out PropVariant dest, ref PropVariant src, int flags, ushort vt);
+
+    [DllImport("propsys.dll", CharSet = CharSet.Unicode)]
+    static extern int InitPropVariantFromStringVector([MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPWStr)] string[] values, uint count, out PropVariant pv);
+
+    [DllImport("propsys.dll")]
+    static extern int InitPropVariantFromDoubleVector(double[] values, uint count, out PropVariant pv);
+
+    [DllImport("ole32.dll")]
+    static extern int PropVariantClear(ref PropVariant value);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr bindContext, int flags, ref Guid riid, out IPropertyStore store);
+}
