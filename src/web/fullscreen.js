@@ -24,12 +24,14 @@ const $ = id => document.getElementById(id);
 function post(msg) { window.chrome.webview.postMessage(msg); }
 const sw = () => innerWidth, sh = () => innerHeight;
 
-function note(text) {
+// `keep`: until another picture is shown (one that is not there any more, docs/plans/07-PLAN-preload.md 3.7).
+function note(text, keep = false) {
   const n = $('note');
   n.textContent = text;
   n.classList.add('on');
   clearTimeout(note.timer);
-  note.timer = setTimeout(() => n.classList.remove('on'), 1400);
+  note.kept = keep;
+  if (!keep) note.timer = setTimeout(() => n.classList.remove('on'), 1400);
 }
 
 // ---------- The picture on the screen ----------
@@ -188,6 +190,7 @@ function show(i) {
   if (!items.length) return;
   index = Math.max(0, Math.min(items.length - 1, i));
   const item = items[index];
+  if (note.kept) { note.kept = false; $('note').classList.remove('on'); }
   $('paused').style.display = 'none';
   $('zoom').classList.remove('on');
   if (item.kind === 'video') {
@@ -232,7 +235,11 @@ function show(i) {
     if (full.complete && full.naturalWidth) swap();
     else {
       full.onload = swap;
-      full.onerror = () => { if (shown === s && !img.src) note(`${name(item)}: cannot be shown`); };
+      full.onerror = () => {
+        if (shown !== s) return;
+        if (!img.src) note(`${name(item)}: cannot be shown`);
+        post({ op: 'unreadable', id: item.id });   // still there? Not: said so, and the panes check its folder (3.7)
+      };
     }
     stage.replaceChildren(img);
   }
@@ -427,6 +434,10 @@ window.chrome?.webview?.addEventListener('message', e => {
     return;
   }
   if (m.event === 'toggleInfo') return shown && toggleInfo();  if (m.event === 'locations') return mapLocations(m.found ?? {});
+  if (m.event === 'gone') {
+    if (shown?.item.id === m.id) note(`${name(shown.item)} is not there any more: its drive or folder is gone`, true);
+    return;
+  }
   if (m.event === 'place') {
     const d = details.get(m.id) ?? {};
     d.place = m.place;

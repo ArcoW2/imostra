@@ -208,7 +208,7 @@ static class Library
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) return null;
+        if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
         var mem = MemoryKey(path, size, changed, px);
         if (Thumbs.Get(mem) is { } hit) return hit;
@@ -229,6 +229,15 @@ static class Library
             s.PutThumb(id, px, made);
         });
         return made;
+    }
+
+    // Its drive pulled out or its share gone (docs/plans/07-PLAN-preload.md 3.7): the thumbnail as the store has it for
+    // that path, so the panes and full screen still show it; nothing written.
+    static MediaStore.Thumb? KeptThumb(string path, int px)
+    {
+        foreach (var store in StoresFor(path).Read)
+            if (store.Find(path) is { } e && store.GetThumb(e.Id, px) is { } kept) return kept;
+        return null;
     }
 
     // An entry found: used now; copied into the store new data goes to when it was found elsewhere (a folder's store

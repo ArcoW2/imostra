@@ -99,6 +99,8 @@ static class Preload
     {
         var pic = Cache.Get(path);
         if (pic is null || pic.Side != side) return null;
+        // Its drive pulled out or its share gone (3.7): what was read stays shown; the panes show the folder striped.
+        if (!Availability.RootThere(path)) return pic;
         try
         {
             var info = new FileInfo(path);

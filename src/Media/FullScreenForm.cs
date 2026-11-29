@@ -198,6 +198,20 @@ sealed class FullScreenForm : Form
                 // A picture shown: read ahead, it may now make room (plan 07 3.2).
                 if (msg["id"]?.GetValue<string>() is { } seen) Preload.Seen(seen);
                 break;
+            case "unreadable":
+                // A picture that could not be read (docs/plans/07-PLAN-preload.md 3.7): not there any more, it says so, and
+                // every window's panes check whether their folders are there.
+                if (msg["id"]?.GetValue<string>() is { } unreadable)
+                    _ = Task.Run(() => File.Exists(unreadable)).ContinueWith(t =>
+                    {
+                        if (t.IsCompletedSuccessfully && t.Result) return;
+                        BeginInvoke(() =>
+                        {
+                            Send(new JsonObject { ["event"] = "gone", ["id"] = unreadable });
+                            Availability.TellWindows(app);
+                        });
+                    }, TaskScheduler.Default);
+                break;
             case "info":
                 infoShown = msg["on"]?.GetValue<bool>() ?? false;
                 break;
@@ -264,6 +278,12 @@ static class MediaOps
             case "preview":
                 if (msg["path"]?.GetValue<string>() is { } previewed) Preload.Seen(previewed);
                 return false;
+            // Whether the folders a page's panes show are there (docs/plans/07-PLAN-preload.md 3.7), off the window's thread.
+            case "available":
+                _ = Availability.Check(msg["paths"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [])
+                    .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
+                        ["available"] = t.IsCompletedSuccessfully ? t.Result : new JsonObject() })), TaskScheduler.Default);
+                return true;
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
                 _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>

@@ -1124,6 +1124,13 @@ class TreeView {
   // one before), focused as by a move, so its children follow it. False when nothing changed.
   put(n, next) {
     const shown = n ? n.children : this.top;
+    // Imostra: a drive pulled out that the tree is open on (or has the focus in) stays in This PC, striped, until it is
+    // back (checkAvailable; docs/plans/07-PLAN-preload.md 3.7).
+    if (n && same(n.id, ThisPC)) {
+      const focus = this.focusNode?.id ?? '';
+      const kept = (shown ?? []).filter(c => !next.includes(c) && isUnavailable(c.id) && (c.children || isUnavailable(focus) && same(focus.slice(0, 2), c.id.slice(0, 2))));
+      if (kept.length) next = next.concat(kept).sort(this.comparer());
+    }
     if (shown && next.length === shown.length && next.every((c, k) => c === shown[k])) return false;
     const focus = this.focused(), was = focus ? this.flat.indexOf(focus) : -1;
     const offset = focus ? was * RowHeight - this.body.scrollTop : 0;
@@ -1332,7 +1339,8 @@ class TreeView {
       row.className = 'row cols' + (picked ? ' selected' : '') + (n === focus ? ' focused' : '') + (n.hidden ? ' hidden' : '') + (i % 2 ? ' odd' : '')
         + (isCompanion(this, n.id) ? ' companion' : '') + (n.qa ? ` qa-${n.qa}` : '') + (n.inQa ? ' qa' : '')
         + (n.missing || n.bm && !n.bmGroup && bookmarkMissing(n.id) ? ' missing' : '')
-        + (n.filterUnknown ? ' filter-unknown' : '');   // the host not yet knows whether something under it passes (plan 36 3.7)
+        + (n.filterUnknown ? ' filter-unknown' : '')   // the host not yet knows whether something under it passes (plan 36 3.7)
+        + (isUnavailable(n.id) ? ' unavailable' : '');   // Imostra: not there (checkAvailable)
       // An entry of the area can be dragged; where a drag would go: a line before or after a row, a quick access folder
       // lit (plan 27 3.3).
       if (n.bm) row.draggable = true;
@@ -2179,6 +2187,9 @@ class ListView {
     this.gitAsked = false;
     list(this.id, this.location, this.content() === 'folders', part => parts.push(...part), m => {
       this.opPending = null;
+      // Imostra: the folder not readable any more (its drive pulled out, a share gone, deleted or moved): what it showed
+      // stays, striped once found not there (checkAvailable).
+      if (m.error && this.all.length) return checkAvailable();
       this.done({ ...m, entries: parts.concat(m.entries) }, true);
       const here = id => this.entries.find(x => same(x.id, id));
       const arrived = landed.map(here).filter(Boolean).sort((a, b) => this.entries.indexOf(a) - this.entries.indexOf(b));
@@ -2380,6 +2391,8 @@ class ListView {
 
   done(m, first) {
     this.slowNote(false);   // Imostra: read (watchSlow)
+    // Imostra: not readable, or read again while found not there: whether it and the folders above it are there.
+    if (isDiskPath(this.location) && (m.error || isUnavailable(this.location))) checkAvailable();
     this.take(m.entries, first);
     // A link that may not be listed itself shows its target's contents (plan 05 3.1).
     headTitle(this.el, m.target ? `${m.name} -> ${m.target}` : m.name, m.target ? null : this.location);
@@ -4684,9 +4697,69 @@ function tellWatched() {
   }, 500);
 }
 
+// ---------- Imostra: what is not there (docs/plans/07-PLAN-preload.md 3.7) ----------
+
+// The folders found not there (a drive pulled out, a share gone, a folder deleted or moved), by lower-case path without
+// a trailing backslash, each with its path as asked. A list pane on one keeps what it showed, striped; in a tree its row
+// and the rows of every folder under it are striped. Checked (with every folder above, src/Media/Availability.cs) when
+// a drive comes or goes, a listing fails, a picture cannot be read, and every AvailableEvery ms while something is not
+// there; what is there again is read again.
+const unavailable = new Map();
+const AvailableEvery = 10000;   // chosen, not measured
+const availableKey = p => p.toLowerCase().replace(/\\+$/, '');
+const available = { asking: false, again: false, timer: null };
+
+function isUnavailable(id) {
+  if (!unavailable.size || !isDiskPath(id)) return false;
+  const k = availableKey(id);
+  for (const u of unavailable.keys()) if (k === u || k.startsWith(u + '\\')) return true;
+  return false;
+}
+
+async function checkAvailable() {
+  if (available.asking) return void (available.again = true);
+  const paths = new Set(unavailable.values());
+  for (const v of views.values()) {
+    if (isPaged(v)) continue;   // its page checks it
+    if (v instanceof ListView && !(v instanceof ScrapView) && isDiskPath(v.location)) paths.add(v.location);
+    if (v instanceof TreeView) for (const n of v.nodes.values()) if (isDiskPath(n.id) && (n.children || n === v.focusNode)) paths.add(n.id);
+  }
+  if (!paths.size) return;
+  available.asking = true;
+  let answer = {};
+  try { answer = (await askHost({ op: 'available', paths: [...paths] })).available ?? {}; }
+  finally { available.asking = false; }
+  const back = [];
+  for (const [path, there] of Object.entries(answer)) {
+    const k = availableKey(path);
+    if (!there) unavailable.set(k, path);
+    else if (unavailable.delete(k)) back.push(path);
+  }
+  for (const v of views.values()) {
+    if (isPaged(v)) continue;
+    if (v instanceof ListView && !(v instanceof ScrapView)) {
+      const off = isUnavailable(v.location);
+      v.el.classList.toggle('unavailable', off);
+      if (!off && back.some(p => same(p, v.location))) v.refresh();   // there again: what is there now
+    }
+    if (v instanceof TreeView) {
+      v.render();
+      for (const p of back) for (const n of v.placesOf(p)) if (n.children) v.reread(n, true);
+    }
+  }
+  clearTimeout(available.timer);
+  available.timer = unavailable.size ? setTimeout(checkAvailable, AvailableEvery) : null;
+  if (available.again) {
+    available.again = false;
+    checkAvailable();
+  }
+}
+
 // A folder or place shown changed: the lists showing it put in the items that changed (`ids`, from the folder cache or
 // the place cache) where they are, or read it again (no ids: changes lost, or too many), a tree its subfolders.
 function folderChanged(folder, ids = null) {
+  // Imostra: a pane whose folder is in the one that changed: its folder may have gone (deleted, moved; checkAvailable).
+  if ([...views.values()].some(v => !isPaged(v) && v instanceof ListView && v.location && same(parentOf(v.location), folder))) checkAvailable();
   for (const v of views.values()) {
     if (isPaged(v)) continue;   // its page is told (PageEvents)
     if (v instanceof ScrapView) {
@@ -5208,6 +5281,8 @@ const events = {
     if (!l || l.req !== m.req) return;   // an answer for a location left already
     listeners.delete(m.channel);
     l.onDone(m);
+    // Imostra: from the folder cache, which does not look at the drive: whether it is there (checkAvailable).
+    if (l.cached && isDiskPath(m.location)) checkAvailable();
     showProgress();
   },
   described(m) {
@@ -5244,6 +5319,11 @@ const events = {
   verbDone(m) { window.__spike.events.push({ verbDone: m.ok, error: m.error }); setTimeout(reloadLists, 300); },
   executeFailed(m) { status(m.error, true); },
   folderChanged(m) { folderChanged(m.folder, m.ids ?? null); },
+  // Imostra: a drive came or went (then This PC read again in the trees), a picture was not there (src/Media/Availability.cs).
+  async checkAvailable(m) {
+    await checkAvailable();   // first: a drive gone that the tree is open on stays in This PC (TreeView.put)
+    if (m.drives) for (const v of views.values()) if (v instanceof TreeView && !isPaged(v)) for (const n of v.placesOf(ThisPC)) if (n.children) v.reread(n, true);
+  },
   clipboardDone(m) { if (m.error) status(m.error, true); },
   settingFailed(m) { status(`settings.json: ${m.error}`, true); },
   dragDone(m) {

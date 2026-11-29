@@ -19,7 +19,8 @@ const PageActions = new Set(['item.rename', 'folder.new', 'file.new']);
 const PagedHere = new Set(['ids', 'chosen', 'selectable', 'content', 'iconsView', 'thumbsView', 'shows', 'tabTitle', 'folderTitle', 'showsFiles', 'quickAccessShown', 'topFolder']);
 // The events of the host every pane's page gets as well: what they change is used there too.
 const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'searches', 'renames', 'filters', 'propList', 'fileOp', 'folderChanged',
-  'filterStale', 'folderSizes', 'linkSource', 'helper']);
+  'filterStale', 'folderSizes', 'linkSource', 'helper',
+  'checkAvailable']);   // Imostra: whether the panes' folders are there (app.js checkAvailable)
 
 const isPaged = v => !!v?.paged;
 
