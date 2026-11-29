@@ -429,13 +429,14 @@ static class TurnOps
         if (!Enum.TryParse<Turn.How>(how, true, out var h)) return new JsonObject { ["error"] = $"no such turn: {how}" };
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         var keepDates = values?["infoKeepDates"]?.GetValue<bool>() != false;
+        var rawInFile = values?["rawOrientation"]?.GetValue<string>() == "raw";   // else a .xmp sidecar (plan 13 3.6)
         var result = await StaWorker.Once("turn", () =>
         {
             var done = new JsonArray();
             var refused = new JsonArray();
             foreach (var id in ids)
             {
-                var error = Turn.Do(id, h, keepDates);
+                var error = Turn.Do(id, h, keepDates, rawInFile);
                 if (error is null) { done.Add(id); MediaServer.Bump(id); }
                 else refused.Add(new JsonObject { ["id"] = id, ["error"] = error });
             }

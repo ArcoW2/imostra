@@ -144,7 +144,7 @@ static partial class MediaServer
         if (!await There()) return Answer.NotFound;
         var picture = await Reading.Run<(byte[] Data, string Ext)?>(path, "full screen", Reading.Kind.FullScreen, () => Reading.Decode(() =>
         {
-            using var bitmap = Thumbnails.Make(path, side);
+            using var bitmap = RawOrientation.Make(path, side);   // a RAW turned by its sidecar (plan 13 3.6)
             return bitmap is null ? ((byte[], string)?)null : Thumbnails.Encode(bitmap);
         }));
         if (picture is not { } p) return Answer.NotFound;

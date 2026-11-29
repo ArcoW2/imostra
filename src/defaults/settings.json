@@ -24,6 +24,7 @@
   "preloadLocal": true,           // read ahead on local drives
   "preloadNetwork": true,         // read ahead on network drives and shares
   "preloadRemovable": true,       // read ahead on removable drives
+  "rawOrientation": "xmp",        // a RAW turned: its orientation "xmp" (a sidecar beside it) or "raw" (its own two bytes, in place)
   "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
   "fullScreenSize": "fit",        // full screen: "enlarge" (only a smaller picture grows), "shrink" (only a larger one), "fit" (both) or "stretch" (to the screen's width and height)
   // Full screen's zoom and information (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.7); the numbers are starting values, not measured

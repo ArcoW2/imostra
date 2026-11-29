@@ -263,7 +263,7 @@ static class Library
         Interlocked.Increment(ref reads);
         return Reading.Decode(() =>
         {
-            using var bitmap = Frame.Shell.Thumbnails.Make(path, px);
+            using var bitmap = RawOrientation.Make(path, px);   // a RAW turned by its sidecar (docs/plans/13-PLAN-rotate.md 3.6)
             if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
             var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
             return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);

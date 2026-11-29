@@ -249,7 +249,7 @@ static class Preload
             }
             var picture = Reading.Decode<(byte[] Data, string Ext)?>(() =>   // on its pool's worker: an STA thread
             {
-                using var bitmap = Thumbnails.Make(path, side);
+                using var bitmap = RawOrientation.Make(path, side);   // a RAW turned by its sidecar (plan 13 3.6)
                 return bitmap is null ? null : Thumbnails.Encode(bitmap);
             });
             if (picture is not { } p) return null;

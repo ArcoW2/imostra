@@ -70,7 +70,7 @@ static class Turn
     }
 
     /// <summary>Turns one file; null when done, else why not.</summary>
-    public static string? Do(string path, How how, bool keepDates)
+    public static string? Do(string path, How how, bool keepDates, bool rawInFile = false)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext is ".gif") return "a GIF is not turned (it may have several frames)";
@@ -83,9 +83,23 @@ static class Turn
         string? error;
         if (ext is ".jpg" or ".jpeg" or ".jfif") error = Pixels(path, total, jpeg: true);
         else if (ext is ".png" or ".tif" or ".tiff" or ".bmp") error = Pixels(path, total, jpeg: false);
+        else if (RawOrientation.IsRaw(path))
+        {
+            // A RAW: never its pixels; its orientation in its sidecar, or in its own two bytes (the setting rawOrientation).
+            if (how == How.Correct) return "a RAW's pixels are not turned; its orientation is left as it is";
+            var current = RawOrientation.FromSidecar(path) ?? tag;
+            var next = TagOf(Of(how) * Upright(current));
+            if (rawInFile)
+            {
+                error = RawOrientation.ToRaw(path, next, () => Orientation(path));
+                if (error is null && RawOrientation.FromSidecar(path) is not null) error = RawOrientation.ToSidecar(path, next);   // the sidecar counts first: kept the same
+            }
+            else error = RawOrientation.ToSidecar(path, next);
+            if (error is not null) return error;
+        }
         else
         {
-            // RAW, HEIC, WebP, AVIF, ...: their pixels are never touched; only the tag, when Windows can write it.
+            // HEIC, WebP, AVIF, ...: their pixels are never touched; only the tag, when Windows can write it.
             if (how == How.Correct) return "its pixels are not turned (only a JPEG, PNG, TIFF or BMP); its orientation is left as it is";
             error = InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = TagOf(Of(how) * Upright(tag)) }, keepDates);
             if (error is null) { Library.InfoWritten(path); return null; }
