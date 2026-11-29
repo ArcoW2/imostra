@@ -4,29 +4,30 @@ Status: not started; see Status.
 
 - 2026-11-29: draft.
 
-Builds on plan 01 (the default window: a folders pane and its media pane, 3.5; a RAW with its JPEG shown once, 3.5;
-full screen and the preview, 3.12). Plan 03 (duplicates) reuses it for its grouped panes (3.7 below).
+Builds on plan 01 (the default window: a folders pane and its media pane, 3.5; a RAW with its JPEG shown once, as a
+stack, 3.5; full screen and the preview, 3.12). Plan 03 (duplicates) reuses it for its grouped panes (3.8 below).
 
 ## 1. What this is about
 
-A picture often comes with others that belong to it: the RAW beside its JPEG, the same shot as HEIC and JPEG, an
-exported or edited copy. In the media pane they are either hidden behind one item (a RAW with its JPEG, plan 01 3.5)
-or scattered in the folder's order. There is no way to see all the files of one picture together, nor to step through
-just those in the preview or full screen. Wanted: when the focus is on a picture that has accompanying images, a child
-pane of the media pane shows all of them, as an ordinary pane: preview, full screen, rename, delete, and browsing
-through that list only.
+A picture often comes with other files that belong to it: the RAW beside its JPEG, the same shot as HEIC and JPEG, a
+sidecar with its edits or metadata (`.xmp`, `.aae`), and the other shots of a burst. In the media pane a RAW is hidden
+behind its JPEG (plan 01 3.5) and the rest is scattered in the folder's order. There is no way to see all the files of
+one picture together, nor to step through just those in the preview or full screen; and moving a picture leaves its
+sidecars behind. Wanted: a child pane of the media pane that shows the focused picture's group, all its files, as an
+ordinary pane, opened from the stacked picture's menu when it is not there yet; and sidecars that go with their picture.
 
 ## 2. The solution, in brief
 
-A list pane that follows the media pane (its child, docked or floating as any pane) follows the media pane's focused
-file as well as its folders: when that file has accompanying images, the child pane shows the picture and all its
-accompanying images, as a list of its own; for a file without any it shows that picture alone, and for a folder it
-shows the folder as now. Accompanying images are, to start with, the files of the same folder with the same name
-before the extension that Imostra can show (the RAW, the JPEG, the HEIC, the PNG of one shot). The child pane is an
-ordinary files pane: every view, columns, the preview, full screen (stepping through these files only), rename,
-delete, copy and move; a file added, removed or renamed in the folder updates it. The host lists the group from the
-folder cache, so it works the same in a pane's own page and in a floating pane; plan 03 gives the same pane its
-duplicate groups through the same listing.
+A list pane that the user added as a child of the media pane follows the media pane's focused file as a child of a
+folders tree follows the tree: when the focus is on a picture, the child pane shows its group, the picture with every
+file of the same name and another extension (other formats, the RAW, sidecars) and the other pictures of the burst it
+belongs to; a picture alone is a group of one, shown alone; a folder is shown as now. The child pane is an ordinary
+files pane, docked or floating: every view, the preview, a double click for full screen stepping through the group,
+rename, delete, copy, move. The media pane stays as it is, a RAW behind its JPEG drawn as a stack; the stacked
+picture's menu has "Show individual images", which opens such a child pane at the right of the media pane when it has
+none. Sidecars go along with their picture on every file operation, in every pane. The host lists the group as a
+location of its own, from the folder cache and the media store; plan 03 gives the same pane its duplicate groups the
+same way.
 
 ## Status
 
@@ -39,117 +40,127 @@ duplicate groups through the same listing.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Which files | the accompanying images of a file: same folder, same name, another extension Imostra shows | open question 1 | 3.1 |
-| Group listing | the host lists a group as a location of its own, from the folder cache | -- | 3.2 |
-| Following a file | a list follower of the media pane shows the group of the focused file | open questions 3, 4, 5 | 3.3 |
-| The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.4 |
+| Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | -- | 3.1 |
+| Bursts | the other pictures of the burst a picture belongs to | open question 1 | 3.2 |
+| Group listing | the host lists a group as a location of its own | Same-name files | 3.3 |
+| Following the focus | a list child of the media pane shows the focused picture's group, as a tree's child follows the tree | Group listing | 3.4 |
+| The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
+| Show individual images | the stacked picture's menu item; opens the child pane at the right when there is none | The group's pane; open question 2 | 3.6 |
+| Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
 | Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
-| The main pane | how a picture with accompanying images shows in the media pane | open question 2 | 3.6 |
-| Tests | unit, and the test copy | the parts above | 3.8 |
+| Tests | unit, and the test copy | the parts above | 3.9 |
 
 ## 3. Details
 
-### 3.1 Which files accompany a picture
+### 3.1 Same-name files
 
-- To start with (open question 1): the files in the same folder whose name before the extension is the same, case
-  not counting, and whose type Imostra shows (plan 01 3.5: an image with a decoder, a video, a RAW with a codec).
-  `PICT3791.JPG` and `PICT3791.MRW`; `IMG_1234.HEIC` and `IMG_1234.JPG`.
+- The files in the same folder whose name before the extension is the same, case not counting, whatever their
+  extension: other picture formats (`IMG_1234.HEIC` with `IMG_1234.JPG`), the RAW (`PICT3791.MRW` with
+  `PICT3791.JPG`), and files Imostra does not show as pictures: sidecars (`.xmp`, `.aae`, and any other), which hold
+  edits and metadata and belong to the picture.
 - This is the frame's own notion of companions (Foldex `rename.js companionsOf`: the files of a folder with the same
-  name before the extension, renamed along), narrowed to the types Imostra shows. Sidecars (`.xmp`, `.aae`) are no
-  pictures; whether they show in the group's pane: open question 6.
-- A file is never its own accompanying image; a file with none has a group of one (itself).
+  name before the extension, renamed along); Imostra uses it for the group, and for sidecars on every file operation
+  (3.7).
 
-### 3.2 The group as a location
+### 3.2 Bursts
+
+- A burst: pictures taken one right after the other by the same camera (plan 03 3.12 names them "bursts and series").
+  The pictures of the burst the focused picture belongs to are in its group, each with its own same-name files.
+- How a burst is told: from the pictures' properties the media store reads (plan 01 3.7): the date taken
+  (`System.Photo.DateTaken`) and the camera (`System.Photo.CameraManufacturer`, `System.Photo.CameraModel`); the
+  time between two shots that still counts as one burst: open question 1. A camera's own burst mark, where the file
+  carries one that Windows' property system can read: [not yet checked].
+- Pictures whose properties the store has not read yet join their burst when they are read (in the background, plan
+  06); the group's pane takes them in as they come.
+
+### 3.3 The group as a location
 
 - A group is listed by the host as a location of its own: `group:<path of the focused file>`, answered from the
-  folder cache's listing of the file's folder (read once, kept, watched; plan 01 3.13 and the frame's FolderCache),
-  filtered to the group (3.1). No disk is read on the window's thread.
-- So the frame's list machinery works as for a folder: the pane's `list` request, its parts, thumbnails (plan 06's
-  priorities, the pane's own), columns, sorting, the pane's head showing the file's name with "(3 files)".
+  folder cache's listing of the file's folder (same-name files) and the media store's properties (bursts). No disk is
+  read on the window's thread (plan 01 3.13).
+- So the frame's list machinery works as for a folder: the pane's `list` request, its parts, thumbnails, columns,
+  sorting; the pane's head shows the picture's name with the number of files ("PICT3791 (3 files)").
 - A location of this kind is Imostra's own (`src/Media`, a hook in `MainForm.List` marked `Imostra:` beside the
   folder cache, as the frame does for shell places and the place cache); Foldex has no such location.
-- Back, Forward and the address box: the group's pane is a follower, so its history is its parent's; the address box
-  shows the folder of the group's files while it is active [not yet checked how the frame shows a location that is
-  no folder: as a scrap's].
+- The address box shows the folder of the group's files while the pane is active [not yet checked how the frame shows
+  a location that is no folder: as a scrap's].
 
-### 3.3 Following the focused file
+### 3.4 Following the focus
 
-- The frame's followers (`Layout.follow`, `src/web/frame/panes.js`): a list follower takes a new folder when its
-  parent focuses a folder; a focused file leaves it as it is, and a preview follower shows the file. Here a list
-  follower of a media pane also follows a focused file: it shows that file's group (3.2). Imostra's own, through a
-  hook in `src/web/media.js` around `Layout.follow` (as it wraps `passes`, `take` and `execute`), not a change of
-  the frame's rule for every pane.
-- It follows the **focused** file (the one the cursor is on), after the frame's follow delay like every follower; the
-  **selection** of the media pane does not change what the group's pane shows (open question 4 for a click or a
-  double click instead).
-- A file with no accompanying images: the group's pane shows that picture alone (as plan 03 3.15 has for a picture in
-  no group); a folder focused: the folder, as the frame does now (open question 5).
-- Which pane: any list pane that is a child of a media pane (the frame's arrangements: a child added in the layout,
-  docked or floating, a tab of one). The default window (plan 01 3.5) has none: open question 3.
-- A pinned follower stays as it is (the frame's pin), as for folders.
+- The child pane behaves as the child of a folders tree: it follows the media pane's **focused** item, after the
+  frame's follow delay, as every follower does. The frame's rule (`Layout.follow`, `src/web/frame/panes.js`) moves a
+  list follower only for a focused folder; for a child of a media pane Imostra adds the focused file: its group
+  (3.3). Imostra's own, through a hook in `src/web/media.js` around `Layout.follow` (as it wraps `passes`, `take` and
+  `execute`), not a change of the frame's rule for every pane. The media pane's **selection** does not change what it
+  shows.
+- A picture with no other files and no burst: a group of one, shown alone. A folder focused: the folder, as now.
+- Which pane: the list pane the user added as a child of the media pane (the layout's arrangements: docked, floating,
+  a tab of one), or the one "Show individual images" opens (3.6). The default window (plan 01 3.5) stays as it is.
+- A pinned child stays as it is (the frame's pin).
 
-### 3.4 The group's pane
+### 3.5 The group's pane
 
-- An ordinary files pane: every view (plan 01 3.6), its columns, its own focus and selection.
-- A RAW with its JPEG is not shown once here (plan 01 3.5's setting does not apply in a group's pane): the point is
-  to see each file.
-- The preview and full screen work on it as on any media pane; full screen opened there steps through the group's
-  files only, in the pane's order (`media.js execute`: the items are the pane's own entries).
-- Rename, delete (to the Recycle Bin), copy, move, drag work on its selected files, as in any pane. Renaming one file
-  of the group with the frame's companions on (Settings > Contents > Items) renames the others along, as now.
-- Reading ahead (plan 07) treats the group's pane as any pane of images: its files are read ahead from the focused
-  one outward.
+- An ordinary files pane, docked or floating as every pane: every view (plan 01 3.6), its columns, its own focus and
+  selection. A double click and Enter open full screen, as in the media pane; the preview follows its focus.
+- Everything in the group is shown, sidecars too, and a RAW is not hidden behind its JPEG here (plan 01 3.5's setting
+  does not apply in a group's pane): the point is to see each file.
+- Full screen opened there steps through the group's pictures only, in the pane's order (`media.js execute`: the
+  items are the pane's own entries; sidecars are no pictures and are passed over).
+- Rename, delete (to the Recycle Bin), copy, move, drag work on its selected files, as in any pane.
+- Reading ahead (plan 07) treats it as any pane of images.
+- Changes: the folder cache's watcher (`folderChanged` with the ids) reaches the group's pane: a file of the group
+  made, removed or renamed is put in or taken out; the focused picture renamed or removed in the media pane moves the
+  group's pane with the focus. A folder that is not there any more (plan 07 3.8): striped as its folder would be.
 
-### 3.5 Changes in the folder
+### 3.6 Show individual images
 
-- The folder's changes (the folder cache's watcher, `folderChanged` with the ids) reach the group's pane: a file of
-  the group made, removed or renamed is put in or taken out; the focused file renamed or removed in the media pane
-  moves the group's pane with it (its new name's group, or the next focused file's).
-- A folder that is not there any more (plan 07 3.8): the group's pane is striped as its folder would be.
+- The media pane stays as it is: a RAW with its JPEG shows once, as the JPEG drawn as a stack with the second sheet
+  at its lower right (plan 01 3.5). Which pictures get the stack and this menu item: open question 2.
+- The right-click menu of a stacked picture (Windows' menu with Imostra's own items at its top, the frame's plan 26
+  3.0) has **Show individual images**. It focuses the picture, and:
+  - with a list child of the media pane that follows it (not pinned): makes that pane active, now showing the group;
+  - with none: opens one, docked at the right of the media pane (the frame's new child pane, placed beside its
+    parent), which then follows as 3.4; it can be floated and tabbed afterwards as any pane.
 
-### 3.6 In the media pane
+### 3.7 Sidecars along
 
-- Unchanged by default: each picture shows as now, a RAW with its JPEG once as a stack (plan 01 3.5). Whether every
-  picture with accompanying images should show once, as a stack with its main file on top (the way plan 03 3.15 shows
-  a duplicate group): open question 2.
-- A mark on a picture that has accompanying images (the RAW mark's place, plan 01 3.6) so it is seen before it is
-  focused: [not yet decided; with open question 2].
+- A picture's same-name files that are no pictures (sidecars, 3.1) go with it on copy, cut and paste, move, delete,
+  drag out and rename, in every pane, as the RAW goes with its JPEG now (`media.js`: `PairOps` adds the RAW to the
+  ids of `clipboard`, `dragOut`, `fileOp`). Rename already takes them through the frame's companions setting
+  (Settings > Contents > Items, "Rename companion files").
+- Not the other way round: a sidecar acted on alone (in the group's pane) is acted on alone.
 
-### 3.7 Plan 03
+### 3.8 Plan 03
 
 - Plan 03 3.15 ("The group's child pane") is this pane with other groups: the pictures of the duplicate group the
-  grouped pane focuses. The location (3.2) takes the kind of group: `group:<path>` for accompanying images,
-  `dupes:<group id>` for a duplicate group, both listed by the host from what it knows (the folder cache; plan 03's
-  groups in the media store). Following (3.3), the pane (3.4) and the changes (3.5) are shared.
+  grouped pane focuses. The location (3.3) takes the kind of group: `group:<path>` here, `dupes:<group id>` for a
+  duplicate group, both listed by the host from what it knows (the folder cache; plan 03's groups in the media
+  store). Following (3.4), the pane (3.5) and Show individual images (3.6) are shared.
 - Plan 03's stack in a grouped pane (one item per group, its best picture on top) is the stack of 3.6 with its own
   members; whichever plan is built first builds the stack for both.
 - Plan 03's open question 9 asks whether a scrap pane can be such a child; this plan answers it with a location kind
-  of its own instead (3.2), so the pane stays an ordinary list.
+  of its own instead (3.3), so the pane stays an ordinary list.
+- Later, a picture's group here may take its duplicates too, once plan 03 has them.
 
-### 3.8 Tests
+### 3.9 Tests
 
-- Unit: the accompanying files of a file (same name, other extension, case, types not shown left out, a file alone);
-  the group's listing from a folder's entries.
-- In the test copy over CDP: a folder with `PICT3791.JPG`, `PICT3791.MRW` and a file alone; a child list pane added
-  to the media pane: focusing the JPEG shows both files there, focusing the lone file shows it alone, focusing a
-  folder shows the folder; full screen from the child pane steps through its two files only; a file of the group
-  renamed and deleted: the pane follows; the child pane floating: the same.
+- Unit: a picture's same-name files (other extensions, case, sidecars, a file alone); bursts from dates taken and
+  cameras (shots in and just out of the limit, two cameras at the same time); the group's listing from a folder's
+  entries and properties.
+- In the test copy over CDP: a folder with `PICT3791.JPG`, `PICT3791.MRW`, `PICT3791.xmp`, a burst of three JPEGs and
+  a file alone. Show individual images on the stack with no child pane: one opens at the right, showing the three
+  files; focusing a burst picture shows the burst; the lone file alone; a folder the folder. A double click in the
+  child pane opens full screen stepping through its pictures only, not the sidecar. Moving the JPEG in the media pane
+  moves its RAW and its sidecar. A file of the group renamed and deleted: the pane follows. The child pane floating:
+  the same.
 
 ## 4. Open questions
 
-1. Which files count as accompanying images: only the same name with another extension (3.1), or also edited and
-   exported copies with a suffix (`IMG_1234-edit.jpg`, `IMG_1234 (1).jpg`), bursts, or plan 03's duplicate groups
-   in the same pane?
-2. In the media pane: keep showing each file as now (only a RAW behind its JPEG), or show every picture with
-   accompanying images once, as a stack with its main file on top (then: which file is the main one)?
-3. Which child pane: any list pane the user adds as a child of the media pane, or should Imostra add one (the
-   default window getting a third pane, or a tab beside the preview)? Docked, floating or both: both, as every pane,
-   unless you want otherwise.
-4. "Clicked": follow the focused file as every follower does (after the follow delay), or only on a click, or on a
-   double click (which now opens full screen)?
-5. The focus on a file without accompanying images: the group's pane shows that picture alone (3.3), or keeps the
-   group it showed, or empties?
-6. Sidecars (`.xmp`, `.aae`) and other files with the same name that are no pictures: shown in the group's pane, or
-   pictures only, as the media pane?
+1. Bursts: how close in time two shots of the same camera must be to count as one burst: [not yet checked] what real
+   bursts on your cameras look like (the dates taken of a burst you have, to the second or finer). Should it be a
+   setting?
+2. Which pictures are stacked in the media pane and get "Show individual images": only a picture with same-name files
+   (the RAW behind its JPEG as now, and then also a picture with a sidecar or another format), or a picture of a
+   burst too (the burst then not shown as a stack, only the menu item)?
 
 ## 5. (not used)
