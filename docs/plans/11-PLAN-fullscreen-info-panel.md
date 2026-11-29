@@ -62,7 +62,7 @@ them when a setting says so.
 - **The pin** in the panel's header shows which: pinned when I opened it, not pinned when the mouse did. Clicking the
   pin pins the panel (it stays when the mouse leaves, until I or the end of full screen) or unpins it (it closes when
   the mouse leaves it next). Working in the panel (clicking a field, typing, choosing a tab) does not change it.
-- I with the panel open closes it, however it was opened.
+- I with the panel open closes it, however it was opened, pinned or not.
 - Full screen ending always closes it: the next full screen starts without it. It opens on the tab last used.
 - The picture fits in the screen's width less the panel's (the zoom's fit of plan 08 with a smaller area); zoomed,
   the view keeps its centre. The overview frame and the information of Alt+Space move to the area left of the panel.
