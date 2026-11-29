@@ -1,8 +1,9 @@
 # Plan 14: A RAW's information in its .xmp sidecar
 
-Status: not started; see Status.
+Status: executed; see Status.
 
 - 2026-11-29: draft.
+- 2026-11-29: executed.
 
 Builds on plan 11 (the information panel and the Edit info pane, `src/Media/InfoEdit.cs`) and plan 13 (a RAW turned
 in its .xmp sidecar, `src/Media/RawOrientation.cs`, the setting rawOrientation).
@@ -30,16 +31,13 @@ own. The stores already see a changed sidecar (plan 13: a RAW's date is the late
 
 | Part | What | Reference |
 |---|---|---|
+| Setting | rawOrientation becomes "RAW changes" (rawChanges), the old value read when the new one is not set | 3.1; 6.1 |
+| XMP reading and writing | the fields to and from the sidecar's XMP, the rest of it kept | 3.2; 6.1 |
+| The panel | a RAW's sidecar fields editable, its values the sidecar's; Save to the sidecar | 3.3; 6.1 |
+| Everywhere else | the columns, the marks, full screen's information: a RAW's sidecar values first | 3.4; 6.1 |
+| Tests | unit and test copy | 3.5; 6.2 |
 
 ### Not yet built
-
-| Part | What | Waits for | Reference |
-|---|---|---|---|
-| Setting | rawOrientation becomes "RAW changes" (rawChanges), the old value read when the new one is not set | -- | 3.1 |
-| XMP reading and writing | the fields to and from the sidecar's XMP, the rest of it kept | -- | 3.2 |
-| The panel | a RAW's sidecar fields editable, its values the sidecar's; Save to the sidecar | XMP reading and writing | 3.3 |
-| Everywhere else | the columns, the marks, full screen's information: a RAW's sidecar values first | XMP reading and writing | 3.4 |
-| Tests | unit and test copy | all | 3.5 |
 
 ## 3. Details
 
@@ -94,3 +92,24 @@ own. The stores already see a changed sidecar (plan 13: a RAW's date is the late
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 The sidecar
+
+- `src/Media/Sidecar.cs`: the fields of 3.2 read from and written to `name.xmp` (System.Xml.Linq), the rest kept; a
+  field emptied taken out wherever it was. `Sidecar.InRaw` reads rawChanges, else plan 13's rawOrientation.
+- The panel: `InfoEdit.ReadMany` / `SaveMany` (sidecars unless the setting says the RAW itself): a RAW's sidecar fields
+  editable with the sidecar's values; Save writes them there; a field a sidecar does not keep is refused, named.
+- `Library.Props` gives the sidecar's values over a RAW's own (the stores keep the RAW's own; `Sidecar.Overlay`).
+- After a Save every window asks the saved files' values and thumbnails again (`mediaChanged`): a sidecar keeps its
+  RAW's date the same, so the page would keep what it had.
+
+### 6.2 Tests
+
+- Unit (`SidecarTests`, on a copy of an MRW of the test folder): every field written and read back, the RAW byte for
+  byte the same, the panel's Title editable with the sidecar's value, the media store's values the sidecar's; an
+  existing sidecar's other content (camera raw settings, the orientation) kept, a field emptied taken out, a field a
+  sidecar does not keep refused; the GPS text both ways.
+- In the test copy: an MRW in the Edit info pane: title, description, tags, rating and GPS editable; its title and
+  rating saved to its sidecar; the thumbnail's T mark and stars showed them at once.

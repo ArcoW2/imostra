@@ -579,6 +579,8 @@ Object.assign(events, {
     for (const id of ids) thumbRatios.delete(id);
     for (const v of views.values()) {
       if (isPaged(v)) continue;
+      // Their values asked again too (a RAW's sidecar may have given it another title, rating, ...: plan 14 3.4).
+      if (v instanceof ListView) for (const x of v.all) if (ids.has(x.id.toLowerCase())) { delete x.props; delete x.propsAsked; }
       if (v instanceof ListView) { v.thumbsAsked = null; v.render(); }
       else if (v instanceof PreviewView && !(v instanceof PageView) && v.path && ids.has(v.path.toLowerCase())) v.show(v.path);
     }

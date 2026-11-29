@@ -106,10 +106,10 @@ const SETTING_ROWS = [
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
   { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
     hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
-  // Imostra: where a RAW's turn goes (docs/plans/13-PLAN-rotate.md 3.6).
-  { tab: 'Media', group: 'Files', name: 'rawOrientation', kind: 'choice', title: 'RAW orientation',
+  // Imostra: where a RAW's changes go (docs/plans/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
+  { tab: 'Media', group: 'Files', name: 'rawChanges', kind: 'choice', title: 'RAW changes',
     options: [['xmp', 'In a .xmp sidecar'], ['raw', 'In the RAW itself']],
-    hint: "Turning a RAW never touches its pixels. A sidecar: its orientation goes into name.xmp beside it, as RAW editors keep it; Imostra shows it turned, Explorer does not. The RAW itself: only its orientation value (two bytes) is written in place, checked." },
+    hint: "Where a RAW's changes go: its orientation and its information (title, description, tags, authors, copyright, rating, GPS). A sidecar: name.xmp beside it, as RAW editors keep it; Imostra shows them, Explorer does not. The RAW itself: only what can be written there (its orientation's two bytes, checked); Windows writes no RAW." },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
     options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
     hint: 'How Enter shows a picture full screen. Z there switches it; Ctrl+Left and Ctrl+Right go through the folder (Left and Right too while the picture fits), Esc goes back to this size, then closes.' },

@@ -218,7 +218,7 @@ sealed class FullScreenForm : Form
             case "infoRead":
             case "infoSave":
                 // The information panel (docs/plans/executed/11-PLAN-fullscreen-info-panel.md), as the windows' pages ask it.
-                _ = InfoOps.Answer(msg).ContinueWith(t => BeginInvoke(() => Send(t.Result)), TaskScheduler.Default);
+                _ = InfoOps.Answer(app, msg).ContinueWith(t => BeginInvoke(() => Send(t.Result)), TaskScheduler.Default);
                 break;
             case "setSetting":
                 // The panel's width, kept as a setting (3.10).
@@ -330,7 +330,7 @@ static class MediaOps
             // the window's thread.
             case "infoRead":
             case "infoSave":
-                _ = InfoOps.Answer(msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
+                _ = InfoOps.Answer(app, msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
             // Turning and flipping the selected pictures (docs/plans/13-PLAN-rotate.md 3.2), in the background.
             case "turn":
@@ -381,17 +381,26 @@ static class MediaOps
 /// { event: "answer", req, ... } for the page that asked.</summary>
 static class InfoOps
 {
-    public static async Task<JsonObject> Answer(JsonObject msg)
+    public static async Task<JsonObject> Answer(AppHost app, JsonObject msg)
     {
         var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
         JsonObject result;
         try
         {
+            var sidecars = !Sidecar.InRaw((await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"]);   // plan 14
             if (msg["op"]?.GetValue<string>() == "infoSave")
-                result = await InfoEdit.SaveMany(ids, msg["changes"] as JsonObject ?? [], msg["keepDates"]?.GetValue<bool>() != false);
+            {
+                result = await InfoEdit.SaveMany(ids, msg["changes"] as JsonObject ?? [], msg["keepDates"]?.GetValue<bool>() != false, sidecars);
+                // Every window asks the saved files' values and thumbnails again (a RAW's sidecar keeps the RAW's date).
+                var failed = result["errors"]?.AsArray().Select(e => e?["id"]?.GetValue<string>()).ToHashSet() ?? [];
+                var saved = new JsonArray([.. ids.Where(id => !failed.Contains(id)).Select(id => (JsonNode)id)]);
+                if (saved.Count > 0)
+                    foreach (var w in app.Windows.ToList())
+                        w.BeginInvoke(() => w.Tell(new JsonObject { ["event"] = "mediaChanged", ["ids"] = saved.DeepClone() }));
+            }
             else
             {
-                result = await InfoEdit.ReadMany(ids);
+                result = await InfoEdit.ReadMany(ids, sidecars);
                 await AddPlace(result);
             }
         }
@@ -441,7 +450,7 @@ static class TurnOps
         if (!Enum.TryParse<Turn.How>(how, true, out var h)) return new JsonObject { ["error"] = $"no such turn: {how}" };
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         var keepDates = values?["infoKeepDates"]?.GetValue<bool>() != false;
-        var rawInFile = values?["rawOrientation"]?.GetValue<string>() == "raw";   // else a .xmp sidecar (plan 13 3.6)
+        var rawInFile = Sidecar.InRaw(values);   // else a .xmp sidecar (plan 13 3.6, plan 14 3.1)
         var result = await StaWorker.Once("turn", () =>
         {
             var done = new JsonArray();

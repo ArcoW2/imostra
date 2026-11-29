@@ -144,8 +144,46 @@ static class InfoEdit
     // ---------- Several files (3.6) ----------
 
     /// <summary>The files' information read on an STA thread of its own and merged (<see cref="Merge"/>).</summary>
-    public static Task<JsonObject> ReadMany(IReadOnlyList<string> ids) =>
-        Frame.Shell.StaWorker.Once("info", () => Merge(ids.Select(Read).ToList()));
+    public static Task<JsonObject> ReadMany(IReadOnlyList<string> ids, bool sidecars = true) =>
+        Frame.Shell.StaWorker.Once("info", () => Merge(ids.Select(id => sidecars && RawOrientation.IsRaw(id) ? WithSidecar(Read(id), id) : Read(id)).ToList()));
+
+    // A RAW whose changes go to its sidecar (plan 14 3.3): the fields a sidecar keeps editable, their values the
+    // sidecar's where it has them; one the RAW's Details do not list added to Description (GPS: to GPS).
+    static JsonObject WithSidecar(JsonObject read, string path)
+    {
+        var side = Sidecar.Read(path);
+        var groups = read["groups"] as JsonArray ?? [];
+        JsonArray GroupOf(string title)
+        {
+            var g = groups.OfType<JsonObject>().FirstOrDefault(x => x["title"]?.GetValue<string>() == title);
+            if (g is null) groups.Insert(title == "GPS" ? groups.Count : 0, g = new JsonObject { ["title"] = title, ["fields"] = new JsonArray() });
+            return (JsonArray)g["fields"]!;
+        }
+        foreach (var name in Sidecar.Names)
+        {
+            var f = groups.OfType<JsonObject>().SelectMany(g => g["fields"]!.AsArray().OfType<JsonObject>()).FirstOrDefault(x => x["name"]?.GetValue<string>() == name);
+            if (f is null)
+            {
+                var gps = name is GpsLat or GpsLon;
+                f = new JsonObject
+                {
+                    ["name"] = name, ["title"] = gps ? (name == GpsLat ? "Latitude (decimal)" : "Longitude (decimal)") : Title(name) ?? name,
+                    ["kind"] = name switch { "System.Rating" => "rating", "System.Keywords" or "System.Author" => "list", GpsLat or GpsLon => "number", _ => "text" },
+                };
+                GroupOf(gps ? "GPS" : "Description").Add(f);
+            }
+            f["writable"] = true;
+            f["reason"] = null;
+            f["sidecar"] = true;
+            if (side.TryGetValue(name, out var v))
+            {
+                f["value"] = v?.DeepClone();
+                f["shown"] = v is JsonArray a ? string.Join("; ", a.Select(n => n?.ToString())) : v?.ToString();
+            }
+        }
+        read["groups"] = groups;
+        return read;
+    }
 
     /// <summary>Several files' information as one: the groups and fields in the order they come; a field with the same
     /// value in all keeps it, else its value is null and it is `mixed`; writable when it is in any (Save says which
@@ -203,13 +241,18 @@ static class InfoEdit
 
     /// <summary>The changes written to every file (an STA thread of its own): { errors: [{ id, error }] }. A file written
     /// is read again by the media store (its dates may be the same as before).</summary>
-    public static Task<JsonObject> SaveMany(IReadOnlyList<string> ids, JsonObject changes, bool keepDates) =>
+    public static Task<JsonObject> SaveMany(IReadOnlyList<string> ids, JsonObject changes, bool keepDates, bool sidecars = true) =>
         Frame.Shell.StaWorker.Once("info save", () =>
         {
             var errors = new JsonArray();
             foreach (var id in ids)
             {
-                var error = Write(id, changes, keepDates);
+                // A RAW: its changes to its sidecar (plan 14), the RAW not written.
+                var error = sidecars && RawOrientation.IsRaw(id)
+                    ? (changes.FirstOrDefault(c => !Sidecar.Names.Contains(c.Key)) is { Key: { } other }
+                        ? $"{Title(other) ?? other} is not kept in a sidecar; the RAW itself cannot be written"
+                        : Sidecar.Write(id, changes.Select(c => new KeyValuePair<string, JsonNode?>(c.Key, c.Value?.DeepClone()))))
+                    : Write(id, changes, keepDates);
                 if (error is not null) errors.Add(new JsonObject { ["id"] = id, ["error"] = error });
                 else Library.InfoWritten(id);
             }

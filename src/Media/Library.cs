@@ -291,6 +291,14 @@ static class Library
     /// thread.</summary>
     public static JsonObject Props(IReadOnlyList<string> ids, IReadOnlyList<string> names)
     {
+        var result = OwnProps(ids, names);
+        Sidecar.Overlay(result, ids, names);   // a RAW's sidecar's values over its own (docs/plans/executed/14-PLAN-raw-sidecar.md 3.4)
+        return result;
+    }
+
+    // The files' own values, kept in the stores.
+    static JsonObject OwnProps(IReadOnlyList<string> ids, IReadOnlyList<string> names)
+    {
         var result = new JsonObject();
         var missing = new List<string>();
         var known = new Dictionary<string, (long Size, long Changed, (MediaStore, MediaStore.Entry)? Entry)>(StringComparer.OrdinalIgnoreCase);
