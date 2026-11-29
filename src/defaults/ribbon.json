@@ -61,13 +61,9 @@
         { "action": "pane.next", "label": "Next pane" },
         { "action": "pane.detach", "label": "Detach", "stack": true }, { "action": "pane.pin", "label": "Pin", "stack": true } ] },
       { "name": "Preview", "items": [
-        { "action": "info.toggle", "label": "Info" }, { "action": "info.edit", "label": "Edit info", "stack": true },
+        { "action": "preview.toggle", "label": "Preview" }, { "action": "info.toggle", "label": "Info", "stack": true },
+        { "action": "info.edit", "label": "Edit info", "stack": true },
         { "action": "preview.pane", "label": "Pane preview" }, { "action": "info.pane", "label": "Pane info", "stack": true } ] },
-      { "name": "Layout", "items": [
-        { "action": "layout.preset", "params": ["default"], "label": "Default" },
-        { "action": "layout.preset", "params": ["dual"], "label": "Dual", "stack": true },
-        { "action": "layout.preset", "params": ["columns"], "label": "Columns", "stack": true },
-        { "action": "layout.preset", "params": ["preview"], "label": "Preview" } ] },
       { "name": "Projects", "corners": { "left": "projects.manage", "right": "projects.menu" }, "items": [
         { "action": "projects.menu", "size": "large", "label": "Projects" },
         { "action": "project.new", "label": "New" }, { "action": "project.rename", "label": "Rename", "stack": true } ] },
