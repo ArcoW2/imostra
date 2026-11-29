@@ -15,7 +15,9 @@ changed and is written to the file only with a Save button, never by itself.
 
 ## 2. The solution, in brief
 
-I opens or closes a panel at the right edge of full screen; the picture fits in the space left of it. The panel has
+I opens or closes a panel at the right edge of full screen, and the mouse pushed against the screen's right edge opens
+it too; opened by I it stays until I again or the end of full screen, opened by the mouse it closes as soon as the
+mouse leaves it. It never outlives full screen. The picture fits in the space left of it. The panel has
 three tabs: Information (every property Windows' property system knows of the file, grouped as Explorer's Details
 tab, the place of plan 09 under GPS), Histogram (drawn by the page from the picture shown), and Description (the
 picture's title, subject and comments as text boxes). A field Windows can write is editable; one it cannot is shown
@@ -33,7 +35,7 @@ the window's thread; Revert drops them.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Panel | I opens/closes it at the right; the picture fits beside it; tabs; width | -- | 3.1 |
+| Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the picture fits beside it; tabs; width | -- | 3.1 |
 | Information | Every property of the file, grouped, read off the window's thread | -- | 3.2 |
 | Histogram | Luminance and RGB from the picture shown | Open question 3 | 3.3 |
 | Description | Title, subject, comments, tags as text | Open question 1 | 3.4 |
@@ -47,8 +49,11 @@ the window's thread; Revert drops them.
 
 - Part of full screen's window: docked at its right edge only, not floating (it belongs to the picture shown and
   goes with full screen).
-- I (no Ctrl, Alt or Shift) opens and closes it; it opens on the tab last used. Whether it is open is kept, as the
-  information of plan 08 is, for every full screen while Imostra runs.
+- Two ways to open it, and the panel remembers which one opened it:
+  - **I** (no Ctrl, Alt or Shift): it stays open until I is pressed again or full screen ends.
+  - **The mouse pushed against the right edge** (on the screen's last column of pixels): it opens there and closes
+    as soon as the mouse leaves the panel, or when full screen ends.
+- Full screen ending always closes it: the next full screen starts without it. It opens on the tab last used.
 - The picture fits in the screen's width less the panel's (the zoom's fit of plan 08 with a smaller area); zoomed,
   the view keeps its centre. The overview frame and the information of Alt+Space move to the area left of the panel.
 - Width: dragged at its left edge, kept as a setting (Settings > Media > Full screen); a default
@@ -117,7 +122,8 @@ the window's thread; Revert drops them.
 - While the focus is in a field, the keys go to the field: I, M, P, Z, Space, the arrows, + and - do not act on full
   screen. Escape in a field leaves the field (the focus back to the picture), it does not close full screen. Ctrl+S
   is Save while the panel has a change.
-- With the focus on the picture, the keys of plan 08 and 09 work as before; I closes the panel.
+- With the focus on the picture, the keys of plan 08 and 09 work as before; I closes the panel (open question 6 for
+  a panel the mouse opened).
 
 ### 3.8 Tests
 
@@ -125,7 +131,8 @@ the window's thread; Revert drops them.
   (fullscreenzoom.js's plain functions, Jint, as plan 08's).
 - Host: a JPEG copy in the test folder: Title, Rating, Tags and GPS written, read back by the property system;
   a read-only file: the error shown, nothing lost.
-- In the test copy over CDP: I opens and closes; the picture refits; stepping shows the next picture's
+- In the test copy over CDP: I opens and closes; the mouse at the right edge opens it and leaving it closes it; full
+  screen ended and opened again: no panel; the picture refits; stepping shows the next picture's
   information; a change marked, Revert; Save and the pane's column showing the new value; keys typed in a field do
   not step or zoom.
 
@@ -139,5 +146,7 @@ the window's thread; Revert drops them.
    silently, or save them?
 5. Several selected pictures: should the panel also edit a field for all selected at once (as Explorer does for a
    selection), or is it one picture at a time?
+6. The panel opened by the mouse, then I pressed: does I close it (I always toggles), or keep it open as if I had
+   opened it, so it no longer closes when the mouse leaves?
 
 ## 5. (not used)
