@@ -2143,13 +2143,15 @@ class ListView {
   // Thumbnails asked for: what is in view first, then the rest of the folder, in the background (the host replaces
   // what it still had to do for this pane). Asked again when items in view are not on their way yet.
   askThumbs(shown, bucket) {
-    const lacks = x => !x.folder && !thumbStore.has(`${bucket}:${x.id.toLowerCase()}`);
+    // Imostra: one made of the file as it was before it changed is lacking too (thumbs.js thumbStamp).
+    const lacks = x => !x.folder && thumbStore.get(`${bucket}:${x.id.toLowerCase()}`)?.stamp !== thumbStamp(x);
     const first = shown.filter(lacks);
-    if (!first.length || (first.every(x => this.thumbsAsked?.has(x.id)) && this.thumbsBucket === bucket)) return;
+    if (!first.length || (first.every(x => this.thumbsAsked?.has(x.id + '|' + thumbStamp(x))) && this.thumbsBucket === bucket)) return;
     clearTimeout(this.thumbTimer);
     this.thumbTimer = setTimeout(() => {
       const rest = this.entries.filter(x => lacks(x) && !first.includes(x));
-      this.thumbsAsked = new Set([...first, ...rest].map(x => x.id));
+      this.thumbsAsked = new Set([...first, ...rest].map(x => x.id + '|' + thumbStamp(x)));   // Imostra: with its stamp
+      for (const x of [...first, ...rest]) thumbStampsAsked.set(`${bucket}:${x.id.toLowerCase()}`, thumbStamp(x));
       this.thumbsBucket = bucket;
       // Imostra: inView, how many of them are in view: ranked above other panes' (docs/plans/06-PLAN-reading-priorities.md 3.1).
       post({ op: 'thumbs', channel: this.id, size: bucket, ids: [...first, ...rest].map(x => x.id), inView: first.length,

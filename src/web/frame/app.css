@@ -2113,6 +2113,11 @@ body.docking, body.docking * {
   object-fit: cover;
 }
 
+/* Imostra: a picture more than twice as wide as high (or as high as wide) whole in Grid (cut) (thumbs.js thumbImg). */
+.thumb-grid-cut .thumb-img.thumb-lopsided {
+  object-fit: contain;
+}
+
 .thumb-icon {
   width: 48px;
   height: 48px;

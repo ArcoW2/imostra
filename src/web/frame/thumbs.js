@@ -92,7 +92,11 @@ const isRaw = name => RawExtensions.has(name.slice(name.lastIndexOf('.') + 1).to
 
 // ---------- The page's part (called from app.js; not run by the tests) ----------
 
-const thumbStore = new Map();    // "size:id" -> { url } (url null: Windows has none, the icon is shown)
+const thumbStore = new Map();    // "size:id" -> { url, stamp } (url null: Windows has none, the icon is shown)
+// Imostra: the file as it was when its thumbnail was asked (size and date changed): a file changed since (written
+// again, or still being copied when asked) gets its thumbnail asked again (app.js askThumbs).
+const thumbStamp = x => `${x.size ?? ''}|${x.modified ?? ''}`;
+const thumbStampsAsked = new Map();   // "size:id" -> the stamp it was asked with
 const thumbRatios = new Map();   // id -> width / height of its image
 
 // Thumbnails came from the host: kept, and the pane drawn again (placed again when an image's proportions changed it),
@@ -101,7 +105,7 @@ const thumbsDrawing = new Set();
 function thumbsCame(m) {
   for (const t of m.items) {
     const id = t.id.toLowerCase();
-    thumbStore.set(`${m.size}:${id}`, { url: t.url });
+    thumbStore.set(`${m.size}:${id}`, { url: t.url, stamp: thumbStampsAsked.get(`${m.size}:${id}`) });   // Imostra: stamp
     if (t.url && t.width > 0 && t.height > 0) thumbRatios.set(id, t.width / t.height);
   }
   if (thumbsDrawing.has(m.channel)) return;
@@ -112,13 +116,24 @@ function thumbsCame(m) {
   });
 }
 
+// Imostra: Grid (cut) cuts at most half of a picture away; a picture more lopsided than this is shown whole. Chosen,
+// not measured.
+const LopsidedRatio = 2;
+
 // An image of a thumbnail drawn again: the element it had (decoded already), not a new one that is blank until its
 // image is decoded, so the images do not blink each time the pane is drawn. `imgs`: the view's, "id|url" -> element
 // (two items with the same image each their own).
 function thumbImg(imgs, id, url, used) {
   const key = `${id}|${url}`;
   let img = imgs.get(key);
-  if (!img) imgs.set(key, img = Object.assign(document.createElement('img'), { src: url, className: 'thumb-img', draggable: false }));
+  if (!img) {
+    imgs.set(key, img = Object.assign(document.createElement('img'), { src: url, className: 'thumb-img', draggable: false }));
+    // Imostra: more than twice as wide as high, or as high as wide: Grid (cut) shows it whole (app.css), not a sliver.
+    img.addEventListener('load', () => {
+      const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+      img.classList.toggle('thumb-lopsided', ratio > LopsidedRatio || ratio < 1 / LopsidedRatio);
+    }, { once: true });
+  }
   used.add(key);
   return img;
 }
