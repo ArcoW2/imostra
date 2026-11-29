@@ -21,7 +21,7 @@ ordinary pane, opened from the stacked picture's menu when it is not there yet; 
 A list pane that the user added as a child of the media pane follows the media pane's focused file as a child of a
 folders tree follows the tree: when the focus is on a picture, the child pane shows its group, the picture with every
 file of the same name and another extension (other formats, the RAW, sidecars) and the other pictures of the burst it
-belongs to; a picture alone is a group of one, shown alone; a folder is shown as now. The child pane is an ordinary
+belongs to (shots of the same camera each at most 0.2 s after the one before, a setting); a picture alone is a group of one, shown alone; a folder is shown as now. The child pane is an ordinary
 files pane, docked or floating: every view, the preview, a double click for full screen stepping through the group,
 rename, delete, copy, move. The media pane stays as it is, a RAW behind its JPEG drawn as a stack; the stacked
 picture's menu has "Show individual images", which opens such a child pane at the right of the media pane when it has
@@ -41,11 +41,12 @@ same way.
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | -- | 3.1 |
-| Bursts | the other pictures of the burst a picture belongs to | open question 1 | 3.2 |
+| Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
+| Settings | Settings > Media > Files: the time between two shots of one burst | -- | 3.2 |
 | Group listing | the host lists a group as a location of its own | Same-name files | 3.3 |
 | Following the focus | a list child of the media pane shows the focused picture's group, as a tree's child follows the tree | Group listing | 3.4 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
-| Show individual images | the stacked picture's menu item; opens the child pane at the right when there is none | The group's pane; open question 2 | 3.6 |
+| Show individual images | the stacked picture's menu item; opens the child pane at the right when there is none | The group's pane; open question 1 | 3.6 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
 | Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
 | Tests | unit, and the test copy | the parts above | 3.9 |
@@ -67,8 +68,15 @@ same way.
 - A burst: pictures taken one right after the other by the same camera (plan 03 3.12 names them "bursts and series").
   The pictures of the burst the focused picture belongs to are in its group, each with its own same-name files.
 - How a burst is told: from the pictures' properties the media store reads (plan 01 3.7): the date taken
-  (`System.Photo.DateTaken`) and the camera (`System.Photo.CameraManufacturer`, `System.Photo.CameraModel`); the
-  time between two shots that still counts as one burst: open question 1. A camera's own burst mark, where the file
+  (`System.Photo.DateTaken`) and the camera (`System.Photo.CameraManufacturer`, `System.Photo.CameraModel`). The
+  pictures of one camera in the folder, in the order taken, form a chain: a shot taken at most the setting's time
+  after the one before it belongs to that one's burst; a longer gap starts a new burst (a camera shooting a few
+  pictures per second stays within it). A burst is two or more shots.
+- The setting: Settings > Media > Files, "Time between the shots of a burst" (`burstSeconds`), 0.2 s by default;
+  proposed range 0.05 to 2 s in steps of 0.05 s.
+- The date taken to a fraction of a second: EXIF keeps the seconds in DateTimeOriginal and the fraction in
+  SubSecTimeOriginal; whether Windows' property system gives the fraction in `System.Photo.DateTaken`, or it must be
+  read apart: [not yet checked] (open question 2 for pictures without it). A camera's own burst mark, where the file
   carries one that Windows' property system can read: [not yet checked].
 - Pictures whose properties the store has not read yet join their burst when they are read (in the background, plan
   06); the group's pane takes them in as they come.
@@ -115,7 +123,7 @@ same way.
 ### 3.6 Show individual images
 
 - The media pane stays as it is: a RAW with its JPEG shows once, as the JPEG drawn as a stack with the second sheet
-  at its lower right (plan 01 3.5). Which pictures get the stack and this menu item: open question 2.
+  at its lower right (plan 01 3.5). Which pictures get the stack and this menu item: open question 1.
 - The right-click menu of a stacked picture (Windows' menu with Imostra's own items at its top, the frame's plan 26
   3.0) has **Show individual images**. It focuses the picture, and:
   - with a list child of the media pane that follows it (not pinned): makes that pane active, now showing the group;
@@ -145,7 +153,8 @@ same way.
 ### 3.9 Tests
 
 - Unit: a picture's same-name files (other extensions, case, sidecars, a file alone); bursts from dates taken and
-  cameras (shots in and just out of the limit, two cameras at the same time); the group's listing from a folder's
+  cameras: a chain of shots each 0.1 s apart (one burst, longer than 0.2 s from first to last), a gap of 0.3 s (two
+  bursts), the setting changed, two cameras at the same time (two bursts); the group's listing from a folder's
   entries and properties.
 - In the test copy over CDP: a folder with `PICT3791.JPG`, `PICT3791.MRW`, `PICT3791.xmp`, a burst of three JPEGs and
   a file alone. Show individual images on the stack with no child pane: one opens at the right, showing the three
@@ -156,11 +165,10 @@ same way.
 
 ## 4. Open questions
 
-1. Bursts: how close in time two shots of the same camera must be to count as one burst: [not yet checked] what real
-   bursts on your cameras look like (the dates taken of a burst you have, to the second or finer). Should it be a
-   setting?
-2. Which pictures are stacked in the media pane and get "Show individual images": only a picture with same-name files
+1. Which pictures are stacked in the media pane and get "Show individual images": only a picture with same-name files
    (the RAW behind its JPEG as now, and then also a picture with a sidecar or another format), or a picture of a
    burst too (the burst then not shown as a stack, only the menu item)?
+2. Pictures whose date taken has whole seconds only (no fraction in the file, or none that Windows gives): count
+   shots in the same second of the same camera as one burst, or never as a burst?
 
 ## 5. (not used)
