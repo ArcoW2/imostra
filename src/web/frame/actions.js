@@ -128,8 +128,7 @@ action('scrap.stop', { title: 'Stop the search', group: 'scraps', enabled: () =>
 // New folder and file (rename.js): made by Windows, then renamed in place.
 action('folder.new', { title: 'New folder', hint: 'in the folder of the active pane, then its name in place', group: 'folders',
   enabled: () => !!currentFolder(), run: () => newItem('folder') });
-action('file.new', { title: 'New file', hint: 'New file.txt in the folder of the active pane, then its name in place', group: 'folders',
-  enabled: () => !!currentFolder(), run: () => newItem('file') });
+// Imostra: no New file (a picture viewer makes no text files); Foldex's action file.new left out.
 // One item: its name in place (rename.js); more selected: the Rename dialog for them all (renamedialog.js).
 // A quick access shortcut: its name in Imostra, the folder on disk keeps its own (plan 26 3.10).
 const renameShortcut = () => activeView() instanceof TreeView && activeView().quickAccessShortcut();

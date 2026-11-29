@@ -1146,6 +1146,19 @@ sealed class MainForm : Form
         if (listings.Remove(channel, out var before)) before.Cancel();
         var cancel = listings[channel] = new CancellationTokenSource();
         var clock = System.Diagnostics.Stopwatch.StartNew();
+        // Imostra: a picture's group (docs/plans/12-PLAN-accompanying-images.md 3.3): its same-name files, off this thread.
+        if (Imostra.Media.Groups.Handles(location))
+        {
+            var (entries, groupName, groupError) = await StaWorker.Once("group", () => Imostra.Media.Groups.List(location));
+            if (listings.GetValueOrDefault(channel) == cancel) listings.Remove(channel);
+            if (cancel.IsCancellationRequested) return;
+            Post(new JsonObject
+            {
+                ["event"] = "listed", ["req"] = req, ["channel"] = channel, ["location"] = location, ["name"] = groupName, ["kind"] = "disk",
+                ["entries"] = entries, ["error"] = groupError,
+            });
+            return;
+        }
         // The count of what is read, for the page's progress bar (the cache's bare read has it: one per folder).
         void Count(int count, bool cached)
         {

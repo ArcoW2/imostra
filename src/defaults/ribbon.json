@@ -29,7 +29,7 @@
         { "action": "link.paste", "label": "Paste link" } ] },
       { "name": "Organize", "items": [
         { "action": "item.delete", "size": "large", "label": "Delete" },
-        { "action": "file.new" }, { "action": "folder.new", "label": "New\nfolder", "stack": true },
+        { "action": "folder.new", "label": "New\nfolder" },
         { "action": "item.rename", "label": "Rename", "stack": true } ] },
       { "name": "Edit", "items": [
         { "action": "rotate.left", "label": "Rotate left" }, { "action": "rotate.right", "label": "Rotate right", "stack": true },

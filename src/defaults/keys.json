@@ -21,7 +21,6 @@
   "Ctrl+Alt+C": "item.copyPathsLine",  "Ctrl+A": "item.selectAll",
   "F8": "folder.new",
   "Ctrl+Shift+N": "folder.new",
-  "F7": "file.new",
   "F2": "item.rename",
   "Backspace": "folder.up",
   "Alt+Up": "folder.up",

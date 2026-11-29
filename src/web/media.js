@@ -51,6 +51,7 @@ const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
   if (this instanceof ScrapView) return frame;   // a scrap's items are what was put in or found
+  if (isGroupLocation(this.location)) return frame;      // a picture's group: every file of it, sidecars and the RAW too (plan 12 3.5)
   const hidden = mediaPairs(this);
   return x => frame(x) && (x.up || x.folder || (!!mediaKind(x.name) && !hidden.has(x.id)));
 };
@@ -59,9 +60,31 @@ ListView.prototype.passes = function () {
 const frameTake = ListView.prototype.take;
 ListView.prototype.take = function (entries, reset) {
   frameTake.call(this, entries, reset);
-  if (this instanceof ScrapView || !rawOnce()) return;
+  if (this instanceof ScrapView || isGroupLocation(this.location) || !rawOnce()) return;
   const pairs = this.mediaPairs ?? new Map(), shownIds = new Set(this.entries.map(x => x.id));
   if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
+};
+
+// ---------- A picture's group in a child pane (docs/plans/12-PLAN-accompanying-images.md) ----------
+
+// A group's location: the host lists the picture's same-name files (src/Media/Groups.cs).
+const isGroupLocation = location => typeof location === 'string' && location.toLowerCase().startsWith('group:');
+
+// A list child of a pane of pictures follows a focused picture too, not only a folder: its group (3.4); as a child of a
+// folders tree follows the tree. The frame's rule moves a list follower for a focused folder only.
+const frameFollow = Layout.prototype.follow;
+Layout.prototype.follow = function (id, item) {
+  const updates = frameFollow.call(this, id, item);
+  if (!item || item.folder || !item.id || this.pane(id)?.kind !== 'list' || isGroupLocation(this.state(id).location)) return updates;
+  if (!['image', 'raw', 'video'].includes(mediaKind(item.id.split('\\').pop()))) return updates;
+  for (const f of this.followers(id, this.keyOf(id))) {
+    if (f.pinned || f.kind !== 'list') continue;
+    const location = `group:${item.id}`, s = this.state(f.id);
+    if ((s.location ?? '').toLowerCase() === location.toLowerCase()) continue;
+    Object.assign(s, { location, focus: item.id, selection: [], focusAt: null });
+    updates.push({ pane: f.id, location });
+  }
+  return updates;
 };
 
 // ---------- The panes' shapes (3.6) ----------

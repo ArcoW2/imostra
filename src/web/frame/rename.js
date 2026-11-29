@@ -286,7 +286,7 @@ function emptyMenu() {
   const can = !!currentFolder();
   return [
     { label: withKey('New folder', 'folder.new'), action: 'folder.new', enabled: can, run: () => newItem('folder') },
-    { label: withKey('New file', 'file.new'), action: 'file.new', enabled: can, run: () => newItem('file') },
+    // Imostra: no New file here (actions.js).
     // The clipboard's link source pasted here (plan 31 3.2): its kind and item in the text.
     ...(clipboardLink ? ['-', { label: withKey(pasteLinkTitle(), 'link.paste'), action: 'link.paste', enabled: can, run: () => runAction('link.paste') }] : []),
   ];
