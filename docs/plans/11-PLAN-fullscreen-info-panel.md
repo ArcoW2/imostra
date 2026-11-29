@@ -1,7 +1,8 @@
 # 11 Full screen: the information panel, and the Edit info pane
 
-Status: not started; see Status below.
+Status: partly executed; see Status below.
 - 2026-11-28: draft.
+- 2026-11-29: partly executed: the panel in full screen, the Edit info pane, reading, editing, saving, several pictures, the histogram, the settings.
 
 Builds on plan 08 (full screen, its zoom and the information over the picture with Alt+Space) and plan 09 (the
 places of GPS locations).
@@ -36,22 +37,26 @@ them when a setting says so.
 
 | Part | What | Reference |
 |---|---|---|
+| Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the pin; the picture fits beside it; tabs; width | 3.1; 6.1 |
+| Information | Every property of the file's Details, grouped, read off the window's thread | 3.2; 6.2 |
+| Histogram | Luminance with RGB, or luminance, RGB, one channel; the choice remembered | 3.3; 6.3 |
+| Description | Comments as a text box; title, subject, tags, authors, copyright single-line | 3.4; 6.1 |
+| Editing | Writable fields editable, changes marked, Revert | 3.5; 6.2 |
+| Edit info pane | The tabs as a pane: Ctrl+Alt+I, the View ribbon's Edit info; the selected items of the pane with the keyboard | 3.12; 6.4 |
+| Several pictures | In the pane: one value where all agree, blank and marked where they differ; a change to all | 3.6; 6.4 |
+| Save | Changed properties written off the window's thread, the dates kept (setting); errors shown | 3.7; 6.2 |
+| Leaving with changes | Ask (Save, Discard, Cancel), or save (setting): stepping, I, the mouse leaving, the end of full screen, a new selection | 3.8; 6.1 |
+| Keys | Full screen's keys kept out of the fields; Escape leaves a field; Ctrl+S | 3.9; 6.1 |
+| Settings | Width, keeping the dates, leaving with changes, the histogram's view | 3.10; 6.5 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Panel | I opens/closes it at the right; the mouse at the right edge opens it until it leaves; the pin; the picture fits beside it; tabs; width | -- | 3.1 |
-| Information | Every property of the file, grouped, read off the window's thread | -- | 3.2 |
-| Histogram | Luminance with RGB, or luminance, RGB, one channel; the choice remembered | -- | 3.3 |
-| Description | Comments as a text box; title, subject, tags, authors, copyright single-line | -- | 3.4 |
-| Editing | Writable fields editable, changes marked, Revert | Panel | 3.5 |
-| Edit info pane | The tabs as a pane: Ctrl+Alt+I, the View ribbon's Edit info; the selected items of the pane with the keyboard | Panel | 3.12 |
-| Several pictures | In the pane: one value where all agree, blank and marked where they differ; a change to all | Edit info pane | 3.6 |
-| Save | Changed properties written off the window's thread, the dates kept (setting); errors shown | Editing | 3.7 |
-| Leaving with changes | Ask (Save, Discard, Cancel), or save (setting) | Save | 3.8 |
-| Keys | Full screen's keys kept out of the fields | Panel | 3.9 |
-| Settings | Width, keeping the dates, leaving with changes, the histogram's view | Panel | 3.10 |
+| GPS writing | The decimal latitude and longitude written | Open question 1 | 3.5; 6.2 |
+| Choices | A number Windows shows as a name (Metering mode: Pattern) edited as a list of its names; read-only meanwhile | -- | 3.5; 6.2 |
+| Place under GPS | The place of plan 09 under GPS | -- | 3.2 |
+| Closing the pane | The Edit info pane closed with changes not saved: asked as leaving | -- | 3.8; 6.4 |
 
 ## 3. Details
 
@@ -201,6 +206,62 @@ Settings > Media > Full screen:
 
 ## 4. Open questions
 
-None.
+1. GPS: Windows' property system refuses to write it (access denied on a JPEG, also through the file type's own
+   handler), as Explorer cannot edit it either. Writing it needs WIC's metadata writer (Windows' too, but a format
+   route): in place when the file has room for it, otherwise the file written again with its pixels copied as they are.
+   Build that, or leave GPS read-only?
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 The panel in full screen
+
+- `src/web/infopanel.js` and `infopanel.css`: the panel itself (tabs, fields, histogram, Save and Revert, the question
+  when leaving with changes), used by full screen and the Edit info pane alike.
+- `fullscreen.js`: I opens it pinned, the mouse on the screen's last pixel column opens it not pinned, `mouseleave`
+  closes a panel that is not pinned; the picture's room (`sw`) is the screen less the panel; what lies over the picture
+  (the information, the overview, the zoom and other notes) moves with it (`--panel-w`). Stepping, I, Enter, Escape and
+  a double-click ask first when there are changes. The wheel, dragging and the double-click do nothing in the panel.
+- Its look: the window's (MainForm.Look, sent with every full screen), its colours and font; `hostLook` (look.js,
+  frame, marked) now also gives --bg-side, --fg-dim and --warning.
+- The panel's width is 420 px by default (chosen, not measured), dragged at its left edge and kept as a setting.
+
+### 6.2 Reading and writing
+
+- `src/Media/InfoEdit.cs`: the fields of Explorer's Details for the file's type (System.PropList.FullDetails, its
+  groups included, empty fields too), then the others the file has under Other. Writable: the property store's
+  `IPropertyStoreCapabilities`. Writing: one `GPS_READWRITE` store, every change set, one commit; the created and
+  modified dates set back after when kept. A file written is dropped from the media store (`Library.InfoWritten`) so
+  its values are read again.
+- GPS: Windows refuses to write it (open question 1); the decimal latitude and longitude are shown read-only.
+- A number Windows shows as a name or with a unit (Metering mode, Flash mode) is read-only for now (Choices).
+
+### 6.3 The histogram
+
+- Counted in the page from the picture shown, drawn at most 512 px on its long side (chosen, not measured), on the
+  page's own thread, not a worker: a 512 px picture is counted in one pass [not yet calculated: its time].
+
+### 6.4 The Edit info pane
+
+- `EditInfoView` (media.js) and its page `editinfo.html` / `editinfo.js`; a pane there is one of (OnePanes), docked at
+  the right the first time, floating as any page pane. It follows the last pane of items that had the keyboard (not
+  itself), looking at its selection every 300 ms (chosen), and asks the host through the window (kind host).
+- Ribbon: View > Preview: Info became a small button with Edit info under it (the shipped ribbon; a ribbon of your own
+  keeps its own buttons). Key: Ctrl+Alt+I.
+
+### 6.5 Settings
+
+- Settings > Media > Full screen: Information panel width, Keep the files' dates when saving information (on),
+  Information changed and not saved (Ask), Histogram (Luminance and RGB).
+
+### 6.6 Tests
+
+- Unit (`InfoEditTests`): Comments, Title, Tags and Rating of a JPEG written and read back with its date kept, and
+  changed with the setting off; a read-only file gives an error; GPS refused; several files merged; degrees, minutes
+  and seconds.
+- In the test copy over CDP: I opened the panel pinned with every group of the Details; Title and Rating changed, the
+  right arrow asked, Save wrote them (the file's date kept) and stepped on; the histogram drawn; the mouse at the right
+  edge opened it not pinned and leaving closed it; the end of full screen closed it. The Edit info pane with three
+  pictures selected: Title, Subject and Rating marked as different, Camera model shown; tags added went to all three,
+  each keeping its title; its histogram drawn.

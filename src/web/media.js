@@ -426,6 +426,54 @@ addEventListener('keydown', e => {
   else previewPlayPause();
 });
 
+// ---------- The Edit info pane (docs/plans/11-PLAN-fullscreen-info-panel.md 3.12) ----------
+
+// The information panel (infopanel.js) as a pane of its own, docked or floating: it follows the pane with the keyboard
+// and works on its selected pictures and videos (the focused one when none is selected); folders and other files are
+// left out. Its page (editinfo.html) asks the host to read and save through this one (kind host).
+class EditInfoView extends PageView {
+  constructor(id) {
+    super(id, 'editinfo', 'editinfo.html', 'Edit info');
+    this.target = { kind: 'target', ids: [], others: 0, focus: null, settings: editInfoSettings() };
+    this.followKey = '';
+    this.source = activePane;   // the pane it follows: the last pane of items that had the keyboard (not itself)
+    // The selection looked at now and then (every pane's page tells its stand-in here what it selects).
+    this.timer = setInterval(() => {
+      if (!views.has(this.id)) return clearInterval(this.timer);
+      this.follow();
+    }, 300);
+  }
+  state() { return new Map([['target', this.target]]); }
+  receive(m) {
+    if (m.kind === 'host') askHost(m.msg).then(value => this.send({ kind: 'answer', key: `answer:${m.req}`, req: m.req, value }));
+    else if (m.kind === 'setSetting') post({ op: 'setSetting', name: m.name, value: m.value });
+  }
+  follow() {
+    const pane = id => { const v = views.get(id); return v && !(v instanceof PreviewView) && (v instanceof ListView || v instanceof TreeView) ? v : null; };
+    if (pane(activePane)) this.source = activePane;   // itself, a preview active: the one it followed
+    const v = pane(this.source);
+    if (!v) return;
+    const ids = (v.ids?.() ?? []).filter(Boolean);
+    const media = ids.filter(id => mediaKind(id.split('\\').pop()));
+    const focus = layout.state(this.source).focus ?? null;
+    const key = JSON.stringify([media, focus]);
+    if (key === this.followKey) return;
+    this.followKey = key;
+    this.target = { kind: 'target', ids: media, others: ids.length - media.length, focus: media.some(id => same(id, focus)) ? focus : media[0] ?? null,
+      video: !!focus && mediaKind(focus.split('\\').pop()) === 'video', settings: editInfoSettings() };
+    this.send(this.target);
+  }
+  tabTitle() { return 'Edit info'; }
+}
+const editInfoSettings = () => ({ keepDates: settings.infoKeepDates !== false, unsaved: settings.infoUnsaved === 'save' ? 'save' : 'ask',
+  histogram: settings.infoHistogram ?? 'lumrgb' });
+// Ctrl+Alt+I, View > Edit info (the action info.edit, frame actions.js): opened, or closed when it is open.
+function editInfoToggle() {
+  const open = paneOfKind('editinfo');
+  if (open) return closePane(open.id);
+  openOnePane('editinfo');
+}
+
 // ---------- From the host ----------
 
 Object.assign(events, {

@@ -381,7 +381,8 @@ function filterSetsCame(m) {
 // float; the others are docked until they are pages (plan 14 3.0, the stages).
 const PaneCan = { tree: ['docked', 'floating'], list: ['docked', 'floating'], scrap: ['docked', 'floating'], preview: ['docked', 'floating'], log: ['docked', 'floating'],
   bookmarks: ['docked', 'floating'], columnsets: ['docked', 'floating'], filters: ['docked', 'floating'], palette: ['docked', 'floating'],
-  settings: ['docked', 'floating'], projects: ['docked', 'floating'], macros: ['docked', 'floating'] };
+  settings: ['docked', 'floating'], projects: ['docked', 'floating'], macros: ['docked', 'floating'],
+  editinfo: ['docked', 'floating'] };   // Imostra: the Edit info pane (media.js EditInfoView)
 const canFloat = id => (PaneCan[layout.pane(id)?.kind] ?? ['docked']).includes('floating')
   && (views.get(id) instanceof PreviewView || isPaged(views.get(id)));
 
@@ -393,6 +394,7 @@ function makeView(id) {
   return kind === 'tree' ? new TreeView(id) : kind === 'log' ? new LogView(id) : kind === 'bookmarks' ? new BookmarksView(id)
     : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'filters' ? new FiltersView(id) : kind === 'palette' ? new PaletteView(id)
     : kind === 'macros' ? new MacrosView(id)
+    : kind === 'editinfo' ? new EditInfoView(id)   // Imostra (media.js)
     : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id) : kind === 'profiles' ? new ProfilesView(id)
     : kind === 'preview' ? (layout.pane(id).info ? new InfoView(id) : new PreviewView(id))
     : kind === 'scrap' ? new ScrapView(id) : new ListView(id);
@@ -3486,7 +3488,7 @@ class FiltersView extends PageView {
 
 // Opened again it comes forward; opened after it was closed, where it was last (docked at its place, or floating where
 // its window was, kept with the window's layout); the first time floating beside the window.
-const OnePanes = new Set(['bookmarks', 'columnsets', 'filters', 'palette', 'settings', 'projects', 'profiles', 'macros']);
+const OnePanes = new Set(['bookmarks', 'columnsets', 'filters', 'palette', 'settings', 'projects', 'profiles', 'macros', 'editinfo']);   // Imostra: editinfo
 // The first size of a floating one, when the default (narrow, beside the window) is too small for it: CSS px.
 const FirstSizes = { columnsets: [980, 620], filters: [1000, 640], settings: [760, 620], projects: [900, 600], profiles: [820, 420], macros: [1000, 640] };
 const paneHomes = {};   // kind -> where it was when last closed: { floating, place, bounds }
@@ -3497,7 +3499,8 @@ function openOnePane(kind) {
   const id = layout.add({ kind });
   const view = makeView(id);
   views.set(id, view);
-  const home = paneHomes[kind] ?? { floating: true, place: { area: 'right' } };
+  // Imostra: the Edit info pane the first time docked at the right, as the Info pane.
+  const home = paneHomes[kind] ?? (kind === 'editinfo' ? { floating: false, place: { area: 'right' } } : { floating: true, place: { area: 'right' } });
   if (home.floating) {
     layout.pane(id).floating = { place: home.place ?? { area: 'right' }, bounds: home.bounds ?? null };
     view.channel.float(home.bounds ?? null, FirstSizes[kind]);

@@ -42,6 +42,7 @@
   "Alt+P": "preview.toggle",
   "F3": "preview.float",
   "Alt+I": "info.toggle",
+  "Ctrl+Alt+I": "info.edit",
   "Ctrl+Alt+N": ["pane.newChild", "right"],
   "Ctrl+Alt+Shift+N": "pane.new",
   "Ctrl+T": "pane.newTab",

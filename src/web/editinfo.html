@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Edit info</title>
+  <!-- The Edit info pane's page (docs/plans/11-PLAN-fullscreen-info-panel.md 3.12): the information panel (infopanel.js)
+       for the selected pictures of the pane with the keyboard; docked in a frame of its window's page, or floating. -->
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="pane.css">
+  <link rel="stylesheet" href="infopanel.css">
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    #panel { position: absolute; inset: 0; }
+  </style>
+  <script src="menu.js" defer></script>
+  <script src="pane.js" defer></script>
+  <script src="infopanel.js" defer></script>
+  <script src="editinfo.js" defer></script>
+</head>
+<body>
+  <div id="panel"></div>
+</body>
+</html>

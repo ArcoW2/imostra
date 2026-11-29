@@ -61,7 +61,7 @@
         { "action": "pane.next", "label": "Next pane" },
         { "action": "pane.detach", "label": "Detach", "stack": true }, { "action": "pane.pin", "label": "Pin", "stack": true } ] },
       { "name": "Preview", "items": [
-        { "action": "info.toggle", "size": "large", "label": "Info" },
+        { "action": "info.toggle", "label": "Info" }, { "action": "info.edit", "label": "Edit info", "stack": true },
         { "action": "preview.pane", "label": "Pane preview" }, { "action": "info.pane", "label": "Pane info", "stack": true } ] },
       { "name": "Layout", "items": [
         { "action": "layout.preset", "params": ["default"], "label": "Default" },
