@@ -46,12 +46,12 @@ once.
 | Following | thumbnails, media store, read-ahead, preview, full screen show the result | 3.8; 6.3 |
 | Full screen | the same chords for the picture shown | 3.9; 6.3 |
 | Tests | unit and test copy | 3.10; 6.4 |
+| RAW orientation | the setting rawOrientation: a .xmp sidecar (default) or the RAW's own two bytes; Imostra showing a RAW turned by its sidecar | 3.6; 6.5 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| RAW orientation | the setting rawOrientation: a .xmp sidecar (default) or the RAW's own two bytes; Imostra showing a RAW turned by its sidecar | -- | 3.6 |
 | Partial edge blocks: Ask, Drop the edge | the setting jpegPartialEdge with Ask and Drop the edge: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
@@ -262,4 +262,24 @@ None.
   refused and the file unchanged, flip vertical done; the matrix math.
 - In the test copy: three pictures selected, Rotate right: "Turned 3 pictures.", their thumbnails turned (192 x 128
   became 128 x 192), the dates kept; Ctrl+E, U in full screen: the picture shown again turned after 403 ms.
-- Not tested in the test copy: the preview showing a turned picture again; a RAW or HEIC.
+- Not tested in the test copy: the preview showing a turned picture again; a HEIC.
+
+### 6.5 RAW orientation
+
+- `src/Media/RawOrientation.cs`. Windows' RAW handler refused writing an MRW's orientation (access denied): the
+  setting rawOrientation (Settings > Media > Files), "In a .xmp sidecar" by default, "In the RAW itself" the other.
+- Sidecar: `name.xmp` gets `tiff:Orientation` on an `rdf:Description` (made when there is none; the rest of an
+  existing one kept, its element form replaced by the attribute). The sidecar's orientation counts before the RAW's
+  own. Imostra's pictures of a RAW (the thumbnail, full screen's picture, read-ahead: `RawOrientation.Make` where they
+  were `Thumbnails.Make`) are turned from the RAW's own orientation to the sidecar's.
+- In the RAW: the value of IFD0's tag 274 in its TIFF header (a TIFF-based RAW from its start; an MRW in its TTW
+  block), two bytes written in place, then Windows asked for the orientation; not read back as written: the two
+  bytes put back. On the test MRW Windows did not read it back (it takes an MRW's orientation from elsewhere): so
+  for MRW this choice is refused, the file byte for byte as it was. Other RAW types: [not yet checked] (none at hand).
+- The stores (the media store, its thumbnails in memory, read-ahead, the thumbnail's address) take a RAW's date as the
+  later of its own and its sidecar's (`Library.Stamp`), so a sidecar changed, here or by another program, makes its
+  RAW's pictures again; a changed .xmp in a pane's folder asks its RAW's thumbnail again.
+- Tested: unit (`RawOrientationTests`, on a copy of an MRW of the test folder): the turn in the sidecar, the RAW byte
+  for byte the same, Imostra's picture of it turned; an existing sidecar's rating kept; in the RAW: two bytes, or put
+  back. In the test copy: an MRW turned right showed its thumbnail turned (192 x 144 became 144 x 192), turned left
+  again back.

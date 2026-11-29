@@ -27,7 +27,7 @@ static partial class MediaServer
     public static string ThumbUrl(string path, int px)
     {
         long changed = 0;
-        try { changed = File.GetLastWriteTimeUtc(path).Ticks; } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        try { changed = Library.Stamp(path, File.GetLastWriteTimeUtc(path).Ticks); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         return ThumbUrl(path, px, changed);
     }
 

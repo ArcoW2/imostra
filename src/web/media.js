@@ -536,6 +536,8 @@ function editInfoToggle() {
 
 // ---------- From the host ----------
 
+const frameFolderChanged = events.folderChanged;
+
 Object.assign(events, {
   // Pictures turned (plan 13 3.8): their thumbnails asked again (the host's new address shows the new picture), and a
   // preview showing one shows it again.
@@ -548,6 +550,17 @@ Object.assign(events, {
       if (v instanceof ListView) { v.thumbsAsked = null; v.render(); }
       else if (v instanceof PreviewView && !(v instanceof PageView) && v.path && ids.has(v.path.toLowerCase())) v.show(v.path);
     }
+  },
+  // A RAW's .xmp sidecar changed (turned here or edited elsewhere): its RAW's thumbnail asked again (plan 13 3.6).
+  folderChanged(m) {
+    frameFolderChanged(m);
+    const xmps = (m.ids ?? []).filter(id => /\.xmp$/i.test(id));
+    if (!xmps.length) return;
+    const stems = new Set(xmps.map(id => id.slice(0, id.lastIndexOf('.')).toLowerCase()));
+    const raws = [];
+    for (const v of views.values()) if (v instanceof ListView && !isPaged(v))
+      for (const x of v.all) if (!x.folder && mediaKind(x.name) === 'raw' && stems.has(x.id.slice(0, x.id.lastIndexOf('.')).toLowerCase())) raws.push(x.id);
+    if (raws.length) events.mediaChanged({ ids: raws });
   },
   mediaTypes(m) {
     mediaTypes = m.types;

@@ -197,6 +197,19 @@ static class Library
         Preload.LowMemory();
     }
 
+    /// <summary>The date a file's pictures and values depend on: its own, or for a RAW its .xmp sidecar's when that is
+    /// later (the sidecar may turn it, docs/plans/13-PLAN-rotate.md 3.6), so the stores see a sidecar's change too.</summary>
+    internal static long Stamp(string path, long fileTicks)
+    {
+        if (!RawOrientation.IsRaw(path)) return fileTicks;
+        try
+        {
+            var sidecar = File.GetLastWriteTimeUtc(RawOrientation.SidecarOf(path));
+            return sidecar.Year > 1601 ? Math.Max(fileTicks, sidecar.Ticks) : fileTicks;   // 1601: no sidecar
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return fileTicks; }
+    }
+
     internal static string MemoryKey(string path, long size, long changed, int px = 0) =>
         $"{path.ToLowerInvariant()}|{size}|{changed}|{px}";
 
@@ -209,7 +222,7 @@ static class Library
     {
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
-        var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
+        var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
         var mem = MemoryKey(path, size, changed, px);
         if (Thumbs.Get(mem) is { } hit) return hit;
         var known = Known(path, size, changed);
@@ -287,7 +300,7 @@ static class Library
             try { info = new FileInfo(id); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { missing.Add(id); continue; }
             if (!Path.IsPathFullyQualified(id) || !info.Exists) { missing.Add(id); continue; }
-            var (size, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
+            var (size, changed) = (info.Length, Stamp(id, info.LastWriteTimeUtc.Ticks));
             var mem = MemoryKey(id, size, changed);
             var have = Infos.Get(mem);
             (MediaStore, MediaStore.Entry)? entry = null;
@@ -376,6 +389,7 @@ static class Library
     {
         var key = path.ToLowerInvariant() + "|";
         Infos.RemoveWhere(k => k.StartsWith(key, StringComparison.Ordinal));
+        Thumbs.RemoveWhere(k => k.StartsWith(key, StringComparison.Ordinal));   // a RAW turned by its sidecar keeps its size and date
         Preload.Forget(path);
         Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
     }

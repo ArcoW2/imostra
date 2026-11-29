@@ -104,7 +104,7 @@ static class Preload
         try
         {
             var info = new FileInfo(path);
-            if (info.Exists && info.Length == pic.Length && info.LastWriteTimeUtc.Ticks == pic.Changed) return pic;
+            if (info.Exists && info.Length == pic.Length && Library.Stamp(path, info.LastWriteTimeUtc.Ticks) == pic.Changed) return pic;   // a RAW's sidecar too
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         Cache.Remove(path);
@@ -239,7 +239,7 @@ static class Preload
         {
             var info = new FileInfo(path);
             if (!info.Exists) return null;
-            var (length, changed) = (info.Length, info.LastWriteTimeUtc.Ticks);
+            var (length, changed) = (info.Length, Library.Stamp(path, info.LastWriteTimeUtc.Ticks));
             if (MediaServer.BrowserTypes.TryGetValue(Path.GetExtension(path), out var type))
             {
                 using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024);

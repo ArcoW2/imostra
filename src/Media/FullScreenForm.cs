@@ -86,6 +86,18 @@ sealed class FullScreenForm : Form
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
+        // A RAW's thumbnail address with its sidecar's date too (docs/plans/13-PLAN-rotate.md 3.6), read in the background.
+        var raws = items.OfType<JsonObject>().Where(i => RawOrientation.IsRaw(i["id"]!.GetValue<string>())).ToList();
+        if (raws.Count > 0)
+            await Task.Run(() =>
+            {
+                foreach (var item in raws)
+                {
+                    var id = item["id"]!.GetValue<string>();
+                    var changed = item["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0;
+                    item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], Library.Stamp(id, changed));
+                }
+            });
         if (ask != opens || IsDisposed) return;   // opened again meanwhile: that one shows
         placesOnline = Places.Online(values);   // and the master switch
         Send(new JsonObject
