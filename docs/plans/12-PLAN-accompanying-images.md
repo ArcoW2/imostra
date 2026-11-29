@@ -50,7 +50,7 @@ same way.
 | Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
 | Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | -- | 3.2 |
 | Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | Same-name files; Bursts | 3.6 |
-| Burst icon | in the media pane's header: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
+| Burst icon | in the media pane's header and Home > Filter, Group bursts: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
 | Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
@@ -150,6 +150,8 @@ same way.
   (the shot first taken on top, the number of shots on the stack) and each shot apart (each its own stack of
   same-name files, or a single picture). Per pane, kept with the layout as the pane's other choices; off (each shot
   apart) by default, so a folder looks as before until the icon is used. Its hint says which it is.
+- The same switch in the ribbon: Home > Filter, **Group bursts** (a toggle, checked while the active pane shows bursts
+  as one stack); an action of its own, so a key can be set for it.
 - The right-click menu of a stack (Windows' menu with Imostra's own items at its top, the frame's plan 26 3.0) has
   **Show individual images**, for any stack. It focuses the picture, and: (Windows' menu with Imostra's own items at its top, the frame's plan 26
   3.0) has **Show individual images**. It focuses the picture, and:
