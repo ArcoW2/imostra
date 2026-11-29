@@ -31,6 +31,11 @@
         { "action": "item.delete", "size": "large", "label": "Delete" },
         { "action": "file.new" }, { "action": "folder.new", "label": "New\nfolder", "stack": true },
         { "action": "item.rename", "label": "Rename", "stack": true } ] },
+      { "name": "Edit", "items": [
+        { "action": "rotate.left", "label": "Rotate left" }, { "action": "rotate.right", "label": "Rotate right", "stack": true },
+        { "action": "rotate.180", "label": "Rotate 180", "stack": true },
+        { "action": "flip.horizontal", "label": "Flip horizontal" }, { "action": "flip.vertical", "label": "Flip vertical", "stack": true },
+        { "action": "orientation.correct", "label": "Correct orientation", "stack": true } ] },
       { "name": "Open", "items": [
         { "action": "item.open", "size": "large", "label": "Open" },
         { "action": "item.properties", "label": "Properties" }, { "action": "item.selectAll", "label": "Select all", "stack": true } ] },

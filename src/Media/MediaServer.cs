@@ -34,12 +34,18 @@ static partial class MediaServer
     /// <summary>The same with the file's date as known already (the pane's listing), so nothing asks the disk: `k` only
     /// tells the browser's cache a changed file apart.</summary>
     public static string ThumbUrl(string path, int px, long changed) =>
-        $"https://{WebFiles.Host}{Prefix}thumb?s={px}&k={changed}&p={Uri.EscapeDataString(path)}";
+        $"https://{WebFiles.Host}{Prefix}thumb?s={px}&k={changed}{Turned(path)}&p={Uri.EscapeDataString(path)}";
+
+    // A file turned (docs/plans/13-PLAN-rotate.md 3.8): its addresses change, so the browser does not show the old
+    // picture from its cache (with its dates kept, its date says nothing).
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> turns = new(StringComparer.OrdinalIgnoreCase);
+    public static void Bump(string path) => turns.AddOrUpdate(path, 1, (_, n) => n + 1);
+    static string Turned(string path) => turns.TryGetValue(path, out var n) ? $"&v={n}" : "";
 
     /// <summary>The URL of a file itself (full screen): the browser shows what it can (JPEG, PNG, GIF, WebP, AVIF, BMP,
     /// SVG, MP4, WebM); other types are decoded by Windows at the size asked.</summary>
     public static string FileUrl(string path, int width, int height) =>
-        $"https://{WebFiles.Host}{Prefix}file?w={width}&h={height}&p={Uri.EscapeDataString(path)}";
+        $"https://{WebFiles.Host}{Prefix}file?w={width}&h={height}{Turned(path)}&p={Uri.EscapeDataString(path)}";
 
     /// <summary>Types the browser shows itself, with their content type.</summary>
     public static readonly Dictionary<string, string> BrowserTypes = new(StringComparer.OrdinalIgnoreCase)

@@ -102,6 +102,13 @@ const RIBBON_ICONS = (() => {
     // Imostra: the map (docs/plans/executed/09-PLAN-map.md): a folded map.
     'map.open': ['Map', p('M1.5 3.5l4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5zM5.5 2v10.5M10.5 3.5V14')],
     'info.pane': ['Pane info', '<circle cx="8" cy="8" r="6.5"/>' + p('M8 7v4.5') + dot(8, 4.6)],
+    // Imostra: turning and flipping (docs/plans/13-PLAN-rotate.md 3.1): a sheet with a curved arrow, or with its mirror line.
+    'rotate.left': ['Rotate left', '<rect x="5.5" y="5.5" width="8" height="9" rx="1"/>' + p('M2.5 8.5V5.5a3 3 0 0 1 3-3h3') + p('M7 1l1.8 1.5L7 4')],
+    'rotate.right': ['Rotate right', '<rect x="2.5" y="5.5" width="8" height="9" rx="1"/>' + p('M13.5 8.5V5.5a3 3 0 0 0-3-3h-3') + p('M9 1L7.2 2.5 9 4')],
+    'rotate.180': ['Rotate 180', '<rect x="4.5" y="6.5" width="7" height="8" rx="1"/>' + p('M3 5a5 4 0 0 1 10 0') + p('M11.4 3.4L13 5l1.6-1.6')],
+    'flip.horizontal': ['Flip horizontal', p('M8 1.5v13') + p('M6 4.5L2 12.5h4z') + p('M10 4.5l4 8h-4z')],
+    'flip.vertical': ['Flip vertical', p('M1.5 8h13') + p('M4.5 6L12.5 2v4z') + p('M4.5 10l8 4v-4z')],
+    'orientation.correct': ['Correct orientation', '<rect x="4.5" y="2.5" width="7" height="11" rx="1"/>' + p('M6 9l1.6 1.6L10.5 7')],
     // Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12): the info circle with a pencil.
     'info.edit': ['Edit info', '<circle cx="6.5" cy="6.5" r="5"/>' + p('M6.5 5.8v3') + dot(6.5, 4) + p('M9.5 14.5l5-5-1.5-1.5-5 5V14.5z')],
     'hidden.toggle': ['Hidden items', `<path d="${page}" stroke-dasharray="2 1.6"/>` + p('M6 11.5h3') + dot(12, 12)],

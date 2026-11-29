@@ -1,8 +1,9 @@
 # Plan 13: Rotating and flipping pictures from the panes
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-29: draft.
+- 2026-11-29: partly executed: everything but Ask and Drop the edge for JPEGs with partial edge blocks.
 
 Builds on plan 11 (writing a file's properties through Windows' property system, keeping its dates:
 `src/Media/InfoEdit.cs`) and plan 01 (the media store and thumbnails, full screen, the preview).
@@ -33,21 +34,22 @@ once.
 
 | Part | What | Reference |
 |---|---|---|
+| Ribbon | Home > Edit: the six buttons, with icons | 3.1; 6.1 |
+| Actions | rotate.left / right / 180, flip.horizontal / vertical, orientation.correct on the selected pictures | 3.2; 6.1 |
+| Keys | the chords Ctrl+E, L / R / U / H / V in the panes | 3.3; 6.1 |
+| Lossless JPEG | a JPEG's blocks turned or flipped through Windows (WIC's JPEG encoder), checked | 3.4; 6.2 |
+| Partial edge blocks: Refuse | a turn that would move a JPEG's partial edge blocks refused, named | 3.5; 6.2 |
+| Other types | PNG, TIFF, BMP with the same pixels; RAW, HEIC, WebP, AVIF by the tag only; GIF refused | 3.6; 6.2 |
+| Correct orientation | the pixels turned to match the tag, the tag set to normal | 3.7; 6.2 |
+| Following | thumbnails, media store, read-ahead, preview, full screen show the result | 3.8; 6.3 |
+| Full screen | the same chords for the picture shown | 3.9; 6.3 |
+| Tests | unit and test copy | 3.10; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Ribbon | Home > Edit: the six buttons, with icons | -- | 3.1 |
-| Actions | rotate.left / right / 180, flip.horizontal / vertical, orientation.correct on the selected pictures | -- | 3.2 |
-| Keys | the chords Ctrl+E, L / R / U / H / V in the panes | -- | 3.3 |
-| Lossless JPEG | a JPEG's blocks turned or flipped: Windows' way if it has one, else Imostra's own | -- | 3.4 |
-| Partial edge blocks | a JPEG whose sides are not whole blocks: the setting Refuse, Ask, Drop the edge | Lossless JPEG | 3.5 |
-| Other types | PNG, TIFF, BMP with the same pixels; RAW, HEIC, WebP, AVIF by the tag only; the rest refused | -- | 3.6 |
-| Correct orientation | the pixels turned to match the tag, the tag set to normal | Lossless JPEG | 3.7 |
-| Following | thumbnails, media store, read-ahead, preview, full screen show the result | Lossless JPEG | 3.8 |
-| Full screen | the same chords for the picture shown | Keys | 3.9 |
-| Tests | unit and test copy | all | 3.10 |
+| Partial edge blocks: Ask, Drop the edge | the setting jpegPartialEdge with Ask and Drop the edge: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
 
@@ -198,3 +200,53 @@ once.
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 Ribbon, actions, keys
+
+- Home > Edit after Organize (the shipped ribbon); icons in ribbonicons.js; the six actions in actions.js (marked), in
+  the items group, run by media.js `turnSelected`: the active pane's selected pictures (the focused one when none),
+  asked of the host (`turn`), the result in the status line ("Turned 3 pictures." and each refusal with its reason).
+- Keys: "Ctrl+E, L" (and R, U, H, V) in keys.json, through the frame's chords.
+
+### 6.2 Turning
+
+- `src/Media/Turn.cs`; the WIC interfaces shared with plan 11's GPS writer in `src/Media/Wic.cs`.
+- A turn is a 2x2 matrix; the picture's orientation tag's matrix comes first (made upright), then the one asked, and
+  the tag is set to normal (1). WIC's options: a quarter turn count and flip horizontal, applied turn first; a flip
+  vertical alone is WIC's own flip (as turn 180 and flip horizontal it was not lossless).
+- JPEG: WIC's JPEG encoder told `BitmapTransform` (an `IPropertyBag2` option, its PROPBAG2 and VARIANT made by hand:
+  .NET's marshalling of them needs a type library Windows does not register) turns the decoder's frame in its blocks.
+  Checked by an experiment first (2026-11-29, camera JPEG 3264 x 2176): right then left, four times right, flipped
+  twice all gave back exactly the original's pixels; a 1001 x 667 JPEG (partial blocks) did not: Windows does not
+  trim them, so for those it is no lossless route.
+- A turn and a flip together (orientations 5, 7) in two steps, each lossless (WIC's both at once was not).
+- Every turn is checked: the result turned back (a second file) must decode to the original's pixels, else the file
+  is left as it was. Written beside the file, put in its place by `File.Replace`; the dates set back as the setting
+  infoKeepDates says (on by default).
+- Partial edge blocks: read from the JPEG's frame header (its colour sampling gives the block size); a turn that would
+  move them is refused with the reason. Ask and Drop the edge wait for the library (Not yet built).
+- PNG, TIFF, BMP: decoded, turned by WIC's flip-rotator, written with the same pixel format. Others: the orientation
+  tag through the property system (plan 11's InfoEdit), whether Windows writes it for RAW and HEIC is
+  [not yet checked] (no such file at hand); GIF refused.
+
+### 6.3 What follows
+
+- The host's thumbnail and picture addresses carry a turn count (`&v=`) per file turned, so the browser does not show
+  its cached old picture (the dates are kept). The media store entry and read-ahead are dropped
+  (`Library.InfoWritten`). Every window is told (`mediaChanged`, also to the panes' own pages): the thumbnails of those
+  files are asked again, a preview showing one shows it again.
+- Full screen: Ctrl+E shows "Ctrl+E, ..." and waits for L, R, U, H or V (Esc or another key: none); the information
+  panel's changes are asked about first; the answer (`turned`) shows the picture again at its new address, or the
+  reason as a note.
+
+### 6.4 Tests
+
+- Unit (`TurnTests`): a 64 x 48 JPEG with four coloured corners turned left, right, 180, flipped both ways: the corners
+  where the turn puts them, the dates kept, no file left beside it; a PNG turned; Correct orientation for each tag 2
+  to 8 (each turned right; with 5 and 7 in two steps); a 70 x 48 JPEG (partial blocks at the right): flip horizontal
+  refused and the file unchanged, flip vertical done; the matrix math.
+- In the test copy: three pictures selected, Rotate right: "Turned 3 pictures.", their thumbnails turned (192 x 128
+  became 128 x 192), the dates kept; Ctrl+E, U in full screen: the picture shown again turned after 403 ms.
+- Not tested in the test copy: the preview showing a turned picture again; a RAW or HEIC.

@@ -213,6 +213,21 @@ sealed class FullScreenForm : Form
                 try { app.SetSetting(msg["name"]!.GetValue<string>(), msg["value"]?.DeepClone()); }
                 catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException) { }
                 break;
+            case "turn":
+                // The picture shown, by the Ctrl+E chords (plan 13 3.9): shown again turned, or a note why not.
+                if (msg["id"]?.GetValue<string>() is { } turnId)
+                    _ = TurnOps.Run(app, [turnId], msg["how"]?.GetValue<string>()).ContinueWith(t => BeginInvoke(() =>
+                    {
+                        var refused = t.Result["refused"]?.AsArray().FirstOrDefault()?["error"]?.GetValue<string>();
+                        var screen = Bounds.Size;
+                        Send(new JsonObject
+                        {
+                            ["event"] = "turned", ["id"] = turnId, ["error"] = refused,
+                            ["url"] = MediaServer.FileUrl(turnId, screen.Width, screen.Height),
+                            ["thumb"] = MediaServer.ThumbUrl(turnId, Frame.Shell.Thumbnails.Sizes[^1]),
+                        });
+                    }), TaskScheduler.Default);
+                break;
             case "unreadable":
                 // A picture that could not be read (docs/plans/executed/07-PLAN-preload.md 3.8): not there any more, it says so, and
                 // every window's panes check whether their folders are there.
@@ -305,6 +320,17 @@ static class MediaOps
             case "infoSave":
                 _ = InfoOps.Answer(msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
+            // Turning and flipping the selected pictures (docs/plans/13-PLAN-rotate.md 3.2), in the background.
+            case "turn":
+                _ = TurnOps.Run(app, msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [], msg["how"]?.GetValue<string>())
+                    .ContinueWith(t => window.BeginInvoke(() =>
+                    {
+                        var answer = t.Result;
+                        answer["event"] = "answer";
+                        answer["req"] = msg["req"]?.DeepClone();
+                        post(answer);
+                    }), TaskScheduler.Default);
+                return true;
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
                 _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>
@@ -391,5 +417,35 @@ static class InfoOps
             ["name"] = "place", ["title"] = "Place", ["kind"] = "text", ["shown"] = text, ["value"] = name, ["writable"] = false,
             ["reason"] = "Found from the GPS position (plan 09)",
         });
+    }
+}
+
+/// <summary>Turning and flipping pictures (docs/plans/13-PLAN-rotate.md): one after another on an STA thread of its own;
+/// the files' dates kept as the setting infoKeepDates says; every window told which files changed.</summary>
+static class TurnOps
+{
+    public static async Task<JsonObject> Run(AppHost app, IReadOnlyList<string> ids, string? how)
+    {
+        if (!Enum.TryParse<Turn.How>(how, true, out var h)) return new JsonObject { ["error"] = $"no such turn: {how}" };
+        var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
+        var keepDates = values?["infoKeepDates"]?.GetValue<bool>() != false;
+        var result = await StaWorker.Once("turn", () =>
+        {
+            var done = new JsonArray();
+            var refused = new JsonArray();
+            foreach (var id in ids)
+            {
+                var error = Turn.Do(id, h, keepDates);
+                if (error is null) { done.Add(id); MediaServer.Bump(id); }
+                else refused.Add(new JsonObject { ["id"] = id, ["error"] = error });
+            }
+            return new JsonObject { ["done"] = done, ["refused"] = refused };
+        });
+        if (result["done"]!.AsArray().Count > 0)
+        {
+            var changed = new JsonObject { ["event"] = "mediaChanged", ["ids"] = result["done"]!.DeepClone() };
+            foreach (var w in app.Windows.ToList()) w.BeginInvoke(() => w.Tell((JsonObject)changed.DeepClone()));
+        }
+        return result;
     }
 }

@@ -20,7 +20,7 @@ const PagedHere = new Set(['ids', 'chosen', 'selectable', 'content', 'iconsView'
 // The events of the host every pane's page gets as well: what they change is used there too.
 const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'searches', 'renames', 'filters', 'propList', 'fileOp', 'folderChanged',
   'filterStale', 'folderSizes', 'linkSource', 'helper',
-  'checkAvailable']);   // Imostra: whether the panes' folders are there (app.js checkAvailable)
+  'checkAvailable', 'mediaChanged']);   // Imostra: whether the panes' folders are there (app.js checkAvailable); pictures turned (media.js)
 
 const isPaged = v => !!v?.paged;
 

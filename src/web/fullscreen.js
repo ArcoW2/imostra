@@ -25,6 +25,12 @@ function post(msg) { window.chrome.webview.postMessage(msg); }
 // The room for the picture: the screen less the information panel while it is open (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.1).
 const sw = () => innerWidth - panelWidth(), sh = () => innerHeight;
 
+function noteHide() {
+  clearTimeout(note.timer);
+  note.kept = false;
+  $('note').classList.remove('on');
+}
+
 // `keep`: until another picture is shown (one that is not there any more, docs/plans/executed/07-PLAN-preload.md 3.8).
 function note(text, keep = false) {
   const n = $('note');
@@ -331,6 +337,20 @@ addEventListener('keydown', e => {
   // to the clipboard.
   if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyC') { e.preventDefault(); return copyPath(); }
   if (mapMode) return void mapKey(e);   // the map's keys (fullscreenmap.js)
+  // Ctrl+E, then L, R, U, H or V: the picture shown turned or flipped without loss (docs/plans/13-PLAN-rotate.md 3.9).
+  if (turnChord && !['Control', 'Shift', 'Alt'].includes(k)) {
+    turnChord = false;
+    noteHide();
+    e.preventDefault();
+    const how = { l: 'Left', r: 'Right', u: 'Half', h: 'FlipHorizontal', v: 'FlipVertical' }[k.toLowerCase()];
+    if (how) turnShown(how);
+    return;
+  }
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && (k === 'e' || k === 'E')) {
+    e.preventDefault();
+    turnChord = true;
+    return void note('Ctrl+E, ... (L, R, U, H, V; Esc: none)', true);
+  }
   // A picture: M to the map (back to it when opened from it), Escape back to the map when opened from it (plan 09 3.6).
   if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.altKey) { e.preventDefault(); return mapBack(); }
   if (k === 'Escape' && fromMap) { e.preventDefault(); return mapBack(); }
@@ -378,6 +398,28 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
+
+// ---------- Turning (docs/plans/13-PLAN-rotate.md 3.9) ----------
+
+let turnChord = false;   // Ctrl+E pressed: the next key says which turn
+async function turnShown(how) {
+  if (!shown || !isPicture()) return note('Only a picture is turned.');
+  if (panelState.open && panel?.dirty() && !(await panel.leave())) return;   // the panel's changes first (plan 11 3.8)
+  note('Turning...', true);
+  post({ op: 'turn', id: shown.item.id, how });
+}
+// The host's answer: the picture shown again, turned (its new address), or the reason it was not.
+function turned(m) {
+  if (m.error) return note(m.error, true);
+  const item = items.find(x => x.id === m.id);
+  if (!item) return;
+  ahead.delete(item.url);
+  Object.assign(item, { url: m.url, thumb: m.thumb });
+  kept.delete(item.id);   // its zoom was of the old way round
+  details.delete(item.id);
+  noteHide();
+  if (shown?.item === item) show(index);
+}
 
 // Alt+Space: here, or from the host when the key went to the window (FullScreenForm).
 function toggleInfo() {
@@ -530,6 +572,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     return;
   }
   if (m.event === 'toggleInfo') return shown && toggleInfo();  if (m.event === 'locations') return mapLocations(m.found ?? {});
+  if (m.event === 'turned') return turned(m);
   if (m.event === 'gone') {
     if (shown?.item.id === m.id) note(`${name(shown.item)} is not there any more: its drive or folder is gone`, true);
     return;

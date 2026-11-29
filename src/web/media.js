@@ -426,6 +426,29 @@ addEventListener('keydown', e => {
   else previewPlayPause();
 });
 
+// ---------- Turning and flipping (docs/plans/13-PLAN-rotate.md) ----------
+
+// The pictures an action works on: the active pane's selected items (the focused one when none is selected), only
+// pictures (no folders, no videos).
+const turnIds = () => {
+  const v = activeView();
+  if (!v || v instanceof PreviewView) return [];
+  return (v.ids?.() ?? []).filter(id => ['image', 'raw'].includes(mediaKind(id.split('\\').pop())));
+};
+function turnEnabled() { return turnIds().length > 0; }
+const TurnHow = { 'rotate.left': 'Left', 'rotate.right': 'Right', 'rotate.180': 'Half', 'flip.horizontal': 'FlipHorizontal',
+  'flip.vertical': 'FlipVertical', 'orientation.correct': 'Correct' };
+async function turnSelected(action) {
+  const ids = turnIds();
+  if (!ids.length) return status('No picture selected.', true);
+  status(`Turning ${ids.length} picture${ids.length > 1 ? 's' : ''}...`, false, 'verbose');
+  const m = await askHost({ op: 'turn', ids, how: TurnHow[action] });
+  const done = m.done?.length ?? 0, refused = m.refused ?? [];
+  const name = id => id.split('\\').pop();
+  if (m.error) return status(m.error, true);
+  status([done ? `Turned ${done} picture${done > 1 ? 's' : ''}.` : '', ...refused.map(r => `${name(r.id)}: ${r.error}`)].filter(Boolean).join(' '), refused.length > 0);
+}
+
 // ---------- The Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12) ----------
 
 // The information panel (infopanel.js) as a pane of its own, docked or floating: it follows the pane with the keyboard
@@ -491,6 +514,18 @@ function editInfoToggle() {
 // ---------- From the host ----------
 
 Object.assign(events, {
+  // Pictures turned (plan 13 3.8): their thumbnails asked again (the host's new address shows the new picture), and a
+  // preview showing one shows it again.
+  mediaChanged(m) {
+    const ids = new Set((m.ids ?? []).map(id => id.toLowerCase()));
+    for (const key of [...thumbStore.keys()]) if (ids.has(key.slice(key.indexOf(':') + 1))) thumbStore.delete(key);
+    for (const id of ids) thumbRatios.delete(id);
+    for (const v of views.values()) {
+      if (isPaged(v)) continue;
+      if (v instanceof ListView) { v.thumbsAsked = null; v.render(); }
+      else if (v instanceof PreviewView && !(v instanceof PageView) && v.path && ids.has(v.path.toLowerCase())) v.show(v.path);
+    }
+  },
   mediaTypes(m) {
     mediaTypes = m.types;
     mediaTypesKnown = true;
