@@ -18,14 +18,16 @@ ordinary pane, opened from the stacked picture's menu when it is not there yet; 
 
 ## 2. The solution, in brief
 
-A list pane that the user added as a child of the media pane follows the media pane's focused file as a child of a
-folders tree follows the tree: when the focus is on a picture, the child pane shows its group, the picture with every
-file of the same name and another extension (other formats, the RAW, sidecars) and the other pictures of the burst it
-belongs to (shots of the same camera each at most 0.2 s after the one before, a setting); a picture alone is a group of one, shown alone; a folder is shown as now. The child pane is an ordinary
-files pane, docked or floating: every view, the preview, a double click for full screen stepping through the group,
-rename, delete, copy, move. The media pane stays as it is, a RAW behind its JPEG drawn as a stack; the stacked
-picture's menu has "Show individual images", which opens such a child pane at the right of the media pane when it has
-none. Sidecars go along with their picture on every file operation, in every pane. The host lists the group as a
+The rule: a picture shown as a stack in the media pane has all its individual files shown in its child pane. What is
+put together in one stack: the files of a picture with the same name and another extension (other formats, the RAW,
+sidecars), always, as a RAW behind its JPEG is now; and the shots of a burst (shots of the same camera each at most
+0.2 s after the one before, a setting), when the media pane's burst icon in its header says so, else each shot is its
+own picture. A list pane that the user added as a child of the media pane follows the media pane's focused item as a
+child of a folders tree follows the tree: it shows the focused picture's individual files (a picture alone: that
+picture with its sidecars), or the focused folder as now. The child pane is an ordinary files pane, docked or
+floating: every view, the preview, a double click for full screen stepping through its pictures, rename, delete, copy,
+move. A stack's menu has "Show individual images", which opens such a child pane at the right of the media pane when
+it has none. Sidecars go along with their picture on every file operation, in every pane. The host lists the group as a
 location of its own, from the folder cache and the media store; plan 03 gives the same pane its duplicate groups the
 same way.
 
@@ -43,10 +45,12 @@ same way.
 | Same-name files | a picture's files: same folder, same name, any other extension, sidecars included | -- | 3.1 |
 | Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | -- | 3.2 |
 | Settings | Settings > Media > Files: the time between two shots of one burst | -- | 3.2 |
+| Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | Same-name files; Bursts | 3.6 |
+| Burst icon | in the media pane's header: bursts as one stack or each shot apart; per pane, kept with the layout | Stacks | 3.6 |
 | Group listing | the host lists a group as a location of its own | Same-name files | 3.3 |
 | Following the focus | a list child of the media pane shows the focused picture's group, as a tree's child follows the tree | Group listing | 3.4 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
-| Show individual images | the stacked picture's menu item; opens the child pane at the right when there is none | The group's pane; open question 1 | 3.6 |
+| Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | Same-name files | 3.7 |
 | Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
 | Tests | unit, and the test copy | the parts above | 3.9 |
@@ -66,7 +70,8 @@ same way.
 ### 3.2 Bursts
 
 - A burst: pictures taken one right after the other by the same camera (plan 03 3.12 names them "bursts and series").
-  The pictures of the burst the focused picture belongs to are in its group, each with its own same-name files.
+  Whether a burst is one stack (and so one group in the child pane, every shot with its own same-name files) or each
+  shot is apart: the media pane's burst icon (3.6).
 - How a burst is told: from the pictures' properties the media store reads (plan 01 3.7): the date taken
   (`System.Photo.DateTaken`) and the camera (`System.Photo.CameraManufacturer`, `System.Photo.CameraModel`). The
   pictures of one camera in the folder, in the order taken, form a chain: a shot taken at most the setting's time
@@ -76,15 +81,17 @@ same way.
   proposed range 0.05 to 2 s in steps of 0.05 s.
 - The date taken to a fraction of a second: EXIF keeps the seconds in DateTimeOriginal and the fraction in
   SubSecTimeOriginal; whether Windows' property system gives the fraction in `System.Photo.DateTaken`, or it must be
-  read apart: [not yet checked] (open question 2 for pictures without it). A camera's own burst mark, where the file
+  read apart: [not yet checked] (open question 1 for pictures without it). A camera's own burst mark, where the file
   carries one that Windows' property system can read: [not yet checked].
 - Pictures whose properties the store has not read yet join their burst when they are read (in the background, plan
   06); the group's pane takes them in as they come.
 
 ### 3.3 The group as a location
 
-- A group is listed by the host as a location of its own: `group:<path of the focused file>`, answered from the
-  folder cache's listing of the file's folder (same-name files) and the media store's properties (bursts). No disk is
+- A group is listed by the host as a location of its own: `group:<path of the focused file>` for the picture's
+  same-name files, `burst:<path of the focused file>` for its whole burst when the media pane shows bursts as one
+  stack (3.6); answered from the folder cache's listing of the file's folder (same-name files) and the media store's
+  properties (bursts). No disk is
   read on the window's thread (plan 01 3.13).
 - So the frame's list machinery works as for a folder: the pane's `list` request, its parts, thumbnails, columns,
   sorting; the pane's head shows the picture's name with the number of files ("PICT3791 (3 files)").
@@ -101,7 +108,9 @@ same way.
   (3.3). Imostra's own, through a hook in `src/web/media.js` around `Layout.follow` (as it wraps `passes`, `take` and
   `execute`), not a change of the frame's rule for every pane. The media pane's **selection** does not change what it
   shows.
-- A picture with no other files and no burst: a group of one, shown alone. A folder focused: the folder, as now.
+- What it shows is the focused item's stack (3.6): all its individual files. A burst shown as one stack: every shot
+  of it with its same-name files and sidecars. A shot of a burst shown apart, or a picture in no stack: that picture
+  with its same-name files and sidecars, or the picture alone. A folder focused: the folder, as now.
 - Which pane: the list pane the user added as a child of the media pane (the layout's arrangements: docked, floating,
   a tab of one), or the one "Show individual images" opens (3.6). The default window (plan 01 3.5) stays as it is.
 - A pinned child stays as it is (the frame's pin).
@@ -120,11 +129,21 @@ same way.
   made, removed or renamed is put in or taken out; the focused picture renamed or removed in the media pane moves the
   group's pane with the focus. A folder that is not there any more (plan 07 3.8): striped as its folder would be.
 
-### 3.6 Show individual images
+### 3.6 Stacks, the burst icon and Show individual images
 
-- The media pane stays as it is: a RAW with its JPEG shows once, as the JPEG drawn as a stack with the second sheet
-  at its lower right (plan 01 3.5). Which pictures get the stack and this menu item: open question 1.
-- The right-click menu of a stacked picture (Windows' menu with Imostra's own items at its top, the frame's plan 26
+- **The rule**: a picture shown as a stack in the media pane stands for all its individual files, and the child pane
+  shows them all (3.4).
+- **Same-name files** are always one stack: the picture shows once, drawn as a stack with the second sheet at its
+  lower right, as a RAW with its JPEG does now (plan 01 3.5; its setting "A RAW with its JPEG once", off, shows each
+  picture file apart again). The picture shown on top: a JPEG or PNG when there is one (as now), else the first of the
+  others in the pane's order. Sidecars are never shown in the media pane (it shows pictures only); a picture whose only
+  other file is a sidecar is no stack, and its child pane shows it with the sidecar.
+- **Bursts**: an icon in the media pane's header (beside its other head marks) switches between bursts as one stack
+  (the shot first taken on top, the number of shots on the stack) and each shot apart (each its own stack of
+  same-name files, or a single picture). Per pane, kept with the layout as the pane's other choices; off (each shot
+  apart) by default, so a folder looks as before until the icon is used. Its hint says which it is.
+- The right-click menu of a stack (Windows' menu with Imostra's own items at its top, the frame's plan 26 3.0) has
+  **Show individual images**, for any stack. It focuses the picture, and: (Windows' menu with Imostra's own items at its top, the frame's plan 26
   3.0) has **Show individual images**. It focuses the picture, and:
   - with a list child of the media pane that follows it (not pinned): makes that pane active, now showing the group;
   - with none: opens one, docked at the right of the media pane (the frame's new child pane, placed beside its
@@ -158,17 +177,16 @@ same way.
   entries and properties.
 - In the test copy over CDP: a folder with `PICT3791.JPG`, `PICT3791.MRW`, `PICT3791.xmp`, a burst of three JPEGs and
   a file alone. Show individual images on the stack with no child pane: one opens at the right, showing the three
-  files; focusing a burst picture shows the burst; the lone file alone; a folder the folder. A double click in the
+  files. The burst icon off: each burst shot apart, the child pane showing that shot only; on: the burst one stack,
+  the child pane showing its three shots; the icon's state kept with the layout. The lone file alone; a folder the
+  folder. A double click in the
   child pane opens full screen stepping through its pictures only, not the sidecar. Moving the JPEG in the media pane
   moves its RAW and its sidecar. A file of the group renamed and deleted: the pane follows. The child pane floating:
   the same.
 
 ## 4. Open questions
 
-1. Which pictures are stacked in the media pane and get "Show individual images": only a picture with same-name files
-   (the RAW behind its JPEG as now, and then also a picture with a sidecar or another format), or a picture of a
-   burst too (the burst then not shown as a stack, only the menu item)?
-2. Pictures whose date taken has whole seconds only (no fraction in the file, or none that Windows gives): count
+1. Pictures whose date taken has whole seconds only (no fraction in the file, or none that Windows gives): count
    shots in the same second of the same camera as one burst, or never as a burst?
 
 ## 5. (not used)
