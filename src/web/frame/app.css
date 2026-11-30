@@ -2251,15 +2251,21 @@ dialog.rename-many select.rn-tokens { flex: none; width: 10em; }
   border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--bg);
+  /* Imostra: the columns as wide as the longest name in them, at least half the list each; wider than the list: a
+     scroll bar (docs/plans/executed/15-PLAN-rename-dialog.md 6). */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+  align-content: start;
+  column-gap: 12px;
 }
 .rn-head, .rn-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   padding: 2px 8px;
 }
 .rn-head { position: sticky; top: 0; background: var(--bg-bar); color: var(--fg-dim); }
-.rn-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rn-row span { white-space: nowrap; }
 .rn-row.same { color: var(--fg-dim); }
 .rn-row.wrong { color: var(--warning); }
 .rn-row.companion { font-style: italic; }
