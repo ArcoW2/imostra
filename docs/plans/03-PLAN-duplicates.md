@@ -57,7 +57,7 @@ pictures by the quality score.
 | Exclusions | RAW with JPEG, bursts, edits | grouping | 3.12 |
 | Flat view | a files pane showing a folder with all its subfolders' files as one list | -- | 3.15 |
 | Grouped panes | a files pane showing each group once, as a stack with its best picture on top | grouping; quality score; open question 8 | 3.15 |
-| The group's child pane | the focused group's pictures in the child pane, an ordinary pane | grouped panes; open question 9 | 3.15 |
+| The group's child pane | the focused group's pictures in the Group pane | grouped panes; plan 17 | 3.15; plan 17 3.2 |
 | Best to worst | a sort by the quality score; the main picture of a group | quality score | 3.15 |
 | Tests | unit, a test set of real duplicates, in the test copy | open question 7 | 3.14 |
 
@@ -284,13 +284,11 @@ through a folder and dealing with its groups one by one with the ordinary tools.
   folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
 - **The main picture** of a group is its best (3.5), or the one chosen by hand: "Main picture" on a picture in the
   group's child pane (below). It is also the picture proposed to keep (3.8).
-- **The group's child pane**: the pane's child (as a folders pane has its files pane, plan 01 3.5) shows the pictures
-  of the group the grouped pane focuses: an ordinary files pane with columns (Folder among them in a flat view, where
+- **The group's child pane**: the Group pane (plan 17), which follows the active pane, shows the pictures of the
+  group the grouped pane focuses: an ordinary files pane with columns (Folder among them in a flat view, where
   they may be in several subfolders), every view, the preview, full screen, rename, delete (to the Recycle Bin, as
   3.11), copy and move. A picture deleted or moved out leaves the group; a group left with one picture is no group
-  and shows as a single picture again. A focused item that is no group: the child pane shows that picture alone.
-  [Whether the frame's scrap panes (lists of files from anywhere) can be such a child, following another pane's
-  focus: not yet checked; else a pane kind of its own on the scrap's base.]
+  and shows as a single picture again. A focused item that is no group: the Group pane shows that picture alone.
 - **Best to worst**: a sort order, also as a column (Rank: 1 the best of its group, with the score's reasons in its
   hint, 3.5): in a group's child pane the best first. In the grouped pane itself: open question 8.
 - **Acting on a stack** in the grouped pane: copy, move, delete act on the main picture only, or on the whole group

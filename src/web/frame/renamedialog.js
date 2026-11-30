@@ -84,12 +84,17 @@ function hasCounter(template, syntax) {
 }
 
 // Imostra: `companions` given by the caller (a group's pane: off; docs/plans/executed/12-PLAN-accompanying-images.md 3.10).
-async function openRenameMany(view, ids, companions = settings.renameCompanions !== false) {
+// Imostra: the dialog opens with the settings it had when it last closed, Rename or Cancel (renames.json `last`;
+// docs/plans/executed/15-PLAN-rename-dialog.md 3.11); companions forced off by the caller are not kept as the last.
+async function openRenameMany(view, ids, companions = null) {
   const entries = view.entries.filter(x => ids.some(id => same(id, x.id)));
   if (entries.length < 2) return;
   await askPropList();
   const syntax = settings.renameTokens === 'bracket' ? 'bracket' : 'dollar';
-  const o = { ...RenameDefaults, syntax, find: SearchTokens[syntax].name, template: SearchTokens[syntax].name, companions };
+  const last = renames.last ? renameFromOld(renames.last, syntax) : null;
+  const o = { ...RenameDefaults, find: SearchTokens[syntax].name, template: SearchTokens[syntax].name, ...last, syntax,
+    counter: { ...RenameDefaults.counter, ...last?.counter },
+    companions: companions ?? last?.companions ?? settings.renameCompanions !== false };
 
   // The names in each folder now (for "exists in that folder"): the pane's own items for its folder; for items of
   // other folders (a scrap) what the host says is there.
@@ -139,9 +144,10 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
   };
 
   const r = await dialogWindow(`Rename ${entries.length} items`, { what: 'rename', o, renames }, async m => {
-    // Imostra: the window's size when it closes, kept for the next time (3.1).
+    // Imostra: the window's size and the settings when it closes, kept for the next time (3.1, 3.11).
     if (m.size) {
-      renames = { ...renames, size: m.size };
+      const kept = m.last && { ...m.last, companions: companions === false ? renames.last?.companions ?? true : m.last.companions };
+      renames = { ...renames, size: m.size, ...kept && { last: kept } };
       return void post({ op: 'renamesSave', renames });
     }
     if (m.renames) {
@@ -318,8 +324,10 @@ function renameHere(a) {
     if (e.submitter === ok && ok.disabled) e.preventDefault();
   });
   return new Promise(resolve => dialog.addEventListener('close', () => {
-    // The window's size kept for the next time, also on Cancel (3.1).
-    askWindow({ size: [innerWidth, innerHeight] });
+    // The window's size and the settings kept for the next time, also on Cancel (3.1, 3.11).
+    const last = settingsNow();
+    delete last.syntax;
+    askWindow({ size: [innerWidth, innerHeight], last });
     dialog.remove();
     resolve(dialog.returnValue === 'ok' ? { settings: settingsNow() } : null);
   }, { once: true }));

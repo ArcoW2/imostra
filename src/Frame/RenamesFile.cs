@@ -23,10 +23,12 @@ static class RenamesFile
         return Clean(root);
     }
 
-    // Imostra: `size`, the Rename dialog's window's [w, h] in CSS px, kept (docs/plans/executed/15-PLAN-rename-dialog.md 3.1).
+    // Imostra: `size`, the Rename dialog's window's [w, h] in CSS px, and `last`, its settings when it last closed, kept
+    // (docs/plans/executed/15-PLAN-rename-dialog.md 3.1, 3.11).
     static JsonObject Clean(JsonNode? root)
     {
         var clean = new JsonObject { ["predefined"] = root?["predefined"] is JsonObject p ? p.DeepClone() : new JsonObject() };
+        if (root?["last"] is JsonObject last) clean["last"] = last.DeepClone();
         if (root?["size"] is JsonArray { Count: 2 } size && size.All(v => v is JsonValue n && n.TryGetValue<double>(out var d) && d > 0))
             clean["size"] = size.DeepClone();
         return clean;
