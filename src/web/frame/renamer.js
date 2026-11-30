@@ -9,10 +9,10 @@
 //
 // An item: { id, name, folder (bool), parent (its folder's name), grandparent, value(column, format) (a column's value
 // as text, a date in `format` when given), date(column) (a date column's value in ms, or null) }. The settings `o`:
-// { searchFor, find, regex, matchCase, every, template (Replace with), step, counter: { start, digits } (the bracket
-// tokens' [C]), syntax }.
+// { searchIn, find (Search for), regex, matchCase, every, template (Replace with), step, counter: { start, digits }
+// (the bracket tokens' [C]), syntax }.
 
-const RenameSearchFor = { name: 'The name', ext: 'The extension', whole: 'The whole name', specific: 'Specific' };
+const RenameSearchIn = { whole: 'Whole name', name: 'Filename', ext: 'Extension' };
 const RenameCases = { upper: 'upper case', lower: 'lower case', title: 'First Letters Up' };
 const DateFormats = ['yyyy-MM-dd', 'yyyyMMdd', 'dd-MM-yyyy', 'yyyy-MM-dd HH.mm', 'yyyyMMdd_HHmmss', 'yyyy-MM', 'HHmm'];
 
@@ -137,46 +137,57 @@ function expandTokens(template, item, index, o, ctx = {}) {
         Y: modified('yyyy'), M: modified('MM'), D: modified('dd'), h: modified('HH'), m: modified('mm'), s: modified('ss') }[one], how);
     });
   }
-  return template.replace(new RegExp(DollarToken.source, 'g'), (t, col, counter, one, from, length, how) => {
+  // Imostra: the dollar tokens in either case ($b is $B).
+  return template.replace(new RegExp(DollarToken.source, 'gi'), (t, col, counter, one, from, length, how) => {
     if (t === '$$') return '$';
     let v;
     if (col) v = tokenColumn(col, item, ctx);
     else if (counter) v = pad(Number(counter) + index * step, counter.length);
-    else if (one) v = { B: base, E: ext, N: item.name, P: item.parent ?? '', G: item.grandparent ?? '' }[one];
+    else if (one) v = { B: base, E: ext, N: item.name, P: item.parent ?? '', G: item.grandparent ?? '' }[one.toUpperCase()];
     else if (from) v = base;
     else return t;
     if (from) v = v.slice(...partOf(v, Number(from), Number(length)));
-    return cased(v, how);
+    return cased(v, how?.toLowerCase());
   });
 }
 
 // Imostra: Find as one token of the name (3.7): `$B`, `$E`, `$N` or a part of one (`$B[2:3]`, `$[2:3]`); bracket
 // tokens [N], [E], [N].[E], [N2-5], [N2,4]. The place it stands for in the name, not text looked for:
-// { within: 'base' | 'ext' | 'whole', from, length }, or null for any other Find.
-function findPlace(find, syntax) {
+// { within: 'base' | 'ext' | 'whole', from, length }, or null for any other Find. Only a place inside Search in
+// (`searchIn`): in the filename $B and its parts, in the extension $E and its parts, in the whole name any of them;
+// another token there is the text it stands for, looked for.
+function findPlace(find, syntax, searchIn = 'whole') {
+  let place = null;
   if (syntax === 'bracket') {
-    if (find === '[N]') return { within: 'base' };
-    if (find === '[E]') return { within: 'ext' };
-    if (find === '[N].[E]') return { within: 'whole' };
-    const m = /^\[N(-?\d+)(?:([-,])(-?\d+))?\]$/.exec(find);
-    if (!m) return null;
-    const f = Number(m[1]);
-    return { within: 'base', from: f, length: m[2] === ',' ? Number(m[3]) : m[2] === '-' ? Number(m[3]) - f + 1 : 1 };
+    if (find === '[N]') place = { within: 'base' };
+    else if (find === '[E]') place = { within: 'ext' };
+    else if (find === '[N].[E]') place = { within: 'whole' };
+    else {
+      const m = /^\[N(-?\d+)(?:([-,])(-?\d+))?\]$/.exec(find);
+      const f = Number(m?.[1]);
+      if (m) place = { within: 'base', from: f, length: m[2] === ',' ? Number(m[3]) : m[2] === '-' ? Number(m[3]) - f + 1 : 1 };
+    }
+  } else {
+    const m = /^\$(?:([BEN])|(?=\[))(?:\[(-?\d+):(\d+)\])?$/i.exec(find);
+    if (m && (m[1] || m[2]))
+      place = { within: { B: 'base', E: 'ext', N: 'whole' }[(m[1] || 'B').toUpperCase()], from: m[2] ? Number(m[2]) : null, length: Number(m[3]) };
   }
-  const m = /^\$(?:([BEN])|(?=\[))(?:\[(-?\d+):(\d+)\])?$/.exec(find);
-  if (!m || !m[1] && !m[2]) return null;
-  return { within: { B: 'base', E: 'ext', N: 'whole' }[m[1] || 'B'], from: m[2] ? Number(m[2]) : null, length: Number(m[3]) };
+  if (!place || searchIn === 'whole') return place;
+  return place.within === { name: 'base', ext: 'ext' }[searchIn] ? place : null;
 }
 
-// The new name of an item (3.7): what Find finds in its whole name replaced by Replace with, its tokens filled in for
-// that file. Find a token of the name: that place in the name. Find a regular expression: its groups as \1 to \9 in
-// Replace with. Else text, the first or every match. Not found, or a Date found without a date: the name kept.
+// The new name of an item (3.7): what Search for (`find`) finds in Search in (`searchIn`: the filename, the extension
+// or the whole name) replaced by Replace with, its tokens filled in for that file. Search for a token of the name:
+// that place in the name. A regular expression: its groups as \1 to \9 in Replace with. Else text, the first or every
+// match. Not found, or a Date found without a date: the name kept.
 function renameOne(item, index, o) {
-  const find = o.find ?? '', template = o.template ?? '';
+  const find = o.find ?? '', template = o.template ?? '', searchIn = o.searchIn ?? 'whole';
   if (!find) return item.name;
   const { base, ext } = splitName(item.name, item.folder);
+  if (searchIn === 'ext' && item.folder) return item.name;
+  const join = (n, e) => e ? `${n}.${e}` : n;
   const ctx = {};
-  const place = o.regex ? null : findPlace(find, o.syntax);
+  const place = o.regex ? null : findPlace(find, o.syntax, searchIn);
   let out;
   if (place) {
     if (place.within === 'ext' && item.folder) return item.name;
@@ -184,31 +195,36 @@ function renameOne(item, index, o) {
     const [a, b] = place.from == null ? [0, text.length] : partOf(text, place.from, place.length);
     ctx.matched = text.slice(a, b);
     const changed = text.slice(0, a) + expandTokens(template, item, index, o, ctx) + text.slice(b);
-    const join = (n, e) => e ? `${n}.${e}` : n;
     out = place.within === 'ext' ? join(base, changed) : place.within === 'base' && !item.folder ? join(changed, ext) : changed;
-  } else if (o.regex) {
-    let re;
-    try { re = new RegExp(find, (o.matchCase ? '' : 'i') + (o.every ? 'g' : '')); } catch { return item.name; }
-    out = item.name.replace(re, (...m) => {
-      // After the groups come the match's place (a number) and the name.
-      const groups = m.slice(1, m.findIndex((v, i) => i > 0 && typeof v === 'number'));
-      ctx.matched = m[0];
-      return expandTokens(template, item, index, o, ctx).replace(/\\([1-9])/g, (t, n) => groups[n - 1] ?? '');
-    });
   } else {
-    const what = expandTokens(find, item, index, o);
-    const hay = o.matchCase ? item.name : item.name.toLowerCase(), needle = o.matchCase ? what : what.toLowerCase();
-    let at = what ? hay.indexOf(needle) : -1, from = 0;
-    if (at < 0) return item.name;
-    out = '';
-    while (at >= 0) {
-      ctx.matched = item.name.slice(at, at + what.length);
-      out += item.name.slice(from, at) + expandTokens(template, item, index, o, ctx);
-      from = at + what.length;
-      if (!o.every) break;
-      at = hay.indexOf(needle, from);
+    // The text searched: Search in's part of the name; put back in its place after.
+    const subject = searchIn === 'ext' ? ext : searchIn === 'name' && !item.folder ? base : item.name;
+    let changed;
+    if (o.regex) {
+      let re;
+      try { re = new RegExp(find, (o.matchCase ? '' : 'i') + (o.every ? 'g' : '')); } catch { return item.name; }
+      changed = subject.replace(re, (...m) => {
+        // After the groups come the match's place (a number) and the text.
+        const groups = m.slice(1, m.findIndex((v, i) => i > 0 && typeof v === 'number'));
+        ctx.matched = m[0];
+        return expandTokens(template, item, index, o, ctx).replace(/\\([1-9])/g, (t, n) => groups[n - 1] ?? '');
+      });
+    } else {
+      const what = expandTokens(find, item, index, o);
+      const hay = o.matchCase ? subject : subject.toLowerCase(), needle = o.matchCase ? what : what.toLowerCase();
+      let at = what ? hay.indexOf(needle) : -1, from = 0;
+      if (at < 0) return item.name;
+      changed = '';
+      while (at >= 0) {
+        ctx.matched = subject.slice(at, at + what.length);
+        changed += subject.slice(from, at) + expandTokens(template, item, index, o, ctx);
+        from = at + what.length;
+        if (!o.every) break;
+        at = hay.indexOf(needle, from);
+      }
+      changed += subject.slice(from);
     }
-    out += item.name.slice(from);
+    out = searchIn === 'ext' ? join(base, changed) : searchIn === 'name' && !item.folder ? join(changed, ext) : changed;
   }
   return ctx.missing ? item.name : out;
 }
@@ -226,28 +242,32 @@ function caseTemplate(template, how, syntax) {
   return out + caseOf(template.slice(from), how);
 }
 
-// Imostra: a saved rename of the old form (Foldex's modes) as Search for, Find and Replace with (3.7); one of the new
-// form as it is.
+// Imostra: a saved rename of the old form (Foldex's modes) as Search in, Search for and Replace with (3.7); one of the
+// new form as it is.
 function renameFromOld(s, syntax) {
+  // One saved with Search for as the place (name, ext, whole or specific): that place is Search in.
+  if (!s.mode && s.searchFor && !s.searchIn) {
+    const { searchFor, ...rest } = s;
+    return { ...rest, searchIn: searchFor in RenameSearchIn ? searchFor : 'whole' };
+  }
   if (!s.mode) return s;
   const bracket = syntax === 'bracket';
   const tokens = bracket ? { name: '[N]', ext: '[E]', whole: '[N].[E]' } : { name: '$B', ext: '$E', whole: '$N' };
   const target = s.target in tokens ? s.target : 'name';
-  const n = { searchFor: target, find: tokens[target], regex: false, matchCase: !!s.matchCase, every: false, template: s.template ?? '',
+  const n = { searchIn: target, find: tokens[target], regex: false, matchCase: !!s.matchCase, every: false, template: s.template ?? '',
     step: s.counter?.step ?? 1, counter: { start: s.counter?.start ?? 1, digits: s.counter?.digits ?? 1 } };
   if ('companions' in s) n.companions = s.companions;
   if (s.mode === 'part') {
     const from = s.fromEnd ? -Math.max(1, s.from) : s.from;
-    n.searchFor = 'specific';
     n.find = bracket && target === 'name' ? `[N${from},${s.length}]` : `$${{ name: 'B', ext: 'E', whole: 'N' }[target]}[${from}:${s.length}]`;
   } else if (s.mode === 'replace' || s.mode === 'replaceAll') {
-    Object.assign(n, { searchFor: 'specific', find: s.match ?? '', regex: !!s.regex, every: s.mode === 'replaceAll' });
+    Object.assign(n, { find: s.match ?? '', regex: !!s.regex, every: s.mode === 'replaceAll' });
     if (s.regex) n.template = n.template.replace(/\$(\d)/g, '\\$1');
   } else if (s.mode === 'date') {
     const column = { taken: 'Date taken', modified: 'Date modified', created: 'Date created' }[s.dateFrom] ?? 'Date found';
     const shift = [s.shiftDays ? `day:${s.shiftDays}` : '', s.shiftHours ? `hour:${s.shiftHours}` : ''].filter(Boolean).join(',');
     const spec = `${column}:${s.dateFormat || 'yyyy-MM-dd'}${shift ? ':' + shift : ''}`;
-    Object.assign(n, { searchFor: 'specific', find: DateRegex, regex: true, template: bracket ? `[=${spec}]` : `\${${spec}}` });
+    Object.assign(n, { find: DateRegex, regex: true, template: bracket ? `[=${spec}]` : `\${${spec}}` });
   } else if (s.mode === 'case') {
     n.template = s.caseTo ? `${tokens[target]}:${s.caseTo}` : tokens[target];
     if (bracket && target === 'whole') n.template = s.caseTo ? `[N]:${s.caseTo}.[E]:${s.caseTo}` : '[N].[E]';

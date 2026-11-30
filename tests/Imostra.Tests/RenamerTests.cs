@@ -16,7 +16,7 @@ public class RenamerTests
           value: (col, fmt) => col === 'Date taken' ? (fmt ? formatDate(taken, fmt) : '1-2-2020 08:05') : col === 'Author' ? 'Arco'
             : col === 'modified' && fmt ? formatDate(modified, fmt) : '',
           date: col => col === 'Date taken' ? taken : col === 'Date modified' ? modified : null, ...extra });
-        const base = { searchFor: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '', step: 1,
+        const base = { searchIn: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '', step: 1,
           counter: { start: 1, digits: 1 }, syntax: 'dollar' };
         const one = (name, o, i = 0) => renameOne(item(name), i, { ...base, ...o });
         const old = (name, s, syntax = 'dollar') => renameOne(item(name), 0, { ...renameFromOld(s, syntax), syntax });
@@ -36,7 +36,7 @@ public class RenamerTests
         var r = Run("""
             [one('IMG_1.jpg', { template: '$P - $B' }), one('IMG_1.jpg', { template: 'pic $003' }, 4), one('IMG_1.jpg', { template: '$[1:3]-$[-1:1]' }),
              one('IMG_1.jpg', { template: '${Date taken:yyyyMMdd} $B' }), one('IMG_1.jpg', { template: '$B by ${Author} $$5' }),
-             one('IMG_1.jpg', { template: '$N', find: '$N' }), one('IMG_1.jpg', { template: '$G_$E', find: '$N' })]
+             one('IMG_1.jpg', { searchIn: 'whole', template: '$N', find: '$N' }), one('IMG_1.jpg', { searchIn: 'whole', template: '$G_$E', find: '$N' })]
             """);
         Assert.Equal("""["Holiday - IMG_1.jpg","pic 007.jpg","IMG-1.jpg","20200201 IMG_1.jpg","IMG_1 by Arco $5.jpg","IMG_1.jpg","Photos_jpg"]""", r.GetRawText());
     }
@@ -47,7 +47,7 @@ public class RenamerTests
         var r = Run("""
             [one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[P]_[N]_[C]', step: 5, counter: { start: 10, digits: 3 } }, 2),
              one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[N2-4][[x]' }), one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[Y]-[M]-[D] [h][m]' }),
-             one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date taken:yyyy] [N-1,1]' }), one('IMG_1.jpg', { syntax: 'bracket', find: '[E]', template: '[E]:upper' })]
+             one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date taken:yyyy] [N-1,1]' }), one('IMG_1.jpg', { syntax: 'bracket', searchIn: 'ext', find: '[E]', template: '[E]:upper' })]
             """);
         Assert.Equal("""["Holiday_IMG_1_020.jpg","MG_[x].jpg","2026-11-12 1430.jpg","2020 1.jpg","IMG_1.JPG"]""", r.GetRawText());
     }
@@ -80,10 +80,25 @@ public class RenamerTests
         // Find a token of the name: that place, not that text (the extension jpg also in the name).
         var r = Run("""
             [one('abcdefg.hij', { find: '$B[3:3]', template: 'klm' }), one('abcdefg.hij', { find: '$B[-2:2]', template: 'XY' }),
-             one('jpg photo.jpg', { find: '$E', template: 'JPEG' }), one('abcdefg.hij', { find: '$E[-1:1]', template: '$E[-1:1]:upper' }),
-             one('abcdefg.hij', { find: '$B[1:0]', template: '$P ' }), one('a.jpg', { find: '$E', template: '' })]
+             one('jpg photo.jpg', { searchIn: 'ext', find: '$E', template: 'JPEG' }), one('abcdefg.hij', { searchIn: 'ext', find: '$E[-1:1]', template: '$E[-1:1]:upper' }),
+             one('abcdefg.hij', { find: '$B[1:0]', template: '$P ' }), one('a.jpg', { searchIn: 'ext', find: '$E', template: '' })]
             """);
         Assert.Equal("""["abklmfg.hij","abcdeXY.hij","jpg photo.JPEG","abcdefg.hiJ","Holiday abcdefg.hij","a"]""", r.GetRawText());
+    }
+
+    [Fact]
+    public void SearchedOnlyInSearchIn()
+    {
+        // .JPG in the filename only, the extension kept; $b is $B; $E in the filename is the text jpg looked for there,
+        // in the whole name (as $e) the extension's place; a regular expression in the extension only.
+        var r = Run("""
+            [one('korte vakantie [DSCN1671.JPG].JPG', { find: '.JPG', template: '' }),
+             one('DSCN1671.JPG', { find: '$B', template: 'korte vakantie [$b]' }),
+             one('jpg photo.jpg', { find: '$E', template: 'JPEG' }),
+             one('jpg photo.jpg', { find: '$e', template: 'JPEG', searchIn: 'whole' }),
+             one('a1.b1', { searchIn: 'ext', find: '\\d', regex: true, template: 'X' })]
+            """);
+        Assert.Equal("""["korte vakantie [DSCN1671].JPG","korte vakantie [DSCN1671].JPG","JPEG photo.jpg","jpg photo.JPEG","a1.bX"]""", r.GetRawText());
     }
 
     [Fact]
@@ -92,7 +107,7 @@ public class RenamerTests
         var r = Run("""
             [one('a-b-c.txt', { find: '-', template: '_' }), one('a-b-c.txt', { find: '-', template: '_', every: true }),
              one('Report.txt', { find: 'report', template: 'Note' }), one('Report.txt', { find: 'report', template: 'Note', matchCase: true }),
-             one('2026 photo 07.jpg', { find: '^(\\d+) (.*) (\\d+)\\.', regex: true, template: '\\3 \\2 \\1 $P.' }),
+             one('2026 photo 07.jpg', { searchIn: 'whole', find: '^(\\d+) (.*) (\\d+)\\.', regex: true, template: '\\3 \\2 \\1 $P.' }),
              one('trip 2024-05-01.jpg', { find: '(\\d{4})-(\\d{2})-(\\d{2})', regex: true, template: '\\1\\2\\3' }),
              one('x.txt', { find: 'nothing', template: 'y' }), one('x.txt', { find: '(', regex: true, template: 'y' })]
             """);
@@ -103,7 +118,7 @@ public class RenamerTests
     public void TheCaseAsATokenOption()
     {
         var r = Run("""
-            [one('My Holiday.JPG', { find: '$E', template: '$E:lower' }), one('My Holiday.JPG', { template: '$B:lower' }),
+            [one('My Holiday.JPG', { searchIn: 'ext', find: '$E', template: '$E:lower' }), one('My Holiday.JPG', { template: '$B:lower' }),
              one('x.jpg', { template: '$P[1:4]:title' }), one('x.jpg', { template: '${Date taken:MM}:upper$B:upper' }), one('x.jpg', { template: '$B:uppercase' })]
             """);
         Assert.Equal("""["My Holiday.jpg","my holiday.JPG","Holi.jpg","02X.jpg","x:uppercase.jpg"]""", r.GetRawText());

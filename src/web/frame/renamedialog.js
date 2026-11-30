@@ -1,7 +1,7 @@
 // From Foldex src/web/renamedialog.js at d7e916d; plan numbers in it are Foldex's plans.
 'use strict';
 // The Rename dialog (docs/plans/executed/21-PLAN-multi-rename.md 3.1): F2 with more than one item selected. Imostra:
-// Search for, Find and Replace with (renamer.js; docs/plans/executed/15-PLAN-rename-dialog.md), the tokens picked from a list,
+// Search in, Search for and Replace with (renamer.js; docs/plans/executed/15-PLAN-rename-dialog.md), the tokens picked from a list,
 // and the preview: every item with its new name, live, the ones that would go
 // wrong marked; nothing is renamed before Rename. Companions (the files beside one with the same name and another
 // extension) go along as the setting renameCompanions says. Saved renames are kept for every project (renames.json).
@@ -10,11 +10,11 @@
 
 let renames = { predefined: {} };   // renames.json (RenamesFile.cs); Imostra: its size, the dialog's window's
 
-// Imostra: a rename as Search for, Find and Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); Foldex's dialog
+// Imostra: a rename as Search in, Search for and Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); Foldex's dialog
 // differs from here on.
-const RenameDefaults = { searchFor: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '$B', step: 1,
+const RenameDefaults = { searchIn: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '$B', step: 1,
   counter: { start: 1, digits: 1 }, companions: true };
-// What Search for fills in Find, per token syntax.
+// What Search in fills in Search for, per token syntax.
 const SearchTokens = { dollar: { name: '$B', ext: '$E', whole: '$N' }, bracket: { name: '[N]', ext: '[E]', whole: '[N].[E]' } };
 const TakenProp = 'System.Photo.DateTaken';
 
@@ -159,7 +159,7 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
 }
 
 // The dialog itself (dialogpage.js, in its window): `a` from openRenameMany. Its answer: { settings }, or null for
-// Cancel. Imostra: Search for, Find, Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); a window you can resize,
+// Cancel. Imostra: Search in, Search for, Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); a window you can resize,
 // its size kept (3.1).
 function renameHere(a) {
   renames = a.renames;
@@ -183,7 +183,7 @@ function renameHere(a) {
   const dialog = el('dialog', { className: 'find rename-many resizable' });
   dialog.dataset.size = Array.isArray(renames.size) ? renames.size.join(',') : '';
   const form = el('form', { method: 'dialog' });
-  const searchFor = select(RenameSearchFor, o.searchFor);
+  const searchIn = select(RenameSearchIn, o.searchIn);
   const find = el('input', { value: o.find, spellcheck: false, className: 'rn-template' });
   const [regex, regexLabel] = check('Regular expression', o.regex), [matchCase, caseLabel] = check('Case counts', o.matchCase);
   const every = select({ first: 'The first match', every: 'Every match' }, o.every ? 'every' : 'first');
@@ -205,8 +205,8 @@ function renameHere(a) {
   const row = (label, ...kids) => el('div', { className: 'find-row' }, el('span', { className: 'find-label', textContent: label }), ...kids);
   const span = text => el('span', { textContent: text });
   form.append(
-    row('Search for', searchFor),
-    row('Find', find, regexLabel, caseLabel, every),
+    row('Search in', searchIn),
+    row('Search for', find, regexLabel, caseLabel, every),
     row('Replace with', template, tokens, el('label', {}, 'step ', step),
       // The bracket tokens' [C] has no start and digits of its own.
       ...syntax === 'bracket' ? [span(' start '), counterStart, span(' digits '), counterDigits] : []),
@@ -219,13 +219,13 @@ function renameHere(a) {
 
   // The settings as the fields have them.
   const settingsNow = () => ({
-    searchFor: searchFor.value, find: find.value, regex: regex.checked, matchCase: matchCase.checked, every: every.value === 'every',
+    searchIn: searchIn.value, find: find.value, regex: regex.checked, matchCase: matchCase.checked, every: every.value === 'every',
     template: template.value, step: Number(step.value) || 1,
     counter: { start: Number(counterStart.value) || 0, digits: Math.max(1, Number(counterDigits.value) || 1) },
     syntax, companions: companions.checked,
   });
   const fill = s => {
-    searchFor.value = s.searchFor; find.value = s.find; regex.checked = s.regex; matchCase.checked = s.matchCase;
+    searchIn.value = s.searchIn; find.value = s.find; regex.checked = s.regex; matchCase.checked = s.matchCase;
     every.value = s.every ? 'every' : 'first'; template.value = s.template; step.value = s.step;
     counterStart.value = s.counter.start; counterDigits.value = s.counter.digits; companions.checked = s.companions;
   };
@@ -257,16 +257,14 @@ function renameHere(a) {
   form.addEventListener('input', later);
   form.addEventListener('change', later);
 
-  // Search for fills in Find; Specific leaves it, the cursor in it. Find edited away from what Search for filled in:
-  // Specific.
-  searchFor.addEventListener('change', () => {
-    if (searchFor.value in searchTokens) {
-      find.value = searchTokens[searchFor.value];
+  // Search in fills in Search for with its token when Search for is empty or another place's token; text typed there
+  // stays (.JPG looked for in the filename). Search for changed: Search in stays.
+  searchIn.addEventListener('change', () => {
+    const now = find.value.trim();
+    if (!now || Object.values(searchTokens).some(t => t.toLowerCase() === now.toLowerCase())) {
+      find.value = searchTokens[searchIn.value];
       regex.checked = false;
-    } else find.focus();
-  });
-  find.addEventListener('input', () => {
-    if (searchFor.value in searchTokens && find.value !== searchTokens[searchFor.value]) searchFor.value = 'specific';
+    }
   });
 
   // The cursor's place in Find or Replace with, the one last in use, kept for the token list.
@@ -283,7 +281,7 @@ function renameHere(a) {
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  // A saved rename of the old form read as Search for, Find and Replace with (renamer.js renameFromOld); saved again
+  // A saved rename of the old form read as Search in, Search for and Replace with (renamer.js renameFromOld); saved again
   // in the new form.
   predefined.addEventListener('change', () => {
     const s = renames.predefined[predefined.value];

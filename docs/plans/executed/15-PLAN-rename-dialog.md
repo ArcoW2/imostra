@@ -21,10 +21,11 @@ a regular expression) is hidden among the ways as "Replace", its Find row apart 
 
 ## 2. The solution, in brief
 
-The dialog asks, top to bottom: **Search for** (the name, the extension, the whole name, or specific), which fills in
-**Find** (`$B`, `$E`, `$N`; specific: any text, token or regular expression; editing Find makes Search for
-specific), then **Replace with**, the new text in tokens (`Trip $101`, `${Date taken:yyyyMMdd}`, `$E[-1:1]:upper`,
-a regular expression's groups). The case is a token option (`:upper`, `:lower`, `:title`), a counter only a token with
+The dialog asks, top to bottom: **Search in** (the whole name, the filename or the extension), **Search for**
+(any text, token or regular expression, looked for only in Search in; it starts as Search in's own token, `$N`, `$B`
+or `$E`, and text typed there stays when Search in changes), then **Replace with**, the new text in tokens
+(`Trip $101`, `${Date taken:yyyyMMdd}`, `$E[-1:1]:upper`, a regular expression's groups). The dollar tokens work in
+either case (`$b` is `$B`). The case is a token option (`:upper`, `:lower`, `:title`), a counter only a token with
 its step beside Replace with, enabled only when a counter token is used.
 The dialog becomes a window you can resize: its first size is its smallest, the list of new names takes the room it
 gets, and the size is kept for the next time. A counter's start and digits are the token
@@ -33,7 +34,7 @@ of the same name with another extension keep the same name as their file, counte
 without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
 written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`. A date token
 takes a shift after its format, any of year, month, day, hour, minute and second (`${Date found:yyyyMMdd:day:1,hour:-1}`),
-and `Date found` is the date in the text Find matched.
+and `Date found` is the date in the text Search for matched.
 
 ## Status
 
@@ -42,7 +43,7 @@ and `Date found` is the date in the text Find matched.
 | Part | What | Reference |
 |---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | 3.1; 6 |
-| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | 3.7; 6 |
+| Search in, Search for, Replace with | the dialog as Search in, Search for (looked for only in Search in), Replace with in tokens; saved renames read in the new form | 3.7; 6 |
 | Date found, a date shifted | `${Date found:format:shift}`, a shift after any date token's format | 3.10 |
 | Case as a token option | `:upper`, `:lower`, `:title` after a token | 3.8 |
 | Rows that apply | what does not apply disabled (Step without a counter token) | 3.2 |
@@ -73,8 +74,8 @@ and `Date found` is the date in the text Find matched.
 
 - A defect: the rows are hidden with the `hidden` attribute, but `.find-row` sets `display: flex`, which wins (app.css),
   so every row shows whatever is chosen. Fixed; with the dialog as 3.7 has it the rows are few, and what does not
-  apply is disabled: Step while Replace with has no counter token, Case counts and first or every match while Find
-  is empty.
+  apply is disabled: Step while Replace with has no counter token, Case counts and first or every match while Search
+  for is empty.
 - Foldex has the same rule and very likely the same defect `[not yet checked]`; the fix can go back to it.
 
 ### 3.3 Counters
@@ -117,37 +118,46 @@ and `Date found` is the date in the text Find matched.
   `$B[1:3]`, "Last three characters of the name" `$B[-3:3]`, "Last character of the extension" `$E[-1:1]`, "First four
   characters of the folder" `$P[1:4]`.
 - The bracket tokens (setting renameTokens) keep their own parts (`[N2-5]`, `[N2,4]`); unchanged.
-- A part changed in place, keeping the rest of the name: Find that part as a token part (`$B[2:3]`) or a regular
-  expression (3.7).
+- A part changed in place, keeping the rest of the name: Search for that part as a token part (`$B[2:3]`) or a
+  regular expression (3.7).
 
-### 3.7 Search for, Find, Replace with
+### 3.7 Search in, Search for, Replace with
 
 - The dialog's rows, top to bottom:
-  1. **Search for**: The name, The extension, The whole name, Specific. Choosing one fills in Find: `$B`, `$E`, `$N`;
-     Specific leaves Find as it is, the cursor in it.
-  2. **Find**: what is replaced in each file's whole name (name and extension), with that file's own token values:
-     `$B[2:3]` characters 2 to 4 of the name, `$E[-1:1]` the last character of the extension, or any text. With
+  1. **Search in**: Whole name, Filename, Extension. Only that part of each file's name is searched and changed; the
+     rest stays (`.JPG` searched in the filename of `korte vakantie [DSCN1671.JPG].JPG` and replaced by nothing gives
+     `korte vakantie [DSCN1671].JPG`). Choosing one puts its own token in Search for (`$N`, `$B`, `$E`) when Search
+     for is empty or holds another of these tokens; text typed there stays.
+  2. **Search for**: what is replaced, with each file's own token values. A token of the name inside Search in
+     (`$B` or `$B[2:3]` in the filename, `$E` or `$E[-1:1]` in the extension, any of them in the whole name) stands
+     for that place, not its text; any other token is the text it stands for, looked for. Or any text. With
      **Regular expression** it is a pattern (`\d{4}-\d{2}-\d{2}`), tokens in it taken as plain text. **Case counts**;
-     **the first match** or **every match**. A file in which Find is not found keeps its name. Editing Find so that it
-     is no longer what Search for filled in makes Search for **Specific**.
+     **the first match** or **every match**. A file in which it is not found keeps its name. Changing Search for
+     leaves Search in as it is.
   3. **Replace with**: what takes its place, in tokens (3.6, 3.8): `Trip $101`, `${Date taken:yyyyMMdd}`, `$P`, after a
      regular expression its groups as `\1` to `\9` (a `$` and a number is a counter, 3.3). Beside it the tokens list,
      and **Step** for the counters, enabled only when Replace with has a counter token.
   Then Companions (3.4), Predefined, the list.
-- Gone from the dialog: the Change and How rows (Search for and the tokens do their work), the position rows (from, length,
-  from the end: token parts), the date rows (the date from, written as, shifted: the date tokens and their shift, 3.10), Then the case (a token option, 3.8), the counter's start and digits (the token itself, 3.3).
-- Examples: a date in the name from 2024-05-01 to 20240501: Search for Specific, Find `(\d{4})-(\d{2})-(\d{2})`
-  (regular expression), Replace with `\1\2\3`. The last character of the extension upper case: Find `$E[-1:1]`,
-  Replace with `$E[-1:1]:upper`. All names numbered: Search for The name, Replace with `Trip $101`.
-- A saved rename (renames.json) in the old form is read into Search for, Find and Replace with: "A new name from a
-  pattern": Find `$N`, `$B` or `$E` by what it changed, Replace with its pattern; "Change a part": Find the part as
-  `$B[from:length]`; "Replace the first / every match": Find and Replace with as they were; "The date in the name":
-  Find the dates `findDate` knows as a regular expression, Replace with the date token it took (`Date found`, `Date
-  taken`, ...) in its format with its shift (3.10); "Change the case":
-  Find `$B`, Replace with `$B:upper` (or `:lower`, `:title`). The bracket tokens' `[C]` start and digits: kept as such
-  for that syntax. Saved again in the new form.
-- `renamer.js` takes Find, Replace with and the checks in place of its modes (frame, marked `Imostra:`; Foldex's form
-  differs from here on, said in FROM-FOLDEX.txt).
+- The dollar tokens work in either case: `$b` is `$B`, `$e` `$E`, `$p` `$P`. The bracket tokens stay as they are
+  (`[M]` the month, `[m]` the minutes).
+- Gone from the dialog: the Change and How rows (Search in, Search for and the tokens do their work), the position
+  rows (from, length, from the end: token parts), the date rows (the date from, written as, shifted: the date tokens
+  and their shift, 3.10), Then the case (a token option, 3.8), the counter's start and digits (the token itself,
+  3.3).
+- Examples: a date in the name from 2024-05-01 to 20240501: Search in Filename, Search for
+  `(\d{4})-(\d{2})-(\d{2})` (regular expression), Replace with `\1\2\3`. The last character of the extension upper
+  case: Search in Extension, Search for `$E[-1:1]`, Replace with `$E[-1:1]:upper`. All names numbered: Search in
+  Filename, Search for `$B`, Replace with `Trip $101`. A name put around the old one: Search in Filename, Search for
+  `$B`, Replace with `korte vakantie [$b]`: `DSCN1671.JPG` to `korte vakantie [DSCN1671].JPG`.
+- A saved rename (renames.json) in the old form is read into Search in, Search for and Replace with, Search in being
+  what it changed (the name, the extension or both): "A new name from a pattern": Search for `$B`, `$E` or `$N`,
+  Replace with its pattern; "Change a part": Search for the part as `$B[from:length]`; "Replace the first / every
+  match": Search for and Replace with as they were; "The date in the name": Search for the dates `findDate` knows as
+  a regular expression, Replace with the date token it took (`Date found`, `Date taken`, ...) in its format with its
+  shift (3.10); "Change the case": Search for `$B`, Replace with `$B:upper` (or `:lower`, `:title`). The bracket
+  tokens' `[C]` start and digits: kept as such for that syntax. Saved again in the new form.
+- `renamer.js` takes Search in, Search for, Replace with and the checks in place of its modes (frame, marked
+  `Imostra:`; Foldex's form differs from here on).
 
 ### 3.8 The case as a token option
 
@@ -161,18 +171,18 @@ and `Date found` is the date in the text Find matched.
 - Unit (`RenamerTests`, under Jint): `$101` with step 10; `$001` with step 1; the step for `[C]`; a sidecar given its
   picture's date taken; `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`, `${Date taken:yyyyMMdd}[1:4]`, `$[2:3]` the same as
   `$B[2:3]`, and `$B[x]` left as text.
-- Unit: each old way read into Search for, Find and Replace with gives the same new names as before; a date found by
-  a regular expression and rewritten with its groups; `$E[-1:1]:upper`, `$B:lower`, `$P[1:4]:title`; Find not found:
-  the name kept.
+- Unit: each old way read into Search in, Search for and Replace with gives the same new names as before; a date found by
+  a regular expression and rewritten with its groups; `$E[-1:1]:upper`, `$B:lower`, `$P[1:4]:title`; Search for not
+  found: the name kept; the examples of 3.7; `$b` as `$B`.
 - Unit: `${Date found:yyyyMMdd:day:1,hour:-1}` across midnight; a month shift; `${Date taken:yyyyMMdd:hour:-1}`; no date
   in the match: the name kept.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
-  its first size. Search for The extension: Find `$E`; Find edited: Search for Specific. Step disabled until Replace
+  its first size. Search in Extension: Search for `$E`; text typed in Search for kept when Search in changes. Step disabled until Replace
   with has `$1`. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
 
 ### 3.10 The date found and a date shifted
 
-- `${Date found}` (bracket tokens `[=Date found]`) is the first date in the text Find matched, as the dialog finds
+- `${Date found}` (bracket tokens `[=Date found]`) is the first date in the text Search for matched, as the dialog finds
   dates now (`findDate`: 2026-11-12, 20261112, 12-11-2026, a time after it). Its format as for any date token
   (`${Date found:yyyyMMdd}`), `yyyy-MM-dd` when none. A file whose match holds no date keeps its name.
 - A date token takes a shift after its format: `${Date found:yyyyMMdd:day:1,hour:-1}`. The shift is one or more
@@ -191,17 +201,16 @@ None.
 
 ## 6. As built
 
-- Find that is one token of the name (`$B`, `$E`, `$N`, a part of one such as `$B[2:3]` or `$[2:3]`; bracket tokens
-  `[N]`, `[E]`, `[N].[E]`, `[N2-5]`, `[N2,4]`) stands for that place in the name, not for its text: Find `$E` changes
-  the extension of `jpg photo.jpg`, not the `jpg` at its start (`renamer.js` findPlace). Any other Find is text looked
-  for, with its tokens filled in, or a regular expression.
+- Search for that is one token of the name (`$B`, `$E`, `$N`, a part of one such as `$B[2:3]` or `$[2:3]`; bracket
+  tokens `[N]`, `[E]`, `[N].[E]`, `[N2-5]`, `[N2,4]`) inside Search in stands for that place in the name, not for its
+  text: `$E` in the whole name changes the extension of `jpg photo.jpg`, not the `jpg` at its start; `$E` in the
+  filename is the text `jpg` looked for there (`renamer.js` findPlace).
 - Replace with is filled in per match, so `Date found` is the date in that match. After a regular expression, `\1` to
   `\9` are its groups; `$1` stays a counter.
 - A saved rename of the old form is read when it is chosen in Predefined (`renameFromOld`) and written in the new
-  form when saved again; renames.json keeps the old one until then. Two old combinations come out close but not the
+  form when saved again; renames.json keeps the old one until then. One old combination comes out close but not the
   same: "Then the case" after a part, a replacement or a date now applies to Replace with only, not to the rest of the
-  name; and an old regular expression on the name now runs on the whole name, so one anchored with `$` at the end of
-  the name no longer matches before the extension.
+  name. A rename saved in the new form before Search in (with `searchFor`) is read with that place as Search in.
 - The window is shown once the first preview is in, so its first size, and its smallest, holds the list of new names
   (up to its height of 360px). The kept size is renames.json `size`, in CSS px, saved when the dialog closes, also on
   Cancel. A dialog that keeps its size marks itself `data-size`; `dialogpage.js` fitWindow then sends its own size as
@@ -211,11 +220,14 @@ None.
 - The `.find-row[hidden]` defect is fixed in app.css for every dialog; the Rename dialog itself no longer hides rows
   (the bracket tokens' start and digits are only made for that syntax).
 - Companions off: no counter per shot (`renameIndexes` only with companions on), so each file gets its own number.
-- Tests: `RenamerTests` under Jint (counters with a step, token parts, Find a place, text and regular expressions,
+- Tests: `RenamerTests` under Jint (counters with a step, token parts, a place searched for, text and regular expressions,
   case options, Date found and shifts across midnight and a month, every old way read). The sidecar's date taken is
   in `renamedialog.js` (the page side), so it was tested in the test copy: stacktest renamed
   `${Date taken:yyyyMMdd} $01`, B1.xmp and PICT3807.xmp named as their pictures, the RAW too. Also in the test copy:
-  Search for The extension fills in `$E`, Find edited makes it Specific; Step disabled until Replace with has `$01`,
+  Search in Extension fills in `$E`, text typed in Search for stays when Search in changes, `korte vakantie [$b]`
+  in the filename; Step disabled (and dimmed) until Replace with has `$01`,
   `T$101` step 10 gives T101, T111, T121; the saved "Old date" (date taken, hours -1) read as a regular expression and
   `${Date taken:yyyyMMdd_HHmm:hour:-1}`; the window not smaller than its first size, made larger, the list taller,
   closed and opened again at that size. The full test run: two known flaky tests failed in parallel and passed alone.
+- The list of new names: its columns as wide as their names, at least half the list each; wider than the list, a
+  scroll bar (app.css `.rn-list`, a grid with its rows as subgrids, so the header and the rows line up).
