@@ -18,11 +18,13 @@ keep, of which only one is useful at a time, the one beside the pane being worke
 ## 2. The solution, in brief
 
 A **Group pane**: one list pane without a parent that shows the group of the item focused in the active pane, whichever
-media pane or tab that is, as the global preview shows its item. It is what the ribbon's New child pane opens when a
-media pane is active, and what Show individual images uses when no child pane follows that pane. It keeps its group
+media pane or tab that is, as the global preview shows its item. It is what the ribbon's New child pane and Ctrl+G open when a
+media pane is active, and what Show individual images uses when no child pane follows that pane. With a grouped pane
+(plan 03 3.15) active it shows the focused duplicate group. It keeps its group
 while the keyboard is in a pane without pictures or in the Group pane itself, so files can be renamed, deleted or
 opened full screen there. Docked or floating; closed, it comes back where it was. A child pane added from the pane's
 own menu stays as plan 12 built it, for a fixed setup.
+It always follows the focus: there are no fixed copies of it.
 
 ## Status
 
@@ -37,7 +39,8 @@ own menu stays as plan 12 built it, for a fixed setup.
 |---|---|---|---|
 | The pane | a list pane without a parent, showing the active media pane's focused group | -- | 3.1; 3.2 |
 | Following | which panes it follows, when it keeps what it shows | -- | 3.2 |
-| Opening | the ribbon's New child pane on a media pane, Alt+G, Show individual images | open question 1 | 3.3 |
+| Opening | the ribbon's New child pane on a media pane, Ctrl+G, Show individual images | -- | 3.3 |
+| Duplicate groups | the focused group of a grouped pane | plan 03 grouped panes | 3.2; plan 03 3.15 |
 | Coming back | docked or floating where it was closed, as the global preview | -- | 3.4 |
 | Tests | in the test copy | -- | 3.6 |
 
@@ -51,13 +54,16 @@ own menu stays as plan 12 built it, for a fixed setup.
   flag on the pane, as `info` marks the global Info pane), so it is kept with the layout and found again.
 - Docked or floating, both (the frame's arrangements). Its head says "Group" and the group's name, as the child pane's
   address box shows the folder.
-- The frame's pin freezes it on the group it shows, as on any pane.
+- The frame's pin freezes it on the group it shows, as on any pane. Otherwise it always follows the focus; there is
+  no F3-style fixed copy of it.
 
 ### 3.2 Following
 
 - **What it follows**: the active pane when that is a list pane showing a folder (a media pane, in any tab or window).
   The item focused there decides what it shows, by the same rule as plan 12 3.4: a picture shown as a stack: all its
   files; a picture alone: it with its sidecars; a folder: that folder's files, as a child pane now does.
+- **A grouped pane** (plan 03 3.15) active: the Group pane shows the pictures of the focused duplicate group. It is
+  plan 03's group child pane; plan 03 builds no pane of its own for it.
 - **When it keeps what it shows**: the active pane is the Group pane itself, a folders tree, a preview, the Info pane,
   the log, or a pane at a `group:` or `burst:` location (a plan 12 child pane). It then shows the last group, so work
   in it does not move it.
@@ -76,16 +82,16 @@ own menu stays as plan 12 built it, for a fixed setup.
   active, opens the Group pane, or makes it active when it is open. With a folders tree active it makes a child pane
   as now (a media pane for that tree). Imostra's own action wrapping the frame's in `media.js`, not a change of
   `actions.js`, where a hook will do.
-- **Alt+G**: opens and closes the Group pane, as Alt+P the preview (free in `src/defaults/keys.json`: checked). An item
-  "Group pane" in the ribbon's View > Preview group beside Preview and Info.
+- **Ctrl+G**: opens and closes the Group pane, as Alt+P the preview (free in `src/defaults/keys.json`: checked). An
+  item "Group pane" in the ribbon's View > Preview group beside Preview and Info.
 - **Show individual images** (a stack's menu, `stack.individual`): a plan 12 child pane that follows the pane and is
   not pinned: that one, as now; else the Group pane, opened when closed, made active.
-- **The pane's own menu, New child pane > At the right / Below**: a child pane of that pane only, as plan 12 built it.
-  [Whether this stays: open question 1.]
+- **The pane's own menu, New child pane > At the right / Below**: a child pane of that pane only, as plan 12 built it,
+  for a fixed setup beside one media pane.
 
 ### 3.4 Coming back
 
-- Closed (Close, Alt+G), it keeps where it was in `paneHomes` as the global preview and Info pane do (`closePane` in
+- Closed (Close, Ctrl+G), it keeps where it was in `paneHomes` as the global preview and Info pane do (`closePane` in
   app.js, already marked Imostra for those two): floating where its window was, or docked at its place; the first time
   docked at the right of the active media pane.
 
@@ -101,14 +107,9 @@ own menu stays as plan 12 built it, for a fixed setup.
   child pane on the ribbon: the Group pane opens at the right showing the focused stack's files; the other tab: it
   shows that tab's focused stack; a folder focused: that folder's files. The folders tree made active: it keeps the
   group. Into the Group pane, F2 on the RAW alone: renamed, the pane follows as plan 12's child does. Pinned: other
-  stacks focused, it stays. Closed floating, Alt+G: back in its window. A plan 12 child pane added from the pane menu:
+  stacks focused, it stays. Closed floating, Ctrl+G: back in its window. A plan 12 child pane added from the pane menu:
   Show individual images goes to it, not to the Group pane. Layout saved and restored: the Group pane back.
 
 ## 4. Open questions
 
-1. The pane menu's New child pane on a media pane: keep it making a child of that pane only (plan 12's fixed setup),
-   or let it also give the Group pane, leaving no way to make the fixed one?
-2. F3-style fixed copies (a Group pane per press that follows nothing, to compare two groups side by side): wanted, or
-   is the pin enough?
-3. Plan 03 3.15's group child pane (the pictures of a duplicate group in a grouped pane): the same Group pane, showing
-   the duplicate group when the active pane is grouped?
+None.
