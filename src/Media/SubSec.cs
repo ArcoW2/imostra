@@ -7,7 +7,7 @@ namespace Imostra.Media;
 /// <summary>
 /// The fraction of a second a picture was taken (EXIF SubSecTimeOriginal, 0x9291), read through WIC's metadata reader:
 /// Windows' System.Photo.DateTaken has it in when the file has one, but cannot tell none from .000, and a burst is told
-/// by a different rule for each (docs/plans/12-PLAN-accompanying-images.md 3.2). Kept in the media store with Windows'
+/// by a different rule for each (docs/plans/executed/12-PLAN-accompanying-images.md 3.2). Kept in the media store with Windows'
 /// properties as <see cref="Name"/> (Library.Props).
 /// </summary>
 static class SubSec

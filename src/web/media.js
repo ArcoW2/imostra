@@ -44,7 +44,7 @@ function mediaPairs(view) {
       hidden.add(r.id);
     }
   view.mediaPairs = pairOf;
-  // A picture's stack (docs/plans/12-PLAN-accompanying-images.md 3.6): the other pictures of its name not shown on their
+  // A picture's stack (docs/plans/executed/12-PLAN-accompanying-images.md 3.6): the other pictures of its name not shown on their
   // own here (its RAW behind it): drawn as a stack. Its sidecars (.xmp and other files of its name that are no pictures):
   // a mark on it. Both go along with it (3.7).
   const byName = new Map();
@@ -82,7 +82,7 @@ function mediaPairs(view) {
   return hidden;
 }
 
-// ---------- Bursts (docs/plans/12-PLAN-accompanying-images.md 3.2, 3.6) ----------
+// ---------- Bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2, 3.6) ----------
 
 // A pane's choice (its burst icon, Home > Filter > Group bursts): bursts as one stack, else each shot apart (the default).
 const showsBursts = id => !!layout.pane(id)?.bursts;
@@ -159,7 +159,7 @@ ListView.prototype.take = function (entries, reset) {
   if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
 };
 
-// ---------- A picture's group in a child pane (docs/plans/12-PLAN-accompanying-images.md) ----------
+// ---------- A picture's group in a child pane (docs/plans/executed/12-PLAN-accompanying-images.md) ----------
 
 // A group's location: the host lists the picture's same-name files (src/Media/Groups.cs).
 const isGroupLocation = location => typeof location === 'string' && /^(group|burst):/i.test(location);
@@ -386,6 +386,125 @@ post = function (msg) {
   }
   return framePost(msg);
 };
+
+// ---------- Renaming a stack (docs/plans/executed/12-PLAN-accompanying-images.md 3.10) ----------
+
+// The files a stack stands for: the picture, the pictures behind it (its RAW, a burst's other shots and theirs), its
+// sidecars; a picture that is no stack: itself.
+const stackFiles = (v, id) => [id, ...(v.mediaStacks?.get(id) ?? []), ...(v.mediaSidecars?.get(id) ?? [])];
+// The counter's number per item in the Rename dialog: one per shot, the files of one name sharing it.
+function shotIndexes(entries) {
+  const stems = new Map();
+  return entries.map(x => {
+    const key = x.id.slice(0, x.id.length - extOf(x.name).length).toLowerCase();
+    if (!stems.has(key)) stems.set(key, stems.size);
+    return stems.get(key);
+  });
+}
+// The pane as the Rename dialog takes it, with every file of the folder as an item (a RAW behind its JPEG is in none
+// of its rows), the counter per shot.
+const renameView = v => Object.create(v, { entries: { value: v.all }, renameIndexes: { value: shotIndexes } });
+
+addEventListener('DOMContentLoaded', () => {
+  const def = actions.get('item.rename');
+  if (!def) return;
+  const run = def.run;
+  def.run = (params, ctx) => {
+    const v = activeView();
+    if (!(v instanceof ListView) || v instanceof ScrapView) return run(params, ctx);
+    const ids = selectedIds();
+    // A group's pane: each file alone, no companions (renamed in place below: companionsOf).
+    if (isGroupLocation(v.location)) return ids.length > 1 ? openRenameMany(v, ids, false) : run(params, ctx);
+    // A stack among them: the dialog with all its files and the other items; else as the frame does.
+    if (!ids.some(id => v.mediaStacks?.has(id))) return run(params, ctx);
+    const all = [...new Set(ids.flatMap(id => stackFiles(v, id)).map(id => id.toLowerCase()))];
+    return openRenameMany(renameView(v), v.all.filter(x => all.includes(x.id.toLowerCase())).map(x => x.id));
+  };
+  // F2 in a group's pane: the file alone, whatever the companions setting (rename.js).
+  const frameCompanions = companionsOf;
+  companionsOf = (view, item) => isGroupLocation(view?.location) ? [] : frameCompanions(view, item);
+});
+
+// ---------- Show individual images (3.6) ----------
+
+// A stack's menu (Windows' menu, in its Imostra part): Show individual images. Asked in the page that has the pane's
+// rows (its stacks); the window's page passes the item on.
+addEventListener('DOMContentLoaded', () => {
+  const frameItemMenu = itemMenu;
+  itemMenu = msg => {
+    const v = views.get(typeof PanePage !== 'undefined' && PanePage ? PanePage : msg?.pane ?? activePane), id = msg?.ids?.length === 1 ? msg.ids[0] : null;
+    if (id && v instanceof ListView && !isGroupLocation(v.location) && (v.mediaStacks?.has(id) || v.mediaSidecars?.has(id)))
+      msg = { ...msg, imostraOwn: [{ label: 'Show individual images', action: 'stack.individual' }] };
+    return frameItemMenu(msg);
+  };
+});
+
+// The focused picture's files in a list child that follows the pane (made active), else in one opened at the right.
+function showIndividual(paneId) {
+  const focus = layout.state(paneId)?.focus;
+  if (!focus) return;
+  const child = layout.followers(paneId, layout.keyOf(paneId)).find(f => f.kind === 'list' && !f.pinned);
+  if (!child) return newChildPane(paneId, 'right');
+  apply(layout.follow(paneId, { id: focus, folder: false }).filter(u => u.pane === child.id));
+  activate(child.id);
+  drawHeads();
+}
+
+// After a rename or move: a group's pane whose picture got another name goes to it under the new name (3.5, 3.10);
+// the pane of pictures rebuilds its stacks from the new names as it reads its folder again (passes).
+const frameFileOp = events.fileOp;
+events.fileOp = function (m) {
+  frameFileOp.call(this, m);
+  if (!m.op?.finished || !m.op.moved?.length || (typeof PanePage !== 'undefined' && PanePage)) return;
+  const updates = [];
+  for (const [id] of layout.panes) {
+    const s = layout.state(id), location = s?.location;
+    if (!isGroupLocation(location)) continue;
+    const to = m.op.moved.find(([from]) => same(from, groupPicture(location)))?.[1];
+    if (!to) continue;
+    const moved = location.slice(0, location.indexOf(':') + 1) + to;
+    Object.assign(s, { location: moved, focus: to });
+    updates.push({ pane: id, location: moved });
+  }
+  if (updates.length) apply(updates);
+};
+
+// A group's picture gone (deleted, moved away; plan 12 3.5): its pane goes to what its parent focuses now. The host's
+// answer for it is an error; the parent pane's focus may reach the window's layout a moment later, so asked again a
+// few times while it is still the picture that went.
+const frameList = list;
+list = function (channel, location, foldersOnly, onPart, onDone, ...rest) {
+  if (!isGroupLocation(location)) return frameList(channel, location, foldersOnly, onPart, onDone, ...rest);
+  return frameList(channel, location, foldersOnly, onPart, m => {
+    onDone(m);
+    if (m?.error) {
+      if (typeof PanePage !== 'undefined' && PanePage) toWindow({ kind: 'windowFn', fn: 'groupGone', args: [channel, location] });
+      else groupGone(channel, location);
+    }
+  }, ...rest);
+};
+const GroupGoneTries = 5, GroupGoneMs = 200;   // [chosen, not measured]
+function groupGone(id, location, tries = GroupGoneTries) {
+  const parent = layout.pane(id)?.source, s = layout.state(id);
+  if (parent == null || !s || s.location !== location || layout.pane(id)?.pinned) return;
+  const focus = layout.state(parent)?.focus;
+  if (!focus || same(focus, groupPicture(location))) {
+    if (tries > 0) setTimeout(() => groupGone(id, location, tries - 1), GroupGoneMs);
+    return;
+  }
+  apply(layout.follow(parent, { id: focus, folder: !!views.get(parent)?.entries?.find(x => same(x.id, focus))?.folder }).filter(u => u.pane === id));
+}
+
+// The address box (and the path bars) for a group's pane: the folder of its files, not the `group:` location (3.3).
+addEventListener('DOMContentLoaded', () => {
+  if (typeof PanePage !== 'undefined' && PanePage) return;
+  const frameShowLocation = showLocation;
+  showLocation = text => {
+    if (!isGroupLocation(text)) return frameShowLocation(text);
+    const picture = groupPicture(text);
+    return frameShowLocation(picture.slice(0, picture.lastIndexOf('\\')));
+  };
+});
 
 // ---------- Full screen (3.12) ----------
 

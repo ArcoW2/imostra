@@ -152,9 +152,10 @@ function nameRefusal(name) {
 // The preview (3.1): per item its new name and what is wrong with it: a name Windows refuses, the same new name for
 // two items of one folder, or a name an item of that folder has that is not renamed away (`existing`: folder ->
 // names there, lower case). { id, name, to, changed, problem }.
-function renamePreview(items, o, existing = new Map()) {
+// Imostra: `indexes`, each item's number for the counter when not its place (docs/plans/executed/12-PLAN-accompanying-images.md 3.10).
+function renamePreview(items, o, existing = new Map(), indexes = null) {
   const rows = items.map((item, i) => {
-    const to = renameOne(item, i, o);
+    const to = renameOne(item, indexes?.[i] ?? i, o);
     return { id: item.id, name: item.name, to, changed: to !== item.name, problem: to !== item.name ? nameRefusal(to) : null };
   });
   const folder = id => id.replace(/\\[^\\]*$/, '').toLowerCase();

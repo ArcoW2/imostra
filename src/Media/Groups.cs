@@ -4,7 +4,7 @@ using Imostra.Frame.Shell;
 namespace Imostra.Media;
 
 /// <summary>
-/// A picture's group as a location of its own (docs/plans/12-PLAN-accompanying-images.md 3.3): `group:&lt;path&gt;`, the
+/// A picture's group as a location of its own (docs/plans/executed/12-PLAN-accompanying-images.md 3.3): `group:&lt;path&gt;`, the
 /// files in the picture's folder with the same name before the extension (other formats, the RAW, sidecars), listed
 /// as the folder cache lists a folder. Run off the window's thread.
 /// </summary>

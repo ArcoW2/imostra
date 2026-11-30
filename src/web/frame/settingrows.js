@@ -106,7 +106,7 @@ const SETTING_ROWS = [
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
   { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
     hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
-  // Imostra: bursts (docs/plans/12-PLAN-accompanying-images.md 3.2).
+  // Imostra: bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2).
   { tab: 'Media', group: 'Files', name: 'burstSeconds', kind: 'range', range: [0.05, 2, 0.05], unit: ' s', title: 'Time between the shots of a burst',
     hint: 'A shot taken at most this long after the one before, by the same camera, is in its burst; a longer gap starts a new one. For pictures that keep the fraction of a second they were taken.' },
   { tab: 'Media', group: 'Files', name: 'burstSameSecond', kind: 'toggle', title: 'Shots in the same second as one burst',

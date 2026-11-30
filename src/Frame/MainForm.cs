@@ -460,7 +460,7 @@ sealed class MainForm : Form
                     break;
                 }
                 ShowMenu(ids, ToScreen(msg), msg["extended"]?.GetValue<bool>() == true, msg["own"]?.GetValue<bool>() == true, msg["item"]?.GetValue<bool>() == true,
-                    msg["bookmark"]?.GetValue<string>(), msg["imostra"] as JsonObject);
+                    msg["bookmark"]?.GetValue<string>(), msg["imostra"] as JsonObject, msg["imostraOwn"] as JsonArray);
                 break;
             case "backgroundMenu":
             {
@@ -1146,7 +1146,7 @@ sealed class MainForm : Form
         if (listings.Remove(channel, out var before)) before.Cancel();
         var cancel = listings[channel] = new CancellationTokenSource();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        // Imostra: a picture's group (docs/plans/12-PLAN-accompanying-images.md 3.3): its same-name files, off this thread.
+        // Imostra: a picture's group (docs/plans/executed/12-PLAN-accompanying-images.md 3.3): its same-name files, off this thread.
         if (Imostra.Media.Groups.Handles(location))
         {
             var (entries, groupName, groupError) = await StaWorker.Once("group", () => Imostra.Media.Groups.List(location));
@@ -1297,7 +1297,7 @@ sealed class MainForm : Form
         Post(r);
     }
 
-    void ShowMenu(List<string> ids, Point screen, bool extended, bool own, bool item, string? bookmark, JsonObject? imostra = null)
+    void ShowMenu(List<string> ids, Point screen, bool extended, bool own, bool item, string? bookmark, JsonObject? imostra = null, JsonArray? imostraOwn = null)
     {
         var (menu, error) = ShellMenu.Create(ids, extended);
         if (menu is null)
@@ -1313,6 +1313,20 @@ sealed class MainForm : Form
             var mine = own && ids.Count == 1 ? OwnMenu(ids[0], item, bookmark) : [];
             var items = mine.Select(o => new ShellMenu.OwnItem(o.Text)).ToList();
             var runs = mine.Select(o => o.Run).ToList();
+            // Imostra: the page's own items for these items first (a stack's Show individual images,
+            // docs/plans/executed/12-PLAN-accompanying-images.md 3.6): { label, action }, each run as the page's action.
+            var page = (imostraOwn ?? []).OfType<JsonObject>().ToList();
+            if (page.Count > 0)
+            {
+                var first = page.Select(o =>
+                {
+                    var action = o["action"]!.GetValue<string>();
+                    return (Item: new ShellMenu.OwnItem(o["label"]!.GetValue<string>()), Run: (Action)(() => Post(new JsonObject { ["event"] = "runAction", ["name"] = action })));
+                }).ToList();
+                if (items.Count > 0) items.Insert(0, new ShellMenu.OwnItem("-"));   // a line takes no number
+                items.InsertRange(0, first.Select(f => f.Item));
+                runs.InsertRange(0, first.Select(f => f.Run));
+            }
             if (imostra is not null && ImostraItems(ids, imostra, runs) is { Count: > 0 } more)
             {
                 if (items.Count > 0) items.Add(new ShellMenu.OwnItem("-"));

@@ -57,12 +57,13 @@ function renameTokens(syntax) {
   ];
 }
 
-async function openRenameMany(view, ids) {
+// Imostra: `companions` given by the caller (a group's pane: off; docs/plans/executed/12-PLAN-accompanying-images.md 3.10).
+async function openRenameMany(view, ids, companions = settings.renameCompanions !== false) {
   const entries = view.entries.filter(x => ids.some(id => same(id, x.id)));
   if (entries.length < 2) return;
   await askPropList();
   const syntax = settings.renameTokens === 'bracket' ? 'bracket' : 'dollar';
-  const o = { ...RenameDefaults, syntax, template: syntax === 'bracket' ? '[N]' : '$B', companions: settings.renameCompanions !== false };
+  const o = { ...RenameDefaults, syntax, template: syntax === 'bracket' ? '[N]' : '$B', companions };
 
   // The names in each folder now (for "exists in that folder"): the pane's own items for its folder; for items of
   // other folders (a scrap) what the host says is there.
@@ -77,7 +78,8 @@ async function openRenameMany(view, ids) {
 
   // Every item with its new name for the settings `s`.
   const previewOf = s => {
-    const preview = renamePreview(entries.map(renameItem), s, existing);
+    // Imostra: the counter's number per item from the view when it says (a stack's files: one number per shot).
+    const preview = renamePreview(entries.map(renameItem), s, existing, view.renameIndexes?.(entries));
     // Companions along: the files beside a file whose name before the extension changes, with that name (3.5).
     if (s.companions) {
       const chosen = new Set(entries.map(x => x.id.toLowerCase()));

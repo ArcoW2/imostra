@@ -1,10 +1,11 @@
 # Plan 12: Accompanying images in a child pane
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-11-29: draft.
 - 2026-11-29: partly executed: same-name files as a group location, a list child following a focused picture.
 - 2026-11-29: partly executed: bursts, their settings, stacks, the burst icon and Group bursts, sidecars along.
+- 2026-11-30: executed.
 
 Builds on plan 01 (the default window: a folders pane and its media pane, 3.5; a RAW with its JPEG shown once, as a
 stack, 3.5; full screen and the preview, 3.12). Plan 03 (duplicates) reuses it for its grouped panes (3.8 below).
@@ -52,16 +53,16 @@ same way.
 | Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | 3.6; 6.2 |
 | Burst icon | in the media pane's header and Home > Filter, Group bursts: bursts as one stack or each shot apart; per pane, kept with the layout | 3.6; 6.2 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | 3.7; 6.2 |
+| The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations; the address box its folder | 3.5; 6.3 |
+| Show individual images | a stack's menu item; opens the child pane at the right when there is none | 3.6; 6.3 |
+| Changes | files made, removed, renamed in the folder update the group's pane; a picture gone: the pane follows the parent's focus | 3.5; 6.3 |
+| Renaming a stack | F2 on a stack: the Rename dialog with all its files; in the group's pane a file alone; both panes refreshed after | 3.10; 6.3 |
+| Tests | unit, and the test copy | 3.9; 6.3 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
-| Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
-| Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
-| Renaming a stack | F2 on a stack: the Rename dialog with all its files; in the group's pane a file alone; both panes refreshed after | Stacks; The group's pane | 3.10 |
-| Tests | unit, and the test copy | the parts above | 3.9 |
 
 ## 3. Details
 
@@ -260,7 +261,7 @@ None.
 - Tested in the test copy (`D:\prive\_TestImg\withRaw`, a sidecar `PICT3807.xmp` added): a child pane added to the
   media pane, PICT3807.JPG focused: the child showed PICT3807.JPG, PICT3807.MRW and PICT3807.xmp; another picture
   focused: its group.
-- Not yet: the address box shows the `group:` location itself.
+- The address box: see 6.3.
 
 ### 6.2 Bursts and stacks
 
@@ -291,3 +292,37 @@ None.
   B3 0.15 s apart with fractions, S1 and S2 in one whole second without, L1 alone, a sidecar B1.xmp). In the test
   copy, that folder: each shot apart with the icon off; Group bursts on: B1 with "3 shots", S1 with "2 shots", L1
   alone, the icon lit; B1 focused: the child pane at `burst:` showing B1.jpg, B1.xmp, B2.jpg, B3.jpg.
+
+### 6.3 The group's pane, Show individual images, renaming
+
+- Show individual images: `media.js` adds it to the page's menu request for a stack or a picture with a sidecar
+  (`imostraOwn`, asked in the pane's own page, which has its stacks); the host (`MainForm.ShowMenu`, marked) puts the
+  page's own items first in Windows' menu's Imostra part, each run as an action. The action `stack.individual`
+  (frame `actions.js`, marked; `media.js showIndividual`) makes a list child that follows the pane active, else
+  opens one at the right (the frame's `newChildPane`), which follows the focus.
+- Renaming: `media.js` wraps `item.rename`. A stack among the selected items: the frame's Rename dialog with every
+  file of each selected stack and the other items (the pane given with all its files as items); its counter per
+  shot through a new argument of `renamer.js renamePreview` (the number per item; frame, marked) and
+  `renamedialog.js` (the view's `renameIndexes`; `openRenameMany` takes the companions option from its caller;
+  marked). In a group's pane: F2 renames in place without companions (`companionsOf` wrapped), several selected go
+  to the dialog with its companions option off. No stack selected: as the frame does.
+- After a rename: the pane of pictures reads its folder again (the frame's) and makes its stacks and bursts again
+  from the new names (`passes`); a group's pane whose picture was renamed or moved goes to it under its new name
+  (`events.fileOp` wrapped). A group whose picture is gone (the host's listing answers an error): the pane follows
+  what its parent focuses now (`list` wrapped, `groupGone`, asked again a few times while the parent's focus is still
+  the gone picture).
+- The address box and the path bars show a group's folder, not the `group:` or `burst:` location (`showLocation`
+  wrapped).
+- Full screen from the group's pane: the pane's pictures only, the sidecar passed over (the existing `execute` wrap).
+- Tests: unit (`RenamerTests.TheCounterPerShotWhenGiven`). In the test copy, a folder made for it
+  (D:\prive\_TestImg\stacktest: PICT3807.JPG, .MRW and .xmp from withRaw, the burst folder's shots), bursts as one
+  stack: the menu request of PICT3807.JPG carried Show individual images, L1.jpg's (no stack) none; with no child
+  pane the action opened one at the right showing the focused stack. F2 on PICT3807.JPG: "Rename 3 items" (JPEG, MRW,
+  xmp; `Trip $001` gave each Trip 001); B1.jpg and L1.jpg selected: "Rename 5 items", B1's files 001, B2 002, B3 003,
+  L1 004. Renamed for real to P7: the pane showed P7.JPG as a stack, focused, the child pane at `burst:...P7.JPG`.
+  In the child pane P7.MRW and P7.xmp renamed to Q7 (no companions, the option off): the media pane showed P7.JPG
+  alone and Q7.MRW with its sidecar, the child pane P7.JPG only. Full screen from the child pane at B1's burst: B1,
+  B2, B3, not B1.xmp. The focused stack S1 deleted: the child pane went to the parent's new focus. The address box
+  showed `D:\prive\_TestImg\stacktest` for the child pane.
+- Not checked in the test copy: Windows' menu itself clicked (the request checked, not the native menu), the child
+  pane floating, moving a JPEG with its RAW and sidecar to another folder from the media pane.

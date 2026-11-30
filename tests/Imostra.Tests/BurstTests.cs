@@ -6,7 +6,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>Bursts told from the date taken and the camera (docs/plans/12-PLAN-accompanying-images.md 3.2, 3.9).</summary>
+/// <summary>Bursts told from the date taken and the camera (docs/plans/executed/12-PLAN-accompanying-images.md 3.2, 3.9).</summary>
 public class BurstTests
 {
     const double T = 1_219_082_579_000;   // a whole second, ms since 1970

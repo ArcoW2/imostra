@@ -44,7 +44,7 @@
   background: color-mix(in srgb, var(--accent) var(--hover-up, 0%), color-mix(in srgb, var(--hover) var(--hover-keep, 100%), var(--pane-bg, var(--bg))));
 }
 
-/* The burst icon in a pane of pictures' head (docs/plans/12-PLAN-accompanying-images.md 3.6): lit while bursts are one
+/* The burst icon in a pane of pictures' head (docs/plans/executed/12-PLAN-accompanying-images.md 3.6): lit while bursts are one
    stack; the number of shots on a burst's stack. */
 .pane > .head .bursts { flex: none; display: flex; align-items: center; padding: 0 3px; margin-left: 4px; background: none;
   border: 0; border-radius: 3px; color: var(--fg-dim); cursor: pointer; }

@@ -343,7 +343,7 @@ static class MediaOps
                         post(answer);
                     }), TaskScheduler.Default);
                 return true;
-            // The bursts among a pane's pictures (docs/plans/12-PLAN-accompanying-images.md 3.2), off the window's thread.
+            // The bursts among a pane's pictures (docs/plans/executed/12-PLAN-accompanying-images.md 3.2), off the window's thread.
             case "bursts":
             {
                 var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];

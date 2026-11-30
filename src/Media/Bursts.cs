@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media;
 
 /// <summary>
-/// Bursts (docs/plans/12-PLAN-accompanying-images.md 3.2): the pictures of one camera in the order taken form a chain; a
+/// Bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2): the pictures of one camera in the order taken form a chain; a
 /// shot taken at most `seconds` after the one before is in its burst, a longer gap starts a new one. A picture whose date
 /// taken has no fraction of a second cannot be held against `seconds`: such shots of one camera in the same whole second
 /// are one burst when `sameSecond` is on, else never in one. A burst is two or more shots.

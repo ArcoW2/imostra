@@ -4302,7 +4302,7 @@ function followParent(id) {
   const parent = views.get(parentId);
   const folder = parent instanceof TreeView || !!parent?.entries?.find(x => same(x.id, focus))?.folder;
   if (focus && folder) apply(layout.follow(parentId, { id: focus, folder: true }).filter(u => u.pane === id));
-  // Imostra: a focused file too: a picture's group (media.js, Layout.follow; docs/plans/12-PLAN-accompanying-images.md 3.4).
+  // Imostra: a focused file too: a picture's group (media.js, Layout.follow; docs/plans/executed/12-PLAN-accompanying-images.md 3.4).
   else if (focus) apply(layout.follow(parentId, { id: focus, folder: false }).filter(u => u.pane === id));
 }
 

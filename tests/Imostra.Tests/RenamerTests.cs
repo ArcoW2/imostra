@@ -120,4 +120,16 @@ public class RenamerTests
             """);
         Assert.Equal("""[["x2.txt",null],["x3.txt",null]]""", r.GetRawText());
     }
+
+    // Imostra: a stack's files renamed together (docs/plans/executed/12-PLAN-accompanying-images.md 3.10): the counter's number given
+    // per item, one per shot, so a JPEG and its RAW keep one name.
+    [Fact]
+    public void TheCounterPerShotWhenGiven()
+    {
+        var r = Run("""
+            renamePreview([item('a.jpg'), item('a.mrw'), item('a.xmp'), item('b.jpg')], { ...base, template: 'Trip $001' }, new Map(), [0, 0, 0, 1])
+              .map(r => r.to)
+            """);
+        Assert.Equal("""["Trip 001.jpg","Trip 001.mrw","Trip 001.xmp","Trip 002.jpg"]""", r.GetRawText());
+    }
 }
