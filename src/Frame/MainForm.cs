@@ -865,7 +865,7 @@ sealed class MainForm : Form
                 var path = msg["path"]!.GetValue<string>();
                 var pane = msg["pane"]?.GetValue<string>() ?? "";
                 // The viewers of the file (docs/plans/executed/33-PLAN-preview-plugins.md 3.1): Imostra's own, Windows' preview
-                // handler, LexPen's, the lister plugins that take it; the one asked for (`viewer`: the bar's drop-down),
+                // handler, LexPen's (Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2)); the one asked for (`viewer`: the bar's drop-down),
                 // else the one kept for its type (`kept`: the setting previewViewers), else the first. Without one, or
                 // when a native viewer fails (docs/plans/executed/04-PLAN-preview.md 3.1): text when the file looks like
                 // text, the picture Windows makes of it (its thumbnail handler: a PSD, ...), hex, and the properties
@@ -886,13 +886,11 @@ sealed class MainForm : Form
                 }
                 var reachable = await NetworkGuard.Reachable(path);
                 var viewers = new List<Shell.Viewers.Viewer>();
-                List<Shell.Lister> listers = [];
                 if (reachable && File.Exists(path))
                 {
-                    listers = await app.Listers.Known(msg["listers"]?.AsArray().Select(n => n?.GetValue<string>() ?? "") ?? []);
                     var windows = Shell.PreviewHost.HandlerFor(path);
                     var lexPen = windows is Guid clsid && Shell.LexPenHandler.Is(clsid);
-                    viewers = await Task.Run(() => Shell.Viewers.For(path, windows, lexPen, listers));
+                    viewers = await Task.Run(() => Shell.Viewers.For(path, windows, lexPen));
                     viewer = Shell.Viewers.Pick(viewers, msg["viewer"]?.GetValue<string>(), msg["kept"] as JsonObject, path);
                     foreach (var v in viewers) offered.Add(new JsonObject { ["id"] = v.Id, ["name"] = v.Name });
                 }
@@ -916,17 +914,9 @@ sealed class MainForm : Form
                         web.Focus();
                         Post(new JsonObject { ["event"] = "previewEscape", ["pane"] = pane });
                     }
-                    if (viewer?.StartsWith(Shell.Viewers.ListerPrefix) == true
-                        && listers.FirstOrDefault(l => Shell.Viewers.ListerPrefix + l.Name == viewer) is { } lister)
-                    {
-                        void Stopped() => Post(new JsonObject { ["event"] = "previewStopped", ["pane"] = pane, ["path"] = path,
-                            ["text"] = $"The plugin {lister.Name} stopped (it crashed or did not answer)." });
-                        (handler, error) = await PreviewOf(pane).ShowLister(app.Listers, lister, path, area, Stopped, Escape);
-                        if (previewAsks.GetValueOrDefault(pane) != ask) break;
-                    }
-                    else (handler, error) = PreviewOf(pane).Show(path, area, Escape);
-                    // LexPen or a plugin that fails says why under the bar (another viewer one click away); Windows' as before.
-                    plugged = viewer is Shell.Viewers.LexPen || viewer?.StartsWith(Shell.Viewers.ListerPrefix) == true;
+                    (handler, error) = PreviewOf(pane).Show(path, area, Escape);
+                    // LexPen that fails says why under the bar (another viewer one click away); Windows' as before.
+                    plugged = viewer is Shell.Viewers.LexPen;
                     if (error is not null && reachable && File.Exists(path) && !plugged)
                     {
                         own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download, hex: false)));

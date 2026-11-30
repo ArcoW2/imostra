@@ -209,9 +209,8 @@ const SETTING_ROWS = [
   { tab: 'Contents', group: 'Preview', name: 'previewTextKB', kind: 'range', range: [16, 4096, 16], unit: ' KB', title: 'Text read for a preview',
     hint: 'How much of a text, code, markdown or CSV file the preview reads; a larger file shows its start, with Show all above it.' },
   { tab: 'Contents', group: 'Preview', name: 'previewViewers', kind: 'viewers', title: 'Viewer per type',
-    hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen, a lister plugin." },
-  { tab: 'Contents', group: 'Preview', name: 'previewListers', kind: 'listers', title: 'Lister plugins',
-    hint: 'Total Commander lister plugins (64-bit, .wlx64) the preview offers for the files they take. The ones in plugins\\wlx\\ of the data folder are found by themselves; others are added here by path. They run in a helper process: one that crashes does not take Imostra with it.' },
+    hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen." },
+  // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the Lister plugins row.
   // Imostra: Find removed (docs/plans/05-PLAN-frame-trim.md 3.2): its rows gone; the typing delay under Panes > Behaviour.
   { tab: 'Panes', group: 'Behaviour', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
     hint: 'How long after the last key typed in a pane the typed text is forgotten; each key goes to the first item starting with what was typed.' },

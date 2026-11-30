@@ -9,7 +9,6 @@ src/Frame/DataFolder.cs <- src/DataFolder.cs
 src/Frame/ElevatedHelper.cs <- src/ElevatedHelper.cs
 src/Frame/Fonts.cs <- src/Fonts.cs
 src/Frame/KeysFile.cs <- src/KeysFile.cs
-src/Frame/ListerHelper.cs <- src/ListerHelper.cs
 src/Frame/MainForm.cs <- src/MainForm.cs
 src/Frame/PaneForm.cs <- src/PaneForm.cs
 src/Frame/PaneHosts.cs <- src/PaneHosts.cs
@@ -29,7 +28,6 @@ src/Frame/Shell/FolderUse.cs <- src/Shell/FolderUse.cs
 src/Frame/Shell/FolderWatch.cs <- src/Shell/FolderWatch.cs
 src/Frame/Shell/GitStatus.cs <- src/Shell/GitStatus.cs
 src/Frame/Shell/Links.cs <- src/Shell/Links.cs
-src/Frame/Shell/Listers.cs <- src/Shell/Listers.cs
 src/Frame/Shell/NetLogon.cs <- src/Shell/NetLogon.cs
 src/Frame/Shell/NetworkGuard.cs <- src/Shell/NetworkGuard.cs
 src/Frame/Shell/OwnPreview.cs <- src/Shell/OwnPreview.cs

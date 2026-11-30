@@ -2726,7 +2726,7 @@ class PreviewView {
   // preview settings; xtra: Show all, Download and preview.
   ask(extra = {}) {
     post({ op: 'preview', pane: this.id, path: this.path, rect: this.rect(), top: previewBarTop(), textKB: this.textKB ?? settings.previewTextKB ?? 256,
-      kept: settings.previewViewers ?? {}, listers: settings.previewListers ?? [], ...extra });
+      kept: settings.previewViewers ?? {}, ...extra });
   }
 
   show(path) {
@@ -4918,14 +4918,7 @@ const events = {
     if (previewCover.on && m.handler && !m.error) post({ op: 'previewSnapshot' });
     previewCoverCheck();
   },
-  // A lister plugin's helper went while it showed the file (plan 33 3.2): said so, under the bar to choose another.
-  previewStopped(m) {
-    const v = views.get(m.pane);
-    if (!(v instanceof PreviewView) || !same(m.path, v.path)) return;
-    v.native = false;
-    v.showNative(m.text);
-    previewCoverCheck();
-  },
+  // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): previewStopped.
   // Esc in a native viewer (a plugin's window, a preview handler that did not use it): the preview closes, docked or
   // floating.
   previewEscape(m) {

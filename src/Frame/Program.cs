@@ -19,12 +19,7 @@ static class Program
             ElevatedHelper.Run(args[1], parent);
             return;
         }
-        // The plugin helper (docs/plans/executed/33-PLAN-preview-plugins.md 3.2): the lister plugins' windows, unelevated.
-        if (args.Length == 3 && args[0] == ListerHelper.Switch && int.TryParse(args[2], out var imostra))
-        {
-            ListerHelper.Run(args[1], imostra);
-            return;
-        }
+        // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the plugin helper.
         ApplicationConfiguration.Initialize();
         var (profileArg, afterProfile) = ParseProfile(args);
         var (newWindow, rest) = ParseArgs(afterProfile);

@@ -178,9 +178,7 @@ sealed class AppHost : ApplicationContext
     });
     ElevatedHelper.Session? elevated;
 
-    /// <summary>The lister plugins and their helper process, for every window (docs/plans/executed/33-PLAN-preview-plugins.md 3.2).</summary>
-    public Shell.Listers Listers => listers ??= new Shell.Listers(DataDir);
-    Shell.Listers? listers;
+    // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2).
 
     /// <summary>What the cache holds now (the settings window shows it by its slider).</summary>
     public JsonObject CacheInfo()
@@ -642,7 +640,6 @@ sealed class AppHost : ApplicationContext
                 {
                     if (s.Get(Profile) is { } me && s.Listed.Any(p => p.Number != Profile && ProfileProcesses.Running(p.Number))) me.WasOpen = false;
                 });
-            listers?.Dispose();   // the plugin helper goes too
             ExitThread();
         }
     }

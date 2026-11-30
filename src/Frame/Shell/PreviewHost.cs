@@ -16,12 +16,7 @@ sealed class PreviewHost : IDisposable
     readonly Panel panel;
     IPreviewHandler? handler;
     string? shownPath;
-    // A lister plugin's view: the helper's window in the panel, the plugin, and this preview's key with the helper.
-    readonly string key = Guid.NewGuid().ToString("N");
-    Listers? listers;
-    Lister? lister;
-    IntPtr listerWindow;
-    int shows;   // each show and unload: a plugin's answer for an earlier one is not shown
+    // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2).
     readonly PreviewFrame frame;
     Action? escape;
 
@@ -115,47 +110,9 @@ sealed class PreviewHost : IDisposable
         throw new InvalidCastException("the handler takes no item, file or stream");
     }
 
-    /// <summary>Shows a file in a lister plugin over `bounds`: the plugin's window, made by the helper in this panel (the
-    /// same plugin again: the next file in its window, ListLoadNextW). The plugin, or an error. `stopped`: the helper
-    /// went while it showed (the panel is hidden then); `escape`: Esc in the plugin's window.</summary>
-    public async Task<(string? Handler, string? Error)> ShowLister(Listers with, Lister plugin, string path, Rectangle bounds, Action stopped, Action escape)
-    {
-        var same = listers == with && lister?.Path == plugin.Path && listerWindow != IntPtr.Zero;
-        if (same) UnloadHandler();
-        else Unload();
-        var show = ++shows;
-        listers = with;
-        lister = plugin;
-        panel.Bounds = bounds;
-        panel.Visible = true;
-        panel.BringToFront();
-        var (window, error) = await with.Show(key, panel.Handle, bounds.Size, plugin, path, () =>
-        {
-            if (lister is null) return;
-            listerWindow = IntPtr.Zero;
-            lister = null;
-            shownPath = null;
-            panel.Visible = false;
-            stopped();
-        }, escape);
-        if (show != shows) return (plugin.Name, "another file was asked for");
-        if (error is not null)
-        {
-            lister = null;
-            listerWindow = IntPtr.Zero;
-            panel.Visible = false;
-            return (plugin.Name, error);
-        }
-        listerWindow = window;
-        shownPath = path;
-        return ($"{plugin.Name} (lister plugin)", null);
-    }
-
     public void Move(Rectangle bounds)
     {
         panel.Bounds = bounds;
-        if (listerWindow != IntPtr.Zero)
-            SetWindowPos(listerWindow, IntPtr.Zero, 0, 0, bounds.Width, bounds.Height, 0x4014 /* SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOZORDER */);
         if (handler is null) return;
         var rect = new Rect(new Rectangle(Point.Empty, bounds.Size));
         handler.SetRect(ref rect);
@@ -193,7 +150,7 @@ sealed class PreviewHost : IDisposable
     /// <summary>The native window shown again after a snapshot.</summary>
     public void Restore()
     {
-        if (handler is null && listerWindow == IntPtr.Zero) return;
+        if (handler is null) return;
         panel.Visible = true;
         panel.BringToFront();
     }
@@ -203,18 +160,8 @@ sealed class PreviewHost : IDisposable
     [DllImport("user32.dll")]
     static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
 
-    [DllImport("user32.dll")]
-    static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
-
     public void Unload()
     {
-        shows++;
-        if (lister is not null)
-        {
-            listers!.Close(key);
-            lister = null;
-            listerWindow = IntPtr.Zero;
-        }
         UnloadHandler();
     }
 
