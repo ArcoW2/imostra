@@ -30,7 +30,9 @@ gets, and the size is kept for the next time. A counter's start and digits are t
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
 of the same name with another extension keep the same name as their file, counter included, and says so. A file
 without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
-written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`.
+written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`. A date token
+takes a shift after its format, any of year, month, day, hour, minute and second (`${Date found:yyyyMMdd:day:1,hour:-1}`),
+and `Date found` is the date in the text Find matched.
 
 ## Status
 
@@ -44,7 +46,8 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | -- | 3.1 |
-| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | open question 1 | 3.7 |
+| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | -- | 3.7 |
+| Date found, a date shifted | `${Date found:format:shift}`, a shift after any date token's format | -- | 3.10 |
 | Case as a token option | `:upper`, `:lower`, `:title` after a token | -- | 3.8 |
 | Rows that apply | what does not apply disabled (Step without a counter token) | Search for, Find, Replace with | 3.2 |
 | Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
@@ -131,15 +134,15 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
      and **Step** for the counters, enabled only when Replace with has a counter token.
   Then Companions (3.4), Predefined, the list.
 - Gone from the dialog: the Change and How rows (Search for and the tokens do their work), the position rows (from, length,
-  from the end: token parts), the date rows (the date from, written as, shifted: tokens and groups; a shift: open
-  question 1), Then the case (a token option, 3.8), the counter's start and digits (the token itself, 3.3).
+  from the end: token parts), the date rows (the date from, written as, shifted: the date tokens and their shift, 3.10), Then the case (a token option, 3.8), the counter's start and digits (the token itself, 3.3).
 - Examples: a date in the name from 2024-05-01 to 20240501: Search for Specific, Find `(\d{4})-(\d{2})-(\d{2})`
   (regular expression), Replace with `\1\2\3`. The last character of the extension upper case: Find `$E[-1:1]`,
   Replace with `$E[-1:1]:upper`. All names numbered: Search for The name, Replace with `Trip $101`.
 - A saved rename (renames.json) in the old form is read into Search for, Find and Replace with: "A new name from a
   pattern": Find `$N`, `$B` or `$E` by what it changed, Replace with its pattern; "Change a part": Find the part as
   `$B[from:length]`; "Replace the first / every match": Find and Replace with as they were; "The date in the name":
-  Find the date pattern, Replace with its groups in its format's order (a shift: open question 1); "Change the case":
+  Find the dates `findDate` knows as a regular expression, Replace with the date token it took (`Date found`, `Date
+  taken`, ...) in its format with its shift (3.10); "Change the case":
   Find `$B`, Replace with `$B:upper` (or `:lower`, `:title`). The bracket tokens' `[C]` start and digits: kept as such
   for that syntax. Saved again in the new form.
 - `renamer.js` takes Find, Replace with and the checks in place of its modes (frame, marked `Imostra:`; Foldex's form
@@ -160,14 +163,27 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 - Unit: each old way read into Search for, Find and Replace with gives the same new names as before; a date found by
   a regular expression and rewritten with its groups; `$E[-1:1]:upper`, `$B:lower`, `$P[1:4]:title`; Find not found:
   the name kept.
+- Unit: `${Date found:yyyyMMdd:day:1,hour:-1}` across midnight; a month shift; `${Date taken:yyyyMMdd:hour:-1}`; no date
+  in the match: the name kept.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
   its first size. Search for The extension: Find `$E`; Find edited: Search for Specific. Step disabled until Replace
   with has `$1`. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
 
+### 3.10 The date found and a date shifted
+
+- `${Date found}` (bracket tokens `[=Date found]`) is the first date in the text Find matched, as the dialog finds
+  dates now (`findDate`: 2026-11-12, 20261112, 12-11-2026, a time after it). Its format as for any date token
+  (`${Date found:yyyyMMdd}`), `yyyy-MM-dd` when none. A file whose match holds no date keeps its name.
+- A date token takes a shift after its format: `${Date found:yyyyMMdd:day:1,hour:-1}`. The shift is one or more
+  `unit:number` separated by commas; the units year, month, day, hour, minute, second; a number below 0 goes back. For a
+  camera clock that was off, on the date found or the date taken alike (`${Date taken:yyyyMMdd_HHmm:hour:-1}`); a
+  saved rename of the old form with a shift is read as such a token (3.7).
+- A colon cannot be in a Windows file name, so a format never holds one, and the second colon inside the braces
+  starts the shift.
+- The tokens list offers Date found in each format, and one example with a shift.
+
 ## 4. Open questions
 
-1. **A date shifted.** The dialog can now shift a date found in the name by days and hours (a camera clock that was
-   off). Groups cannot add to a date. Keep it as a token for the date found, `${Date found:yyyyMMdd}` with a shift
-   field, or drop shifting?
+None.
 
 ## 5. (not used)
