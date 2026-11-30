@@ -73,6 +73,14 @@ function fitWindow() {
     h = Math.max(h, inline ? d.offsetHeight : d.offsetHeight + 32);
   }
   if (!w || !h) return;
+  // Imostra: a dialog whose size is kept (Rename; data-size "w,h" or empty; docs/plans/executed/15-PLAN-rename-dialog.md 3.1):
+  // its own size the smallest, the kept size when larger.
+  if (resizable && 'size' in resizable.dataset) {
+    const [kw, kh] = resizable.dataset.size.split(',').map(Number);
+    toWindow({ kind: 'size', w: Math.max(w, kw || 0), h: Math.max(h, kh || 0), resizable: true, minW: w, minH: h });
+    resizable.classList.add('fills');
+    return;
+  }
   toWindow({ kind: 'size', w, h, resizable: !!resizable });
   resizable?.classList.add('fills');
 }

@@ -1,18 +1,22 @@
 // From Foldex src/web/renamedialog.js at d7e916d; plan numbers in it are Foldex's plans.
 'use strict';
-// The Rename dialog (docs/plans/executed/21-PLAN-multi-rename.md 3.1): F2 with more than one item selected. What changes (the
-// name, the extension or both) and how (renamer.js: a pattern, a part, find and replace, the date in the name, the
-// case), the tokens picked from a list, and the preview: every item with its new name, live, the ones that would go
+// The Rename dialog (docs/plans/executed/21-PLAN-multi-rename.md 3.1): F2 with more than one item selected. Imostra:
+// Search for, Find and Replace with (renamer.js; docs/plans/executed/15-PLAN-rename-dialog.md), the tokens picked from a list,
+// and the preview: every item with its new name, live, the ones that would go
 // wrong marked; nothing is renamed before Rename. Companions (the files beside one with the same name and another
 // extension) go along as the setting renameCompanions says. Saved renames are kept for every project (renames.json).
 // The dialog is in a modal floating window of its own (plan 14 3.7, renameHere); the preview and the tokens' examples
 // are made here, where the items are, and asked for by the window.
 
-let renames = { predefined: {} };   // renames.json (RenamesFile.cs)
+let renames = { predefined: {} };   // renames.json (RenamesFile.cs); Imostra: its size, the dialog's window's
 
-const RenameDefaults = { mode: 'pattern', target: 'name', template: '$B', match: '', regex: false, matchCase: false,
-  from: 1, length: 1, fromEnd: false, dateFrom: 'found', dateFormat: 'yyyy-MM-dd', shiftDays: 0, shiftHours: 0, caseTo: '',
-  counter: { start: 1, step: 1, digits: 1 }, companions: true };
+// Imostra: a rename as Search for, Find and Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); Foldex's dialog
+// differs from here on.
+const RenameDefaults = { searchFor: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '$B', step: 1,
+  counter: { start: 1, digits: 1 }, companions: true };
+// What Search for fills in Find, per token syntax.
+const SearchTokens = { dollar: { name: '$B', ext: '$E', whole: '$N' }, bracket: { name: '[N]', ext: '[E]', whole: '[N].[E]' } };
+const TakenProp = 'System.Photo.DateTaken';
 
 // A column by the title its header shows (Date taken, Size, ...): its id (Imostra's own or Windows' property).
 function columnByTitle(title) {
@@ -20,24 +24,30 @@ function columnByTitle(title) {
   return OwnColumns.find(c => c.title.toLowerCase() === t)?.id ?? propList?.find(p => p.title.toLowerCase() === t)?.name ?? null;
 }
 
-// An entry as renamer.js takes it.
-function renameItem(x) {
+// A date column's value of an entry in ms, or null.
+function rawDate(x, id) {
+  if (!id) return null;
+  const v = id.includes('.') ? x.props?.[id]?.[1] : x[id];
+  return typeof v === 'number' ? v : null;
+}
+
+// An entry as renamer.js takes it. Imostra: `picture`, the entry whose date taken it takes when it has none (a
+// sidecar; 3.5).
+function renameItem(x, picture = null) {
   const parts = x.id.replace(/\\+$/, '').split('\\');
-  const raw = id => {
-    if (!id) return null;
-    if (!id.includes('.')) return typeof x[id] === 'number' ? x[id] : null;
-    const v = x.props?.[id]?.[1];
-    return typeof v === 'number' ? v : null;
-  };
+  const from = id => picture && id === TakenProp && rawDate(x, id) == null ? picture : x;
   return {
     id: x.id, name: x.name, folder: !!x.folder, parent: parts.at(-2) ?? '', grandparent: parts.at(-3) ?? '',
     value: (column, format) => {
-      const id = columnByTitle(column) ?? column;
-      const ms = raw(id);
+      const id = columnByTitle(column) ?? column, y = from(id);
+      const ms = rawDate(y, id);
       if (format && ms != null && (columnInfo(id).kind === 'date' || id.includes('Date'))) return formatDate(ms, format);
-      return columnText(x, id) || '';
+      return columnText(y, id) || '';
     },
-    raw: which => raw({ taken: 'System.Photo.DateTaken', modified: 'modified', created: 'created' }[which]),
+    date: column => {
+      const id = columnByTitle(column) ?? column;
+      return rawDate(from(id), id);
+    },
   };
 }
 
@@ -49,12 +59,24 @@ function renameTokens(syntax) {
   return [
     ['Name (without the extension)', tc ? '[N]' : '$B'], ['Extension', tc ? '[E]' : '$E'], ['Whole name', tc ? '[N].[E]' : '$N'],
     ['Parent folder', tc ? '[P]' : '$P'], ['Folder above that', tc ? '[G]' : '$G'],
-    ['Counter', tc ? '[C]' : '$001'], ['First three characters of the name', tc ? '[N1-3]' : '$[1:3]'],
-    ['Last three characters of the name', tc ? '[N-3,3]' : '$[-3:3]'],
-    ['Date taken', dates('Date taken')], ['Date modified', dates('Date modified')], ['Date created', dates('Date created')],
+    ['Counter', tc ? '[C]' : '$001'], ['Counter from 101', tc ? '[C]' : '$101'],
+    ['First three characters of the name', tc ? '[N1-3]' : '$B[1:3]'], ['Last three characters of the name', tc ? '[N-3,3]' : '$B[-3:3]'],
+    ...tc ? [] : [['Last character of the extension', '$E[-1:1]'], ['First four characters of the folder', '$P[1:4]']],
+    ['The name in upper case', tc ? '[N]:upper' : '$B:upper'], ['The name in lower case', tc ? '[N]:lower' : '$B:lower'],
+    ['The name with First Letters Up', tc ? '[N]:title' : '$B:title'], ['The extension in lower case', tc ? '[E]:lower' : '$E:lower'],
+    ['Date found (in what Find matched)', [...dates('Date found'), ['Date found an hour back', col('Date found', 'yyyyMMdd_HHmm:hour:-1')],
+      ['Date found a day on', col('Date found', 'yyyy-MM-dd:day:1')]]],
+    ['Date taken', [...dates('Date taken'), ['Date taken an hour back', col('Date taken', 'yyyyMMdd_HHmm:hour:-1')]]],
+    ['Date modified', dates('Date modified')], ['Date created', dates('Date created')],
     ['Author', col('Authors')], ['Title', col('Title')], ['Camera model', col('Camera model')], ['Dimensions', col('Dimensions')],
     [tc ? 'A [' : 'A $', tc ? '[[' : '$$'],
   ];
+}
+
+// Imostra: whether a Replace with has a counter token (Step enabled; 3.3).
+function hasCounter(template, syntax) {
+  return [...template.matchAll(new RegExp((syntax === 'bracket' ? BracketToken : DollarToken).source, 'g'))]
+    .some(m => syntax === 'bracket' ? m[5] === 'C' : !!m[2]);
 }
 
 // Imostra: `companions` given by the caller (a group's pane: off; docs/plans/executed/12-PLAN-accompanying-images.md 3.10).
@@ -63,7 +85,7 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
   if (entries.length < 2) return;
   await askPropList();
   const syntax = settings.renameTokens === 'bracket' ? 'bracket' : 'dollar';
-  const o = { ...RenameDefaults, syntax, template: syntax === 'bracket' ? '[N]' : '$B', companions };
+  const o = { ...RenameDefaults, syntax, find: SearchTokens[syntax].name, template: SearchTokens[syntax].name, companions };
 
   // The names in each folder now (for "exists in that folder"): the pane's own items for its folder; for items of
   // other folders (a scrap) what the host says is there.
@@ -72,20 +94,27 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
   if (view.location) existing.set(view.location.replace(/\\+$/, '').toLowerCase(), new Set(view.all.map(x => x.name.toLowerCase())));
 
   // The values the tokens and the date ask for, read for every item once; the preview waits for them.
-  const wanted = ['System.Photo.DateTaken', 'System.Author', 'System.Title', 'System.Photo.CameraModel', 'System.Image.Dimensions'];
-  const lacking = entries.filter(x => wanted.some(n => !(x.props && n in x.props)));
+  // Imostra: the files of the same name beside each one too, for a sidecar's date taken (docs/plans/executed/15-PLAN-rename-dialog.md 3.5).
+  const wanted = [TakenProp, 'System.Author', 'System.Title', 'System.Photo.CameraModel', 'System.Image.Dimensions'];
+  const around = [...view.entries, ...view.all ?? []];
+  const sameName = x => !x.folder ? around.filter(c => c !== x && !c.folder && folderKey(c.id) === folderKey(x.id)
+    && splitName(c.name).base.toLowerCase() === splitName(x.name).base.toLowerCase()) : [];
+  const lacking = [...new Set([...entries, ...entries.flatMap(sameName)])].filter(x => wanted.some(n => !(x.props && n in x.props)));
   const propsRead = lacking.length ? view.askProps(lacking, wanted) : null;
+  // The picture whose date taken a file without one takes: the first of the same name with one, in the pane's order.
+  const pictureOf = x => rawDate(x, TakenProp) == null ? sameName(x).find(c => rawDate(c, TakenProp) != null) ?? null : null;
 
   // Every item with its new name for the settings `s`.
   const previewOf = s => {
-    // Imostra: the counter's number per item from the view when it says (a stack's files: one number per shot).
-    const preview = renamePreview(entries.map(renameItem), s, existing, view.renameIndexes?.(entries));
+    // Imostra: the counter's number per item from the view when it says (a stack's files: one number per shot), when
+    // companions keep one name (3.4).
+    const preview = renamePreview(entries.map(x => renameItem(x, pictureOf(x))), s, existing, s.companions ? view.renameIndexes?.(entries) : null);
     // Companions along: the files beside a file whose name before the extension changes, with that name (3.5).
     if (s.companions) {
       const chosen = new Set(entries.map(x => x.id.toLowerCase()));
       for (const r of [...preview]) {
         const x = entries.find(e => e.id === r.id);
-        if (!r.changed || r.problem || x.folder || s.target === 'ext') continue;
+        if (!r.changed || r.problem || x.folder) continue;
         const before = splitName(x.name).base, after = splitName(r.to).base;
         if (before === after) continue;
         for (const c of view.all ?? view.entries)
@@ -100,12 +129,17 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
   };
   // The token list, each token with what it gives for the first item.
   const tokensOf = s => {
-    const first = renameItem(entries[0]);
+    const first = renameItem(entries[0], pictureOf(entries[0]));
     const token = (label, t) => ({ label, token: t, sample: expandTokens(t, first, 0, s) });
     return renameTokens(syntax).map(([label, t]) => Array.isArray(t) ? { label, items: t.map(([l, x]) => token(l, x)) } : token(label, t));
   };
 
-  const r = await dialogWindow(`Rename ${entries.length} items`, { what: 'rename', o, sample: entries[0].name, renames }, async m => {
+  const r = await dialogWindow(`Rename ${entries.length} items`, { what: 'rename', o, renames }, async m => {
+    // Imostra: the window's size when it closes, kept for the next time (3.1).
+    if (m.size) {
+      renames = { ...renames, size: m.size };
+      return void post({ op: 'renamesSave', renames });
+    }
     if (m.renames) {
       renames = m.renames;
       return void post({ op: 'renamesSave', renames });
@@ -125,10 +159,11 @@ async function openRenameMany(view, ids, companions = settings.renameCompanions 
 }
 
 // The dialog itself (dialogpage.js, in its window): `a` from openRenameMany. Its answer: { settings }, or null for
-// Cancel.
+// Cancel. Imostra: Search for, Find, Replace with (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); a window you can resize,
+// its size kept (3.1).
 function renameHere(a) {
   renames = a.renames;
-  const o = a.o, syntax = o.syntax;
+  const o = a.o, syntax = o.syntax, searchTokens = SearchTokens[syntax];
   const el = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...kids);
@@ -145,25 +180,20 @@ function renameHere(a) {
   };
   const num = (value, width = '4.5em') => Object.assign(el('input', { type: 'number', value }), { style: `width: ${width}` });
 
-  const dialog = el('dialog', { className: 'find rename-many' });
+  const dialog = el('dialog', { className: 'find rename-many resizable' });
+  dialog.dataset.size = Array.isArray(renames.size) ? renames.size.join(',') : '';
   const form = el('form', { method: 'dialog' });
-  const mode = select(RenameModes, o.mode), target = select(RenameTargets, o.target);
+  const searchFor = select(RenameSearchFor, o.searchFor);
+  const find = el('input', { value: o.find, spellcheck: false, className: 'rn-template' });
+  const [regex, regexLabel] = check('Regular expression', o.regex), [matchCase, caseLabel] = check('Case counts', o.matchCase);
+  const every = select({ first: 'The first match', every: 'Every match' }, o.every ? 'every' : 'first');
+  every.style.flex = 'none';
   const template = el('input', { value: o.template, spellcheck: false, className: 'rn-template' });
   // The token list: a drop-down (a menu of the page would open under the dialog), each token with what it gives for
-  // the first item; choosing one puts it in at the cursor (3.3).
+  // the first item; choosing one puts it in at the cursor of Find or Replace with, the one last in use (3.3).
   const tokens = el('select', { className: 'rn-tokens', title: 'Pick a token to put in at the cursor' });
-  const match = el('input', { value: '', spellcheck: false });
-  const [regex, regexLabel] = check('Regular expression', false), [matchCase, caseLabel] = check('Case counts', false);
-  // A part: marked in the first item's name, or by position.
-  const sample = el('input', { value: a.sample, readOnly: true, spellcheck: false, title: 'Mark the part to change, with the mouse or Shift and the arrows' });
-  const from = num(1), length = num(1), [fromEnd, fromEndLabel] = check('From the end', false);
-  const dateFrom = select({ found: 'The date found in the name', taken: 'The date taken', modified: 'The date modified', created: 'The date created' }, 'found');
-  const dateFormat = el('input', { value: 'yyyy-MM-dd', spellcheck: false, style: 'width: 12em' });
-  dateFormat.setAttribute('list', 'rn-formats');
-  const shiftDays = num(0), shiftHours = num(0);
-  const caseTo = select(RenameCases, '');
-  const counterStart = num(1), counterStep = num(1), counterDigits = num(1);
-  const [companions, companionsLabel] = check('Rename companions along (same name, another extension)', o.companions);
+  const step = num(o.step ?? 1), counterStart = num(o.counter?.start ?? 1), counterDigits = num(o.counter?.digits ?? 1);
+  const [companions, companionsLabel] = check('Files of the same name with another extension keep one name, counter included', o.companions);
   const predefined = el('select', {}, el('option', { value: '', textContent: '' }),
     ...Object.keys(renames.predefined).sort(collator.compare).map(n => el('option', { value: n, textContent: n })));
   const save = el('button', { type: 'button', textContent: 'Save' });
@@ -173,48 +203,40 @@ function renameHere(a) {
   const cancel = el('button', { value: 'cancel', textContent: 'Cancel', formNoValidate: true });
 
   const row = (label, ...kids) => el('div', { className: 'find-row' }, el('span', { className: 'find-label', textContent: label }), ...kids);
-  const rows = {
-    template: row('New name', template, tokens),
-    match: row('Find', match, regexLabel, caseLabel),
-    part: el('div', {}, row('The part', sample), row('', el('span', { textContent: 'From ' }), from, el('span', { textContent: ' length ' }), length, fromEndLabel)),
-    date: el('div', {}, row('The date', dateFrom), row('Written as', dateFormat, el('span', { textContent: ' shifted ' }), shiftDays,
-      el('span', { textContent: ' days ' }), shiftHours, el('span', { textContent: ' hours' }))),
-    counter: row('Counter', el('span', { textContent: 'start ' }), counterStart, el('span', { textContent: ' step ' }), counterStep,
-      el('span', { textContent: ' digits ' }), counterDigits),
-  };
+  const span = text => el('span', { textContent: text });
   form.append(
-    row('Change', target), row('How', mode), rows.template, rows.match, rows.part, rows.date, rows.counter,
-    row('Then the case', caseTo), el('div', { className: 'find-row find-checks' }, companionsLabel),
+    row('Search for', searchFor),
+    row('Find', find, regexLabel, caseLabel, every),
+    row('Replace with', template, tokens, span(' step '), step,
+      // The bracket tokens' [C] has no start and digits of its own.
+      ...syntax === 'bracket' ? [span(' start '), counterStart, span(' digits '), counterDigits] : []),
+    el('div', { className: 'find-row find-checks' }, companionsLabel),
     row('Predefined', predefined, save),
     el('div', { className: 'find-row' }, count), list,
-    el('div', { className: 'ask-buttons' }, el('span', { className: 'find-gap' }), ok, cancel),
-    el('datalist', { id: 'rn-formats' }, ...DateFormats.map(f => el('option', { value: f }))));
+    el('div', { className: 'ask-buttons' }, el('span', { className: 'find-gap' }), ok, cancel));
   dialog.append(el('div', { className: 'find-title', textContent: 'Rename' }), form);
   document.body.append(dialog);
 
   // The settings as the fields have them.
   const settingsNow = () => ({
-    mode: mode.value, target: target.value, template: template.value, match: match.value, regex: regex.checked,
-    matchCase: matchCase.checked, from: Number(from.value) || 1, length: Math.max(0, Number(length.value) || 0), fromEnd: fromEnd.checked,
-    dateFrom: dateFrom.value, dateFormat: dateFormat.value, shiftDays: Number(shiftDays.value) || 0, shiftHours: Number(shiftHours.value) || 0,
-    caseTo: caseTo.value, counter: { start: Number(counterStart.value) || 0, step: Number(counterStep.value) || 1, digits: Math.max(1, Number(counterDigits.value) || 1) },
+    searchFor: searchFor.value, find: find.value, regex: regex.checked, matchCase: matchCase.checked, every: every.value === 'every',
+    template: template.value, step: Number(step.value) || 1,
+    counter: { start: Number(counterStart.value) || 0, digits: Math.max(1, Number(counterDigits.value) || 1) },
     syntax, companions: companions.checked,
   });
   const fill = s => {
-    mode.value = s.mode; target.value = s.target; template.value = s.template; match.value = s.match; regex.checked = s.regex;
-    matchCase.checked = s.matchCase; from.value = s.from; length.value = s.length; fromEnd.checked = s.fromEnd; dateFrom.value = s.dateFrom;
-    dateFormat.value = s.dateFormat; shiftDays.value = s.shiftDays; shiftHours.value = s.shiftHours; caseTo.value = s.caseTo;
-    counterStart.value = s.counter.start; counterStep.value = s.counter.step; counterDigits.value = s.counter.digits; companions.checked = s.companions;
+    searchFor.value = s.searchFor; find.value = s.find; regex.checked = s.regex; matchCase.checked = s.matchCase;
+    every.value = s.every ? 'every' : 'first'; template.value = s.template; step.value = s.step;
+    counterStart.value = s.counter.start; counterDigits.value = s.counter.digits; companions.checked = s.companions;
   };
 
   // The preview and the tokens' examples, from the window's page; only the last one asked is shown.
   let asked = 0;
   const update = async () => {
     const s = settingsNow();
-    for (const [name, el] of Object.entries(rows)) el.hidden = !({
-      template: ['pattern', 'part', 'replace', 'replaceAll'], match: ['replace', 'replaceAll'], part: ['part'], date: ['date'],
-      counter: syntax === 'bracket' ? ['pattern', 'part', 'replace', 'replaceAll'] : [] }[name].includes(s.mode));
-    rows.template.querySelector('.find-label').textContent = s.mode === 'pattern' ? 'New name' : 'Put in';
+    // What does not apply is disabled (3.2): Step without a counter token, the checks without a Find.
+    step.disabled = !hasCounter(s.template, syntax);
+    matchCase.disabled = every.disabled = !s.find;
     const n = ++asked;
     const got = await askWindow({ settings: s });
     if (n !== asked) return;
@@ -234,40 +256,41 @@ function renameHere(a) {
   const later = () => { clearTimeout(timer); timer = setTimeout(update, 80); };
   form.addEventListener('input', later);
   form.addEventListener('change', later);
-  // A part marked in the first name: its place and length.
-  const marked = () => {
-    if (sample.selectionEnd <= sample.selectionStart) return;
-    const subject = target.value === 'ext' ? splitName(sample.value).ext : target.value === 'whole' ? sample.value : splitName(sample.value).base;
-    const offset = target.value === 'ext' ? sample.value.length - subject.length : 0;
-    const start = Math.max(0, sample.selectionStart - offset), end = Math.min(subject.length, sample.selectionEnd - offset);
-    if (end <= start) return;
-    fromEnd.checked = false;
-    from.value = start + 1;
-    length.value = end - start;
-    if (mode.value !== 'part') mode.value = 'part';
-    later();
-  };
-  sample.addEventListener('select', marked);
-  sample.addEventListener('mouseup', marked);
-  sample.addEventListener('keyup', marked);
 
-  // The cursor's place in the pattern kept for the token list.
-  let cursor = null;
-  template.addEventListener('blur', () => { cursor = [template.selectionStart, template.selectionEnd]; });
+  // Search for fills in Find; Specific leaves it, the cursor in it. Find edited away from what Search for filled in:
+  // Specific.
+  searchFor.addEventListener('change', () => {
+    if (searchFor.value in searchTokens) {
+      find.value = searchTokens[searchFor.value];
+      regex.checked = false;
+    } else find.focus();
+  });
+  find.addEventListener('input', () => {
+    if (searchFor.value in searchTokens && find.value !== searchTokens[searchFor.value]) searchFor.value = 'specific';
+  });
+
+  // The cursor's place in Find or Replace with, the one last in use, kept for the token list.
+  let field = template, cursor = null;
+  for (const f of [find, template]) f.addEventListener('blur', () => { field = f; cursor = [f.selectionStart, f.selectionEnd]; });
   tokens.addEventListener('change', () => {
     const token = tokens.value;
     tokens.value = '';
     if (!token) return;
-    const [at, end] = cursor ?? [template.value.length, template.value.length];
-    template.value = template.value.slice(0, at) + token + template.value.slice(end);
-    template.focus();
-    template.setSelectionRange(at + token.length, at + token.length);
-    later();
+    const [at, end] = cursor ?? [field.value.length, field.value.length];
+    field.value = field.value.slice(0, at) + token + field.value.slice(end);
+    field.focus();
+    field.setSelectionRange(at + token.length, at + token.length);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
+  // A saved rename of the old form read as Search for, Find and Replace with (renamer.js renameFromOld); saved again
+  // in the new form.
   predefined.addEventListener('change', () => {
     const s = renames.predefined[predefined.value];
-    if (s) fill({ ...RenameDefaults, ...s, counter: { ...RenameDefaults.counter, ...s.counter } });
+    if (s) {
+      const n = renameFromOld(s, syntax);
+      fill({ ...RenameDefaults, ...n, counter: { ...RenameDefaults.counter, ...n.counter } });
+    }
     update();
   });
   save.addEventListener('click', async () => {
@@ -276,21 +299,25 @@ function renameHere(a) {
     if (!name) return;
     const s = settingsNow();
     delete s.syntax;
-    renames = { predefined: { ...renames.predefined, [name]: s } };
+    renames = { ...renames, predefined: { ...renames.predefined, [name]: s } };
     askWindow({ renames });
     if (![...predefined.options].some(x => x.value === name)) predefined.append(el('option', { value: name, textContent: name }));
     predefined.value = name;
   });
 
   ok.disabled = true;
-  update();
-  dialog.showModal();
-  template.select();
+  // Shown with the first preview in it: the window takes its size from it, and that is its smallest (3.1).
+  update().finally(() => {
+    dialog.showModal();
+    template.select();
+  });
 
   form.addEventListener('submit', e => {
     if (e.submitter === ok && ok.disabled) e.preventDefault();
   });
   return new Promise(resolve => dialog.addEventListener('close', () => {
+    // The window's size kept for the next time, also on Cancel (3.1).
+    askWindow({ size: [innerWidth, innerHeight] });
     dialog.remove();
     resolve(dialog.returnValue === 'ok' ? { settings: settingsNow() } : null);
   }, { once: true }));

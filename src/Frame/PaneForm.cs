@@ -208,6 +208,9 @@ sealed class PaneForm : Form
                 }
                 var scale = DeviceDpi / 96.0;
                 var size = new Size((int)Math.Ceiling(msg["w"]!.GetValue<double>() * scale), (int)Math.Ceiling(msg["h"]!.GetValue<double>() * scale));
+                // Imostra: not smaller than the dialog's own size (Rename, docs/plans/executed/15-PLAN-rename-dialog.md 3.1).
+                if (msg["minW"] is JsonNode minW && msg["minH"] is JsonNode minH)
+                    MinimumSize = SizeFromClientSize(new Size((int)Math.Ceiling(minW.GetValue<double>() * scale), (int)Math.Ceiling(minH.GetValue<double>() * scale)));
                 if (size == ClientSize) return true;
                 ClientSize = size;
                 if (!sized)

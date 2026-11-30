@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Imostra.Tests;
 
 // Renaming many at once (docs/plans/executed/21-PLAN-multi-rename.md): web/renamer.js under Jint.
-// Imostra: a rename as Find and Replace with (docs/plans/15-PLAN-rename-dialog.md); Foldex's tests differ from here on.
+// Imostra: a rename as Find and Replace with (docs/plans/executed/15-PLAN-rename-dialog.md); Foldex's tests differ from here on.
 public class RenamerTests
 {
     static readonly string Source = File.ReadAllText(Path.Combine(AppHost.FindProjectFolder(AppContext.BaseDirectory, Path.Combine("web", "frame"))!, "renamer.js"));

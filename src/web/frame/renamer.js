@@ -3,7 +3,7 @@
 // Renaming many at once (docs/plans/executed/21-PLAN-multi-rename.md): the new names, without the DOM, so the tests run them
 // under Jint. The Rename dialog (renamedialog.js) shows them as its preview and renames them.
 //
-// Imostra: a rename is Find and Replace with, both in tokens (docs/plans/15-PLAN-rename-dialog.md 3.7); Foldex's
+// Imostra: a rename is Find and Replace with, both in tokens (docs/plans/executed/15-PLAN-rename-dialog.md 3.7); Foldex's
 // modes (a pattern, a part, replace, the date in the name, the case) are only read from saved renames
 // (renameFromOld). This file differs from Foldex's from here on.
 //
@@ -91,7 +91,7 @@ function partOf(text, from, length) {
 
 // Imostra: a column's token, `Column`, `Column:format` or `Column:format:shift` (3.10). `Date found` is the first date
 // in the text Find matched (ctx.matched); none: ctx.missing, and the file keeps its name.
-function columnValue(spec, item, ctx) {
+function tokenColumn(spec, item, ctx) {
   const [name, format, ...rest] = spec.split(':');
   const column = name.trim(), shift = rest.join(':');
   if (column.toLowerCase() === 'date found') {
@@ -132,7 +132,7 @@ function expandTokens(template, item, index, o, ctx = {}) {
         const length = sep === ',' ? Number(to) : sep === '-' ? Number(to) - f + 1 : 1;
         return cased(base.slice(...partOf(base, f, length)), how);
       }
-      if (col) return cased(columnValue(col, item, ctx), how);
+      if (col) return cased(tokenColumn(col, item, ctx), how);
       return cased({ N: base, E: ext, P: item.parent ?? '', G: item.grandparent ?? '', C: pad(Number(c.start) + index * step, Number(c.digits) || 1),
         Y: modified('yyyy'), M: modified('MM'), D: modified('dd'), h: modified('HH'), m: modified('mm'), s: modified('ss') }[one], how);
     });
@@ -140,7 +140,7 @@ function expandTokens(template, item, index, o, ctx = {}) {
   return template.replace(new RegExp(DollarToken.source, 'g'), (t, col, counter, one, from, length, how) => {
     if (t === '$$') return '$';
     let v;
-    if (col) v = columnValue(col, item, ctx);
+    if (col) v = tokenColumn(col, item, ctx);
     else if (counter) v = pad(Number(counter) + index * step, counter.length);
     else if (one) v = { B: base, E: ext, N: item.name, P: item.parent ?? '', G: item.grandparent ?? '' }[one];
     else if (from) v = base;

@@ -1913,6 +1913,8 @@ dialog.find form {
   align-items: center;
   gap: 8px;
 }
+/* Imostra: a row hidden stays hidden (display: flex above beat the attribute; docs/plans/executed/15-PLAN-rename-dialog.md 3.2). */
+.find-row[hidden] { display: none; }
 
 .find-checks {
   flex-wrap: wrap;

@@ -1,8 +1,9 @@
 # Plan 15: The Rename dialog made usable for pictures
 
-Status: not started; see Status.
+Status: executed; see Status and As built.
 
 - 2026-11-30: draft.
+- 2026-11-30: executed.
 
 Builds on the frame's Rename dialog (Foldex plan 21, `src/web/frame/renamedialog.js`, `renamer.js`) and on plan 12
 3.10 (a stack renamed with all its files, the counter per shot).
@@ -40,21 +41,21 @@ and `Date found` is the date in the text Find matched.
 
 | Part | What | Reference |
 |---|---|---|
+| Resizable | the window resizable, its first size the smallest, the list growing, the size kept | 3.1; 6 |
+| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | 3.7; 6 |
+| Date found, a date shifted | `${Date found:format:shift}`, a shift after any date token's format | 3.10 |
+| Case as a token option | `:upper`, `:lower`, `:title` after a token | 3.8 |
+| Rows that apply | what does not apply disabled (Step without a counter token) | 3.2 |
+| Counters | start and digits from the token, the step the only field, for every counter token | 3.3 |
+| Companions | same name, another extension: renamed along with the same counter; its label says so | 3.4 |
+| Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | 3.5; 6 |
+| Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | 3.6 |
+| Tests | unit, and the test copy | 3.9; 6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Resizable | the window resizable, its first size the smallest, the list growing, the size kept | -- | 3.1 |
-| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | -- | 3.7 |
-| Date found, a date shifted | `${Date found:format:shift}`, a shift after any date token's format | -- | 3.10 |
-| Case as a token option | `:upper`, `:lower`, `:title` after a token | -- | 3.8 |
-| Rows that apply | what does not apply disabled (Step without a counter token) | Search for, Find, Replace with | 3.2 |
-| Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
-| Companions | same name, another extension: renamed along with the same counter; its label says so | -- | 3.4 |
-| Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | -- | 3.5 |
-| Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | -- | 3.6 |
-| Tests | unit, and the test copy | the parts above | 3.9 |
 
 ## 3. Details
 
@@ -187,3 +188,34 @@ and `Date found` is the date in the text Find matched.
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+- Find that is one token of the name (`$B`, `$E`, `$N`, a part of one such as `$B[2:3]` or `$[2:3]`; bracket tokens
+  `[N]`, `[E]`, `[N].[E]`, `[N2-5]`, `[N2,4]`) stands for that place in the name, not for its text: Find `$E` changes
+  the extension of `jpg photo.jpg`, not the `jpg` at its start (`renamer.js` findPlace). Any other Find is text looked
+  for, with its tokens filled in, or a regular expression.
+- Replace with is filled in per match, so `Date found` is the date in that match. After a regular expression, `\1` to
+  `\9` are its groups; `$1` stays a counter.
+- A saved rename of the old form is read when it is chosen in Predefined (`renameFromOld`) and written in the new
+  form when saved again; renames.json keeps the old one until then. Two old combinations come out close but not the
+  same: "Then the case" after a part, a replacement or a date now applies to Replace with only, not to the rest of the
+  name; and an old regular expression on the name now runs on the whole name, so one anchored with `$` at the end of
+  the name no longer matches before the extension.
+- The window is shown once the first preview is in, so its first size, and its smallest, holds the list of new names
+  (up to its height of 360px). The kept size is renames.json `size`, in CSS px, saved when the dialog closes, also on
+  Cancel. A dialog that keeps its size marks itself `data-size`; `dialogpage.js` fitWindow then sends its own size as
+  the smallest (`minW`, `minH`), and `PaneForm.Dialog` sets `MinimumSize` from it. Select columns is unchanged.
+- The column token's function is `tokenColumn`: `columnValue` is already a global of `columns.js`, and the page's
+  scripts share one scope.
+- The `.find-row[hidden]` defect is fixed in app.css for every dialog; the Rename dialog itself no longer hides rows
+  (the bracket tokens' start and digits are only made for that syntax).
+- Companions off: no counter per shot (`renameIndexes` only with companions on), so each file gets its own number.
+- Tests: `RenamerTests` under Jint (counters with a step, token parts, Find a place, text and regular expressions,
+  case options, Date found and shifts across midnight and a month, every old way read). The sidecar's date taken is
+  in `renamedialog.js` (the page side), so it was tested in the test copy: stacktest renamed
+  `${Date taken:yyyyMMdd} $01`, B1.xmp and PICT3807.xmp named as their pictures, the RAW too. Also in the test copy:
+  Search for The extension fills in `$E`, Find edited makes it Specific; Step disabled until Replace with has `$01`,
+  `T$101` step 10 gives T101, T111, T121; the saved "Old date" (date taken, hours -1) read as a regular expression and
+  `${Date taken:yyyyMMdd_HHmm:hour:-1}`; the window not smaller than its first size, made larger, the list taller,
+  closed and opened again at that size. The full test run: two known flaky tests failed in parallel and passed alone.

@@ -1,34 +1,32 @@
 # Session state (where the last session stopped)
 
-Read this when the user says "Continue". Saved 2026-11-30. Update or delete it when the work below moves on.
+Read this when the user says "Continue". Saved 2026-11-30 (after plan 15). Update or delete it when the work below moves on.
 
 ## Branches
 
 - `build/plan-12b` (pushed): plan 12 executed (docs/plans/executed/12-PLAN-accompanying-images.md).
 - `build/plan-13b` (pushed), from plan-12b: plan 13's rotation settings, orientation only, sidecar for any picture,
   Ask every time. Left: Drop the edge, waiting for the libjpeg-turbo decision (never answered).
-- `build/plan-05` (NOT pushed), from plan-13b: the current branch. Plan 05: its open questions answered (ribbon laid
-  out now; keep bookmarks, bookmark folders, quick access, the scrap and multi-rename; the rest goes), the ribbon
-  laid out (part "Ribbon first" built). Plan 15 written on this branch too.
+- `build/plan-05` (NOT pushed), from plan-13b. Plan 05: its open questions answered (ribbon laid out now; keep
+  bookmarks, bookmark folders, quick access, the scrap and multi-rename; the rest goes), the ribbon laid out (part
+  "Ribbon first" built). Plan 15 written on this branch.
+- `build/plan-15` (NOT pushed), from plan-05: the current branch. Plan 15 executed
+  (docs/plans/executed/15-PLAN-rename-dialog.md): the Rename dialog as Search for, Find, Replace with; token parts,
+  case options, counters with a step, Date found and date shifts, a sidecar's date taken from its picture, the window
+  resizable with its size kept.
 - main is at fc1d772; nothing merged since. Push only when asked.
 
 ## Where the conversation stands
 
-- Plan 15 (docs/plans/15-PLAN-rename-dialog.md), the Rename dialog, is being designed with the user, not built.
-  Latest form: Search for (name / extension / whole name / specific) fills in Find (`$B`, `$E`, `$N`); editing Find
-  makes Search for Specific; Find may be a regular expression; Replace with in tokens, regex groups `\1`..`\9`; no
-  counter fields, only Step, enabled only with a counter token (`$101` counts 101, 102); case as a token option
-  (`$B:upper`, `$E[-1:1]:upper`); token parts `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`; the window resizable, first size the
-  smallest, size kept; companions keep one name counter included; a sidecar takes its picture's date taken.
-- Waiting on the user: plan 15 open question 1 (keep shifting a date found in the name as a token such as
-  `${Date found:yyyyMMdd}` with a shift field, or drop it), and a go to build plan 15.
-- After plan 15: plan 05's remaining parts in its order (macros first, then bars, search, the rest, the scrap pane as
-  a pane of pictures with its group mark).
+- Waiting on the user: a push of build/plan-15 (the flow below says push after each plan; the global rule says only
+  when asked).
+- Next: plan 05's remaining parts in its order (macros first, then bars, search, the rest, the scrap pane as a pane
+  of pictures with its group mark), on a branch from build/plan-15.
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup
 
-- Test copy: `dotnet build src -c Debug -o <scratch>\build4`, data folder `<scratch>\data9`, started with
+- Test copy (data9 copied from the previous session's scratchpad when missing): `dotnet build src -c Debug -o <scratch>\build4`, data folder `<scratch>\data9`, started with
   `$env:IMOSTRA_DATA="<scratch>\data9"; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9338'`.
   The page files are embedded in the exe: rebuild after any change to src/web. The test copy opens two windows
   (projects 12 and 25); panes live in their own pages (`view.html?pane=p2`), the window's page is index.html.
