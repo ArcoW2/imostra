@@ -20,9 +20,11 @@ a regular expression) is hidden among the ways as "Replace", its Find row apart 
 
 ## 2. The solution, in brief
 
-The dialog asks in three steps, top to bottom: **Where** (the name, the extension, the whole name), **What** (all of
-it, a specific part found by text or a regular expression, or a part by position), **How** (a new text from a
-pattern, the date in it rewritten, its case). An option that does not apply to what is chosen above it is not shown.
+A rename is **Find** and **Replace with**, both written with tokens: Find what in each file's whole name (by default
+`$B`, the name; a part of it, `$B[2:3]`; a text; or a regular expression), Replace with the new text (`Trip $101`,
+`${Date taken:yyyyMMdd}`, a regular expression's groups). Change and How only fill those two in for the usual cases
+(Change: the name `$B`, the extension `$E`, the whole name `$N`, a specific part; How: a new name, the date in the
+name, the case), to be edited after. A row that does not apply is not shown.
 The dialog becomes a window you can resize: its first size is its smallest, the list of new names takes the room it
 gets, and the size is kept for the next time. A counter's start and digits are the token
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
@@ -42,8 +44,8 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | -- | 3.1 |
-| Where, what, how | the dialog in three steps; the specific part found under What; saved renames read in the new form | -- | 3.7 |
-| Rows by choice | a row shown only when what is chosen above it uses it (Find, the part, the date, the counter) | Where, what, how | 3.2 |
+| Find and Replace with | a rename as Find and Replace with, both with tokens; Change and How only fill them in; saved renames read in the new form | open question 1 | 3.7 |
+| Rows that apply | a row shown only when it applies (the counter's step) | Find and Replace with | 3.2 |
 | Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
 | Companions | same name, another extension: renamed along with the same counter; its label says so | -- | 3.4 |
 | Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | -- | 3.5 |
@@ -62,13 +64,12 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 - The size is kept in Imostra's state for every project (as the saved renames are, renames.json), and used the next
   time the dialog opens, never below the smallest. Frame files changed, marked `Imostra:`.
 
-### 3.2 Rows by choice
+### 3.2 Rows that apply
 
 - A defect: the rows are hidden with the `hidden` attribute, but `.find-row` sets `display: flex`, which wins (app.css),
-  so every row shows whatever is chosen. Fixed, and each row shown only when what is chosen above it uses it (3.7):
-  the Find rows only for What "A specific part", the position rows only for "A part by position", the date rows only
-  for How "The date", New text and the tokens only for How "A new text", the counter row only when the text has a
-  counter token. Not shown rather than disabled: the dialog stays short.
+  so every row shows whatever is chosen. Fixed, and a row shown only when it applies (3.7): the counter's step only
+  with a counter token in Replace with; Case counts and first or every match always with Find. Not shown rather than
+  disabled: the dialog stays short.
 - Foldex has the same rule and very likely the same defect `[not yet checked]`; the fix can go back to it.
 
 ### 3.3 Counters
@@ -111,44 +112,55 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
   `$B[1:3]`, "Last three characters of the name" `$B[-3:3]`, "Last character of the extension" `$E[-1:1]`, "First four
   characters of the folder" `$P[1:4]`.
 - The bracket tokens (setting renameTokens) keep their own parts (`[N2-5]`, `[N2,4]`); unchanged.
-- A part changed in place, keeping the rest of the name, is What "A part by position" or "A specific part" (3.7),
-  where now it is the way "Change a part" under How; the tokens' parts are for making a new text.
+- A part changed in place, keeping the rest of the name: Find that part as a token part (`$B[2:3]`) or a regular
+  expression (3.7).
 
-### 3.7 Where, what, how
+### 3.7 Find and Replace with
 
-- The dialog's rows in the order a rename is thought out, each step only offering what applies to the one before:
-  1. **Where**: the name (not the extension), the extension, the whole name. (The "Change" row now.)
-  2. **What**: **All of it**; **A specific part**: found by **Find**, text or a regular expression, Case counts, and
-     **the first match** or **every match** (a regular expression's groups usable as `$1`... in the new text is
-     `[not yet checked]` against the counter tokens, which also use `$1`); **A part by position**: from, length, from
-     the end, or marked with the mouse in the first item's name.
-  3. **How**: **A new text** from a pattern with tokens (in place of what step 2 chose); **The date** in it rewritten
-     (found in that part, or the file's own date, written as a format, shifted); **The case** (lower, UPPER, First
-     Letters Up).
-  Then the case after any of them (Then the case), Companions (3.4), Predefined, the list.
-- Examples: the date in a name changed: Where the name, What a specific part found by `\d{4}-\d{2}-\d{2}`
-  (regular expression), How the date, written as `yyyyMMdd`. The last character of the extension upper case: Where
-  the extension, What a part by position from -1 length 1, How the case, UPPER.
-- The ways the dialog has now map onto this, and a saved rename (renames.json) in the old form is read so: "A new name
-  from a pattern" = All of it, A new text; "Change a part" = A part by position, A new text; "Replace the first match"
-  and "Replace every match" = A specific part (the first match, every match), A new text; "The date in the name" =
-  All of it, The date; "Change the case" = All of it, The case. Saved again in the new form.
-- `renamer.js` takes where, what and how in place of its one mode (frame, marked `Imostra:`; Foldex's form differs
-  from here on, said in FROM-FOLDEX.txt).
+- A rename is two texts, each with tokens, worked out for each file:
+  - **Find**: what is replaced in the file's whole name (name and extension). Its tokens are that file's own values:
+    `$B` its name, `$E` its extension, `$N` the whole name, `$B[2:3]` characters 2 to 4 of the name, `$E[-1:1]` the last
+    character of the extension. With **Regular expression** it is a pattern (`\d{4}-\d{2}-\d{2}`), tokens in it taken as
+    plain text. **Case counts**; **the first match** or **every match**. A file in which Find is not found keeps its
+    name.
+  - **Replace with**: what takes its place, with tokens (`Trip $101`, `${Date taken:yyyyMMdd}`, `$P`) and, after a
+    regular expression, its groups as `\1` to `\9` (a `$` and a number is a counter, 3.3).
+  - **Then the case**: lower, UPPER or First Letters Up, on what was put in.
+- **Change** and **How**, at the top, only fill in Find and Replace with; what they filled in can be edited after, and
+  editing it does not change them back. Change sets Find: The name `$B`, The extension `$E`, The whole name `$N`, A
+  specific part (Find emptied, the cursor in it, Regular expression offered). How sets Replace with: A new name (`$B`,
+  to be edited), The date in the name (Find a date `(\d{4})-?(\d{2})-?(\d{2})` as a regular expression, Replace with
+  `\1-\2-\3`, to be put in the order wanted), The case (Replace with the same as Find, Then the case set).
+- Examples: a date in the name from 2024-05-01 to 20240501: Find `(\d{4})-(\d{2})-(\d{2})` (regular expression),
+  Replace with `\1\2\3`. The last character of the extension upper case: Find `$E[-1:1]`, Replace with `$E[-1:1]`,
+  Then the case UPPER. All names numbered: Find `$B`, Replace with `Trip $101`.
+- Shown: Change, How, Find with its checks, Replace with with the tokens, Then the case, the counter's step (only with
+  a counter token in Replace with), Companions (3.4), Predefined, the list. The position rows ("The part", from,
+  length, from the end) and the date rows (the date from, written as, shifted) go: token parts and groups do it.
+- A saved rename (renames.json) in the old form is read into Find and Replace with: "A new name from a pattern": Find
+  `$N` or `$B` or `$E` by what it changed, Replace with its pattern; "Change a part": Find the part as `$B[from:length]`;
+  "Replace the first / every match": Find and Replace with as they were; "The date in the name": Find the date
+  pattern, Replace with its groups in its format's order (a shift: open question 1); "Change the case": Find `$B`,
+  Replace with `$B`, Then the case. Saved again in the new form.
+- `renamer.js` takes Find, Replace with and the checks in place of its modes (frame, marked `Imostra:`; Foldex's form
+  differs from here on, said in FROM-FOLDEX.txt).
 
 ### 3.8 Tests
 
 - Unit (`RenamerTests`, under Jint): `$101` with step 10; `$001` with step 1; the step for `[C]`; a sidecar given its
   picture's date taken; `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`, `${Date taken:yyyyMMdd}[1:4]`, `$[2:3]` the same as
   `$B[2:3]`, and `$B[x]` left as text.
-- Unit: each old way read as where, what, how gives the same new names as before; the date found by a regular
-  expression and rewritten; the case of a part by position.
+- Unit: each old way read into Find and Replace with gives the same new names as before; a date found by a regular
+  expression and rewritten with its groups; `$E[-1:1]` upper case; Find not found: the name kept; Change and How
+  filling in Find and Replace with.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
   its first size. "A new name from a pattern": no Find and no counter row until the name has `$1`; "Replace every
   match": Find shown. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
 
 ## 4. Open questions
 
-None.
+1. **A date shifted.** The dialog can now shift a date found in the name by days and hours (a camera clock that was
+   off). Groups cannot add to a date. Keep it as a token for the date found, `${Date found:yyyyMMdd}` with a shift
+   field, or drop shifting?
 
 ## 5. (not used)
