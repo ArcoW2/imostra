@@ -253,7 +253,7 @@ function makeView(id) {
   return kind === 'tree' ? new TreeView(id) : kind === 'log' ? new LogView(id) : kind === 'bookmarks' ? new BookmarksView(id)
     : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'palette' ? new PaletteView(id)
     : kind === 'editinfo' ? new EditInfoView(id)   // Imostra (media.js)
-    : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id) : kind === 'profiles' ? new ProfilesView(id)
+    : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id)
     : kind === 'preview' ? (layout.pane(id).info ? new InfoView(id) : new PreviewView(id))
     : kind === 'scrap' ? new ScrapView(id) : new ListView(id);
 }
@@ -2996,13 +2996,7 @@ class ProjectsView extends HostPageView {
     this.kindName = 'projects';
   }
 }
-// Manage profiles (its page profiles.html, profilespane.js; docs/plans/executed/41-PLAN-profiles.md 3.5).
-class ProfilesView extends HostPageView {
-  constructor(id) {
-    super(id, 'profiles', 'profiles.html', 'Manage profiles');
-    this.kindName = 'profiles';
-  }
-}
+// Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): Manage profiles.
 
 // Imostra: removed macros (Manage macros) and filter sets (Manage filters).
 
@@ -3010,9 +3004,9 @@ class ProfilesView extends HostPageView {
 
 // Opened again it comes forward; opened after it was closed, where it was last (docked at its place, or floating where
 // its window was, kept with the window's layout); the first time floating beside the window.
-const OnePanes = new Set(['bookmarks', 'columnsets', 'palette', 'settings', 'projects', 'profiles', 'editinfo']);   // Imostra: editinfo; macros removed
+const OnePanes = new Set(['bookmarks', 'columnsets', 'palette', 'settings', 'projects', 'editinfo']);   // Imostra: editinfo; macros removed
 // The first size of a floating one, when the default (narrow, beside the window) is too small for it: CSS px.
-const FirstSizes = { columnsets: [980, 620], settings: [760, 620], projects: [900, 600], profiles: [820, 420] };
+const FirstSizes = { columnsets: [980, 620], settings: [760, 620], projects: [900, 600] };
 const paneHomes = {};   // kind -> where it was when last closed: { floating, place, bounds }
 const paneOfKind = kind => [...views.values()].find(v => layout.pane(v.id)?.kind === kind) ?? null;
 function openOnePane(kind) {
@@ -4673,7 +4667,6 @@ const events = {
     for (const o of m.ops) logOp(o);
     settingsProblems(m);
     showProject(m.project);
-    showProfile(m.profile);
     runId = m.run;
     renames = m.renames ?? renames;
     bookmarksCame(m.bookmarks);
@@ -4699,10 +4692,6 @@ const events = {
   // A pane chosen in the Projects menu (plan 15 3.6): the focus to it, its tab shown.
   focusPane(m) { if (views.has(m.pane)) focusPane(m.pane); },
   projectList(m) { projectListCame(m.list); },
-  // The window's profile renamed or its password changed; the Profiles menu's list (plan 41 3.5).
-  profile(m) { showProfile(m.profile); },
-  profileList(m) { profileListCame(m.list); },
-  profiles(m) { paneOfKind('profiles')?.fromHost(m); },   // for a Manage profiles pane in it
   // The Settings and Manage projects panes (plan 14 3.7): the host's answer to one, and what it tells them unasked.
   paneHost(m) { views.get(m.pane)?.fromHost?.(m.msg); },
   projects(m) { paneOfKind('projects')?.fromHost(m); },
@@ -4720,7 +4709,6 @@ const events = {
     settingsProblems(m);
     paneOfKind('settings')?.fromHost(m);
     paneOfKind('projects')?.fromHost(m);
-    paneOfKind('profiles')?.fromHost(m);
     logPane?.render();   // its lines as logDetail says
   },
   open(m) {

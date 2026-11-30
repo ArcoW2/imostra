@@ -11,8 +11,6 @@ src/Frame/KeysFile.cs <- src/KeysFile.cs
 src/Frame/MainForm.cs <- src/MainForm.cs
 src/Frame/PaneForm.cs <- src/PaneForm.cs
 src/Frame/PaneHosts.cs <- src/PaneHosts.cs
-src/Frame/ProfileProcesses.cs <- src/ProfileProcesses.cs
-src/Frame/ProfileStore.cs <- src/ProfileStore.cs
 src/Frame/Program.cs <- src/Program.cs
 src/Frame/ProjectStore.cs <- src/ProjectStore.cs
 src/Frame/RenamesFile.cs <- src/RenamesFile.cs
@@ -105,9 +103,6 @@ src/web/frame/preview.html <- src/web/preview.html
 src/web/frame/previewdoc.css <- src/web/previewdoc.css
 src/web/frame/previewfind.js <- src/web/previewfind.js
 src/web/frame/previewpane.js <- src/web/previewpane.js
-src/web/frame/profiles.css <- src/web/profiles.css
-src/web/frame/profiles.html <- src/web/profiles.html
-src/web/frame/profilespane.js <- src/web/profilespane.js
 src/web/frame/projectmenu.js <- src/web/projectmenu.js
 src/web/frame/projects.css <- src/web/projects.css
 src/web/frame/projects.html <- src/web/projects.html
@@ -370,7 +365,6 @@ tests/Imostra.Tests/LinksTests.cs <- tests/Foldex.Tests/LinksTests.cs
 tests/Imostra.Tests/LookTests.cs <- tests/Foldex.Tests/LookTests.cs
 tests/Imostra.Tests/OwnPreviewTests.cs <- tests/Foldex.Tests/OwnPreviewTests.cs
 tests/Imostra.Tests/PanesTests.cs <- tests/Foldex.Tests/PanesTests.cs
-tests/Imostra.Tests/ProfileStoreTests.cs <- tests/Foldex.Tests/ProfileStoreTests.cs
 tests/Imostra.Tests/ProgramTests.cs <- tests/Foldex.Tests/ProgramTests.cs
 tests/Imostra.Tests/ProjectStoreTests.cs <- tests/Foldex.Tests/ProjectStoreTests.cs
 tests/Imostra.Tests/RenamerTests.cs <- tests/Foldex.Tests/RenamerTests.cs

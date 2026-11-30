@@ -228,7 +228,6 @@ function keepForPages(m) {
   else if (m.event === 'renames') pageHello.renames = m.renames;
   else if (m.event === 'linkSource') pageHello.linkSource = m.kind ? { kind: m.kind, path: m.path } : null;
   else if (m.event === 'project') pageHello.project = m.project;
-  else if (m.event === 'profile') pageHello.profile = m.profile;
 }
 
 // An event of the host for the panes' pages too (PageEvents).

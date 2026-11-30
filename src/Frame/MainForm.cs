@@ -86,18 +86,12 @@ sealed class MainForm : Form
 
     string projectDisplay = "";
 
-    /// <summary>The title: Imostra, then the window's profile when it is not Default (docs/plans/executed/41-PLAN-profiles.md
-    /// 3.5) and its project: "Work/Project 1 - Imostra", "Project 1 - Imostra" in Default.</summary>
+    /// <summary>The title: its project, then Imostra: "Project 1 - Imostra" (Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): the profile).</summary>
     public void ShowProject(string display)
     {
         projectDisplay = display;
-        var profile = AppHost.Profile == ProfileStore.Default ? "" : AppHost.ProfileName;
-        var what = profile.Length > 0 && display.Length > 0 ? $"{profile}/{display}" : profile + display;
-        Text = what.Length > 0 ? $"{what} - Imostra" : "Imostra";
+        Text = display.Length > 0 ? $"{display} - Imostra" : "Imostra";
     }
-
-    /// <summary>The profile renamed: the title again.</summary>
-    public void Retitle() => ShowProject(projectDisplay);
 
     void AddBrowser()
     {
@@ -785,20 +779,7 @@ sealed class MainForm : Form
             case "projectCommand":
                 app.ProjectCommand(this, msg["kind"]!.GetValue<string>(), msg);
                 break;
-            // The Profiles menu (docs/plans/executed/41-PLAN-profiles.md 3.5): its list, a password before a change, a command.
-            case "profiles":
-                Post(new JsonObject { ["event"] = "profileList", ["list"] = AppHost.ProfileList() });
-                break;
-            case "profileUnlock":
-                Post(new JsonObject
-                {
-                    ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
-                    ["yes"] = app.ProfileUnlock(this, msg["profile"]!.GetValue<int>(), msg["always"]?.GetValue<bool>() == true),
-                });
-                break;
-            case "profileCommand":
-                app.ProfileCommand(this, msg["kind"]!.GetValue<string>(), msg);
-                break;
+            // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): profiles, profileUnlock, profileCommand.
             // What a Settings or Manage projects pane of this window asks of the host (PaneHosts; plan 14 3.7): the
             // answers back to that pane through this window's page.
             case "paneHost":
@@ -808,7 +789,6 @@ sealed class MainForm : Form
                 var asked = (JsonObject)msg["msg"]!.DeepClone();
                 var page = msg["page"]?.GetValue<string>();
                 if (page == "settings") PaneHosts.Settings(app, this, asked, Reply);
-                else if (page == "profiles") PaneHosts.Profiles(app, this, asked, Reply);
                 else PaneHosts.Projects(app, this, asked, Reply);
                 break;
             }
@@ -1237,7 +1217,6 @@ sealed class MainForm : Form
             ["doubleClickTime"] = SystemInformation.DoubleClickTime,
             ["inFront"] = InFront(),
             ["project"] = app.ProjectInfo(this),
-            ["profile"] = AppHost.ProfileInfo(),
             ["ops"] = new JsonArray(app.FileOps.All.Select(o => (JsonNode)o.ToJson()).ToArray()),
             ["bookmarks"] = app.BookmarksJson(),
             ["run"] = AppHost.RunId,

@@ -115,12 +115,7 @@ const RIBBON_ICONS = (() => {
     'projects.menu': ['Projects', p(projects)],
     'project.new': ['New project', p('M1.5 3.5h4.5l1.5 1.5h7V8M1.5 3.5v10H9M4 9h4') + plus(12, 12)],
     'project.rename': ['Rename project', p('M1.5 3.5h4.5l1.5 1.5h7V7M1.5 3.5v10H7M4 9h4') + p(pencil)],
-    // Profiles (docs/plans/executed/41-PLAN-profiles.md 3.5): a person, small at the left where something is added.
-    'profiles.menu': ['Profiles', '<circle cx="8" cy="5" r="3"/>' + p('M2.5 14.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5')],
-    'profile.copy': ['Copy profile', '<circle cx="6" cy="4.5" r="2.5"/>' + p('M1.5 12c0-2.7 2-4.5 4.5-4.5') + p('M8.5 8.5h6v6h-6z')],
-    'profile.rename': ['Rename profile', '<circle cx="6" cy="4.5" r="2.5"/>' + p('M1.5 13c0-2.9 2-5 4.5-5') + p(pencil)],
-    'profile.password': ['Profile password', p('M4 7.5h8v7H4z') + p('M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5') + dot(8, 11)],
-    'profile.close': ['Close profile', '<circle cx="6" cy="4.5" r="2.5"/>' + p('M1.5 13c0-2.9 2-5 4.5-5') + p('M10 9.5l4 4M14 9.5l-4 4')],
+    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2).
     'layout.saveDefault': ['Save layout as default', p('M2.5 2.5h9l2 2v9h-11zM5 2.5v3.5h5.5V2.5M4.5 13.5V9.5h7v4')],
     'layout.resetDefault': ['Reset layout', p(undo)],
     'layout.preset default': ['Default', win + p('M6 2.5v11M6 8h8.5')],
@@ -154,16 +149,13 @@ const RIBBON_ICONS = (() => {
     // of the font's box counted.
     commands: ['All actions and keys', t(0.44, 13.37, 15.12, 'F1', 700), t(2.58, 13.1, 10.85, 'F1', 700)],
     projects: ['Manage projects', p(projects), p('M3.2 6h3l1 1h5.3v5.8H3.2zM5 10.2h6')],
-    profiles: ['Manage profiles', '<circle cx="8" cy="5" r="3"/>' + p('M2.5 14.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5'),
-      '<circle cx="8" cy="7.6" r="1.6"/>' + p('M5 12.8c0-1.9 1.3-3.2 3-3.2s3 1.3 3 3.2')],
   };
   return { buttons, panels };
 })();
 
 // The actions that show a pane or open a window: its icon (plan 14 3.7's list of panes and windows).
 const RIBBON_PANEL_ACTIONS = { 'preview.toggle': 'preview', 'info.toggle': 'info', 'log.toggle': 'log', palette: 'commands',
-  'settings.open': 'settings', 'projects.manage': 'projects', 'columns.manage': 'cols', 'bookmarks.manage': 'bm',
-  'profiles.manage': 'profiles' };   // Imostra: macros and filter sets removed
+  'settings.open': 'settings', 'projects.manage': 'projects', 'columns.manage': 'cols', 'bookmarks.manage': 'bm' };   // Imostra: macros, filter sets and profiles removed
 
 function ribbonIconSvg(body, size, panel, small) {
   const px = size === 'large' ? 32 : 16, w = size === 'large' ? 1 : 1.4;
