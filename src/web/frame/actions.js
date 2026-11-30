@@ -262,57 +262,16 @@ action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane
 action('hidden.toggle', { title: 'Hidden items', hint: 'hidden and system files and folders in the active pane (its own choice; the setting is for the others)',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView),
   checked: () => !!activePane && showsHidden(activePane), run: () => setPaneHidden(activePane, !showsHidden(activePane)) });
-// Filter sets (docs/plans/executed/32-PLAN-filter-sets.md 3.7, 3.8).
-const filterable = () => !!activePane && !!views.get(activePane) && !(views.get(activePane) instanceof PreviewView) && !(views.get(activePane) instanceof PageView);
-action('pane.filter', { title: 'Filter...', hint: 'the active pane\'s filter set, in Manage filters: lines on any column, and / or, brackets', group: 'view',
-  enabled: filterable, run: () => openManageFilters(activePane) });
-const filtersMenu = () => [
-  { label: 'None', checked: !paneFilterSet(activePane), enabled: filterable(), run: () => setPaneFilter(activePane, null) },
-  ...(filterSets.temp?.lines?.length ? [{ label: '(temp)', checked: !!paneFilterSet(activePane)?.temp, enabled: filterable(),
-    run: () => setPaneFilter(activePane, { temp: true, lines: filterSets.temp.lines }) }] : []),
-  ...filterSets.sets.map(s => ({ label: s.name, key: s.key ?? '', checked: paneFilterSet(activePane)?.name === s.name, enabled: filterable(),
-    run: () => setPaneFilter(activePane, { name: s.name, lines: s.lines }) })),
-  '-', { label: 'Manage filters...', run: () => openManageFilters(filterable() ? activePane : null) }];
-action('filters.list', { title: 'Filters', hint: 'the kept filter sets: one chosen filters the active pane', group: 'view',
-  dropDownOnly: true, dropDown: () => filtersMenu(), run: () => {
-    const r = (views.get(activePane)?.body ?? document.body).getBoundingClientRect();
-    openMenu(r.left, r.top, filtersMenu());
-  } });
-action('filters.manage', { title: 'Manage filters', hint: 'the kept filter sets: make, change, name, a key, the defaults for new panes', group: 'view',
-  run: () => openManageFilters(filterable() ? activePane : null) });
-// Esc in a pane: the search bar's filter emptied; without one, the pane's filter switched off (as Filter on or off does
-// when it is on), and on again by the next Esc when an Esc switched it off (escapedFilters: the panes whose filter it
-// did); a filter switched off another way stays off.
-const escapedFilters = new Set();
-action('filters.escape', { title: 'Clear the filter', hint: "the search bar's filter of the active pane emptied; with none, the pane's filter switched off; the next Esc on again",
-  group: 'view', enabled: () => {
-    if (!activePane) return false;
-    const set = paneFilterSet(activePane);
-    return paneSearch.has(activePane) || filterable() && !!set && (!set.off || escapedFilters.has(activePane));
-  },
+// Imostra: removed filter sets (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Esc in a pane: the typed text that filters it emptied (search.js). Kept under its name, so Esc keeps its key and a
+// pane's page still hands Esc to the window (media.js: Esc twice closes the window).
+action('filters.escape', { title: 'Clear the filter', hint: "the typed text that filters the active pane emptied",
+  group: 'view', enabled: () => !!activePane && paneSearch.has(activePane),
   run: () => {
-    if (paneSearch.has(activePane)) {
-      // As the bar's own Esc: its text gone too (a bar with the keyboard keeps what it shows), the keyboard to the pane.
-      setSearch(activePane, '');
-      for (const box of searchBoxes()) box.value = '';
-      showSearch('');
-      return views.get(activePane)?.body.focus();
-    }
-    const set = paneFilterSet(activePane);
-    if (!set) return;
-    if (set.off) escapedFilters.delete(activePane);
-    else escapedFilters.add(activePane);
-    togglePaneFilter(activePane);
+    setSearch(activePane, '');
+    showSearch('');
+    return views.get(activePane)?.body.focus();
   } });
-action('filters.toggle', { title: 'Filter on or off', hint: 'the active pane\'s filter switched off (every item shown) or on again', group: 'view',
-  enabled: () => filterable() && !!paneFilterSet(activePane), checked: () => !!paneFilterSet(activePane) && !paneFilterSet(activePane).off,
-  run: () => {
-    escapedFilters.delete(activePane);   // switched by hand: Esc no longer switches it back on
-    togglePaneFilter(activePane);
-  } });
-// A kept set's key (Manage filters): that set on the active pane.
-action('filters.apply', { title: 'Filter by a kept set', group: 'view', enabled: params => filterable() && !!keptFilter(params[0]),
-  variantTitles: {}, run: params => { const s = keptFilter(params[0]); if (s) setPaneFilter(activePane, { name: s.name, lines: s.lines }); } });
 
 // ---------- Imostra ----------
 

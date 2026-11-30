@@ -71,9 +71,4 @@ function scrapsAfterRestart(panes, areaOf) {
 
 // Imostra: removed search (SearchDefaults).
 
-// The regular expression a Containing text is searched with (plan 20 3.1), built here as LexPen's page builds its
-// FolderSearch's, so the search (.NET) and the preview's find bar (JavaScript) agree on what matches; null: no text.
-// `mode`: "normal" (a filter's wildcards: * any run, ? one character, ; between alternatives; within one line),
-// "verbatim" (every character itself) or "regex". `word`: whole words only.
-// (filters.js filterTextPattern: one builder for Find's text and a filter's Contents line.)
-const searchExpression = (text, mode = 'normal', word = false) => filterTextPattern(text, mode, word);
+// Imostra: removed search and filter sets (searchExpression).

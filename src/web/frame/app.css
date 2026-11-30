@@ -529,22 +529,6 @@ body[data-focus-away] .pane.active > .head {
 
 .pane:not(.child) > .head .pane-name { flex: 1; max-width: none; }
 
-/* Its filter set (app.js drawHead; plan 32 3.6): first, in italic between brackets, a click switching it; dimmed while
-   off. It gives way first: at most a third of the head, down to "[..." when narrow. */
-.pane > .head .filter-name {
-  flex: 0 1 auto;
-  max-width: 33%;
-  min-width: 2.2em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  font-style: italic;
-  cursor: pointer;
-}
-
-.pane > .head .filter-name.off { opacity: 0.45; }
-.pane > .head .filter-name:hover { text-decoration: underline; }
-
 /* The title as a path (app.js headTitle; plan 29): each folder before the one shown a button, "..." the ones left out. */
 .pane > .head .crumb:not(.here) {
   cursor: pointer;
@@ -1199,68 +1183,9 @@ dialog.pick-column { width: 26em; }
 .manage-sets .setfolders { color: var(--fg-dim); max-height: 8em; overflow: auto; }
 .manage-sets .setfolders button { margin-left: 6px; }
 
-/* Manage filters (filters.html, filterspane.js; plan 32 3.3): as Manage column sets; the lines in a list (And / Or,
-   brackets, Not, what it tests), under them the line chosen; a field's list with a tortoise for the slow ones. */
-.filters-page .cs-set > .bm-body { flex: 0 1 auto; min-height: 7em; max-height: 40%; }
-.fl-linerow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.fl-linerow select { padding: 0 2px; }
-.fl-linerow .fl-join { width: 4.6em; flex: none; box-sizing: border-box; }
-.fl-indent { flex: none; }   /* a step per bracket open before the line (filterspane.js drawLines) */
-.fl-bracket { width: 3.4em; flex: none; font-family: Consolas, monospace; }
-.fl-bracket.fl-wrong { outline: 2px solid var(--warning); outline-offset: 0; }   /* a bracket missing here */
-/* Not: a toggle in its own column; dimmed while off, the accent while on. */
-.fl-not { flex: none; width: 3.4em; padding: 0 2px; border: 1px solid var(--border); border-radius: 3px; background: none;
-  color: var(--fg-dim); font: inherit; cursor: pointer; }
-.fl-not:hover { background: var(--hover); }
-.fl-not.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
-.fl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 4px; }
-.fl-editor { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 2px; border-top: 1px solid var(--border); }
-.fl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.fl-row .cs-caption { min-width: 5.5em; }
-.fl-check { white-space: nowrap; }
-/* A field's condition and its "or ... is empty": one box under the field, so they read as the value's. */
-.fl-cond { display: flex; flex-direction: column; gap: 6px; margin-left: 1.2em; padding: 6px 8px; border-left: 2px solid var(--border); }
-.fl-setextra { display: flex; flex-direction: column; gap: 6px; }
-/* Imostra: removed macros. */
-.mc-editor:focus-within { border-color: var(--accent); }
-.mc-comment { color: var(--fg-dim); font-style: italic; }
-.mc-text { color: color-mix(in srgb, #c0612b 75%, var(--fg)); }
-.mc-sys { color: color-mix(in srgb, #8b4fc6 75%, var(--fg)); }
-.mc-var { color: color-mix(in srgb, #1f8a70 75%, var(--fg)); }
-.mc-label { color: var(--accent); font-weight: 600; }
-.mc-number { color: color-mix(in srgb, #2f7fbf 75%, var(--fg)); }
-.mc-word { color: var(--accent); font-weight: 600; }
-.mc-function { color: color-mix(in srgb, #9a7b00 75%, var(--fg)); }
-.mc-field { color: color-mix(in srgb, #1f8a70 60%, var(--fg)); }
-.mc-problems { max-height: 7em; overflow: auto; font-size: 0.92em; }
-.mc-problem.error { color: var(--warning); }
-.mc-problem.warning { color: var(--fg-dim); }
-.mc-texthead { justify-content: space-between; }
-.mc-run { width: 640px; }
-.mc-run .find-row input:not([type=checkbox]) { flex: 1; }
+/* Imostra: removed macros, Manage filters and Find (docs/plans/05-PLAN-frame-trim.md 3.2). */
 
-/* The temporary filter (filterspane.js): "(temp)" in italic, in the list and as its name's placeholder, until it is saved. */
-.fl-temprow .cs-name { font-style: italic; }
 .cs-setname { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.fl-name { width: 20em; font-weight: 600; }
-.fl-tempname::placeholder { font-style: italic; font-weight: 400; }
-.fl-key { color: var(--fg-dim); font-size: 0.9em; margin-left: auto; }
-.fl-marks { color: var(--accent); font-size: 0.85em; }
-.fl-note { color: var(--fg-dim); }
-.fl-problem { color: var(--warning); }
-.fl-problem[hidden] { display: none; }
-.fl-warn { color: var(--warning); }
-.fl-attrs { gap: 6px 14px; }
-.fl-attr { white-space: nowrap; }
-.fl-date { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.fl-date input[type=number] { width: 4.5em; }
-.fl-picker { position: relative; display: inline-block; }
-.fl-picker > input { width: 18em; }
-.fl-fieldlist { position: absolute; left: 0; top: 100%; z-index: 30; width: 22em; max-height: 18em; overflow: auto;
-  background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
-.fl-fieldlist[hidden] { display: none; }
-.fl-fieldrow { display: flex; align-items: center; gap: 4px; padding: 2px 6px; white-space: nowrap; cursor: default; }
-.fl-fieldrow.hot { background: var(--select); }
 /* The tortoise of a slow field: always its room, so the names after it start at the same place (empty: no mark). */
 .fl-slow { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--fg-dim); }
 .fl-slow svg { width: 14px; height: 14px; }
@@ -2301,9 +2226,4 @@ body[data-pane-inert-child] .pane:is(.tree, .list).child:not(.active) > .body * 
 /* Windows' preview as a picture of itself while a dialog or menu is over it (app.js previewCoverCheck). */
 .preview-cover { position: absolute; left: 0; top: var(--pv-bar-h); width: 100%; height: calc(100% - var(--pv-bar-h)); pointer-events: none; }
 
-/* A tree's folder while the host does not yet know whether something under it passes the filter (plan 36 3.7). */
-.row.filter-unknown { opacity: .5; }
 
-/* The Find dialog's rules: the chosen filter set's lines in short (find.js). */
-/* Three lines high whatever is chosen (more scroll), so the dialog's window, sized when it opens, keeps fitting. */
-.find-rules { padding-left: 88px; font-size: .9em; opacity: .8; height: 3.9em; overflow-y: auto; }

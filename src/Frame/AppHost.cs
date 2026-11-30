@@ -138,8 +138,7 @@ sealed class AppHost : ApplicationContext
     // One read per folder (docs/plans/executed/24-PLAN-folder-cache.md): the folder cache for every window, the folders you use
     // (for read-ahead), read-ahead itself; Windows' low-memory notice checked now and then.
     public Shell.FolderCache Cache { get; }
-    /// <summary>The panes' filters worked out in the background, their results kept in the cache (plan 36).</summary>
-    public Shell.FilterJobs Filters { get; }
+    // Imostra: removed filter sets (Filters).
     /// <summary>Network and its machines, known at once and listed again in the background (Shell/PlaceCache.cs).</summary>
     public Shell.PlaceCache Places { get; }
     /// <summary>Folder sizes worked out in the background, kept current while Imostra runs (plan 37).</summary>
@@ -215,18 +214,6 @@ sealed class AppHost : ApplicationContext
                 }));
         }
         Cache = new Shell.FolderCache((folder, names) => Changed(folder, names?.Select(n => Path.Combine(folder, n))));
-        Filters = new Shell.FilterJobs(Cache)
-        {
-            // Every window's trees ask again for the folders whose filter answers went (plan 36 3.7).
-            Stale = chain =>
-            {
-                foreach (var w in windows.ToList())
-                    if (w.IsHandleCreated) w.BeginInvoke(() => w.Tell(new JsonObject
-                    {
-                        ["event"] = "filterStale", ["folders"] = new JsonArray([.. chain.Select(n => JsonValue.Create(n))]),
-                    }));
-            },
-        };
         Places = new Shell.PlaceCache((place, ids) => Changed(place, ids));
         // Sizes known or gone: every window (its panes' pages too) shows them where the folder is.
         Sizes = new Shell.FolderSizes(Cache, told =>
@@ -288,7 +275,7 @@ sealed class AppHost : ApplicationContext
     public void StartReadAhead()
     {
         if (readAhead is not null) return;
-        readAhead = new Shell.ReadAhead(Cache, Use, Filters);
+        readAhead = new Shell.ReadAhead(Cache, Use);
         readAhead.Start();
     }
 
@@ -392,13 +379,7 @@ sealed class AppHost : ApplicationContext
 
     // Imostra: removed search (SaveSearches).
 
-    /// <summary>The kept filter sets' filters.json written (docs/plans/executed/32-PLAN-filter-sets.md 3.4); every window
-    /// gets them again.</summary>
-    public void SaveFilters(JsonNode filters)
-    {
-        var message = new JsonObject { ["event"] = "filters", ["filters"] = FiltersFile.Save(DataDir, filters) };
-        foreach (var w in windows) w.Tell((JsonObject)message.DeepClone());
-    }
+    // Imostra: removed filter sets (SaveFilters).
 
     // Imostra: removed macros (SaveMacros).
 

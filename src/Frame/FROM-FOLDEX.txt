@@ -7,7 +7,6 @@ src/Frame/Bookmarks.cs <- src/Bookmarks.cs
 src/Frame/ColumnSetsFile.cs <- src/ColumnSetsFile.cs
 src/Frame/DataFolder.cs <- src/DataFolder.cs
 src/Frame/ElevatedHelper.cs <- src/ElevatedHelper.cs
-src/Frame/FiltersFile.cs <- src/FiltersFile.cs
 src/Frame/Fonts.cs <- src/Fonts.cs
 src/Frame/KeysFile.cs <- src/KeysFile.cs
 src/Frame/ListerHelper.cs <- src/ListerHelper.cs
@@ -24,8 +23,6 @@ src/Frame/SettingsFile.cs <- src/SettingsFile.cs
 src/Frame/Shell/Drives.cs <- src/Shell/Drives.cs
 src/Frame/Shell/FileDetails.cs <- src/Shell/FileDetails.cs
 src/Frame/Shell/FileOps.cs <- src/Shell/FileOps.cs
-src/Frame/Shell/FilterEngine.cs <- src/Shell/FilterEngine.cs
-src/Frame/Shell/FilterJobs.cs <- src/Shell/FilterJobs.cs
 src/Frame/Shell/FolderCache.cs <- src/Shell/FolderCache.cs
 src/Frame/Shell/FolderSizes.cs <- src/Shell/FolderSizes.cs
 src/Frame/Shell/FolderUse.cs <- src/Shell/FolderUse.cs
@@ -46,7 +43,6 @@ src/Frame/Shell/ShellMenu.cs <- src/Shell/ShellMenu.cs
 src/Frame/Shell/ShellNative.cs <- src/Shell/ShellNative.cs
 src/Frame/Shell/ShellProps.cs <- src/Shell/ShellProps.cs
 src/Frame/Shell/StaWorker.cs <- src/Shell/StaWorker.cs
-src/Frame/Shell/TextSearch.cs <- src/Shell/TextSearch.cs
 src/Frame/Shell/Thumbnails.cs <- src/Shell/Thumbnails.cs
 src/Frame/Shell/Viewers.cs <- src/Shell/Viewers.cs
 src/Frame/ThemeFile.cs <- src/ThemeFile.cs
@@ -93,9 +89,7 @@ src/web/frame/dialog.css <- src/web/dialog.css
 src/web/frame/dialog.html <- src/web/dialog.html
 src/web/frame/dialogpage.js <- src/web/dialogpage.js
 src/web/frame/docks.js <- src/web/docks.js
-src/web/frame/filters.html <- src/web/filters.html
 src/web/frame/filters.js <- src/web/filters.js
-src/web/frame/filterspane.js <- src/web/filterspane.js
 src/web/frame/hostpane.js <- src/web/hostpane.js
 src/web/frame/index.html <- src/web/index.html
 src/web/frame/keys.js <- src/web/keys.js
@@ -373,8 +367,6 @@ tests/Imostra.Tests/DataFolderTests.cs <- tests/Foldex.Tests/DataFolderTests.cs
 tests/Imostra.Tests/DatesTests.cs <- tests/Foldex.Tests/DatesTests.cs
 tests/Imostra.Tests/DocksTests.cs <- tests/Foldex.Tests/DocksTests.cs
 tests/Imostra.Tests/FileOpsTests.cs <- tests/Foldex.Tests/FileOpsTests.cs
-tests/Imostra.Tests/FilterResultsTests.cs <- tests/Foldex.Tests/FilterResultsTests.cs
-tests/Imostra.Tests/FiltersTests.cs <- tests/Foldex.Tests/FiltersTests.cs
 tests/Imostra.Tests/FolderCacheTests.cs <- tests/Foldex.Tests/FolderCacheTests.cs
 tests/Imostra.Tests/FolderSizesTests.cs <- tests/Foldex.Tests/FolderSizesTests.cs
 tests/Imostra.Tests/Imostra.Tests.csproj <- tests/Foldex.Tests/Foldex.Tests.csproj
@@ -392,7 +384,6 @@ tests/Imostra.Tests/ScrapTests.cs <- tests/Foldex.Tests/ScrapTests.cs
 tests/Imostra.Tests/SearchTests.cs <- tests/Foldex.Tests/SearchTests.cs
 tests/Imostra.Tests/SettingsFileTests.cs <- tests/Foldex.Tests/SettingsFileTests.cs
 tests/Imostra.Tests/ShellTests.cs <- tests/Foldex.Tests/ShellTests.cs
-tests/Imostra.Tests/TextSearchTests.cs <- tests/Foldex.Tests/TextSearchTests.cs
 tests/Imostra.Tests/ThemeFileTests.cs <- tests/Foldex.Tests/ThemeFileTests.cs
 tests/Imostra.Tests/ThumbnailTests.cs <- tests/Foldex.Tests/ThumbnailTests.cs
 tests/Imostra.Tests/ViewersTests.cs <- tests/Foldex.Tests/ViewersTests.cs

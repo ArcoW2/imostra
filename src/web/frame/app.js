@@ -233,154 +233,13 @@ const showsHidden = id => layout.pane(id)?.hidden ?? !!settings.showHidden;
 const shownName = x => settings.showExtensions === false && x.folder === false && x.name?.lastIndexOf('.') > 0
   ? x.name.slice(0, x.name.lastIndexOf('.')) : x.name;
 
-// ---------- Filter sets (docs/plans/executed/32-PLAN-filter-sets.md; the rules: filters.js) ----------
-
-// The kept sets and the defaults (filters.json, from the host: hello, the event filters).
-let filterSets = { sets: [], temp: { lines: [] }, rootDefault: null, childDefault: null };
-// A field's kind for its conditions.
-const filterKindOf = id => filterKind(id, columnInfo(id).kind);
-// A pane's set: its own (filterSet), or the wildcards of a filter of before plan 32 (filter) as a set; null: none.
-function paneFilterSet(id) {
-  const pane = layout.pane(id);
-  return pane?.filterSet ?? (pane?.filter ? filterOfPattern(pane.filter) : null);
-}
-const paneFilterTest = id => filterTestOf(paneFilterSet(id), filterKindOf);
-// The fields its set reads that are not in the listing (Windows' properties, the Git status, GPS), while it is on.
-const paneFilterFields = id => {
-  const set = paneFilterSet(id);
-  return set && !set.off ? [...new Set(set.lines.map(l => l.field).filter(slowField))] : [];
-};
-const keptFilter = name => filterSets.sets.find(s => s.name.toLowerCase() === String(name ?? '').toLowerCase());
-
-// A pane filtered by `set` (a kept one: a copy with its name; null: none), shown again at once: a tree folds again, a
-// list filters what it read (in its page for a pane of a page of its own: the call carries the pane).
-function setPaneFilter(id, set) {
-  const pane = layout.pane(id), v = views.get(id);
-  if (!pane || !v || v instanceof PreviewView) return;
-  delete pane.filter;
-  if (set?.lines?.length) pane.filterSet = JSON.parse(JSON.stringify(set));
-  else delete pane.filterSet;
-  v.filterChanged?.();
-  drawHeads();
-  tellLayout();
-  ribbonRefresh();
-  if (filtersFor?.id === id) paneOfKind('filters')?.render();   // Manage filters, opened for it, sees it
-}
-
-// Its filter off and on (a click on its [name] in the head, filters.toggle): the same set.
-function togglePaneFilter(id) {
-  const set = paneFilterSet(id);
-  if (set) setPaneFilter(id, { ...set, off: !set.off });
-}
-
-// A new pane gets the default for its sort (3.5): a root's or a child's (a tab is a child), once, when it is made.
-function defaultFilterFor(id) {
-  const pane = layout.pane(id);
-  if (!pane || pane.kind === 'preview' || pane.kind === 'scrap') return;
-  const set = keptFilter(pane.source === null ? filterSets.rootDefault : filterSets.childDefault);
-  if (set) pane.filterSet = JSON.parse(JSON.stringify({ name: set.name, lines: set.lines }));
-}
-
-// Manage filters (FiltersView; its page filterspane.js), opened for a pane (Filter..., the pane menu): that pane's set
-// with it, chosen; Cancel there puts back what it had now.
-let filtersFor = null;   // { id, before }: the pane it was opened for
-function openManageFilters(paneId = null) {
-  const v = paneId ? views.get(paneId) : null;
-  filtersFor = v && !(v instanceof PreviewView) && layout.pane(paneId) ? { id: paneId, before: paneFilterSet(paneId) } : null;
-  // A filter of the pane without a name (a wildcard one of before, one of a version before the temporary one) becomes the
-  // temporary filter, so changing it there still filters the pane at once.
-  const own = filtersFor && paneFilterSet(paneId);
-  if (own?.lines?.length && !own.name && !own.temp) {
-    filterSets = { ...filterSets, temp: { lines: own.lines } };
-    post({ op: 'filtersSave', filters: filterSets });
-    setPaneFilter(paneId, { temp: true, lines: own.lines, ...(own.off ? { off: true } : {}) });   // its page told too
-  }
-  askPropList().then(() => paneOfKind('filters')?.render());
-  openOnePane('filters');
-  paneOfKind('filters')?.render(true);
-}
-
-// What its page is sent: the kept sets, the fields there are (Imostra's own columns and Windows' properties, with their
-// filter kind and whether they are slow), the pane it is for with its set.
-function filtersForPage(view, paneFirst = false) {
-  const field = (id, title, kind) => ({ id, title, kind: filterKind(id, kind), slow: slowField(id) });
-  // Contents (plan 20 3.2) and the full path: no column, fields of a filter only.
-  const fields = [...OwnColumns.map(c => field(c.id, c.title, c.kind)), ...FilterOnlyFields.map(f => field(f.id, f.title, f.kind)),
-    ...(propList ?? []).map(p => field(p.name, p.title, p.kind))];
-  const p = filtersFor && layout.pane(filtersFor.id) ? filtersFor : null;
-  return { kind: 'filters', filters: filterSets, fields, split: layout.pane(view.id)?.split,
-    pane: p ? { id: p.id, title: views.get(p.id)?.tabTitle() ?? p.id, set: paneFilterSet(p.id), before: p.before } : null, paneFirst };
-}
-
-// What its page asks.
-async function filtersPageAsks(view, m) {
-  switch (m.kind) {
-    case 'apply': return setPaneFilter(m.id, m.set);
-    case 'save':
-      // The temporary filter saved under a name: the panes using it use that name now.
-      if (m.tempNamed) for (const [id, pane] of layout.panes) if (pane.filterSet?.temp) {
-        const { temp, ...rest } = pane.filterSet;
-        pane.filterSet = { ...rest, name: m.tempNamed };
-        views.get(id)?.filterChanged?.();
-      }
-      // A kept set renamed: the panes using it keep using it, by its new name.
-      if (m.renamed) for (const [id, pane] of layout.panes) if (pane.filterSet?.name?.toLowerCase() === m.renamed[0].toLowerCase()) {
-        pane.filterSet = { ...pane.filterSet, name: m.renamed[1] };
-        views.get(id)?.filterChanged?.();
-      }
-      return post({ op: 'filtersSave', filters: m.filters });
-    case 'setKey': {
-      const clash = m.key && filterKeyClash(m.key, m.name);
-      if (clash) return view.send({ kind: 'keyRefused', key: 'keyRefused', text: clash });
-      view.send({ kind: 'keyRefused', key: 'keyRefused', text: '' });
-      return post({ op: 'filtersSave', filters: { ...filterSets, sets: filterSets.sets.map(s => s.name === m.name ? { ...s, key: m.key ?? undefined } : s) } });
-    }
-    case 'split':
-      layout.pane(view.id).split = m.at;
-      return tellLayout();
-    case 'close': return closePane(view.id);
-    case 'ask': {
-      const value = m.what === 'yes' ? await askYes(m.title) : await askText(m.title, m.value ?? '');
-      return view.send({ kind: 'answer', key: `answer:${m.req}`, req: m.req, value });
-    }
-  }
-}
-
-// What already has a key a kept set is to get (keys.json, a bookmark, another set): a line saying so, or ''.
-function filterKeyClash(key, name) {
-  const first = key.includes(', ') ? key.split(', ')[0] : null;
-  for (const [k, call] of keys.bindings) {
-    if (call[0] === 'filters.apply' && String(call[1]).toLowerCase() === name.toLowerCase()) continue;
-    const what = call[0] === 'filters.apply' ? `the filter set ${call[1]}`
-      : call[0].startsWith('bookmarks.open') ? 'a bookmark' : actionTitle(call[0], call.slice(1));
-    if (k === key || first && k === first || !first && k.startsWith(key + ', ')) return `${k} is ${what}: not taken.`;
-  }
-  return '';
-}
-
-// The kept sets came or changed: a pane using one by name follows it (removed: it keeps its lines, without the name).
-function filterSetsCame(m) {
-  filterSets = m ?? filterSets;
-  filterSets.temp ??= { lines: [] };
-  for (const [id, pane] of layout.panes) {
-    if (!pane.filterSet?.name && !pane.filterSet?.temp) continue;
-    // A pane using the temporary filter follows it too.
-    const kept = pane.filterSet.temp ? null : keptFilter(pane.filterSet.name);
-    const next = pane.filterSet.temp ? { ...pane.filterSet, lines: filterSets.temp.lines }
-      : kept ? { ...pane.filterSet, name: kept.name, lines: kept.lines } : { ...pane.filterSet, name: undefined };
-    if (JSON.stringify(next) === JSON.stringify(pane.filterSet)) continue;
-    pane.filterSet = JSON.parse(JSON.stringify(next));
-    if (!PanePage || id === PanePage) views.get(id)?.filterChanged?.();
-  }
-  buildKeys();   // their keys (keys.js)
-  if (!PanePage) { drawHeads(); paneOfKind('filters')?.render(); }
-}
+// Imostra: removed filter sets (docs/plans/05-PLAN-frame-trim.md 3.2).
 
 // What each kind of pane can be (docs/plans/executed/14-PLAN-floating-panes.md 3.7): docked, floating, or both. A pane of a page
 // of its own (a PreviewView: the previews, Info, and every PageView; a tree, a list or a scrap of pagedviews.js) can
 // float; the others are docked until they are pages (plan 14 3.0, the stages).
 const PaneCan = { tree: ['docked', 'floating'], list: ['docked', 'floating'], scrap: ['docked', 'floating'], preview: ['docked', 'floating'], log: ['docked', 'floating'],
-  bookmarks: ['docked', 'floating'], columnsets: ['docked', 'floating'], filters: ['docked', 'floating'], palette: ['docked', 'floating'],
+  bookmarks: ['docked', 'floating'], columnsets: ['docked', 'floating'], palette: ['docked', 'floating'],
   settings: ['docked', 'floating'], projects: ['docked', 'floating'],
   editinfo: ['docked', 'floating'] };   // Imostra: the Edit info pane (media.js EditInfoView)
 const canFloat = id => (PaneCan[layout.pane(id)?.kind] ?? ['docked']).includes('floating')
@@ -392,7 +251,7 @@ function makeView(id) {
   const kind = layout.pane(id).kind;
   if (!PanePage && PagedKinds.has(kind)) return pagedView(id);
   return kind === 'tree' ? new TreeView(id) : kind === 'log' ? new LogView(id) : kind === 'bookmarks' ? new BookmarksView(id)
-    : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'filters' ? new FiltersView(id) : kind === 'palette' ? new PaletteView(id)
+    : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'palette' ? new PaletteView(id)
     : kind === 'editinfo' ? new EditInfoView(id)   // Imostra (media.js)
     : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id) : kind === 'profiles' ? new ProfilesView(id)
     : kind === 'preview' ? (layout.pane(id).info ? new InfoView(id) : new PreviewView(id))
@@ -455,7 +314,7 @@ function paneElement(id, kind, title) {
   el.dataset.pane = id;
   // A child's own round (the pin) left of the name; at the right only the marks of the branches it feeds.
   el.innerHTML = '<div class="head"><span class="connector" title="Drag onto another pane to follow it"></span>' +
-    '<button class="pin" title="Pin: stop following the parent"></button><span class="filter-name" hidden></span><span class="pane-name" hidden></span><span class="title"></span>' +
+    '<button class="pin" title="Pin: stop following the parent"></button><span class="pane-name" hidden></span><span class="title"></span>' +
     '<button class="filtered" hidden><svg viewBox="0 0 16 16"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z"/></svg></button>' +
     '<span class="marks"></span></div>' +
     '<div class="body" tabindex="0"><div class="rows"></div></div>';
@@ -472,11 +331,9 @@ function paneElement(id, kind, title) {
       e.preventDefault();
       views.get(id)?.body.focus();
     }
-    if (!e.target.closest('.connector, .pin, .filtered, .filter-name, .marks span, .scrap-button, .pv-head-tools')) dragToDock(id, e);   // Imostra: the preview's head tools
+    if (!e.target.closest('.connector, .pin, .filtered, .marks span, .scrap-button, .pv-head-tools')) dragToDock(id, e);   // Imostra: the preview's head tools
   });
   el.querySelector('.head').addEventListener('contextmenu', e => openPaneMenu(id, e));
-  // Its filter set (plan 32 3.6): a click switches it off and on.
-  el.querySelector('.filter-name').addEventListener('click', () => togglePaneFilter(id));
   // A part of the path in the title (plan 29): the pane goes there, as a path typed; "..." the parts left out, in a menu.
   const titleEl = el.querySelector('.title');
   titleEl.addEventListener('click', e => {
@@ -591,12 +448,6 @@ function drawHead(v, branch) {
   nameEl.textContent = layout.headName(v.id);
   nameEl.title = name ?? '';
   v.el.querySelector('.title').hidden = !!name && pane.source === null;
-  // Its filter set (plan 32 3.6): at the head's start, in italic between brackets; dimmed while switched off.
-  const set = paneFilterSet(v.id), filterEl = v.el.querySelector('.filter-name');
-  filterEl.hidden = !set?.lines?.length;
-  filterEl.textContent = set ? `[${filterHeadText(set)}]` : '';
-  filterEl.classList.toggle('off', !!set?.off);
-  filterEl.title = set ? `Filter: ${set.lines.map(l => filterLineText(l, filterFieldTitle)).join(' / ')}\n${set.off ? 'Off: a click switches it on' : 'A click switches it off'} (Ctrl+Alt+F)` : '';
   v.el.classList.toggle('pinned', pane.pinned);
   v.el.querySelector('.pin').title = pane.kind === 'scrap'
     ? pane.pinned ? 'Pinned: comes back (empty) after a restart; click to unpin' : 'Pin: keep this scrap after a restart (it comes back empty)'
@@ -1093,7 +944,6 @@ class TreeView {
     const kids = [];
     const at = n ? n.id : this.root;
     if (!at) return;
-    this.filterStale(at);
     list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
       if (m.error) return;
       this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
@@ -1106,7 +956,6 @@ class TreeView {
   patch(n, told) {
     const at = n ? n.id : this.root;
     if (!at) return;
-    this.filterStale(at);
     if (!told) return this.reread(n);
     askHost({ op: 'changedEntries', location: at, ids: told, foldersOnly: !this.showsFiles(), tree: true }).then(m => {
       const shown = n ? n.children : this.top;
@@ -1176,25 +1025,7 @@ class TreeView {
 
   flatten() {
     this.flat = [];
-    const hidden = showsHidden(this.id), test = paneFilterTest(this.id), search = searchTest(this.id);
-    // A filter on folders on disk is the host's (plan 36 3.7): an item shows when it passes; a folder also when
-    // something under it does, dimmed while that is not known yet. Elsewhere (the tops, This PC) as before: a value not
-    // read yet (a tree reads no properties) shows.
-    const host = this.hostFilter();
-    const filter = n => {
-      n.filterUnknown = false;
-      const folder = n.parent ? n.parent.id : this.folder ? this.root : null;
-      if (!host) return test(n) !== false;
-      if (!folder || !isDiskPath(folder) || n.qa || n.bm) return true;   // the tops, This PC's drives: the ways in
-      const pass = this.hostAnswer(host, folder, 'results', n.name);
-      if (pass === true) return true;
-      if (n.folder === false) return false;
-      const holds = this.hostAnswer(host, folder, 'holds', n.name);
-      if (holds === true) return true;
-      if (pass === false && holds === false) return false;
-      n.filterUnknown = true;
-      return true;
-    };
+    const hidden = showsHidden(this.id), search = searchTest(this.id);
     // The search text (search.js): the folders and files that match, and the folders leading to them (of what the
     // tree has read).
     const leads = new Map();
@@ -1206,7 +1037,7 @@ class TreeView {
       for (const n of list) {
         const shortcut = n.qa || n.up || n.parent?.qa === 'head';   // the area's head, hint and shortcuts, and "..", always show
         if (!shortcut && n.hidden && !hidden && n.depth > 0) continue;
-        if (!shortcut && (!filter(n) || paneSearch.has(this.id) && !matches(n))) continue;
+        if (!shortcut && paneSearch.has(this.id) && !matches(n)) continue;
         this.flat.push(n);
         if (n.expanded && n.children) walk(n.children);
       }
@@ -1229,85 +1060,7 @@ class TreeView {
     tellWatched();
   }
 
-  // The host's work for the pane's filter in this tree (plan 36 3.7): per folder shown, its items' results and, for
-  // its folders, whether something under each passes; each asked for until done. Null: no filter on.
-  hostFilter() {
-    const set = paneFilterSet(this.id);
-    if (!set?.lines?.length || set.off || filterProblem(set)) return (this.filtering = null);
-    const { filter, key } = filterKey(set);
-    if (this.filtering?.want !== (key ?? filter))
-      this.filtering = { want: key ?? filter, set, filter, key, folders: new Map(), before: new Map(), run: `${this.id}:${Date.now()}` };
-    return this.filtering;
-  }
-
-  // An item's answer: the one asked anew, else (while that is under way) the one it had before its answers went, so a
-  // change under a folder does not dim the rows that pass until they are worked out again.
-  hostAnswer(f, folder, what, name) {
-    const k = `${what}|${folder.toLowerCase()}`, now = this.hostFolder(f, folder, what).get(name?.toLowerCase());
-    return now ?? f.before.get(k)?.get(name?.toLowerCase());
-  }
-
-  // A folder's answers of one kind let go: kept as the answers before, until the new ones are all there.
-  dropAnswers(f, k) {
-    const had = f.folders.get(k);
-    if (!had) return false;
-    if (had.size) f.before.set(k, had);
-    return f.folders.delete(k);
-  }
-
-  // A folder's answers of one kind ('results' or 'holds'), asked for the first time they are needed.
-  hostFolder(f, folder, what) {
-    const k = `${what}|${folder.toLowerCase()}`;
-    let got = f.folders.get(k);
-    if (!got) {
-      f.folders.set(k, got = new Map());
-      this.askTreeFilter(f, folder, what, got);
-    }
-    return got;
-  }
-
-  async askTreeFilter(f, folder, what, got) {
-    const fields = [...new Set(f.set.lines.map(l => l.field))];
-    const ask = { op: what === 'holds' ? 'filterHolds' : 'filterResults', location: folder, key: f.key, filter: f.filter,
-      run: f.run, set: f.set, kinds: Object.fromEntries(fields.map(id => [id, filterKindOf(id)])),
-      props: [...new Set(fields.flatMap(propsFor))], git: fields.includes('git'), startKB: settings.searchStartKB ?? 2048 };
-    for (let done = false, from = 0; !done && this.filtering === f && f.folders.get(`${what}|${folder.toLowerCase()}`) === got;) {
-      const m = await askHost({ ...ask, now: Date.now(), from });
-      from = m.next ?? 0;
-      if (this.filtering !== f) return;
-      // Drawn again only for an answer that is new (one as before changes nothing shown).
-      let changed = false;
-      for (const [name, v] of Object.entries(m.results ?? {})) {
-        const was = got.get(name.toLowerCase()) ?? f.before.get(`${what}|${folder.toLowerCase()}`)?.get(name.toLowerCase());
-        got.set(name.toLowerCase(), v);
-        if (was !== v) changed = true;
-      }
-      done = !!m.done;
-      if (done && f.folders.get(`${what}|${folder.toLowerCase()}`) === got) f.before.delete(`${what}|${folder.toLowerCase()}`);
-      if (changed && !this.flattening) this.flattening = requestAnimationFrame(() => { this.flattening = 0; this.flatten(); });
-    }
-  }
-
-  // The host let go of its answers for these folders (filterStale): asked anew, the tree drawn again.
-  filterGone(folders) {
-    const f = this.filtering;
-    if (!f) return;
-    let any = false;
-    for (const folder of folders)
-      for (const what of ['results', 'holds']) any = this.dropAnswers(f, `${what}|${folder.toLowerCase()}`) || any;
-    if (any && !this.flattening) this.flattening = requestAnimationFrame(() => { this.flattening = 0; this.flatten(); });
-  }
-
-  // A folder of the tree changed or was read again: the host's answers for it, and for the folders above it whether
-  // something under them passes, asked anew when next needed.
-  filterStale(folder) {
-    const f = this.filtering;
-    if (!f || !folder) return;
-    this.dropAnswers(f, `results|${folder.toLowerCase()}`);
-    for (let at = parentOf(folder); at && at !== ThisPC; at = parentOf(at) === at ? null : parentOf(at))
-      this.dropAnswers(f, `holds|${at.toLowerCase()}`);
-  }
-
+  // Imostra: removed filter sets (the host's filter in a tree, plan 36 3.7).
   // Whether a node gets an expander: a folder with something to show (plan 16; plan 18 3.4): its items once read, else
   // what the listing said (subs, and with files shown files: true, 'hidden' or false; absent, as for the tops: unknown,
   // so it gets one).
@@ -1340,7 +1093,6 @@ class TreeView {
       row.className = 'row cols' + (picked ? ' selected' : '') + (n === focus ? ' focused' : '') + (n.hidden ? ' hidden' : '') + (i % 2 ? ' odd' : '')
         + (isCompanion(this, n.id) ? ' companion' : '') + (n.qa ? ` qa-${n.qa}` : '') + (n.inQa ? ' qa' : '')
         + (n.missing || n.bm && !n.bmGroup && bookmarkMissing(n.id) ? ' missing' : '')
-        + (n.filterUnknown ? ' filter-unknown' : '')   // the host not yet knows whether something under it passes (plan 36 3.7)
         + (isUnavailable(n.id) ? ' unavailable' : '');   // Imostra: not there (checkAvailable)
       // An entry of the area can be dragged; where a drag would go: a line before or after a row, a quick access folder
       // lit (plan 27 3.3).
@@ -1634,7 +1386,6 @@ class TreeView {
 
   // Show changed (plan 18 3.2): read again, the focus kept.
   // Its filter set changed (plan 32): folded again from what it read.
-  filterChanged() { this.flatten(); }
 
   reshow() {
     const focus = layout.state(this.id).focus;
@@ -1911,7 +1662,6 @@ class ListView {
         if (this.location !== at) return;
         // Every item of the folder (the filter, plan 32, may wait for those it does not show yet).
         for (const x of this.all) if (!x.up) x.git = m.status?.[x.name] ?? null;
-        if (paneFilterFields(this.id).includes('git')) return this.searchChanged();
         if (this.cols.sort.some(s => s.id === 'git')) this.entries.sort(this.comparer());
         this.render();
       });
@@ -1960,7 +1710,6 @@ class ListView {
       this.thumbsAsked = null;
     }
     this.location = location;
-    this.filtering = null;   // the host's filter results asked anew (plan 36: a refresh restarts the filter here)
     this.entries = [];
     this.all = [];
     this.selected = new Set();
@@ -2178,7 +1927,6 @@ class ListView {
   // selection instead, the first of it focused and in view.
   reread(op = null, fresh = false) {
     if (!this.location || this.message) return;
-    if (fresh) this.filtering = null;   // F5: the host read it anew, its filter results with it (plan 36 3.2)
     // The folder's watcher may read it again before this is done (and so stop it): the operation waits for that one.
     op ??= this.opPending ?? null;
     this.opPending = op;
@@ -2235,12 +1983,6 @@ class ListView {
       if (this.location !== at || listeners.has(this.id)) return;
       if (m.whole) return this.reread();
       const ids = new Set(told.map(id => id.toLowerCase()));
-      // The host's filter results of these items went with their change (plan 36 3.2): asked again.
-      for (const id of told) {
-        const name = id.split('\\').pop().toLowerCase();
-        this.filtering?.results.delete(name);
-        this.filtering?.again.delete(name);
-      }
       const s = layout.state(this.id), top = this.body.scrollTop;
       const was = this.entries.findIndex(x => same(x.id, s.focus));
       const offset = was >= 0 && !this.iconsView() && !this.thumbsView() ? was * RowHeight - top : null;
@@ -2281,96 +2023,14 @@ class ListView {
     this.entries = this.entries.concat(entries.filter(this.passes())).sort(this.comparer());
     this.render();
     this.autoFit();
-    this.askFilterValues();
     status(`${this.itemCount()} items so far...`, false, 'verbose');
   }
 
-  // What it shows of what it read: hidden items, Show, its filter set (plan 32) and the search text (search.js); ".."
-  // always. An item whose value for the filter is not read yet (a property, the Git status) waits: asked for
-  // (askFilterValues) and shown when it comes, if it passes.
+    // What it shows of what it read: hidden items, Show and the search text (search.js); ".." always. Imostra: its
+  // filter set removed (docs/plans/05-PLAN-frame-trim.md 3.2).
   passes() {
     const hidden = showsHidden(this.id), search = searchTest(this.id);
-    // A folder on disk: its filter is the host's (plan 36 3.4), what passes known per item, the rest asked for.
-    const host = this.hostFilter();
-    const filter = host ? x => host.results.get(x.name.toLowerCase()) ?? 'host' : paneFilterTest(this.id);
-    const waiting = this.filterWaiting = [];
-    return x => {
-      if (x.up) return true;
-      if (!((hidden || !x.hidden) && this.shows(x) && search(x))) return false;
-      const f = filter(x);
-      if (f === 'host') {   // not tested yet: shown when the host says it passes
-        const name = x.name.toLowerCase();   // an item come or changed since: asked again, once
-        if (host.done && !host.again.has(name)) { host.again.add(name); this.askHostFilter(host, true); }
-        return false;
-      }
-      if (f !== 'wait') return f;
-      if (!isDiskPath(x.id)) return true;   // no property can be read of it: shown
-      waiting.push(x);
-      return false;
-    };
-  }
-
-  // The host's work on this folder for the pane's filter (plan 36 3.4): its results by name, asked for until it is
-  // done; another folder or another filter (its key) starts again. Null: no filter on, or not a folder on disk.
-  // A filter that reads only what the listing has (name, size, dates, attributes) is worked out here as the items come:
-  // the same engine, at once; keeping its results would save nothing.
-  hostFilter() {
-    const set = paneFilterSet(this.id);
-    if (!set?.lines?.length || set.off || filterProblem(set) || !this.location || !isDiskPath(this.location)
-      || !paneFilterFields(this.id).length) return (this.filtering = null);
-    const { filter, key } = filterKey(set);
-    const want = `${this.location}|${key ?? filter}`;
-    // Its filter changed: the old one's results let go in the host, unless another pane still uses it (plan 36 3.6).
-    const before = this.filtering?.filter;
-    if (before && before !== filter && ![...layout.panes.keys()].some(p => { const s = paneFilterSet(p); return s?.lines?.length && filterKey(s).filter === before; }))
-      post({ op: 'filterForget', filter: before });
-    if (this.filtering?.want !== want) {
-      this.filtering = { want, set, filter, key, location: this.location, results: new Map(), again: new Set(), done: false, asking: false,
-        run: `${this.id}:${Date.now()}` };
-      this.askHostFilter(this.filtering);
-    }
-    return this.filtering;
-  }
-
-  async askHostFilter(f, again = false) {
-    if (f.asking || this.filtering !== f) return;
-    f.asking = true;
-    if (again) Object.assign(f, { done: false, run: `${this.id}:${Date.now()}` });
-    const fields = [...new Set(f.set.lines.map(l => l.field))];
-    const kinds = Object.fromEntries(fields.map(id => [id, filterKindOf(id)]));
-    const ask = { op: 'filterResults', location: f.location, key: f.key, filter: f.filter, set: f.set, kinds,
-      props: [...new Set(fields.flatMap(propsFor))], git: fields.includes('git'), startKB: settings.searchStartKB ?? 2048 };
-    try {
-      for (let from = 0; this.filtering === f && !f.done;) {
-        const m = await askHost({ ...ask, run: f.run, now: Date.now(), from });
-        from = m.next ?? 0;
-        if (this.filtering !== f) return;
-        for (const [name, pass] of Object.entries(m.results ?? {})) f.results.set(name.toLowerCase(), pass);
-        f.done = !!m.done;
-        this.filterShown();
-      }
-    } finally { f.asking = false; }
-  }
-
-  // The host's results came: shown again from what it read, without asking again (a new item meanwhile does, passes).
-  // The focused item shown now for the first time: scrolled to (it kept the focus while it waited).
-  filterShown() {
-    const f = layout.state(this.id).focus, was = !!f && this.entries.some(x => same(x.id, f));
-    this.searchChanged();
-    const i = f ? this.entries.findIndex(x => same(x.id, f)) : -1;
-    if (!was && i >= 0) this.scrollTo(i);
-  }
-
-  // The values the filter waits for, read: Windows' properties of the waiting items, the folder's Git status; then
-  // filtered again.
-  askFilterValues() {
-    const waiting = this.filterWaiting ?? [];
-    this.filterWaiting = [];
-    if (!waiting.length) return;
-    const fields = paneFilterFields(this.id), names = fields.flatMap(f => propsFor(f));
-    const ask = waiting.filter(x => names.length && propsToAsk(x, names));
-    if (ask.length) this.askProps(ask, names).then(() => this.searchChanged());
-    if (fields.includes('git')) this.askColumnValues(true);
+    return x => x.up || (hidden || !x.hidden) && this.shows(x) && search(x);
   }
 
   // The search text or the filter set changed: filtered again from what it read, without reading the folder again.
@@ -2382,10 +2042,8 @@ class ListView {
     if (at >= 0) this.scrollTo(at);
     this.render();
     this.autoFit();   // other rows shown (a filter typed, changed or emptied): an auto column follows them
-    this.askFilterValues();
     if (paneSearch.has(this.id)) status(`${this.entries.length} of ${this.all.length} items`, false, 'verbose');
   }
-  filterChanged() { this.searchChanged(); }
 
   // Typed (search.js): the first item from the focus on (then from the top) whose name passes the test.
   goToMatch(test) {
@@ -3378,24 +3036,15 @@ class ProfilesView extends HostPageView {
   }
 }
 
-// Manage filters (its page filters.html, filterspane.js; plan 32 3.3): the kept sets and the editor; opened by Filter...
-// for a pane, that pane's set with it.
-// Imostra: removed macros (Manage macros).
-
-class FiltersView extends PageView {
-  constructor(id) { super(id, 'filters', 'filters.html', 'Filters'); }
-  state() { return new Map([['filters', filtersForPage(this, true)]]); }
-  render(paneFirst = false) { this.send(filtersForPage(this, paneFirst)); }
-  receive(m) { return filtersPageAsks(this, m); }
-}
+// Imostra: removed macros (Manage macros) and filter sets (Manage filters).
 
 // ---------- Panes there is one of (plan 14 3.7): Manage the bookmarks, Manage column sets, Manage filters, F1, Settings, Projects ----------
 
 // Opened again it comes forward; opened after it was closed, where it was last (docked at its place, or floating where
 // its window was, kept with the window's layout); the first time floating beside the window.
-const OnePanes = new Set(['bookmarks', 'columnsets', 'filters', 'palette', 'settings', 'projects', 'profiles', 'editinfo']);   // Imostra: editinfo; macros removed
+const OnePanes = new Set(['bookmarks', 'columnsets', 'palette', 'settings', 'projects', 'profiles', 'editinfo']);   // Imostra: editinfo; macros removed
 // The first size of a floating one, when the default (narrow, beside the window) is too small for it: CSS px.
-const FirstSizes = { columnsets: [980, 620], filters: [1000, 640], settings: [760, 620], projects: [900, 600], profiles: [820, 420] };
+const FirstSizes = { columnsets: [980, 620], settings: [760, 620], projects: [900, 600], profiles: [820, 420] };
 const paneHomes = {};   // kind -> where it was when last closed: { floating, place, bounds }
 const paneOfKind = kind => [...views.values()].find(v => layout.pane(v.id)?.kind === kind) ?? null;
 function openOnePane(kind) {
@@ -3775,7 +3424,6 @@ function newTab(id) {
   if (view instanceof ScrapView) return newScrap(null, place);   // a scrap's tab: a new, empty scrap
   if (pane.source !== null) {
     const tab = layout.add({ source: pane.source, colour: layout.newColour(), kind: pane.kind, content: pane.content, columns: pane.columns });
-    defaultFilterFor(tab);   // a tab is a child (plan 32 3.5)
     placeView(makeView(tab), place);
     activate(tab);   // its branch active: the parent's state for it starts as a copy of the one shown
     followParent(tab);
@@ -3784,7 +3432,6 @@ function newTab(id) {
   }
   if (view instanceof TreeView) return newRootPane(layout.state(id).focus, place);
   const root = layout.add({ kind: pane.kind, content: pane.content });
-  defaultFilterFor(root);
   placeView(makeView(root), place);
   activate(root);
   views.get(root).reveal(view.location);
@@ -3838,18 +3485,6 @@ function paneMenu(id) {
       .map(([kind, label]) => ({ label, checked: pane.kind === kind, run: () => setPaneShape(id, kind) })) },
     { label: 'Hidden items', enabled: pane.kind !== 'preview', checked: pane.kind !== 'preview' && showsHidden(id),
       run: () => setPaneHidden(id, !showsHidden(id)) },
-    // Its filter set (plan 32 3.7): Manage filters on it, a kept one chosen, switched off and on.
-    ...(['tree', 'list', 'scrap'].includes(pane.kind) ? [
-      { label: 'Filter...', run: () => openManageFilters(id) },
-      { label: 'Filters', items: [
-        { label: 'None', checked: !paneFilterSet(id), run: () => setPaneFilter(id, null) },
-        ...(filterSets.temp?.lines?.length ? [{ label: '(temp)', checked: !!paneFilterSet(id)?.temp,
-          run: () => setPaneFilter(id, { temp: true, lines: filterSets.temp.lines }) }] : []),
-        ...filterSets.sets.map(s => ({ label: s.name, key: s.key ?? '', checked: paneFilterSet(id)?.name === s.name,
-          run: () => setPaneFilter(id, { name: s.name, lines: s.lines }) })),
-        '-', { label: 'Manage filters...', run: () => openManageFilters(id) }] },
-      { label: 'Filter on', enabled: !!paneFilterSet(id), checked: !!paneFilterSet(id) && !paneFilterSet(id).off, key: keyText('filters.toggle'),
-        run: () => togglePaneFilter(id) }] : []),
     '-',
     // A pane that can float (plan 14 3.1, 3.7): Float, or (floating) Dock, back where it was.
     ...(canFloat(id) ? [pane.floating ? { label: 'Dock', run: () => dockPane(id) } : { label: 'Float', run: () => floatPane(id) }] : []),
@@ -4161,7 +3796,6 @@ function newRootPane(path, place = { area: 'left' }, top = null) {
   const drawn = [...layout.panes.values()].filter(p => p.source === null && p.colour === null).map(p => layout.pathColour(p.id));
   const id = layout.add({ kind: 'tree', content: 'folders' });
   layout.pane(id).colour = layout.newColour(drawn);
-  defaultFilterFor(id);   // the default for a new root (plan 32 3.5)
   if (top) layout.pane(id).top = top;
   const tree = placeView(makeView(id), place);
   activate(id);
@@ -4184,7 +3818,6 @@ function setPaneTop(id, folder) {
 // it shows what the parent focuses. A tab is New tab, not a child.
 function newChildPane(parentId, where = 'right', place = null) {
   const id = layout.add({ source: parentId, ...layout.childSettings(parentId) });
-  defaultFilterFor(id);   // the default for a new child (plan 32 3.5)
   const view = placeView(makeView(id), place ?? { pane: parentId, side: where === 'below' ? 'bottom' : 'right' });
   // Its branch active first (a new one starts from a copy of the parent's state), then it shows the parent's focused
   // item when that is a folder (3.3); the other branches' children stay as they are.
@@ -5100,7 +4733,6 @@ const events = {
     showProfile(m.profile);
     runId = m.run;
     renames = m.renames ?? renames;
-    filterSetsCame(m.filters);
     bookmarksCame(m.bookmarks);
     clipboardLink = m.linkSource ?? null;   // plan 31
     showHelper(m.helper);
@@ -5119,15 +4751,8 @@ const events = {
   columnsFailed(m) { status(`The column sets could not be written: ${m.error}`, true); },
   propList(m) { propListCame(m.list); },
   git(m) { columnReply(m); },
-  // A pane's filter worked out by the host (plan 36 3.4, 3.7).
-  filterResults(m) { columnReply(m); },
   // Folder sizes known or gone in the host (plan 37).
   folderSizes(m) { folderSizesCame(m); },
-  filterHolds(m) { columnReply(m); },
-  // Folders whose filter answers went in the host (a change in them or under them): the trees here ask again.
-  filterStale(m) {
-    for (const v of views.values()) if (v instanceof TreeView && !isPaged(v)) v.filterGone(m.folders ?? []);
-  },
   props(m) { columnReply(m); },
   // The window's project renamed, or the window moved to another (plan 15 3.6).
   project(m) { showProject(m.project); },
@@ -5253,8 +4878,6 @@ const events = {
   thumbs(m) { thumbsCame(m); },
   // Imostra: removed search (found, searched).
   entries(m) { columnReply(m); },
-  // The kept filter sets changed (plan 32 3.4): panes using one follow it, its keys bound again.
-  filters(m) { filterSetsCame(m.filters); },
   // Imostra: removed macros.
   // The bookmarks changed (in any window; plan 26 3.1); Edit asked from Windows' menu (3.8); answers to plain questions.
   bookmarks(m) { bookmarksCame(m); },
