@@ -239,7 +239,7 @@ None.
   Search in Extension fills in `$E`, text typed in Search for stays when Search in changes, `korte vakantie [$b]`
   in the filename; Step disabled (and dimmed) until Replace with has `$01`,
   `T$101` step 10 gives T101, T111, T121; the saved "Old date" (date taken, hours -1) read as a regular expression and
-  `${Date taken:yyyyMMdd_HHmm:hour:-1}`; the window not smaller than its first size, made larger, the list taller,
+  `${Date taken:yyyyMMdd_HHmm;hour:-1}`; the window not smaller than its first size, made larger, the list taller,
   closed and opened again at that size. The full test run: two known flaky tests failed in parallel and passed alone.
 - The list of new names: its columns as wide as their names, at least half the list each; wider than the list, a
   scroll bar (app.css `.rn-list`, a grid with its rows as subgrids, so the header and the rows line up).
