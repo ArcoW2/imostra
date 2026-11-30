@@ -20,6 +20,8 @@ Read this when the user says "Continue". Saved 2026-11-30 (after plan 15). Updat
 
 - Waiting on the user: a push of build/plan-15 (the flow below says push after each plan; the global rule says only
   when asked).
+- Plan 16 (docs/plans/16-PLAN-change-date-taken.md), changing the date taken by a shift or a base, drafted on
+  build/plan-15: waiting on its open questions 1-5, not to be built before a go.
 - Next: plan 05's remaining parts in its order (macros first, then bars, search, the rest, the scrap pane as a pane
   of pictures with its group mark), on a branch from build/plan-15.
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
