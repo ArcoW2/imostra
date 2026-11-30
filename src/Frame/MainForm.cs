@@ -589,15 +589,10 @@ sealed class MainForm : Form
                 // Pasted onto a scrap (plan 06 3.5): the files on the clipboard become entries; nothing is copied.
                 await Entries(ShellClipboard.Take().Files, msg["req"]);
                 break;
-            case "search":
-                await Search(msg);
-                break;
             case "thumbs":
                 Thumbs(msg, ids);
                 break;
-            case "searchStop":
-                if (searches.Remove(msg["channel"]?.GetValue<string>() ?? "", out var stopping)) stopping.Cancel();
-                break;
+            // Imostra: removed search (search, searchStop, searchesSave).
             case "renameMany":
                 // The Rename dialog (plan 21 3.4): every item to its new name, as one operation.
                 app.FileOps.StartRenames(msg["renames"]!.AsArray().Select(r => (r![0]!.GetValue<string>(), r[1]!.GetValue<string>())).ToList(), Handle);
@@ -697,13 +692,6 @@ sealed class MainForm : Form
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{RenamesFile.Name}: {ex.Message}" });
-                }
-                break;
-            case "searchesSave":
-                try { app.SaveSearches(msg["searches"]!); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{SearchesFile.Name}: {ex.Message}" });
                 }
                 break;
             case "filtersSave":
@@ -1175,34 +1163,7 @@ sealed class MainForm : Form
         });
     }
 
-    // The search running per scrap (its channel); a new one on the same scrap or Stop ends it.
-    readonly Dictionary<string, CancellationTokenSource> searches = [];
-
-    // A search for a scrap (plan 06 3.4): what it finds in batches ("found"), then "searched" with the engine used.
-    async Task Search(JsonObject msg)
-    {
-        var channel = msg["channel"]?.GetValue<string>() ?? "";
-        if (searches.Remove(channel, out var before)) before.Cancel();
-        var cancel = searches[channel] = new CancellationTokenSource();
-        var options = FileSearch.Options.From(msg);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        string? error = null;
-        var (engine, count) = ("", 0);
-        try
-        {
-            (engine, count) = await StaWorker.Once("search", () => FileSearch.Run(options,
-                part => BeginInvoke(() => Post(new JsonObject { ["event"] = "found", ["channel"] = channel, ["entries"] = part })),
-                cancel.Token));
-        }
-        catch (ArgumentException ex) { error = ex.Message; }
-        if (searches.GetValueOrDefault(channel) == cancel) searches.Remove(channel);
-        BeginInvoke(() => Post(new JsonObject
-        {
-            ["event"] = "searched", ["channel"] = channel, ["engine"] = engine, ["count"] = count, ["error"] = error,
-            ["stopped"] = cancel.IsCancellationRequested, ["ms"] = clock.ElapsedMilliseconds,
-        }));
-    }
-
+    // Imostra: removed search (Search).
     // A folder the user cannot read, listed by the elevated helper (UAC asks when it does not run yet); its icons are
     // this process's own.
     async Task ListElevated(string location, int req, string channel, bool foldersOnly)
@@ -1396,7 +1357,6 @@ sealed class MainForm : Form
         ["keys"] = KeysFile.Load(AppHost.DataDir),
         ["ribbon"] = RibbonFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, RibbonFile.Name)),
         ["columnSets"] = AppHost.ColumnSets(),
-        ["searches"] = SearchesFile.Load(AppHost.DataDir),
         ["filters"] = FiltersFile.Load(AppHost.DataDir),
         ["renames"] = RenamesFile.Load(AppHost.DataDir),
     };

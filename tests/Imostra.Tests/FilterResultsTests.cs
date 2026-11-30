@@ -177,25 +177,6 @@ public class FilterResultsTests : IDisposable
         Assert.Contains("old.ini", await Passing(jobs, Contents("contains", "café", encoding: "windows-1252"), "6"));
     }
 
-    [Fact]
-    public async Task ASearchTestsItsRulesBeforeItsText()
-    {
-        var found = new List<string>();
-        var rules = JsonNode.Parse("""
-            { "name": "logs", "lines": [ { "join": "and", "open": 0, "close": 0, "not": false, "folders": false, "files": true,
-              "field": "name", "cond": { "op": "wild", "text": "*.log" }, "orEmpty": false } ] }
-            """)!;
-        var o = new FileSearch.Options(dir, null, true, true, false, true, true, false, 100, "", Rules: rules,
-            RulesKinds: new JsonObject { ["name"] = "text" });
-        await StaWorker.Once("t", () => FileSearch.Run(o, part => found.AddRange(part.Select(e => e!["name"]!.GetValue<string>())), default));
-        Assert.Equal(["b.log", "c.log", "d.log"], found.Order());
-        // With a text too: only the logs that hold it.
-        found.Clear();
-        File.WriteAllText(Path.Combine(dir, "logs", "old", "c.log"), "has the needle");
-        await StaWorker.Once("t", () => FileSearch.Run(o with { TextPattern = "(?:needle)" }, part => found.AddRange(part.Select(e => e!["name"]!.GetValue<string>())), default));
-        Assert.Equal(["c.log"], found);
-    }
-
     // ---------- The page: the filter's id and key ----------
 
     static JsonElement Js(string expr)

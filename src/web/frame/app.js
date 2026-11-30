@@ -463,7 +463,7 @@ function paneElement(id, kind, title) {
   el.querySelector('.connector').addEventListener('mousedown', e => { activate(id); dragConnector(id, e); });
   el.querySelector('.pin').addEventListener('click', () => togglePin(id));
   // Filtered by the search bar (search.js): this pane active and the keyboard in the bar.
-  el.querySelector('.filtered').addEventListener('click', () => { activate(id); focusSearch(); });
+  el.querySelector('.filtered').addEventListener('click', () => activate(id));   // Imostra: no search bar to go to (search removed)
   // The head dragged: the pane moves to another dock place (not from the connector, the pin, the filter mark or the
   // branch marks). A press on the head never gives it the keyboard: the pane's contents get it, as a press there does
   // (its buttons and the path's parts still act on their click).
@@ -2692,27 +2692,24 @@ class ListView {
 // ---------- A scrap (docs/plans/executed/06-PLAN-search-and-scrap.md): files and folders from anywhere ----------
 
 // A list of its own entries instead of a folder's (3.1): never a child, but a parent (a folder focused in it shows in
-// its children); filled by drops, Add to scrap, pasting and searches (3.2). Its entries' ids, its name and its search
+// its children); filled by drops, Add to scrap and pasting (3.2). Its entries' ids and its name
 // go with the layout (scraps.js decides what is left of them after a restart). Its ring and the edge under its head
-// are dashed (app.css), its head has Stop (while it searches) and Delete (from disk, as Alt+Delete); its foot its count
-// and, while it searches, a running bar (a search tells no total, so the bar cannot fill).
+// are dashed (app.css), its head has Delete (from disk, as Alt+Delete); its foot its count. Imostra: its search
+// removed (docs/plans/05-PLAN-frame-trim.md 3.2).
 class ScrapView extends ListView {
   constructor(id) {
     super(id);
     this.el.classList.add('scrap');
-    this.searching = false;
     const button = (cls, html, title, run) => {
       const b = Object.assign(document.createElement('button'), { className: `scrap-button ${cls}`, innerHTML: html, title });
       b.addEventListener('click', run);
       return b;
     };
-    this.stopButton = button('scrap-stop', 'Stop', 'Stop the search', () => this.stop());
-    this.stopButton.hidden = true;
     // In the head an X that closes the scrap (the pane, nothing on disk); deleting from disk is a file action, in a
     // bar of its own under the head, with its name, so it is never taken for closing.
     const close = button('scrap-close', '<svg viewBox="0 0 16 16"><path d="M4 3l4 4 4-4 1 1-4 4 4 4-1 1-4-4-4 4-1-1 4-4-4-4z"/></svg>',
       'Close this scrap (nothing on disk changes)', () => closePane(id));
-    this.el.querySelector('.marks').before(this.stopButton, close);
+    this.el.querySelector('.marks').before(close);
     const bin = '<svg viewBox="0 0 16 16"><path d="M6 2h4l1 1h3v1.5H2V3h3zM3.5 5.5h9l-.8 9h-7.4z"/></svg>';
     const del = Object.assign(document.createElement('button'), { className: 'scrap-delete', innerHTML: `${bin}<span>Delete from disk</span>`,
       title: 'Delete the selected items from disk: to the Recycle Bin (Alt+Del)' });
@@ -2724,7 +2721,7 @@ class ScrapView extends ListView {
     bar.append(del);
     this.el.querySelector('.head').after(bar);
     this.foot = Object.assign(document.createElement('div'), { className: 'scrap-foot' });
-    this.foot.innerHTML = '<span class="count"></span><div class="track" hidden title="Searching"><div></div></div>';
+    this.foot.innerHTML = '<span class="count"></span>';
     this.el.append(this.foot);
     this.showName();
   }
@@ -2738,8 +2735,7 @@ class ScrapView extends ListView {
     if (!this.foot) return;   // a render from ListView's constructor, before the foot is made
     const shown = this.entries.length, all = this.all.length, picked = this.selected.size;
     this.foot.querySelector('.count').textContent = `${shown === all ? `${all} items` : `${shown} of ${all} items`}` +
-      `${picked ? `, ${picked} selected` : ''}${this.searching ? ', searching...' : ''}`;
-    this.foot.querySelector('.track').hidden = !this.searching;
+      `${picked ? `, ${picked} selected` : ''}`;
   }
 
   tabTitle() { return layout.pane(this.id).name ?? 'Scrap'; }
@@ -2775,7 +2771,7 @@ class ScrapView extends ListView {
 
   tellCount() {
     const shown = this.entries.length, all = this.all.length;
-    status(`${this.tabTitle()}: ${shown === all ? `${all} items` : `${shown} of ${all} items`}${this.searching ? ', searching...' : ''}`, false, 'verbose');
+    status(`${this.tabTitle()}: ${shown === all ? `${all} items` : `${shown} of ${all} items`}`, false, 'verbose');
   }
 
   // Its ids kept with the layout (they come back as long as Imostra runs).
@@ -2786,34 +2782,17 @@ class ScrapView extends ListView {
 
   // Entries added: each item once, in its own order; nothing on disk changes (3.2).
   add(entries) {
-    const before = this.all.length;
     this.all = scrapMerge(this.all, entries);
-    if (this.searching) this.addFound(this.all.slice(before));
-    else this.searchChanged();
+    this.searchChanged();
     this.keep();
   }
 
-  // While a search runs (plan 20 3.6): what it found is put at the end, not sorted in, so nothing already shown moves
-  // and a batch costs only itself; the sort comes once, when it ends (searched).
-  addFound(fresh) {
-    this.entries = this.entries.concat(fresh.filter(this.passes()));
-    this.render();
-    tellWatched();
-    if (activePane === this.id) this.tellCount();
-  }
-
-  // By its sort; without one (or while it keeps the order found: Sort when done off) in its own order, the order the
+  // By its sort; without one in its own order, the order the
   // items came in (plan 20 3.6), not by name.
   comparer() {
-    if (this.cols.sort.length && !this.keepFound) return super.comparer();
+    if (this.cols.sort.length) return super.comparer();
     const at = new Map(this.all.map((x, k) => [x.id, k]));
     return (a, b) => at.get(a.id) - at.get(b.id);
-  }
-
-  // Sorted by a click on a title or the Sort window: it no longer keeps the order found.
-  sortEntries() {
-    this.keepFound = false;
-    return super.sortEntries();
   }
 
   // Items asked from the host by their ids (a restart of the page, a paste, Add to scrap), then added.
@@ -2879,37 +2858,7 @@ class ScrapView extends ListView {
     return true;
   }
 
-  // ---------- Its search (3.4) ----------
-
-  search(options) {
-    const { within, ...kept } = options;   // its items, for a search in a scrap: not kept
-    layout.pane(this.id).search = kept;
-    tellLayout();
-    this.searching = true;
-    this.sortWhenDone = options.sortWhenDone !== false;
-    this.stopButton.hidden = false;
-    this.drawFoot();
-    if (activePane === this.id) this.tellCount();
-    // The additional rules (plan 20 3.2): the host tests them with the filter engine; what their fields are and read.
-    const rules = options.rules?.lines?.length ? options.rules : null, fields = rules ? [...new Set(rules.lines.map(l => l.field))] : [];
-    post({ op: 'search', channel: this.id, ...options, textPattern: searchExpression(options.text, options.textMode, options.textWord),
-      rules, rulesKinds: Object.fromEntries(fields.map(id => [id, filterKindOf(id)])), rulesProps: [...new Set(fields.flatMap(propsFor))],
-      rulesGit: fields.includes('git') });
-  }
-
-  stop() { post({ op: 'searchStop', channel: this.id }); }
-
-  searched(m) {
-    this.searching = false;
-    this.stopButton.hidden = true;
-    // Done or stopped: sorted once by its sort (plan 20 3.6); Sort when done off: the order found kept until sorted.
-    this.keepFound = !this.sortWhenDone;
-    this.searchChanged();
-    if (m.error) return status(`${this.tabTitle()}: ${m.error}`, true);
-    const engine = { walk: 'Imostra walked the folders', everything: 'from Everything', windows: 'from the Windows Search index',
-      scrap: 'in the scrap' }[m.engine] ?? m.engine;
-    status(`${this.tabTitle()}: ${m.count} found${m.stopped ? ' (stopped)' : ''}, ${engine}, ${(m.ms / 1000).toFixed(1)} s; ${this.all.length} items in it.`);
-  }
+  // Imostra: removed search (a scrap's search, its Stop and its end).
 }
 
 // A folder opened (double-click, Enter) in a scrap: the keyboard to its child, which shows it; without a child, a new
@@ -3859,8 +3808,6 @@ function paneMenu(id) {
   // A scrap's own (plan 06 3.4): clear, its search again or stopped. Its name: Rename pane... (plan 25).
   const scrapItems = scrap ? [
     { label: 'Clear scrap', enabled: scrap.all.length > 0, run: () => scrap.clear() },
-    { label: 'Search again...', enabled: !!pane.search, run: () => openFind({ again: scrap }) },
-    { label: 'Stop the search', enabled: scrap.searching, run: () => scrap.stop() },
     '-' ] : [];
   return [
     ...scrapItems,
@@ -4588,13 +4535,7 @@ function floatPreview() {
   Object.assign(layout.pane(id), { fixed: true, path: item });
   const view = new PreviewView(id);
   views.set(id, view);
-  // From a scrap searched for a text (plan 20 3.5): the preview searching it, and reading as far as the search did.
-  const search = views.get(activePane) instanceof ScrapView ? layout.pane(activePane).search : null;
-  if (search?.text) {
-    view.find = { text: search.text, pattern: searchExpression(search.text, search.textMode, search.textWord),
-      case: !!search.textCase, word: !!search.textWord, regex: search.textMode === 'regex' };
-    view.textKB = search.startOnly === false ? 32 * 1024 : Math.max(settings.previewTextKB ?? 256, search.startKB ?? 0);
-  }
+  // Imostra: removed search (the preview searching a scrap's text).
   // Where the last one was; an F3 window open there already: the new one at its right.
   const open = [...layout.panes.values()].filter(p => p.fixed && p.id !== id && p.floating?.bounds).map(p => p.floating.bounds);
   let bounds = paneHomes.f3?.bounds ?? open.at(-1) ?? null;
@@ -5158,7 +5099,6 @@ const events = {
     showProject(m.project);
     showProfile(m.profile);
     runId = m.run;
-    searches = m.searches;
     renames = m.renames ?? renames;
     filterSetsCame(m.filters);
     bookmarksCame(m.bookmarks);
@@ -5311,11 +5251,8 @@ const events = {
   },
   // Thumbnails made (docs/plans/executed/22-PLAN-thumbnails.md 3.1).
   thumbs(m) { thumbsCame(m); },
-  // A search for a scrap (plan 06 3.4): what it found so far, and its end.
-  found(m) { views.get(m.channel)?.add?.(m.entries); },
-  searched(m) { views.get(m.channel)?.searched?.(m); },
+  // Imostra: removed search (found, searched).
   entries(m) { columnReply(m); },
-  searches(m) { searches = m.searches; },
   // The kept filter sets changed (plan 32 3.4): panes using one follow it, its keys bound again.
   filters(m) { filterSetsCame(m.filters); },
   // Imostra: removed macros.

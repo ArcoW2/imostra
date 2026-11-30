@@ -454,7 +454,6 @@ paneHandlers.args = async m => {
   if (m.what === 'customize') return done(await customizeHere(m));
   if (m.what === 'about') return done(await aboutHere(m.info ?? {}));
   if (m.what === 'askText') return done(await askTextHere(m.title, m.value, m.placeholder, m.select));
-  if (m.what === 'find') return done(await findHere(m));
   if (m.what === 'rename') return done(await renameHere(m));
   if (m.what === 'selectColumns') return done(await selectColumnsHere(m));
   if (m.what === 'pickColumn') return done(await pickColumnHere(m));

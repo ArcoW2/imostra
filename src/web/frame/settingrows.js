@@ -12,7 +12,6 @@ const SETTING_TABS = [
   ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet', 'Administrator rights']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
-  ['Search and scrap', ['Search bar', 'Find']],
   ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/13-PLAN-rotate.md 3.11
 ];
 
@@ -213,12 +212,9 @@ const SETTING_ROWS = [
     hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen, a lister plugin." },
   { tab: 'Contents', group: 'Preview', name: 'previewListers', kind: 'listers', title: 'Lister plugins',
     hint: 'Total Commander lister plugins (64-bit, .wlx64) the preview offers for the files they take. The ones in plugins\\wlx\\ of the data folder are found by themselves; others are added here by path. They run in a helper process: one that crashes does not take Imostra with it.' },
-  { tab: 'Search and scrap', group: 'Search bar', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
-    hint: 'How long after typing in a pane it acts: more than 3 characters filter the pane (in the search bar), fewer go to the first item starting with them.' },
-  { tab: 'Search and scrap', group: 'Find', name: 'searchStartKB', kind: 'range', range: [64, 65536, 64], unit: ' KB', title: 'Only the start of a file',
-    hint: "How much of each file Find's Containing text searches when Only the start of a file is checked; the dialog can change it for one search." },
-  { tab: 'Search and scrap', group: 'Find', name: 'findSortWhenDone', kind: 'toggle', title: 'Sort when done',
-    hint: "When a search ends, its scrap is sorted by its sort; off: it keeps the order the items were found in. Find's check starts this way." },
+  // Imostra: Find removed (docs/plans/05-PLAN-frame-trim.md 3.2): its rows gone; the typing delay under Panes > Behaviour.
+  { tab: 'Panes', group: 'Behaviour', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
+    hint: 'How long after the last key typed in a pane the typed text is forgotten; each key goes to the first item starting with what was typed.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnIntensity', kind: 'range', range: [0, 200, 5], unit: '%', title: 'Sort columns',
     hint: "The text of the columns the pane is sorted on: 100% the theme's grey, lower fainter, higher brighter (200% the theme's full text colour)." },
   { tab: 'Contents', group: 'Columns', name: 'otherColumnsIntensity', kind: 'range', range: [0, 200, 5], unit: '%', title: 'Columns',

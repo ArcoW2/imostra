@@ -107,8 +107,7 @@ action('item.selectAll', { title: 'Select all', group: 'items', enabled: () => a
 
 // ---------- Scraps and searching (docs/plans/executed/06-PLAN-search-and-scrap.md) ----------
 
-action('find', { title: 'Find files or folders', hint: 'a search whose results fill a scrap; in a scrap: a search in its items', group: 'scraps',
-  run: () => openFind() });
+// Imostra: removed search (Find; docs/plans/05-PLAN-frame-trim.md 3.2).
 action('scrap.new', { title: 'New scrap', hint: 'an empty scrap, docked at the right: drop files and folders on it', group: 'scraps',
   run: () => newScrap() });
 action('scrap.add', { title: 'Add to scrap', hint: 'the selected items into a scrap (the files stay where they are)', group: 'scraps',
@@ -118,10 +117,7 @@ action('scrap.add', { title: 'Add to scrap', hint: 'the selected items into a sc
   } });
 action('scrap.clear', { title: 'Clear scrap', hint: 'every item out of the scrap; the files stay', group: 'scraps',
   enabled: () => inScrap() && activeView().all.length > 0, run: () => activeView().clear() });
-action('scrap.searchAgain', { title: 'Search again', hint: "the scrap's search in the Find dialog, to change and run again", group: 'scraps',
-  enabled: () => inScrap() && !!layout.pane(activePane).search, run: () => openFind({ again: activeView() }) });
-action('scrap.stop', { title: 'Stop the search', group: 'scraps', enabled: () => inScrap() && activeView().searching,
-  run: () => activeView().stop() });
+// Imostra: removed search (a scrap's Search again, Stop the search).
 
 // ---------- Folders ----------
 
@@ -418,8 +414,7 @@ action('folders.size', { title: 'Folder sizes', hint: 'the size of the folders h
 action('columns.manage', { title: 'Manage column sets', hint: 'rename, delete, duplicate and edit the column sets; which folders use them',
   group: 'view', run: () => openManageSets() });
 // Imostra: removed bars (docs/plans/05-PLAN-frame-trim.md 3.2).
-action('search.focus', { title: 'Search bar', hint: 'the keyboard to the search bar, which filters the active pane on what you type',
-  group: 'view', run: () => focusSearch() });
+// Imostra: removed search (the search bar).
 // The presets (docs/plans/executed/03-PLAN-connected-panes.md 3.5; app.js applyPreset).
 const Presets = { default: 'Default', dual: 'Dual', columns: 'Columns', preview: 'Preview' };
 action('layout.preset', { title: 'Preset', hint: 'the panes of this window made again in a preset arrangement, at the folder shown now', group: 'projects',

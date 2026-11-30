@@ -390,13 +390,7 @@ sealed class AppHost : ApplicationContext
         foreach (var w in windows) w.Tell((JsonObject)message.DeepClone());
     }
 
-    /// <summary>The Find dialog's searches.json written (docs/plans/executed/06-PLAN-search-and-scrap.md 3.3); every window gets it
-    /// again.</summary>
-    public void SaveSearches(JsonNode searches)
-    {
-        var message = new JsonObject { ["event"] = "searches", ["searches"] = SearchesFile.Save(DataDir, searches) };
-        foreach (var w in windows) w.Tell((JsonObject)message.DeepClone());
-    }
+    // Imostra: removed search (SaveSearches).
 
     /// <summary>The kept filter sets' filters.json written (docs/plans/executed/32-PLAN-filter-sets.md 3.4); every window
     /// gets them again.</summary>

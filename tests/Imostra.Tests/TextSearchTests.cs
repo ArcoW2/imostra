@@ -116,18 +116,4 @@ public class TextSearchTests : IDisposable
         Assert.NotNull(text);
         Assert.Contains("needle", text);
     }
-
-    [Fact]
-    public async Task ASearchWithATextFindsOnlyFilesHoldingIt()
-    {
-        Make("a.txt", Encoding.ASCII.GetBytes("nothing here"));
-        Make("b.txt", Encoding.ASCII.GetBytes("a TODO to do"));
-        Directory.CreateDirectory(Path.Combine(dir, "TODO folder"));
-        var found = new List<string>();
-        var o = new FileSearch.Options(dir, null, true, true, false, true, true, false, 100, "", TextPattern: "(?:todo)");
-        await StaWorker.Once("t", () => FileSearch.Run(o, part => found.AddRange(part.Select(e => e!["name"]!.GetValue<string>())), default));
-        Assert.Equal(["b.txt"], found);
-        // A text that is no regular expression: refused, as a name that is none.
-        Assert.Throws<RegexParseException>(() => TextSearch.Make("(", false));
-    }
 }

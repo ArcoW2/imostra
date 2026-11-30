@@ -93,44 +93,4 @@ function typingRests() {
   box.setSelectionRange(text.length, text.length);
 }
 
-// The search bar's box, with its X.
-function searchBox() {
-  const wrap = document.createElement('div');
-  wrap.className = 'bar-search-box';
-  const input = document.createElement('input');
-  input.spellcheck = false;
-  input.placeholder = 'Filter (Ctrl+Shift+F)';
-  input.title = 'Filters the active pane on what you type';
-  input.value = paneSearch.get(activePane) ?? '';
-  const clear = document.createElement('button');
-  clear.className = 'bar-search-clear';
-  clear.textContent = 'X';
-  clear.title = 'Clear the filter';
-  clear.addEventListener('mousedown', e => e.preventDefault());   // the keyboard stays where it is
-  clear.addEventListener('click', () => {
-    input.value = '';
-    setSearch(activePane, '');
-  });
-  // Focused it is the filter, as is every change.
-  input.addEventListener('focus', () => { clearTimeout(typedClear); setSearch(activePane, input.value); });
-  input.addEventListener('input', () => setSearch(activePane, input.value));
-  input.addEventListener('blur', () => showSearch());   // the keyboard elsewhere: the active pane's text again
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      input.value = '';
-      setSearch(activePane, '');
-    } else if (e.key !== 'Enter' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    views.get(activePane)?.body.focus();
-  });
-  wrap.append(input, clear);
-  return wrap;
-}
-
-// Ctrl+Shift+F.
-function focusSearch() {
-  const box = searchBoxes()[0];
-  if (!box) return status('No search bar: add one from a bar\'s menu (Add a bar) or View > Bars.', true);
-  box.focus();
-  box.select();
-}
+// Imostra: removed search (the search bar's box, Ctrl+Shift+F).

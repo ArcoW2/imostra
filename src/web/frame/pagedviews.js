@@ -18,7 +18,7 @@ const PageActions = new Set(['item.rename', 'folder.new', 'file.new']);
 // The methods of a stand-in answered here, from what its page told: they read the layout and that only.
 const PagedHere = new Set(['ids', 'chosen', 'selectable', 'content', 'iconsView', 'thumbsView', 'shows', 'tabTitle', 'folderTitle', 'showsFiles', 'quickAccessShown', 'topFolder']);
 // The events of the host every pane's page gets as well: what they change is used there too.
-const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'searches', 'renames', 'filters', 'propList', 'fileOp', 'folderChanged',
+const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'renames', 'filters', 'propList', 'fileOp', 'folderChanged',
   'filterStale', 'folderSizes', 'linkSource', 'helper',
   'checkAvailable', 'mediaChanged']);   // Imostra: whether the panes' folders are there (app.js checkAvailable); pictures turned (media.js)
 
@@ -63,13 +63,11 @@ function pagedView(id) {
     v.focused = () => v.focusNode;
     v.quickAccessShortcut = () => v.qa;
   }
-  // A scrap's head: Stop while it searches, and its X (ScrapView).
+  // A scrap's head: its X (ScrapView; Imostra: its Stop removed with search).
   if (kind === 'scrap') {
     v.el.classList.add('scrap');
     const button = (cls, html, title, run) => Object.assign(document.createElement('button'), { className: `scrap-button ${cls}`, innerHTML: html, title, onclick: run });
-    v.stopButton = button('scrap-stop', 'Stop', 'Stop the search', () => views.get(id)?.stop());
-    v.stopButton.hidden = true;
-    v.el.querySelector('.marks').before(v.stopButton, button('scrap-close', '<svg viewBox="0 0 16 16"><path d="M4 3l4 4 4-4 1 1-4 4 4 4-1 1-4-4-4 4-1-1 4-4-4-4z"/></svg>',
+    v.el.querySelector('.marks').before(button('scrap-close', '<svg viewBox="0 0 16 16"><path d="M4 3l4 4 4-4 1 1-4 4 4 4-1 1-4-4-4 4-1-1 4-4-4-4z"/></svg>',
       'Close this scrap (nothing on disk changes)', () => closePane(id)));
   }
   // Floating, its window goes (closePane, applyPreset).
@@ -108,9 +106,8 @@ function pagedReceive(v, m) {
       for (const [k, value] of Object.entries(m.fields)) if (!WindowFields.includes(k)) pane[k] = value;
       // What it holds: a scrap's ids (its watched folders, a search in it), else how many.
       Object.assign(v, { location: m.location, name: m.name, message: m.message, count: m.count, entries: m.entries, text: m.text,
-        selected: new Set(m.selected), all: m.allIds ? m.allIds.map(x => ({ id: x })) : new Array(m.all), searching: m.searching, watch: m.watch });
+        selected: new Set(m.selected), all: m.allIds ? m.allIds.map(x => ({ id: x })) : new Array(m.all), watch: m.watch });
       headTitle(v.el, m.title, m.crumbs);
-      if (v.stopButton) v.stopButton.hidden = !m.searching;
       if (m.tree) Object.assign(v, { folder: m.tree.folder, root: m.tree.root, focusNode: m.tree.focus, open: new Set(m.tree.open), qa: m.tree.qa });
       // The widths it shows its columns at: Manage column sets opened from it shows them.
       if (JSON.stringify(m.widths ?? null) !== JSON.stringify(v.widths ?? null)) {
@@ -228,7 +225,6 @@ function keepForPages(m) {
   if (m.event === 'settings') Object.assign(pageHello, { settings: m.settings, themes: m.themes });
   else if (m.event === 'columnSets') pageHello.columnSets = m.columnSets;
   else if (m.event === 'bookmarks') pageHello.bookmarks = m;
-  else if (m.event === 'searches') pageHello.searches = m.searches;
   else if (m.event === 'renames') pageHello.renames = m.renames;
   else if (m.event === 'filters') pageHello.filters = m.filters;
   else if (m.event === 'linkSource') pageHello.linkSource = m.kind ? { kind: m.kind, path: m.path } : null;

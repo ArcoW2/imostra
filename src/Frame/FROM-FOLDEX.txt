@@ -20,13 +20,10 @@ src/Frame/Program.cs <- src/Program.cs
 src/Frame/ProjectStore.cs <- src/ProjectStore.cs
 src/Frame/RenamesFile.cs <- src/RenamesFile.cs
 src/Frame/RibbonFile.cs <- src/RibbonFile.cs
-src/Frame/SearchesFile.cs <- src/SearchesFile.cs
 src/Frame/SettingsFile.cs <- src/SettingsFile.cs
 src/Frame/Shell/Drives.cs <- src/Shell/Drives.cs
-src/Frame/Shell/Everything.cs <- src/Shell/Everything.cs
 src/Frame/Shell/FileDetails.cs <- src/Shell/FileDetails.cs
 src/Frame/Shell/FileOps.cs <- src/Shell/FileOps.cs
-src/Frame/Shell/FileSearch.cs <- src/Shell/FileSearch.cs
 src/Frame/Shell/FilterEngine.cs <- src/Shell/FilterEngine.cs
 src/Frame/Shell/FilterJobs.cs <- src/Shell/FilterJobs.cs
 src/Frame/Shell/FolderCache.cs <- src/Shell/FolderCache.cs
@@ -52,7 +49,6 @@ src/Frame/Shell/StaWorker.cs <- src/Shell/StaWorker.cs
 src/Frame/Shell/TextSearch.cs <- src/Shell/TextSearch.cs
 src/Frame/Shell/Thumbnails.cs <- src/Shell/Thumbnails.cs
 src/Frame/Shell/Viewers.cs <- src/Shell/Viewers.cs
-src/Frame/Shell/WindowsSearch.cs <- src/Shell/WindowsSearch.cs
 src/Frame/ThemeFile.cs <- src/ThemeFile.cs
 src/Frame/VirtualDesktop.cs <- src/VirtualDesktop.cs
 src/Frame/WebFiles.cs <- src/WebFiles.cs
@@ -100,7 +96,6 @@ src/web/frame/docks.js <- src/web/docks.js
 src/web/frame/filters.html <- src/web/filters.html
 src/web/frame/filters.js <- src/web/filters.js
 src/web/frame/filterspane.js <- src/web/filterspane.js
-src/web/frame/find.js <- src/web/find.js
 src/web/frame/hostpane.js <- src/web/hostpane.js
 src/web/frame/index.html <- src/web/index.html
 src/web/frame/keys.js <- src/web/keys.js

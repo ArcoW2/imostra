@@ -62,8 +62,7 @@ const RIBBON_ICONS = (() => {
     'bookmarks.add': ['Add a bookmark', p('M2.5 1.5h7v13l-3.5-2.6-3.5 2.6z') + plus(12.5, 5)],
     'bookmarks.open': ['Open a bookmark', p('M2.5 1.5h7v13l-3.5-2.6-3.5 2.6zM11 8h4M13.5 6l1.5 2-1.5 2')],
     // Find and scraps
-    find: ['Find', mag(6.8, 6.8, 4.5)],
-    'search.focus': ['Search bar', bar.replace('y="2.5"', 'y="5.5"') + mag(5, 8, 1.5)],
+    // Imostra: removed search (Find, the search bar).
     'pane.filter': ['Filter', p('M2 3h12l-4.5 5.5V13l-3 1.5V8.5z')],
     'filters.list': ['Filters', p('M1.5 3h8.5l-3.2 4V11l-2 1V7z') + p('M11.5 6.5h3M11.5 9.5h3M11.5 12.5h3')],
     'filters.toggle': ['Filter on or off', p('M2 3h12l-4.5 5.5V13l-3 1.5V8.5z') + p('M1.5 14.5l13-13')],
