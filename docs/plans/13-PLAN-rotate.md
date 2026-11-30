@@ -44,7 +44,7 @@ once.
 | Actions | rotate.left / right / 180, flip.horizontal / vertical, orientation.correct on the selected pictures | 3.2; 6.1 |
 | Keys | the chords Ctrl+E, L / R / U / H / V in the panes | 3.3; 6.1 |
 | Lossless JPEG | a JPEG's blocks turned or flipped through Windows (WIC's JPEG encoder), checked | 3.4; 6.2 |
-| Partial edge blocks: Refuse | a turn that would move a JPEG's partial edge blocks refused, named (until dropping the edge is built, what changing such a JPEG's image does) | 3.5; 6.2 |
+| Partial edge blocks: Refuse | a turn that would move a JPEG's partial edge blocks refused, named (what such a turn does until the rotation settings are built) | 3.5; 6.2 |
 | Other types | PNG, TIFF, BMP with the same pixels; RAW, HEIC, WebP, AVIF by the tag only; GIF refused | 3.6; 6.2 |
 | Correct orientation | the pixels turned to match the tag, the tag set to normal | 3.7; 6.2 |
 | Following | thumbnails, media store, read-ahead, preview, full screen show the result | 3.8; 6.3 |
@@ -136,12 +136,13 @@ once.
   file, the row **JPEG, sides not whole blocks** of the rotation settings (3.11) decides:
   - **Change the image**: the whole blocks are turned losslessly and the partial edge rows or columns are dropped (as
     `jpegtran -trim`: fewer than one block, at most 15 pixels, from one edge); never encoded again. The status line
-    names each file and what went. Until the library is in (3.4), refused and named with the reason ("its width is
-    not a whole number of 16-pixel blocks").
+    names each file and what went. Until the library is in (3.4) this way is not offered at all: not in the
+    settings row and not in the Ask question, so nothing offers what would then be refused.
   - **Change the orientation** or **In a sidecar**: nothing is dropped, as for any JPEG (3.11).
   - **Ask every time** (proposed default): one question for all such files of the action, before any of them is
     turned, listing each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from the right
-    edge"), with the row's ways, Skip these and Cancel. One question for the whole action, not one per file: pictures
+    edge"), with the row's ways as the settings row offers them (so without Change the image until the library is
+    in), Skip these and Cancel. One question for the whole action, not one per file: pictures
     turned together mostly come from one camera and share their size, so a question per file would ask the same
     thing many times.
 - The warning in each case says what goes and that the rest stays lossless; a trimmed picture is not turned back to
@@ -234,7 +235,7 @@ once.
   |---|---|---|---|---|---|---|
   | JPEG with EXIF | .jpg .jpeg .jpe .jfif with an EXIF block | yes | yes | yes | yes | Change the image |
   | JPEG without EXIF | the same, no EXIF block | yes | yes, an EXIF block added | yes | yes | Change the image |
-  | JPEG, sides not whole blocks | a JPEG of either row, for a turn that would move its partial edge blocks (3.5) | yes, the edge dropped | yes | yes | yes | Ask every time |
+  | JPEG, sides not whole blocks | a JPEG of either row, for a turn that would move its partial edge blocks (3.5) | yes, the edge dropped, once the library is in (3.4); until then not offered | yes | yes | yes | Ask every time |
   | PNG | .png | yes | yes, in its eXIf chunk | yes | yes | Change the image |
   | TIFF | .tif .tiff | yes | yes | yes | yes | Change the image |
   | BMP | .bmp .dib | yes | no (no tag) | yes | yes | Change the image |
@@ -255,7 +256,8 @@ once.
     screen, the preview, read-ahead), for every kind; Explorer and other programs do not read it. The sidecar goes
     with its picture on every file operation (plan 12 3.7).
   - **Ask every time**: one question per action, before anything is turned, for all its files of the kinds set to
-    ask: each kind with its files and a choice of its row's ways, then Turn and Cancel. Kinds not set to ask go as
+    ask: each kind with its files and a choice of the ways its settings row offers (never more), then Turn and
+    Cancel. Kinds not set to ask go as
     set, without a question.
 - GIF has no row: it is refused (3.6), whatever the settings.
 - A file goes by one row: a JPEG by its EXIF row, unless the turn would move its partial edge blocks, then by the
@@ -296,7 +298,7 @@ None.
   is left as it was. Written beside the file, put in its place by `File.Replace`; the dates set back as the setting
   infoKeepDates says (on by default).
 - Partial edge blocks: read from the JPEG's frame header (its colour sampling gives the block size); a turn that would
-  move them is refused with the reason. Ask and Drop the edge wait for the library (Not yet built).
+  move them is refused with the reason. Drop the edge waits for the library, Ask for the rotation settings (Not yet built).
 - PNG, TIFF, BMP: decoded, turned by WIC's flip-rotator, written with the same pixel format. Others: the orientation
   tag through the property system (plan 11's InfoEdit), whether Windows writes it for RAW and HEIC is
   [not yet checked] (no such file at hand); GIF refused.
