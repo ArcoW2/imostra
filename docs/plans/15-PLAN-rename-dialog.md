@@ -20,11 +20,11 @@ a regular expression) is hidden among the ways as "Replace", its Find row apart 
 
 ## 2. The solution, in brief
 
-A rename is **Find** and **Replace with**, both written with tokens: Find what in each file's whole name (by default
-`$B`, the name; a part of it, `$B[2:3]`; a text; or a regular expression), Replace with the new text (`Trip $101`,
-`${Date taken:yyyyMMdd}`, a regular expression's groups). Change and How only fill those two in for the usual cases
-(Change: the name `$B`, the extension `$E`, the whole name `$N`, a specific part; How: a new name, the date in the
-name, the case), to be edited after. A row that does not apply is not shown.
+The dialog asks, top to bottom: **Search for** (the name, the extension, the whole name, or specific), which fills in
+**Find** (`$B`, `$E`, `$N`; specific: any text, token or regular expression; editing Find makes Search for
+specific), then **Replace with**, the new text in tokens (`Trip $101`, `${Date taken:yyyyMMdd}`, `$E[-1:1]:upper`,
+a regular expression's groups). The case is a token option (`:upper`, `:lower`, `:title`), a counter only a token with
+its step beside Replace with, enabled only when a counter token is used.
 The dialog becomes a window you can resize: its first size is its smallest, the list of new names takes the room it
 gets, and the size is kept for the next time. A counter's start and digits are the token
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
@@ -44,13 +44,14 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | -- | 3.1 |
-| Find and Replace with | a rename as Find and Replace with, both with tokens; Change and How only fill them in; saved renames read in the new form | open question 1 | 3.7 |
-| Rows that apply | a row shown only when it applies (the counter's step) | Find and Replace with | 3.2 |
+| Search for, Find, Replace with | the dialog as Search for (filling in Find), Find, Replace with in tokens; saved renames read in the new form | open question 1 | 3.7 |
+| Case as a token option | `:upper`, `:lower`, `:title` after a token | -- | 3.8 |
+| Rows that apply | what does not apply disabled (Step without a counter token) | Search for, Find, Replace with | 3.2 |
 | Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
 | Companions | same name, another extension: renamed along with the same counter; its label says so | -- | 3.4 |
 | Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | -- | 3.5 |
 | Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | -- | 3.6 |
-| Tests | unit, and the test copy | the parts above | 3.8 |
+| Tests | unit, and the test copy | the parts above | 3.9 |
 
 ## 3. Details
 
@@ -67,9 +68,9 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 ### 3.2 Rows that apply
 
 - A defect: the rows are hidden with the `hidden` attribute, but `.find-row` sets `display: flex`, which wins (app.css),
-  so every row shows whatever is chosen. Fixed, and a row shown only when it applies (3.7): the counter's step only
-  with a counter token in Replace with; Case counts and first or every match always with Find. Not shown rather than
-  disabled: the dialog stays short.
+  so every row shows whatever is chosen. Fixed; with the dialog as 3.7 has it the rows are few, and what does not
+  apply is disabled: Step while Replace with has no counter token, Case counts and first or every match while Find
+  is empty.
 - Foldex has the same rule and very likely the same defect `[not yet checked]`; the fix can go back to it.
 
 ### 3.3 Counters
@@ -80,7 +81,7 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 - The one field left for the default tokens is **Step** (1 by default): `$101` with step 10 counts 101, 111, 121. It
   applies to every counter token in the name. Start and Digits go from the dialog for the default tokens; with the
   bracket tokens (setting renameTokens) they stay, as `[C]` needs them.
-- The counter row shows only when the name has a counter token.
+- Step stands beside Replace with, enabled only when Replace with has a counter token.
 
 ### 3.4 Companions
 
@@ -115,47 +116,53 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 - A part changed in place, keeping the rest of the name: Find that part as a token part (`$B[2:3]`) or a regular
   expression (3.7).
 
-### 3.7 Find and Replace with
+### 3.7 Search for, Find, Replace with
 
-- A rename is two texts, each with tokens, worked out for each file:
-  - **Find**: what is replaced in the file's whole name (name and extension). Its tokens are that file's own values:
-    `$B` its name, `$E` its extension, `$N` the whole name, `$B[2:3]` characters 2 to 4 of the name, `$E[-1:1]` the last
-    character of the extension. With **Regular expression** it is a pattern (`\d{4}-\d{2}-\d{2}`), tokens in it taken as
-    plain text. **Case counts**; **the first match** or **every match**. A file in which Find is not found keeps its
-    name.
-  - **Replace with**: what takes its place, with tokens (`Trip $101`, `${Date taken:yyyyMMdd}`, `$P`) and, after a
-    regular expression, its groups as `\1` to `\9` (a `$` and a number is a counter, 3.3).
-  - **Then the case**: lower, UPPER or First Letters Up, on what was put in.
-- **Change** and **How**, at the top, only fill in Find and Replace with; what they filled in can be edited after, and
-  editing it does not change them back. Change sets Find: The name `$B`, The extension `$E`, The whole name `$N`, A
-  specific part (Find emptied, the cursor in it, Regular expression offered). How sets Replace with: A new name (`$B`,
-  to be edited), The date in the name (Find a date `(\d{4})-?(\d{2})-?(\d{2})` as a regular expression, Replace with
-  `\1-\2-\3`, to be put in the order wanted), The case (Replace with the same as Find, Then the case set).
-- Examples: a date in the name from 2024-05-01 to 20240501: Find `(\d{4})-(\d{2})-(\d{2})` (regular expression),
-  Replace with `\1\2\3`. The last character of the extension upper case: Find `$E[-1:1]`, Replace with `$E[-1:1]`,
-  Then the case UPPER. All names numbered: Find `$B`, Replace with `Trip $101`.
-- Shown: Change, How, Find with its checks, Replace with with the tokens, Then the case, the counter's step (only with
-  a counter token in Replace with), Companions (3.4), Predefined, the list. The position rows ("The part", from,
-  length, from the end) and the date rows (the date from, written as, shifted) go: token parts and groups do it.
-- A saved rename (renames.json) in the old form is read into Find and Replace with: "A new name from a pattern": Find
-  `$N` or `$B` or `$E` by what it changed, Replace with its pattern; "Change a part": Find the part as `$B[from:length]`;
-  "Replace the first / every match": Find and Replace with as they were; "The date in the name": Find the date
-  pattern, Replace with its groups in its format's order (a shift: open question 1); "Change the case": Find `$B`,
-  Replace with `$B`, Then the case. Saved again in the new form.
+- The dialog's rows, top to bottom:
+  1. **Search for**: The name, The extension, The whole name, Specific. Choosing one fills in Find: `$B`, `$E`, `$N`;
+     Specific leaves Find as it is, the cursor in it.
+  2. **Find**: what is replaced in each file's whole name (name and extension), with that file's own token values:
+     `$B[2:3]` characters 2 to 4 of the name, `$E[-1:1]` the last character of the extension, or any text. With
+     **Regular expression** it is a pattern (`\d{4}-\d{2}-\d{2}`), tokens in it taken as plain text. **Case counts**;
+     **the first match** or **every match**. A file in which Find is not found keeps its name. Editing Find so that it
+     is no longer what Search for filled in makes Search for **Specific**.
+  3. **Replace with**: what takes its place, in tokens (3.6, 3.8): `Trip $101`, `${Date taken:yyyyMMdd}`, `$P`, after a
+     regular expression its groups as `\1` to `\9` (a `$` and a number is a counter, 3.3). Beside it the tokens list,
+     and **Step** for the counters, enabled only when Replace with has a counter token.
+  Then Companions (3.4), Predefined, the list.
+- Gone from the dialog: the Change and How rows (Search for and the tokens do their work), the position rows (from, length,
+  from the end: token parts), the date rows (the date from, written as, shifted: tokens and groups; a shift: open
+  question 1), Then the case (a token option, 3.8), the counter's start and digits (the token itself, 3.3).
+- Examples: a date in the name from 2024-05-01 to 20240501: Search for Specific, Find `(\d{4})-(\d{2})-(\d{2})`
+  (regular expression), Replace with `\1\2\3`. The last character of the extension upper case: Find `$E[-1:1]`,
+  Replace with `$E[-1:1]:upper`. All names numbered: Search for The name, Replace with `Trip $101`.
+- A saved rename (renames.json) in the old form is read into Search for, Find and Replace with: "A new name from a
+  pattern": Find `$N`, `$B` or `$E` by what it changed, Replace with its pattern; "Change a part": Find the part as
+  `$B[from:length]`; "Replace the first / every match": Find and Replace with as they were; "The date in the name":
+  Find the date pattern, Replace with its groups in its format's order (a shift: open question 1); "Change the case":
+  Find `$B`, Replace with `$B:upper` (or `:lower`, `:title`). The bracket tokens' `[C]` start and digits: kept as such
+  for that syntax. Saved again in the new form.
 - `renamer.js` takes Find, Replace with and the checks in place of its modes (frame, marked `Imostra:`; Foldex's form
   differs from here on, said in FROM-FOLDEX.txt).
 
-### 3.8 Tests
+### 3.8 The case as a token option
+
+- A token's text in another case: `:upper`, `:lower` or `:title` (First Letters Up) right after the token, after its
+  part if it has one: `$B:upper`, `$E[-1:1]:upper`, `$P[1:4]:lower`, `${Date taken:MMM}:upper`. A colon cannot be in
+  a Windows file name, so `:upper` after a token is never meant as text.
+- The tokens list offers them ("The name in upper case" `$B:upper`, ...), each with its example.
+
+### 3.9 Tests
 
 - Unit (`RenamerTests`, under Jint): `$101` with step 10; `$001` with step 1; the step for `[C]`; a sidecar given its
   picture's date taken; `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`, `${Date taken:yyyyMMdd}[1:4]`, `$[2:3]` the same as
   `$B[2:3]`, and `$B[x]` left as text.
-- Unit: each old way read into Find and Replace with gives the same new names as before; a date found by a regular
-  expression and rewritten with its groups; `$E[-1:1]` upper case; Find not found: the name kept; Change and How
-  filling in Find and Replace with.
+- Unit: each old way read into Search for, Find and Replace with gives the same new names as before; a date found by
+  a regular expression and rewritten with its groups; `$E[-1:1]:upper`, `$B:lower`, `$P[1:4]:title`; Find not found:
+  the name kept.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
-  its first size. "A new name from a pattern": no Find and no counter row until the name has `$1`; "Replace every
-  match": Find shown. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
+  its first size. Search for The extension: Find `$E`; Find edited: Search for Specific. Step disabled until Replace
+  with has `$1`. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
 
 ## 4. Open questions
 
