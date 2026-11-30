@@ -1,8 +1,9 @@
 # Plan 05: The frame cut down to what a media viewer needs
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-27: draft.
+- 2026-11-30: partly executed: the ribbon laid out.
 
 Taken out of plan 01 (3.3) while building it: the frame was copied from Foldex whole, and cutting out what Imostra
 does not take is too large, and has too many choices, to do as one step of that plan.
@@ -36,12 +37,12 @@ sets, preview plugins, macros, folder sizes, elevation and the helper, languages
 
 | Part | What | Reference |
 |---|---|---|
+| Ribbon first | Imostra's own ribbon laid out per tab, the parts that go off it | 3.1; 6.1 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Ribbon first | Imostra's own ribbon laid out per tab, the parts that go off it | -- | 3.1 |
 | Macros | macros, macro language, macro pane, macro files | -- | 3.2 |
 | Bars | the bars and their bookmarks bar; bookmarks, bookmark folders and quick access stay | -- | 3.2 |
 | Scrap pane as a pane of pictures | the scrap's items fed from memory, everything else as a pane of pictures | -- | 3.4 |
@@ -113,3 +114,14 @@ sets, preview plugins, macros, folder sizes, elevation and the helper, languages
 ## 4. Open questions
 
 None.
+
+## 6. As built
+
+### 6.1 The ribbon
+
+- `src/defaults/ribbon.json` as 3.1 lays it out: Home's Find group is Scrap (New scrap, Add to scrap); off it Paste
+  link, Find, the search bar, Filters (the button and its group's corners), View's Profiles group, Folder sizes,
+  Customize's Bars group, Tools' Macros group and the managers of filters, macros and profiles. The column buttons
+  keep their labels (Fit columns, Fit all columns).
+- Tested: the ribbon tests (`dotnet test --filter Ribbon`, 16 passed); the test copy (no ribbon of its own) shows Home
+  as laid out.
