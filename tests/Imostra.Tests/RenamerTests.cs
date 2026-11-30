@@ -4,6 +4,7 @@ using System.Text.Json;
 namespace Imostra.Tests;
 
 // Renaming many at once (docs/plans/executed/21-PLAN-multi-rename.md): web/renamer.js under Jint.
+// Imostra: a rename as Find and Replace with (docs/plans/15-PLAN-rename-dialog.md); Foldex's tests differ from here on.
 public class RenamerTests
 {
     static readonly string Source = File.ReadAllText(Path.Combine(AppHost.FindProjectFolder(AppContext.BaseDirectory, Path.Combine("web", "frame"))!, "renamer.js"));
@@ -14,11 +15,11 @@ public class RenamerTests
         const item = (name, extra = {}) => ({ id: 'C:\\Photos\\Holiday\\' + name, name, folder: false, parent: 'Holiday', grandparent: 'Photos',
           value: (col, fmt) => col === 'Date taken' ? (fmt ? formatDate(taken, fmt) : '1-2-2020 08:05') : col === 'Author' ? 'Arco'
             : col === 'modified' && fmt ? formatDate(modified, fmt) : '',
-          raw: which => which === 'taken' ? taken : which === 'modified' ? modified : null, ...extra });
-        const base = { mode: 'pattern', target: 'name', template: '', match: '', regex: false, matchCase: false, from: 1, length: 1,
-          fromEnd: false, dateFrom: 'found', dateFormat: 'yyyy-MM-dd', shiftDays: 0, shiftHours: 0, caseTo: '',
-          counter: { start: 1, step: 1, digits: 1 }, syntax: 'dollar' };
+          date: col => col === 'Date taken' ? taken : col === 'Date modified' ? modified : null, ...extra });
+        const base = { searchFor: 'name', find: '$B', regex: false, matchCase: false, every: false, template: '', step: 1,
+          counter: { start: 1, digits: 1 }, syntax: 'dollar' };
         const one = (name, o, i = 0) => renameOne(item(name), i, { ...base, ...o });
+        const old = (name, s, syntax = 'dollar') => renameOne(item(name), 0, { ...renameFromOld(s, syntax), syntax });
         """;
 
     static JsonElement Run(string expr)
@@ -35,7 +36,7 @@ public class RenamerTests
         var r = Run("""
             [one('IMG_1.jpg', { template: '$P - $B' }), one('IMG_1.jpg', { template: 'pic $003' }, 4), one('IMG_1.jpg', { template: '$[1:3]-$[-1:1]' }),
              one('IMG_1.jpg', { template: '${Date taken:yyyyMMdd} $B' }), one('IMG_1.jpg', { template: '$B by ${Author} $$5' }),
-             one('IMG_1.jpg', { template: '$N', target: 'whole' }), one('IMG_1.jpg', { template: '$G_$E', target: 'whole' })]
+             one('IMG_1.jpg', { template: '$N', find: '$N' }), one('IMG_1.jpg', { template: '$G_$E', find: '$N' })]
             """);
         Assert.Equal("""["Holiday - IMG_1.jpg","pic 007.jpg","IMG-1.jpg","20200201 IMG_1.jpg","IMG_1 by Arco $5.jpg","IMG_1.jpg","Photos_jpg"]""", r.GetRawText());
     }
@@ -44,54 +45,103 @@ public class RenamerTests
     public void TotalCommandersTokens()
     {
         var r = Run("""
-            [one('IMG_1.jpg', { syntax: 'bracket', template: '[P]_[N]_[C]', counter: { start: 10, step: 5, digits: 3 } }, 2),
-             one('IMG_1.jpg', { syntax: 'bracket', template: '[N2-4][[x]' }), one('IMG_1.jpg', { syntax: 'bracket', template: '[Y]-[M]-[D] [h][m]' }),
-             one('IMG_1.jpg', { syntax: 'bracket', template: '[=Date taken:yyyy] [N-1,1]' })]
+            [one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[P]_[N]_[C]', step: 5, counter: { start: 10, digits: 3 } }, 2),
+             one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[N2-4][[x]' }), one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[Y]-[M]-[D] [h][m]' }),
+             one('IMG_1.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date taken:yyyy] [N-1,1]' }), one('IMG_1.jpg', { syntax: 'bracket', find: '[E]', template: '[E]:upper' })]
             """);
-        Assert.Equal("""["Holiday_IMG_1_020.jpg","MG_[x].jpg","2026-11-12 1430.jpg","2020 1.jpg"]""", r.GetRawText());
+        Assert.Equal("""["Holiday_IMG_1_020.jpg","MG_[x].jpg","2026-11-12 1430.jpg","2020 1.jpg","IMG_1.JPG"]""", r.GetRawText());
     }
 
     [Fact]
-    public void APartOfTheNameOrTheExtensionChanged()
+    public void ACounterIsItsTokenWithAStep()
     {
-        // abcdefg.hij with cde (from 3, 3 long) made klm: abklmfg.hij; from the end; in the extension.
+        // $101 step 10: 101, 111, 121; $001 step 1: 001, 002; $1 past 9.
         var r = Run("""
-            [one('abcdefg.hij', { mode: 'part', from: 3, length: 3, template: 'klm' }), one('abcdefg.hij', { mode: 'part', from: 2, length: 2, fromEnd: true, template: 'XY' }),
-             one('abcdefg.hij', { mode: 'part', target: 'ext', from: 1, length: 1, template: 'J' }), one('abcdefg.hij', { mode: 'part', from: 1, length: 0, template: '$P ' })]
+            [one('a.jpg', { template: 'T$101', step: 10 }, 0), one('a.jpg', { template: 'T$101', step: 10 }, 2), one('a.jpg', { template: '$001' }, 1),
+             one('a.jpg', { template: '$1' }, 10)]
             """);
-        Assert.Equal("""["abklmfg.hij","abcdeXY.hij","abcdefg.Jij","Holiday abcdefg.hij"]""", r.GetRawText());
+        Assert.Equal("""["T101.jpg","T121.jpg","002.jpg","11.jpg"]""", r.GetRawText());
     }
 
     [Fact]
-    public void FindAndReplaceWithTextOrARegularExpression()
+    public void APartOfAnyToken()
     {
         var r = Run("""
-            [one('a-b-c.txt', { mode: 'replace', match: '-', template: '_' }), one('a-b-c.txt', { mode: 'replaceAll', match: '-', template: '_' }),
-             one('Report.txt', { mode: 'replace', match: 'report', template: 'Note' }), one('Report.txt', { mode: 'replace', match: 'report', template: 'Note', matchCase: true }),
-             one('2026 photo 07.jpg', { mode: 'replace', match: '^(\\d+) (.*) (\\d+)$', regex: true, template: '$3 $2 $1' })]
+            [one('abcdefg.hij', { template: '$B[2:3]' }), one('abcdefg.hij', { template: '$[2:3]' }), one('abcdefg.hij', { template: '$E[-1:1]' }),
+             one('abcdefg.hij', { template: '$P[1:4]' }), one('abcdefg.hij', { template: '${Date taken:yyyyMMdd}[1:4]' }), one('abcdefg.hij', { template: '$B[x]' }),
+             one('abcdefg.hij', { template: '$G[-2:9]' })]
             """);
-        Assert.Equal("""["a_b-c.txt","a_b_c.txt","Note.txt","Report.txt","07 photo 2026.jpg"]""", r.GetRawText());
+        Assert.Equal("""["bcd.hij","bcd.hij","j.hij","Holi.hij","2020.hij","abcdefg[x].hij","os.hij"]""", r.GetRawText());
     }
 
     [Fact]
-    public void TheDateInTheNameRewrittenShiftedOrTakenFromTheFile()
+    public void FindAPlaceInTheName()
     {
+        // Find a token of the name: that place, not that text (the extension jpg also in the name).
         var r = Run("""
-            [one('IMG_20260112_143005.jpg', { mode: 'date', dateFormat: 'yyyy-MM-dd HH.mm' }), one('trip 12-11-2026.jpg', { mode: 'date', dateFormat: 'yyyyMMdd' }),
-             one('trip 2026-11-12.jpg', { mode: 'date', shiftDays: 1, dateFormat: 'yyyy-MM-dd' }), one('trip 2026-11-12.jpg', { mode: 'date', dateFrom: 'taken', dateFormat: 'yyyy-MM-dd' }),
-             one('no date.jpg', { mode: 'date' }), one('20261399.jpg', { mode: 'date' })]
+            [one('abcdefg.hij', { find: '$B[3:3]', template: 'klm' }), one('abcdefg.hij', { find: '$B[-2:2]', template: 'XY' }),
+             one('jpg photo.jpg', { find: '$E', template: 'JPEG' }), one('abcdefg.hij', { find: '$E[-1:1]', template: '$E[-1:1]:upper' }),
+             one('abcdefg.hij', { find: '$B[1:0]', template: '$P ' }), one('a.jpg', { find: '$E', template: '' })]
             """);
-        Assert.Equal("""["IMG_2026-01-12 14.30.jpg","trip 20261112.jpg","trip 2026-11-13.jpg","trip 2020-02-01.jpg","no date.jpg","20261399.jpg"]""", r.GetRawText());
+        Assert.Equal("""["abklmfg.hij","abcdeXY.hij","jpg photo.JPEG","abcdefg.hiJ","Holiday abcdefg.hij","a"]""", r.GetRawText());
     }
 
     [Fact]
-    public void TheCaseAloneOrAfterAnotherChange()
+    public void FindTextOrARegularExpression()
     {
         var r = Run("""
-            [one('my holiday photo.JPG', { mode: 'case', caseTo: 'title' }), one('my holiday photo.JPG', { mode: 'case', caseTo: 'upper', target: 'whole' }),
-             one('a-b.txt', { mode: 'replaceAll', match: '-', template: ' ', caseTo: 'upper' })]
+            [one('a-b-c.txt', { find: '-', template: '_' }), one('a-b-c.txt', { find: '-', template: '_', every: true }),
+             one('Report.txt', { find: 'report', template: 'Note' }), one('Report.txt', { find: 'report', template: 'Note', matchCase: true }),
+             one('2026 photo 07.jpg', { find: '^(\\d+) (.*) (\\d+)\\.', regex: true, template: '\\3 \\2 \\1 $P.' }),
+             one('trip 2024-05-01.jpg', { find: '(\\d{4})-(\\d{2})-(\\d{2})', regex: true, template: '\\1\\2\\3' }),
+             one('x.txt', { find: 'nothing', template: 'y' }), one('x.txt', { find: '(', regex: true, template: 'y' })]
             """);
-        Assert.Equal("""["My Holiday Photo.JPG","MY HOLIDAY PHOTO.JPG","A B.txt"]""", r.GetRawText());
+        Assert.Equal("""["a_b-c.txt","a_b_c.txt","Note.txt","Report.txt","07 photo 2026 Holiday.jpg","trip 20240501.jpg","x.txt","x.txt"]""", r.GetRawText());
+    }
+
+    [Fact]
+    public void TheCaseAsATokenOption()
+    {
+        var r = Run("""
+            [one('My Holiday.JPG', { find: '$E', template: '$E:lower' }), one('My Holiday.JPG', { template: '$B:lower' }),
+             one('x.jpg', { template: '$P[1:4]:title' }), one('x.jpg', { template: '${Date taken:MM}:upper$B:upper' }), one('x.jpg', { template: '$B:uppercase' })]
+            """);
+        Assert.Equal("""["My Holiday.jpg","my holiday.JPG","Holi.jpg","02X.jpg","x:uppercase.jpg"]""", r.GetRawText());
+    }
+
+    [Fact]
+    public void TheDateFoundAndADateShifted()
+    {
+        var r = Run("""
+            [one('IMG_20261112_233005.jpg', { find: '$B', template: '${Date found:yyyyMMdd_HHmm:day:1,hour:1}' }),
+             one('trip 2026-01-31.jpg', { find: '2026-01-31', template: '${Date found:yyyy-MM-dd:month:1}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm:hour:-9}' }),
+             one('no date.jpg', { template: '${Date found:yyyyMMdd}' }),
+             one('trip 12-11-2026.jpg', { find: '$B', template: 'x ${Date found}' }),
+             one('IMG_20261112.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date found:yyyy:year:-1]' })]
+            """);
+        Assert.Equal("""["20261114_0030.jpg","trip 2026-03-03.jpg","20200131_2305.jpg","no date.jpg","x 2026-11-12.jpg","2025.jpg"]""", r.GetRawText());
+    }
+
+    [Fact]
+    public void ARenameOfTheOldFormGivesTheSameNames()
+    {
+        var r = Run("""
+            [old('IMG_1.jpg', { mode: 'pattern', target: 'name', template: 'pic $01', caseTo: 'upper' }),
+             old('abcdefg.hij', { mode: 'part', target: 'name', from: 3, length: 3, template: 'klm' }),
+             old('abcdefg.hij', { mode: 'part', target: 'name', from: 2, length: 2, fromEnd: true, template: 'XY' }),
+             old('abcdefg.hij', { mode: 'part', target: 'ext', from: 1, length: 1, template: 'J' }),
+             old('a-b-c.txt', { mode: 'replaceAll', target: 'name', match: '-', template: '_' }),
+             old('2026 photo 07.jpg', { mode: 'replace', target: 'name', match: '(\\d+) (\\w+) (\\d+)', regex: true, template: '$3 $2 $1' }),
+             old('IMG_20260112_143005.jpg', { mode: 'date', dateFrom: 'found', dateFormat: 'yyyy-MM-dd HH.mm' }),
+             old('trip 2026-11-12.jpg', { mode: 'date', dateFrom: 'found', shiftDays: 1, dateFormat: 'yyyy-MM-dd' }),
+             old('trip 2026-11-12.jpg', { mode: 'date', dateFrom: 'taken', dateFormat: 'yyyy-MM-dd' }),
+             old('no date.jpg', { mode: 'date', dateFrom: 'found' }),
+             old('my holiday photo.JPG', { mode: 'case', target: 'name', caseTo: 'title' }),
+             old('my holiday photo.JPG', { mode: 'case', target: 'whole', caseTo: 'upper' }),
+             old('IMG_1.jpg', { mode: 'pattern', target: 'name', template: '[N]_[C]', counter: { start: 5, step: 2, digits: 2 } }, 'bracket')]
+            """);
+        Assert.Equal("""["PIC 01.jpg","abklmfg.hij","abcdeXY.hij","abcdefg.Jij","a_b_c.txt","07 photo 2026.jpg","IMG_2026-01-12 14.30.jpg","trip 2026-11-13.jpg","trip 2020-02-01.jpg","no date.jpg","My Holiday Photo.JPG","MY HOLIDAY PHOTO.JPG","IMG_1_05.jpg"]""", r.GetRawText());
     }
 
     [Fact]
@@ -99,7 +149,7 @@ public class RenamerTests
     {
         var r = Run("""
             renamePreview([item('a.txt'), item('b.txt'), item('c.txt'), item('d.txt')],
-              { ...base, mode: 'replace', match: 'a', template: 'b' }, new Map([['c:\\photos\\holiday', new Set(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'x.txt'])]]))
+              { ...base, searchFor: 'specific', find: 'a', template: 'b' }, new Map([['c:\\photos\\holiday', new Set(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'x.txt'])]]))
               .map(r => [r.name, r.to, r.changed, r.problem])
             """);
         // a.txt to b.txt while b.txt stays b.txt: two the same.
