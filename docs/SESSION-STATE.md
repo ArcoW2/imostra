@@ -1,29 +1,24 @@
 # Session state (where the last session stopped)
 
-Read this when the user says "Continue". Saved 2026-11-30 (after plan 15). Update or delete it when the work below moves on.
+Read this when the user says "Continue". Saved 2026-11-30 (after plan 15, merged into main). Update or delete it when the work below moves on.
 
 ## Branches
 
-- `build/plan-12b` (pushed): plan 12 executed (docs/plans/executed/12-PLAN-accompanying-images.md).
-- `build/plan-13b` (pushed), from plan-12b: plan 13's rotation settings, orientation only, sidecar for any picture,
-  Ask every time. Left: Drop the edge, waiting for the libjpeg-turbo decision (never answered).
-- `build/plan-05` (NOT pushed), from plan-13b. Plan 05: its open questions answered (ribbon laid out now; keep
-  bookmarks, bookmark folders, quick access, the scrap and multi-rename; the rest goes), the ribbon laid out (part
-  "Ribbon first" built). Plan 15 written on this branch.
-- `build/plan-15` (NOT pushed), from plan-05: the current branch. Plan 15 executed
-  (docs/plans/executed/15-PLAN-rename-dialog.md): the Rename dialog as Search for, Find, Replace with; token parts,
-  case options, counters with a step, Date found and date shifts, a sidecar's date taken from its picture, the window
-  resizable with its size kept.
-- main is at fc1d772; nothing merged since. Push only when asked.
+- main (pushed) is at cc610fb: every branch so far merged into it (fast-forward from build/plan-15), 2026-11-30.
+- `build/plan-13b`: plan 13 left with Drop the edge, waiting for the libjpeg-turbo decision (never answered).
+- `build/plan-05`: plan 05's open questions answered and the ribbon laid out (part "Ribbon first" built); the rest
+  of plan 05 not built.
+- `build/plan-15` (pushed): plan 15 executed (docs/plans/executed/15-PLAN-rename-dialog.md): the Rename dialog as
+  Search in, Search for, Replace with; token parts, case options, dollar tokens in either case, counters with a step,
+  Date found, a date's shift and base after `;`, a sidecar's date taken from its picture, the window resizable with
+  its size kept.
 
 ## Where the conversation stands
 
-- Waiting on the user: a push of build/plan-15 (the flow below says push after each plan; the global rule says only
-  when asked).
-- Plan 16 (docs/plans/16-PLAN-change-date-taken.md), changing the date taken by a shift or a base, drafted on
-  build/plan-15: waiting on its open questions 1-5, not to be built before a go.
+- Plan 16 (docs/plans/16-PLAN-change-date-taken.md), changing the date taken by a shift or a base: drafted, waiting
+  on its open questions 1-5, not to be built before a go.
 - Next: plan 05's remaining parts in its order (macros first, then bars, search, the rest, the scrap pane as a pane
-  of pictures with its group mark), on a branch from build/plan-15.
+  of pictures with its group mark), on a branch from main.
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup
