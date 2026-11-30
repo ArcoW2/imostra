@@ -21,12 +21,14 @@ Filters.
 The parts left out are taken out of the frame one at a time, each where it is a clean cut: its files, its ribbon
 buttons and actions, its settings rows and defaults, its host requests, and its tests. Where a part is woven into a
 file that stays (`web/frame/app.js`, `MainForm.cs`), its code there goes too, marked `// Imostra: removed <part>` at
-the place, so a diff against Foldex shows it. Until a part is out, its ribbon buttons are hidden from Imostra's ribbon
-so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` loses the files taken out. The scrap
+the place, so a diff against Foldex shows it. First of all Imostra's ribbon is laid out as a media viewer's, without
+the buttons of the parts that go, so the window shows its own tools at once while the parts are taken out. `src/Frame/FROM-FOLDEX.txt` loses the files taken out. The scrap
 stays: a scrap pane is a normal files pane whose items come from a list kept in memory instead of a folder, with
 everything a pane of pictures has (views, preview, full screen, editing), and its dotted frame; an item there whose
 group has files outside the scrap is marked, its hint giving the group's number of files. The Rename dialog
-(multi-rename) stays too: renaming a stack, and a scrap's items, go through it (plan 12 3.10).
+(multi-rename) stays too: renaming a stack, and a scrap's items, go through it (plan 12 3.10). Bookmarks, bookmark
+folders and quick access stay, for favourite photo folders. Everything else of the list goes: search, bars, filter
+sets, preview plugins, macros, folder sizes, elevation and the helper, languages, profiles.
 
 ## Status
 
@@ -39,23 +41,36 @@ group has files outside the scrap is marked, its hint giving the group's number 
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Ribbon first | Imostra's own ribbon: the parts left out off it | open question 1 | 3.1 |
+| Ribbon first | Imostra's own ribbon laid out per tab, the parts that go off it | -- | 3.1 |
 | Macros | macros, macro language, macro pane, macro files | -- | 3.2 |
-| Bars and bookmarks | bars, bookmarks, quick access, bookmark folders | open question 2 | 3.2 |
+| Bars | the bars and their bookmarks bar; bookmarks, bookmark folders and quick access stay | -- | 3.2 |
 | Scrap pane as a pane of pictures | the scrap's items fed from memory, everything else as a pane of pictures | -- | 3.4 |
-| Search | Find, Everything, Windows search, text search | open question 2 | 3.2 |
-| The rest | filter sets, preview plugins, folder sizes, elevation, languages, profiles | open question 2 | 3.2 |
+| Search | Find, Everything, Windows search, text search | -- | 3.2 |
+| The rest | filter sets, preview plugins, folder sizes, elevation and the helper, languages, profiles | -- | 3.2 |
 | Tests | the frame's tests of what is gone removed; the rest must pass | -- | 3.3 |
 
 ## 3. Details
 
 ### 3.1 The ribbon first
 
-- `src/defaults/ribbon.json` is Imostra's own: Home with the media views, full screen, copy, move, delete, rename; View
-  with panes, preview and settings. The buttons of the parts still in the frame but left out are not on it.
-- Their actions stay in F1 until the part is out.
+- `src/defaults/ribbon.json` is laid out now as Imostra's own, small, before any part is taken out. Per tab:
+  - **Home**: Clipboard (Paste, Copy, Cut, Copy path), Organize (Delete, New folder, Rename), Edit (Rotate left,
+    Rotate right, Rotate 180, Flip horizontal, Flip vertical, Correct orientation), Open (Open, Properties, Select
+    all), Scrap (New scrap, Add to scrap), Go (Back, Forward, Up, Bookmarks, Refresh, Drives), Filter (Hidden items,
+    Group bursts), Show (Views, Map, Preview, Float preview).
+  - **View**: Panes (as now), Preview (as now), Projects (as now), Columns (Fit name column, Fit columns).
+  - **Customize**: Bookmarks, Columns, Ribbon, Layout.
+  - **Tools**: Manage (Bookmarks, Projects), Imostra (Settings, Palette, Log, About).
+- Off it, against the ribbon now: Paste link, Find and the search box, Filters, Folder sizes, Profiles, Bars, Macros
+  and the managers of filters, macros and profiles. The Find group becomes Scrap with the scrap's two buttons.
+- A ribbon of the user's own (Customize) keeps what it has; a button whose action is gone is dropped from it when the
+  part goes.
+- The actions of the parts that go stay in F1 until the part is out.
 
 ### 3.2 Taking a part out
+
+- What stays of the list in section 1: the scrap (3.4), multi-rename (plan 12 3.10), bookmarks, bookmark folders and
+  quick access. The rest goes, part by part.
 
 - Per part: its files deleted, its `<script>` tags, its actions (`actions.js`), its host cases (`MainForm.OnMessage`,
   `AppHost`), its settings (`defaults/settings.json`, `settingrows.js`), its tests.
@@ -97,8 +112,4 @@ group has files outside the scrap is marked, its hint giving the group's number 
 
 ## 4. Open questions
 
-1. **The ribbon.** Should Imostra's ribbon be laid out now (3.1, a proposal per tab), or stay Foldex's with the left
-   out parts' buttons hidden until a ribbon plan of its own? Suggestion: laid out now, small.
-2. **What stays after all.** The scrap (3.4) and multi-rename (plan 12 3.10) stay. Other parts left out may be wanted in a media viewer: bookmarks and
-   quick access (favourite photo folders), search (find pictures by name or date), folder sizes. Take them out as
-   plan 01 says, or keep any? Suggestion: keep bookmarks and quick access, take the rest out.
+None.
