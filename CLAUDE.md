@@ -18,3 +18,6 @@
 - **Words.** The *selected* items are the ones an action for several items works on (copy, delete, properties); the
   *focused* item is the one the cursor is on: scrolling follows it and actions for one item use it (rename, open,
   full screen). Keep both apart in code, docs and messages.
+
+- **Continue.** When the user says "Continue" at the start of a session, read `docs/SESSION-STATE.md` first: where the
+  last session stopped, its branches and its test setup.
