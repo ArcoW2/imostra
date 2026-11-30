@@ -229,8 +229,7 @@ const SETTING_ROWS = [
   { tab: 'Contents', group: 'Columns', name: 'sizeFormat', kind: 'choice', title: 'Sizes',
     options: [['short', 'Short (1.9 MB)'], ['bytes', 'In bytes (1,966,080)']],
     hint: 'How the Size columns show a size. Either way they sort by the number of bytes, and the tooltip of a size gives it in bytes, KB, MB, GB and TB as far as it reaches.' },
-  { tab: 'Contents', group: 'Columns', name: 'folderSizesAuto', kind: 'toggle', title: 'Count folder sizes automatically',
-    hint: "Every folder a pane shows gets its size in the Size column by itself, as Ctrl+D gives it: counted in the background, kept while Imostra runs and kept current. A folder can hold a whole drive, so this may read the disk for long. Network shares only when Cache network shares is on." },
+  // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): Count folder sizes automatically.
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackground', kind: 'range', range: [0, 50, 1], unit: '%', title: 'Sort columns background',
     hint: 'The columns the pane is sorted on get their colour at this strength over what the row shows (its stripe, the selection, the focus), which still shows through; 0% none.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackgroundColour', kind: 'colour', title: 'Sort columns background: own colour',

@@ -107,7 +107,6 @@
   "foldersFirst": "first",        // the same when sorted on any other column first
   "dateFormat": "",               // every date column: "" Windows' short date and time, else a pattern (yyyy MM dd HH mm ss, ...; dates.js)
   "sizeFormat": "short",         // the Size columns: short (1.9 MB) or bytes (1,966,080); sorted by the bytes either way
-  "folderSizesAuto": false,       // every folder a pane shows counted for its size by itself, as Ctrl+D (shares only when cacheNetwork)
   "ribbonRememberTab": false,       // a window opens on the ribbon tab it showed when it closed; false: always on Home
   "ribbonGroupNames": true,        // the ribbon's group names under their buttons; false: a group's name is its tooltip
   "ribbonLabelWidth": 24,          // characters a small button's label may take before it is cut off with ..., 8 to 40

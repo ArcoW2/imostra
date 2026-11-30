@@ -203,14 +203,14 @@ public class ColumnsTests : IDisposable
         Assert.Equal(["z b a c d", "z b a c d", "z d c b a"], r.EnumerateArray().Select(x => x.GetString()));
     }
 
-    // Folders mixed with the files (settings foldersFirstByName and foldersFirst, or a pane's own): a folder with a size (plan 37) sorts among
-    // the files by it; folders first: before them whatever its size.
+    // Folders mixed with the files (settings foldersFirstByName and foldersFirst, or a pane's own): sorted on size, a
+    // folder has none (Imostra: folder sizes removed, docs/plans/05-PLAN-frame-trim.md 3.2), so mixed it goes after the
+    // files either way, as any empty value; folders first: before them.
     [Fact]
     public void FoldersMixedWithTheFiles()
     {
         var r = Run("""
             (() => {
-              folderSizes.set('c:\\z', { size: 7, files: 1, folders: 0 });
               const items = [
                 { name: 'c', size: 5, folder: false }, { name: 'a', size: 9, folder: false },
                 { id: 'C:\\z', name: 'z', folder: true }, { id: 'C:\\y', name: 'y', folder: true } ];
@@ -218,7 +218,7 @@ public class ColumnsTests : IDisposable
               return [by(true, true), by(false, true), by(false, false)];
             })()
             """);
-        Assert.Equal(["z y a c", "a z c y", "c z a y"], r.EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(["y z a c", "a c y z", "c a y z"], r.EnumerateArray().Select(x => x.GetString()));
     }
 
     // Grouping folders: one choice sorted on name (no sort, or name first: foldersFirstByName), one sorted on another

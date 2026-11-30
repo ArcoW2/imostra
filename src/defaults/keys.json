@@ -31,7 +31,6 @@
   "Tab": "branch.down",
   "Shift+Tab": "branch.up",
   "F5": "refresh",
-  "Ctrl+D": "folders.size",
   "Ctrl+R": "columns.fitName",
   "Ctrl+Shift+R": "columns.fit",
   "Ctrl+H": "hidden.toggle",
