@@ -38,13 +38,27 @@ function formatDate(ms, format) {
   return format.replace(/yyyy|yy|MM|M|dd|d|HH|H|mm|ss/g, t => String(parts[t]));
 }
 
-// Imostra: a date shifted (3.10): `day:1,hour:-1`, any of year, month, day, hour, minute, second.
-function shiftDate(ms, shift) {
-  if (!shift) return ms;
+// Imostra: a date shifted (3.10), the parts after the format each after a `;`, in their order: `day:1`, `hour:-1`,
+// any of year, month, day, hour, minute, second; or `base:1900-01-01=2026-05-01` (a time allowed on both sides,
+// 1900-01-01 00.00=2026-05-01 09.30), moved by what lies between the two, as the clock reads (a summer time change
+// in between does not move it an hour). A part not understood is left out.
+function shiftDate(ms, parts) {
   const d = new Date(ms);
-  for (const [, unit, n] of shift.matchAll(/(year|month|day|hour|minute|second)s?\s*:\s*([-+]?\d+)/gi)) {
-    const k = Number(n);
-    switch (unit.toLowerCase()) {
+  // A local date and time as if it were UTC: the clock's reading as a number, free of summer time.
+  const wall = x => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate(), x.getHours(), x.getMinutes(), x.getSeconds(), x.getMilliseconds());
+  for (const part of parts) {
+    const base = /^\s*base\s*:(.+)=(.+)$/i.exec(part);
+    if (base) {
+      const from = findDate(base[1].trim()), to = findDate(base[2].trim());
+      if (!from || !to) continue;
+      const w = new Date(wall(d) + wall(new Date(to.ms)) - wall(new Date(from.ms)));
+      d.setTime(new Date(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), w.getUTCHours(), w.getUTCMinutes(), w.getUTCSeconds(), w.getUTCMilliseconds()).getTime());
+      continue;
+    }
+    const m = /^\s*(year|month|day|hour|minute|second)s?\s*:\s*([-+]?\d+)\s*$/i.exec(part);
+    if (!m) continue;
+    const k = Number(m[2]);
+    switch (m[1].toLowerCase()) {
       case 'year': d.setFullYear(d.getFullYear() + k); break;
       case 'month': d.setMonth(d.getMonth() + k); break;
       case 'day': d.setDate(d.getDate() + k); break;
@@ -89,11 +103,13 @@ function partOf(text, from, length) {
   return [start, Math.min(text.length, start + Math.max(0, length))];
 }
 
-// Imostra: a column's token, `Column`, `Column:format` or `Column:format:shift` (3.10). `Date found` is the first date
-// in the text Find matched (ctx.matched); none: ctx.missing, and the file keeps its name.
+// Imostra: a column's token, `Column`, `Column:format`, and a date's shift after it, each part after a `;`
+// (`Date taken:yyyyMMdd;day:1;hour:-1`, `Date taken:yyyyMMdd;base:1900-01-01=2026-05-01`; 3.10). `Date found` is the
+// first date in the text Search for matched (ctx.matched); none: ctx.missing, and the file keeps its name.
 function tokenColumn(spec, item, ctx) {
-  const [name, format, ...rest] = spec.split(':');
-  const column = name.trim(), shift = rest.join(':');
+  const [head, ...shift] = spec.split(';');
+  const colon = head.indexOf(':');
+  const column = (colon < 0 ? head : head.slice(0, colon)).trim(), format = colon < 0 ? '' : head.slice(colon + 1);
   if (column.toLowerCase() === 'date found') {
     const found = ctx.matched != null ? findDate(ctx.matched) : null;
     if (!found) {
@@ -102,7 +118,7 @@ function tokenColumn(spec, item, ctx) {
     }
     return formatDate(shiftDate(found.ms, shift), format || 'yyyy-MM-dd');
   }
-  if (shift) {
+  if (shift.length) {
     const ms = item.date?.(column);
     if (ms != null) return formatDate(shiftDate(ms, shift), format || 'yyyy-MM-dd');
   }
@@ -111,11 +127,11 @@ function tokenColumn(spec, item, ctx) {
 
 // A pattern's tokens filled in for an item, the index-th (0 first) of those renamed. The dollar syntax: $B the name,
 // $E the extension, $N the whole name, $P the parent folder, $G the one above it, $1 / $003 / $101 a counter (its
-// start and digits as written, o.step apart), ${Column}, ${Column:format} or ${Column:format:shift} a column's value,
+// start and digits as written, o.step apart), ${Column}, ${Column:format} or ${Column:format;shift} a column's value,
 // $$ a $. Any token takes a part after it, [first:length] ($B[2:3]; $[2:3] is $B[2:3]), and a case after that
 // (:upper, :lower, :title). The bracket syntax: [N], [E], [P], [G], [C] (the counter's start and digits from
 // o.counter), [N2-5] or [N2,4] a part of the name, [Y] [M] [D] [h] [m] [s] the date modified, [=Column],
-// [=Column:format] or [=Column:format:shift], [[ a [; a case after a token as in the dollar syntax.
+// [=Column:format] or [=Column:format;shift], [[ a [; a case after a token as in the dollar syntax.
 // `ctx`: { matched } what Find matched (for Date found); missing set when a Date found has no date.
 function expandTokens(template, item, index, o, ctx = {}) {
   const { base, ext } = splitName(item.name, item.folder);
@@ -265,8 +281,8 @@ function renameFromOld(s, syntax) {
     if (s.regex) n.template = n.template.replace(/\$(\d)/g, '\\$1');
   } else if (s.mode === 'date') {
     const column = { taken: 'Date taken', modified: 'Date modified', created: 'Date created' }[s.dateFrom] ?? 'Date found';
-    const shift = [s.shiftDays ? `day:${s.shiftDays}` : '', s.shiftHours ? `hour:${s.shiftHours}` : ''].filter(Boolean).join(',');
-    const spec = `${column}:${s.dateFormat || 'yyyy-MM-dd'}${shift ? ':' + shift : ''}`;
+    const shift = (s.shiftDays ? `;day:${s.shiftDays}` : '') + (s.shiftHours ? `;hour:${s.shiftHours}` : '');
+    const spec = `${column}:${s.dateFormat || 'yyyy-MM-dd'}${shift}`;
     Object.assign(n, { find: DateRegex, regex: true, template: bracket ? `[=${spec}]` : `\${${spec}}` });
   } else if (s.mode === 'case') {
     n.template = s.caseTo ? `${tokens[target]}:${s.caseTo}` : tokens[target];

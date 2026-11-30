@@ -55,7 +55,13 @@ function renameItem(x, picture = null) {
 function renameTokens(syntax) {
   const tc = syntax === 'bracket';
   const col = (name, format) => tc ? `[=${name}${format ? ':' + format : ''}]` : `\${${name}${format ? ':' + format : ''}}`;
-  const dates = name => DateFormats.map(f => [`${name} as ${f}`, col(name, f)]);
+  // Imostra: a date's formats, then the same date changed (docs/plans/executed/15-PLAN-rename-dialog.md 3.10).
+  const dates = name => [...DateFormats.map(f => [`${name} as ${f}`, col(name, f)]),
+    [`${name} an hour back`, col(name, 'yyyyMMdd_HHmmss;hour:-1')], [`${name} an hour on`, col(name, 'yyyyMMdd_HHmmss;hour:1')],
+    [`${name} a day on`, col(name, 'yyyy-MM-dd;day:1')], [`${name} a day on, an hour back`, col(name, 'yyyyMMdd_HHmmss;day:1;hour:-1')],
+    [`${name} a year back`, col(name, 'yyyy-MM-dd;year:-1')],
+    [`${name}, the camera at 1900-01-01 when it was 2026-05-01`, col(name, 'yyyy-MM-dd;base:1900-01-01=2026-05-01')],
+    [`${name}, the camera at 1900-01-01 00.00 when it was 2026-05-01 09.30`, col(name, 'yyyyMMdd_HHmmss;base:1900-01-01 00.00=2026-05-01 09.30')]];
   return [
     ['Name (without the extension)', tc ? '[N]' : '$B'], ['Extension', tc ? '[E]' : '$E'], ['Whole name', tc ? '[N].[E]' : '$N'],
     ['Parent folder', tc ? '[P]' : '$P'], ['Folder above that', tc ? '[G]' : '$G'],
@@ -64,9 +70,7 @@ function renameTokens(syntax) {
     ...tc ? [] : [['Last character of the extension', '$E[-1:1]'], ['First four characters of the folder', '$P[1:4]']],
     ['The name in upper case', tc ? '[N]:upper' : '$B:upper'], ['The name in lower case', tc ? '[N]:lower' : '$B:lower'],
     ['The name with First Letters Up', tc ? '[N]:title' : '$B:title'], ['The extension in lower case', tc ? '[E]:lower' : '$E:lower'],
-    ['Date found (in what Find matched)', [...dates('Date found'), ['Date found an hour back', col('Date found', 'yyyyMMdd_HHmm:hour:-1')],
-      ['Date found a day on', col('Date found', 'yyyy-MM-dd:day:1')]]],
-    ['Date taken', [...dates('Date taken'), ['Date taken an hour back', col('Date taken', 'yyyyMMdd_HHmm:hour:-1')]]],
+    ['Date found (in what Search for matched)', dates('Date found')], ['Date taken', dates('Date taken')],
     ['Date modified', dates('Date modified')], ['Date created', dates('Date created')],
     ['Author', col('Authors')], ['Title', col('Title')], ['Camera model', col('Camera model')], ['Dimensions', col('Dimensions')],
     [tc ? 'A [' : 'A $', tc ? '[[' : '$$'],

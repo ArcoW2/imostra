@@ -128,14 +128,30 @@ public class RenamerTests
     public void TheDateFoundAndADateShifted()
     {
         var r = Run("""
-            [one('IMG_20261112_233005.jpg', { find: '$B', template: '${Date found:yyyyMMdd_HHmm:day:1,hour:1}' }),
-             one('trip 2026-01-31.jpg', { find: '2026-01-31', template: '${Date found:yyyy-MM-dd:month:1}' }),
-             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm:hour:-9}' }),
+            [one('IMG_20261112_233005.jpg', { find: '$B', template: '${Date found:yyyyMMdd_HHmm;day:1;hour:1}' }),
+             one('trip 2026-01-31.jpg', { find: '2026-01-31', template: '${Date found:yyyy-MM-dd;month:1}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;hour:-9}' }),
              one('no date.jpg', { template: '${Date found:yyyyMMdd}' }),
              one('trip 12-11-2026.jpg', { find: '$B', template: 'x ${Date found}' }),
-             one('IMG_20261112.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date found:yyyy:year:-1]' })]
+             one('IMG_20261112.jpg', { syntax: 'bracket', find: '[N]', template: '[=Date found:yyyy;year:-1]' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;nonsense:1;hour:1}' })]
             """);
-        Assert.Equal("""["20261114_0030.jpg","trip 2026-03-03.jpg","20200131_2305.jpg","no date.jpg","x 2026-11-12.jpg","2025.jpg"]""", r.GetRawText());
+        Assert.Equal("""["20261114_0030.jpg","trip 2026-03-03.jpg","20200131_2305.jpg","no date.jpg","x 2026-11-12.jpg","2025.jpg","20200201_0905.jpg"]""", r.GetRawText());
+    }
+
+    [Fact]
+    public void ADateMovedByABase()
+    {
+        // The date taken 2020-02-01 08:05. A camera at 1900 when it was 2026-05-01: its dates moved by what lies between,
+        // as the clock reads (1900's local time had another offset from UTC; summer time between them).
+        var r = Run("""
+            [one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;base:2020-01-01=2026-05-01}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;base:2020-02-01 08.00=2026-05-01 09.30}' }),
+             one('IMG_19000103_142000.jpg', { find: '$B', template: '${Date found:yyyyMMdd_HHmmss;base:1900-01-01=2026-05-01}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;base:2020-01-01=2026-05-01;hour:-1}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmm;base:nothing=2026-05-01}' })]
+            """);
+        Assert.Equal("""["20260601_0805.jpg","20260501_0935.jpg","20260503_142000.jpg","20260601_0705.jpg","20200201_0805.jpg"]""", r.GetRawText());
     }
 
     [Fact]

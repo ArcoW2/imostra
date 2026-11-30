@@ -33,7 +33,9 @@ itself (`$101` counts 101, 102, ...); the one counter field left is the step. "R
 of the same name with another extension keep the same name as their file, counter included, and says so. A file
 without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
 written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`. A date token
-takes a shift after its format, any of year, month, day, hour, minute and second (`${Date found:yyyyMMdd:day:1,hour:-1}`),
+takes a shift after its format, each part after a `;`: any of year, month, day, hour, minute and second
+(`${Date found:yyyyMMdd;day:1;hour:-1}`), or a base for a camera clock that was off
+(`${Date taken:yyyy-MM-dd;base:1900-01-01=2026-05-01}`),
 and `Date found` is the date in the text Search for matched.
 
 ## Status
@@ -44,7 +46,7 @@ and `Date found` is the date in the text Search for matched.
 |---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | 3.1; 6 |
 | Search in, Search for, Replace with | the dialog as Search in, Search for (looked for only in Search in), Replace with in tokens; saved renames read in the new form | 3.7; 6 |
-| Date found, a date shifted | `${Date found:format:shift}`, a shift after any date token's format | 3.10 |
+| Date found, a date shifted | `${Date found:format;shift}`, a shift or a base after any date token's format | 3.10 |
 | Case as a token option | `:upper`, `:lower`, `:title` after a token | 3.8 |
 | Rows that apply | what does not apply disabled (Step without a counter token) | 3.2 |
 | Counters | start and digits from the token, the step the only field, for every counter token | 3.3 |
@@ -174,8 +176,9 @@ and `Date found` is the date in the text Search for matched.
 - Unit: each old way read into Search in, Search for and Replace with gives the same new names as before; a date found by
   a regular expression and rewritten with its groups; `$E[-1:1]:upper`, `$B:lower`, `$P[1:4]:title`; Search for not
   found: the name kept; the examples of 3.7; `$b` as `$B`.
-- Unit: `${Date found:yyyyMMdd:day:1,hour:-1}` across midnight; a month shift; `${Date taken:yyyyMMdd:hour:-1}`; no date
-  in the match: the name kept.
+- Unit: `${Date found:yyyyMMdd;day:1;hour:-1}` across midnight; a month shift; `${Date taken:yyyyMMdd;hour:-1}`; no date
+  in the match: the name kept; a base with and without a time, from 1900, followed by an hour; a part not understood
+  left out.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
   its first size. Search in Extension: Search for `$E`; text typed in Search for kept when Search in changes. Step disabled until Replace
   with has `$1`. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
@@ -185,13 +188,22 @@ and `Date found` is the date in the text Search for matched.
 - `${Date found}` (bracket tokens `[=Date found]`) is the first date in the text Search for matched, as the dialog finds
   dates now (`findDate`: 2026-11-12, 20261112, 12-11-2026, a time after it). Its format as for any date token
   (`${Date found:yyyyMMdd}`), `yyyy-MM-dd` when none. A file whose match holds no date keeps its name.
-- A date token takes a shift after its format: `${Date found:yyyyMMdd:day:1,hour:-1}`. The shift is one or more
-  `unit:number` separated by commas; the units year, month, day, hour, minute, second; a number below 0 goes back. For a
-  camera clock that was off, on the date found or the date taken alike (`${Date taken:yyyyMMdd_HHmm:hour:-1}`); a
-  saved rename of the old form with a shift is read as such a token (3.7).
-- A colon cannot be in a Windows file name, so a format never holds one, and the second colon inside the braces
-  starts the shift.
-- The tokens list offers Date found in each format, and one example with a shift.
+- A date token takes a shift after its format, each part after a `;`, applied in their order:
+  - `unit:number`, the units year, month, day, hour, minute, second; a number below 0 goes back:
+    `${Date found:yyyyMMdd;day:1;hour:-1}`, `${Date taken:yyyyMMdd_HHmm;hour:-1}`.
+  - `base:wrong=right`, for a camera clock that was off: the date moves by what lies between the two, as the clock
+    reads (a summer time change in between, or another offset from UTC in 1900, does not move it an hour). A time is
+    allowed on both sides: `${Date taken:yyyy-MM-dd;base:1900-01-01=2026-05-01}`,
+    `${Date taken:yyyyMMdd_HHmmss;base:1900-01-01 00.00=2026-05-01 09.30}`. Both dates are read as `findDate` reads a
+    date in a name.
+  - A part not understood is left out.
+  On the date found or the date taken alike; a saved rename of the old form with a shift is read as such a token
+  (3.7).
+- The column and its format are split at the first colon, the shift at the first `;`: a format never holds a colon (a
+  colon cannot be in a Windows file name), and `;` sets the shift apart where colons inside it would not.
+- The tokens list offers, for each date (found, taken, modified, created), its formats and the same date changed: an
+  hour back, an hour on, a day on, a day on and an hour back, a year back, and a camera at 1900-01-01 when it was
+  2026-05-01, with and without a time.
 
 ## 4. Open questions
 
@@ -221,7 +233,7 @@ None.
   (the bracket tokens' start and digits are only made for that syntax).
 - Companions off: no counter per shot (`renameIndexes` only with companions on), so each file gets its own number.
 - Tests: `RenamerTests` under Jint (counters with a step, token parts, a place searched for, text and regular expressions,
-  case options, Date found and shifts across midnight and a month, every old way read). The sidecar's date taken is
+  case options, Date found and shifts across midnight and a month, a base, every old way read). The sidecar's date taken is
   in `renamedialog.js` (the page side), so it was tested in the test copy: stacktest renamed
   `${Date taken:yyyyMMdd} $01`, B1.xmp and PICT3807.xmp named as their pictures, the RAW too. Also in the test copy:
   Search in Extension fills in `$E`, text typed in Search for stays when Search in changes, `korte vakantie [$b]`
