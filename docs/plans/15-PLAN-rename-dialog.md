@@ -14,13 +14,17 @@ It shows rows that do not belong to the way chosen: Find and the counter's start
 name from a pattern", where they do nothing. The counter fields do not work with the default tokens: `$001` starts at
 1 whatever the start says, and the step is ignored; "digits" reads as decimals. What "Rename companions along" means for
 a counter is not said. And a sidecar (.xmp) has no date taken of its own, so a name made from the date taken leaves it
-out or gives it another name than its picture.
+out or gives it another name than its picture. The dialog's order does not follow how a rename is thought out: where
+in the name, then which part of it, then how it changes; changing a specific part found in the name (a date found by
+a regular expression) is hidden among the ways as "Replace", its Find row apart from what it belongs to.
 
 ## 2. The solution, in brief
 
+The dialog asks in three steps, top to bottom: **Where** (the name, the extension, the whole name), **What** (all of
+it, a specific part found by text or a regular expression, or a part by position), **How** (a new text from a
+pattern, the date in it rewritten, its case). An option that does not apply to what is chosen above it is not shown.
 The dialog becomes a window you can resize: its first size is its smallest, the list of new names takes the room it
-gets, and the size is kept for the next time. A row shows only for the way it belongs to, so Find only for the
-Replace ways and no counter fields for a pattern in the default tokens. A counter's start and digits are the token
+gets, and the size is kept for the next time. A counter's start and digits are the token
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
 of the same name with another extension keep the same name as their file, counter included, and says so. A file
 without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
@@ -38,12 +42,13 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Resizable | the window resizable, its first size the smallest, the list growing, the size kept | -- | 3.1 |
-| Rows by way | a row shown only for the way it belongs to (Find, the counter) | -- | 3.2 |
+| Where, what, how | the dialog in three steps; the specific part found under What; saved renames read in the new form | -- | 3.7 |
+| Rows by choice | a row shown only when what is chosen above it uses it (Find, the part, the date, the counter) | Where, what, how | 3.2 |
 | Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
 | Companions | same name, another extension: renamed along with the same counter; its label says so | -- | 3.4 |
 | Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | -- | 3.5 |
 | Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | -- | 3.6 |
-| Tests | unit, and the test copy | the parts above | 3.7 |
+| Tests | unit, and the test copy | the parts above | 3.8 |
 
 ## 3. Details
 
@@ -57,12 +62,13 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
 - The size is kept in Imostra's state for every project (as the saved renames are, renames.json), and used the next
   time the dialog opens, never below the smallest. Frame files changed, marked `Imostra:`.
 
-### 3.2 Rows by way
+### 3.2 Rows by choice
 
 - A defect: the rows are hidden with the `hidden` attribute, but `.find-row` sets `display: flex`, which wins (app.css),
-  so every row shows whatever the way. With that fixed, as the code already means: Find (with Regular expression and
-  Case counts) only for "Replace the first match" and "Replace every match", where it is what is looked for and New
-  name what it becomes; the part's row only for "Change a part"; the date's rows only for "The date in the name".
+  so every row shows whatever is chosen. Fixed, and each row shown only when what is chosen above it uses it (3.7):
+  the Find rows only for What "A specific part", the position rows only for "A part by position", the date rows only
+  for How "The date", New text and the tokens only for How "A new text", the counter row only when the text has a
+  counter token. Not shown rather than disabled: the dialog stays short.
 - Foldex has the same rule and very likely the same defect `[not yet checked]`; the fix can go back to it.
 
 ### 3.3 Counters
@@ -105,13 +111,38 @@ written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `
   `$B[1:3]`, "Last three characters of the name" `$B[-3:3]`, "Last character of the extension" `$E[-1:1]`, "First four
   characters of the folder" `$P[1:4]`.
 - The bracket tokens (setting renameTokens) keep their own parts (`[N2-5]`, `[N2,4]`); unchanged.
-- "Change a part" (How) stays: it changes a part of the name in place, where the tokens make a new name.
+- A part changed in place, keeping the rest of the name, is What "A part by position" or "A specific part" (3.7),
+  where now it is the way "Change a part" under How; the tokens' parts are for making a new text.
 
-### 3.7 Tests
+### 3.7 Where, what, how
+
+- The dialog's rows in the order a rename is thought out, each step only offering what applies to the one before:
+  1. **Where**: the name (not the extension), the extension, the whole name. (The "Change" row now.)
+  2. **What**: **All of it**; **A specific part**: found by **Find**, text or a regular expression, Case counts, and
+     **the first match** or **every match** (a regular expression's groups usable as `$1`... in the new text is
+     `[not yet checked]` against the counter tokens, which also use `$1`); **A part by position**: from, length, from
+     the end, or marked with the mouse in the first item's name.
+  3. **How**: **A new text** from a pattern with tokens (in place of what step 2 chose); **The date** in it rewritten
+     (found in that part, or the file's own date, written as a format, shifted); **The case** (lower, UPPER, First
+     Letters Up).
+  Then the case after any of them (Then the case), Companions (3.4), Predefined, the list.
+- Examples: the date in a name changed: Where the name, What a specific part found by `\d{4}-\d{2}-\d{2}`
+  (regular expression), How the date, written as `yyyyMMdd`. The last character of the extension upper case: Where
+  the extension, What a part by position from -1 length 1, How the case, UPPER.
+- The ways the dialog has now map onto this, and a saved rename (renames.json) in the old form is read so: "A new name
+  from a pattern" = All of it, A new text; "Change a part" = A part by position, A new text; "Replace the first match"
+  and "Replace every match" = A specific part (the first match, every match), A new text; "The date in the name" =
+  All of it, The date; "Change the case" = All of it, The case. Saved again in the new form.
+- `renamer.js` takes where, what and how in place of its one mode (frame, marked `Imostra:`; Foldex's form differs
+  from here on, said in FROM-FOLDEX.txt).
+
+### 3.8 Tests
 
 - Unit (`RenamerTests`, under Jint): `$101` with step 10; `$001` with step 1; the step for `[C]`; a sidecar given its
   picture's date taken; `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`, `${Date taken:yyyyMMdd}[1:4]`, `$[2:3]` the same as
   `$B[2:3]`, and `$B[x]` left as text.
+- Unit: each old way read as where, what, how gives the same new names as before; the date found by a regular
+  expression and rewritten; the case of a part by position.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
   its first size. "A new name from a pattern": no Find and no counter row until the name has `$1`; "Replace every
   match": Find shown. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
