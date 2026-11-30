@@ -23,7 +23,8 @@ gets, and the size is kept for the next time. A row shows only for the way it be
 Replace ways and no counter fields for a pattern in the default tokens. A counter's start and digits are the token
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
 of the same name with another extension keep the same name as their file, counter included, and says so. A file
-without a date taken of its own (a sidecar) takes the date taken of the picture of its name.
+without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
+written right after it, `[from:length]`, as the name's part is now: `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`.
 
 ## Status
 
@@ -41,7 +42,7 @@ without a date taken of its own (a sidecar) takes the date taken of the picture 
 | Counters | start and digits from the token, the step the only field, for every counter token | -- | 3.3 |
 | Companions | same name, another extension: renamed along with the same counter; its label says so | -- | 3.4 |
 | Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | -- | 3.5 |
-| Defined part | "Change" with a defined part of the name | open question 1 | 3.6 |
+| Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | -- | 3.6 |
 | Tests | unit, and the test copy | the parts above | 3.7 |
 
 ## 3. Details
@@ -91,24 +92,32 @@ without a date taken of its own (a sidecar) takes the date taken of the picture 
 - Its picture: the files of the same name with a date taken, the first in the pane's order; none: as now (empty).
 - Read with the other values the dialog asks for (`askProps`), off the window's thread.
 
-### 3.6 A defined part
+### 3.6 Parts of tokens
 
-- "How" has "Change a part" now: a part marked in the first item's name or by position (from, length, from the end),
-  replaced by what New name says. Whether "Defined" under "Change" is that, offered under "Change" (beside the name,
-  the extension, the whole name), or something else: open question 1.
+- Now only the name has a part token, `$[first:length]` (`$[2:3]`: characters 2, 3 and 4 of the name). Any token
+  takes a part instead, written right after it: `$B[2:3]` (the name), `$E[-1:1]` (the last character of the
+  extension), `$N[1:8]` (the whole name), `$P[1:4]` and `$G[-2:2]` (the folder and the one above it), `${Date
+  taken:yyyyMMdd}[1:4]` (a column's value). From 1 the first character; below 0 counted from the end (-1 the last);
+  the length as many characters as there are, fewer at the end of the text.
+- `$[2:3]` stays, the same as `$B[2:3]`, so saved renames (renames.json) keep working.
+- A `[` right after a token starts a part only when what follows is `number:number]`; else it is text, as now.
+- The token list (the dialog's Tokens...) shows the parts with an example each: "First three characters of the name"
+  `$B[1:3]`, "Last three characters of the name" `$B[-3:3]`, "Last character of the extension" `$E[-1:1]`, "First four
+  characters of the folder" `$P[1:4]`.
+- The bracket tokens (setting renameTokens) keep their own parts (`[N2-5]`, `[N2,4]`); unchanged.
+- "Change a part" (How) stays: it changes a part of the name in place, where the tokens make a new name.
 
 ### 3.7 Tests
 
 - Unit (`RenamerTests`, under Jint): `$101` with step 10; `$001` with step 1; the step for `[C]`; a sidecar given its
-  picture's date taken.
+  picture's date taken; `$B[2:3]`, `$E[-1:1]`, `$P[1:4]`, `${Date taken:yyyyMMdd}[1:4]`, `$[2:3]` the same as
+  `$B[2:3]`, and `$B[x]` left as text.
 - In the test copy: the dialog resized larger, the list taller; closed and opened again at that size; not smaller than
   its first size. "A new name from a pattern": no Find and no counter row until the name has `$1`; "Replace every
   match": Find shown. A stack with a sidecar renamed `${Date taken:yyyyMMdd} $01`: the sidecar named as its picture.
 
 ## 4. Open questions
 
-1. **"Defined" under Change.** Is it the existing "Change a part" (a part marked in the name or by position) shown as a
-   choice of Change, or a part defined another way, such as the text between two separators ("everything after the
-   first _") or a part matched by a pattern? An example of a name before and after would settle it.
+None.
 
 ## 5. (not used)
