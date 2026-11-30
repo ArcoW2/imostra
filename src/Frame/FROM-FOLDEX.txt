@@ -12,7 +12,6 @@ src/Frame/FiltersFile.cs <- src/FiltersFile.cs
 src/Frame/Fonts.cs <- src/Fonts.cs
 src/Frame/KeysFile.cs <- src/KeysFile.cs
 src/Frame/ListerHelper.cs <- src/ListerHelper.cs
-src/Frame/MacrosFile.cs <- src/MacrosFile.cs
 src/Frame/MainForm.cs <- src/MainForm.cs
 src/Frame/PaneForm.cs <- src/PaneForm.cs
 src/Frame/PaneHosts.cs <- src/PaneHosts.cs
@@ -38,7 +37,6 @@ src/Frame/Shell/FolderWatch.cs <- src/Shell/FolderWatch.cs
 src/Frame/Shell/GitStatus.cs <- src/Shell/GitStatus.cs
 src/Frame/Shell/Links.cs <- src/Shell/Links.cs
 src/Frame/Shell/Listers.cs <- src/Shell/Listers.cs
-src/Frame/Shell/MacroRun.cs <- src/Shell/MacroRun.cs
 src/Frame/Shell/NetLogon.cs <- src/Shell/NetLogon.cs
 src/Frame/Shell/NetworkGuard.cs <- src/Shell/NetworkGuard.cs
 src/Frame/Shell/OwnPreview.cs <- src/Shell/OwnPreview.cs
@@ -63,7 +61,6 @@ src/Imostra.csproj <- src/Foldex.csproj
 src/defaults/bars.json <- src/defaults/bars.json
 src/defaults/columnsets.json <- src/defaults/columnsets.json
 src/defaults/keys.json <- src/defaults/keys.json
-src/defaults/macros/README.md <- src/defaults/macros/README.md
 src/defaults/ribbon.json <- src/defaults/ribbon.json
 src/defaults/settings.json <- src/defaults/settings.json
 src/defaults/themes/black.json <- src/defaults/themes/black.json
@@ -112,10 +109,6 @@ src/web/frame/keys.js <- src/web/keys.js
 src/web/frame/log.html <- src/web/log.html
 src/web/frame/logpane.js <- src/web/logpane.js
 src/web/frame/look.js <- src/web/look.js
-src/web/frame/macrolang.js <- src/web/macrolang.js
-src/web/frame/macros.html <- src/web/macros.html
-src/web/frame/macros.js <- src/web/macros.js
-src/web/frame/macrospane.js <- src/web/macrospane.js
 src/web/frame/menu.js <- src/web/menu.js
 src/web/frame/pagedviews.js <- src/web/pagedviews.js
 src/web/frame/palette.html <- src/web/palette.html
@@ -395,9 +388,6 @@ tests/Imostra.Tests/Imostra.Tests.csproj <- tests/Foldex.Tests/Foldex.Tests.cspr
 tests/Imostra.Tests/KeysAndRibbonTests.cs <- tests/Foldex.Tests/KeysAndRibbonTests.cs
 tests/Imostra.Tests/LinksTests.cs <- tests/Foldex.Tests/LinksTests.cs
 tests/Imostra.Tests/LookTests.cs <- tests/Foldex.Tests/LookTests.cs
-tests/Imostra.Tests/MacroLangTests.cs <- tests/Foldex.Tests/MacroLangTests.cs
-tests/Imostra.Tests/MacroRunTests.cs <- tests/Foldex.Tests/MacroRunTests.cs
-tests/Imostra.Tests/MacrosFileTests.cs <- tests/Foldex.Tests/MacrosFileTests.cs
 tests/Imostra.Tests/OwnPreviewTests.cs <- tests/Foldex.Tests/OwnPreviewTests.cs
 tests/Imostra.Tests/PanesTests.cs <- tests/Foldex.Tests/PanesTests.cs
 tests/Imostra.Tests/ProfileStoreTests.cs <- tests/Foldex.Tests/ProfileStoreTests.cs

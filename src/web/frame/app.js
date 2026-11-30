@@ -381,7 +381,7 @@ function filterSetsCame(m) {
 // float; the others are docked until they are pages (plan 14 3.0, the stages).
 const PaneCan = { tree: ['docked', 'floating'], list: ['docked', 'floating'], scrap: ['docked', 'floating'], preview: ['docked', 'floating'], log: ['docked', 'floating'],
   bookmarks: ['docked', 'floating'], columnsets: ['docked', 'floating'], filters: ['docked', 'floating'], palette: ['docked', 'floating'],
-  settings: ['docked', 'floating'], projects: ['docked', 'floating'], macros: ['docked', 'floating'],
+  settings: ['docked', 'floating'], projects: ['docked', 'floating'],
   editinfo: ['docked', 'floating'] };   // Imostra: the Edit info pane (media.js EditInfoView)
 const canFloat = id => (PaneCan[layout.pane(id)?.kind] ?? ['docked']).includes('floating')
   && (views.get(id) instanceof PreviewView || isPaged(views.get(id)));
@@ -393,7 +393,6 @@ function makeView(id) {
   if (!PanePage && PagedKinds.has(kind)) return pagedView(id);
   return kind === 'tree' ? new TreeView(id) : kind === 'log' ? new LogView(id) : kind === 'bookmarks' ? new BookmarksView(id)
     : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'filters' ? new FiltersView(id) : kind === 'palette' ? new PaletteView(id)
-    : kind === 'macros' ? new MacrosView(id)
     : kind === 'editinfo' ? new EditInfoView(id)   // Imostra (media.js)
     : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id) : kind === 'profiles' ? new ProfilesView(id)
     : kind === 'preview' ? (layout.pane(id).info ? new InfoView(id) : new PreviewView(id))
@@ -2597,43 +2596,7 @@ class ListView {
     this.tellSelection();
   }
 
-  // A macro's (docs/plans/executed/34-PLAN-macros.md 3.1, 3.4; macros.js), here as the pane's page has its items: the items
-  // matching wildcards (files "*.log"), as a macro's items; those selected (select "*.log": how many); one focused by
-  // its name (focus "a.txt": false when it is not here).
-  // Whether it shows `location` read whole within `ms` (a macro's go waits for it before its next step).
-  async loaded(location, ms = 30000) {
-    const want = String(location).replace(/\\+$/, '');
-    for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(r => setTimeout(r, 50)))
-      if (same(String(this.location ?? '').replace(/\\+$/, ''), want) && !listeners.has(this.id)) return true;
-    return false;
-  }
-
-  macroFiles(pattern) {
-    const test = wildTest(pattern) ?? (() => true);
-    return this.entries.filter(x => !x.up && test(x.name)).map(macroItemOf);
-  }
-
-  selectMatching(pattern) {
-    const test = wildTest(pattern) ?? (() => true);
-    this.selected = new Set(this.entries.filter(x => !x.up && test(x.name)).map(x => x.id));
-    layout.state(this.id).selection = [...this.selected];
-    this.render();
-    this.tellSelection();
-    ribbonRefresh();
-    return this.selected.size;
-  }
-
-  focusNamed(name) {
-    const index = this.entries.findIndex(x => !x.up && x.name.toLowerCase() === String(name).toLowerCase());
-    if (index < 0) return false;
-    const x = this.entries[index];
-    layout.state(this.id).focus = x.id;
-    this.scrollTo(index);
-    this.render();
-    focusItem(this.id, { id: x.id, folder: x.folder });
-    ribbonRefresh();
-    return true;
-  }
+  // Imostra: removed macros (loaded, macroFiles, selectMatching, focusNamed).
 
   // The status line, with more than one item selected: what they take, a folder by its size (plan 37 3.4), and how many
   // selected folders have none.
@@ -3468,17 +3431,7 @@ class ProfilesView extends HostPageView {
 
 // Manage filters (its page filters.html, filterspane.js; plan 32 3.3): the kept sets and the editor; opened by Filter...
 // for a pane, that pane's set with it.
-// Manage macros (its page macros.html, macrospane.js; plan 34 3.6): the macros sent, what it asks done here (macros.js
-// macrosPageAsks).
-class MacrosView extends PageView {
-  constructor(id) {
-    super(id, 'macros', 'macros.html', 'Macros');
-    iconUsers.add(this);   // drawn again when an icon it waits for comes
-  }
-  state() { return new Map([['macros', macrosForPage(this)]]); }
-  render() { this.send(macrosForPage(this)); }
-  receive(m) { return macrosPageAsks(this, m); }
-}
+// Imostra: removed macros (Manage macros).
 
 class FiltersView extends PageView {
   constructor(id) { super(id, 'filters', 'filters.html', 'Filters'); }
@@ -3491,9 +3444,9 @@ class FiltersView extends PageView {
 
 // Opened again it comes forward; opened after it was closed, where it was last (docked at its place, or floating where
 // its window was, kept with the window's layout); the first time floating beside the window.
-const OnePanes = new Set(['bookmarks', 'columnsets', 'filters', 'palette', 'settings', 'projects', 'profiles', 'macros', 'editinfo']);   // Imostra: editinfo
+const OnePanes = new Set(['bookmarks', 'columnsets', 'filters', 'palette', 'settings', 'projects', 'profiles', 'editinfo']);   // Imostra: editinfo; macros removed
 // The first size of a floating one, when the default (narrow, beside the window) is too small for it: CSS px.
-const FirstSizes = { columnsets: [980, 620], filters: [1000, 640], settings: [760, 620], projects: [900, 600], profiles: [820, 420], macros: [1000, 640] };
+const FirstSizes = { columnsets: [980, 620], filters: [1000, 640], settings: [760, 620], projects: [900, 600], profiles: [820, 420] };
 const paneHomes = {};   // kind -> where it was when last closed: { floating, place, bounds }
 const paneOfKind = kind => [...views.values()].find(v => layout.pane(v.id)?.kind === kind) ?? null;
 function openOnePane(kind) {
@@ -5095,17 +5048,7 @@ function followNow(id, item) {
   apply(layout.focus(id, item));
 }
 
-// An entry as a macro's item (docs/plans/executed/34-PLAN-macros.md 3.2; macrolang.js): its path, name and extension and their
-// parts (a folder: its name whole, no extension), its size in bytes (a folder's when counted), the rest as the columns
-// show them.
-function macroItemOf(x) {
-  const parts = macroPathParts(x.id);
-  const size = x.folder ? folderSizeOf(x)?.size : x.size;
-  const shown = id => { try { return columnText(x, id) ?? ''; } catch { return ''; } };
-  return { pathNameExt: x.id, ...parts, ...(x.folder ? { name: parts.nameExt, ext: '' } : {}), size: Number.isFinite(size) ? String(size) : '',
-    modified: shown('modified'), created: shown('created'), accessed: shown('accessed'), attributes: shown('attributes'),
-    type: shown('type'), target: shown('target') };
-}
+// Imostra: removed macros (macroItemOf).
 
 // The folder new things go into: the list's folder, the tree's focused folder; only folders on disk.
 function currentFolder() {
@@ -5220,7 +5163,6 @@ const events = {
     renames = m.renames ?? renames;
     filterSetsCame(m.filters);
     bookmarksCame(m.bookmarks);
-    if (typeof macrosCame === 'function') macrosCame(m.macros);   // the window's page (macros.js)
     clipboardLink = m.linkSource ?? null;   // plan 31
     showHelper(m.helper);
     start(m.paths, m.layout);
@@ -5379,8 +5321,7 @@ const events = {
   searches(m) { searches = m.searches; },
   // The kept filter sets changed (plan 32 3.4): panes using one follow it, its keys bound again.
   filters(m) { filterSetsCame(m.filters); },
-  // The macros changed in a window (plan 34 3.5).
-  macros(m) { macrosCame(m.macros); },
+  // Imostra: removed macros.
   // The bookmarks changed (in any window; plan 26 3.1); Edit asked from Windows' menu (3.8); answers to plain questions.
   bookmarks(m) { bookmarksCame(m); },
   bookmarkEdit(m) { editBookmark(m.id); },

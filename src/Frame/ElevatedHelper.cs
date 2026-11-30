@@ -118,11 +118,7 @@ static class ElevatedHelper
             }
             case "fileOp":
                 return new JsonObject { ["error"] = "fileOp needs a file operation, full paths and its flags" };
-            case "start" when msg["what"]?.GetValueKind() == JsonValueKind.String:
-                return Shell.MacroRun.Run(Shell.MacroRun.Request.Of(msg.AsObject()) with { Admin = false, AdminForced = false, Rights = "" })
-                    .GetAwaiter().GetResult();
-            case "start":
-                return new JsonObject { ["error"] = "start needs what it starts" };
+            // Imostra: removed macros (a macro's start).
             default:
                 return new JsonObject { ["error"] = "not an operation of the helper" };
         }

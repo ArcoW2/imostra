@@ -150,9 +150,6 @@ const RIBBON_ICONS = (() => {
     'link.paste': ['Paste link', p(clip) + p('M7 10.5l2-2M7.3 8.3l.7-.7a1.3 1.3 0 0 1 1.8 1.8l-.7.7M8.7 10.7l-.7.7a1.3 1.3 0 0 1-1.8-1.8l.7-.7')],
     'item.takeOwnership': ['Take ownership', p(page) + '<circle cx="11.5" cy="10.5" r="1.8"/>' + p('M11.5 12.3v2.2M11.5 13.5h1.2')],
     'helper.end': ['End administrator rights', p('M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4zM5.5 6l5 5M10.5 6l-5 5')],
-    // Macros (plan 34): LexPen's Play for one run; the list of steps with Play for the menu.
-    'macro.run': ['Run a macro', p('M4.5 2.5l8.5 5.5-8.5 5.5z')],
-    'macros.menu': ['Macros', p('M2 3.5h8M2 7h8M2 10.5h5M10.5 9.5l4 2.5-4 2.5z')],
     // Imostra
     'theme.toggle': ['Light / dark', p('M13 10.5A5.5 5.5 0 1 1 6 2.8a4.5 4.5 0 0 0 7 7.7z')],
     about: ['About Imostra', '<circle cx="8" cy="8" r="6.5"/>' + t(5.3, 11.3, 9, '?', 700)],
@@ -172,7 +169,6 @@ const RIBBON_ICONS = (() => {
     projects: ['Manage projects', p(projects), p('M3.2 6h3l1 1h5.3v5.8H3.2zM5 10.2h6')],
     profiles: ['Manage profiles', '<circle cx="8" cy="5" r="3"/>' + p('M2.5 14.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5'),
       '<circle cx="8" cy="7.6" r="1.6"/>' + p('M5 12.8c0-1.9 1.3-3.2 3-3.2s3 1.3 3 3.2')],
-    macros: ['Manage macros', p('M2 3.5h8M2 7h8M2 10.5h5M10.5 9.5l4 2.5-4 2.5z'), p('M3.6 6.2h5.6M3.6 9.2h5.6M3.6 12.2h3M9.4 10l3 1.6-3 1.6z')],
     filters: ['Manage filters', p('M2 3h12l-4.5 5.5V13l-3 1.5V8.5z'), p('M3.6 6h8.8l-3.3 3.6v2.6l-2.2 1V9.6z')],
   };
   return { buttons, panels };
@@ -181,7 +177,7 @@ const RIBBON_ICONS = (() => {
 // The actions that show a pane or open a window: its icon (plan 14 3.7's list of panes and windows).
 const RIBBON_PANEL_ACTIONS = { 'preview.toggle': 'preview', 'info.toggle': 'info', 'log.toggle': 'log', palette: 'commands',
   'settings.open': 'settings', 'projects.manage': 'projects', 'columns.manage': 'cols', 'bookmarks.manage': 'bm', 'filters.manage': 'filters',
-  'macros.manage': 'macros', 'profiles.manage': 'profiles' };
+  'profiles.manage': 'profiles' };   // Imostra: macros removed
 
 function ribbonIconSvg(body, size, panel, small) {
   const px = size === 'large' ? 32 : 16, w = size === 'large' ? 1 : 1.4;
