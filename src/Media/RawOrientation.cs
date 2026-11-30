@@ -140,12 +140,12 @@ static class RawOrientation
 
     static long BigEndian(byte[] b) => (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]);
 
-    /// <summary>Windows' picture of a file at `size`, a RAW turned by its sidecar's orientation (Windows turns it by the
-    /// RAW's own only).</summary>
+    /// <summary>Windows' picture of a file at `size`, turned by its sidecar's orientation (Windows turns it by the file's
+    /// own only): a RAW's, and any picture's whose orientation was put in a sidecar (docs/plans/13-PLAN-rotate.md 3.11).</summary>
     public static Bitmap? Make(string path, int size)
     {
         var bitmap = Frame.Shell.Thumbnails.Make(path, size);
-        if (bitmap is null || !IsRaw(path) || FromSidecar(path) is not { } side) return bitmap;
+        if (bitmap is null || FromSidecar(path) is not { } side) return bitmap;
         var own = OwnOrientation(path);
         var m = Turn.Upright(side) * Turn.Inverse(Turn.Upright(own));
         if (m == Turn.M.I) return bitmap;
@@ -154,7 +154,11 @@ static class RawOrientation
         return bitmap;
     }
 
-    /// <summary>The RAW's own orientation as Windows reads it (1 when none).</summary>
+    /// <summary>A picture the browser would show from its file, but which its sidecar turns: shown as Windows' picture of
+    /// it, turned (<see cref="Make"/>), instead.</summary>
+    public static bool TurnedBySidecar(string path) => !IsRaw(path) && FromSidecar(path) is { } o && o != OwnOrientation(path);
+
+    /// <summary>The file's own orientation as Windows reads it (1 when none).</summary>
     public static int OwnOrientation(string path)
     {
         var values = Frame.Shell.ShellProps.Values([path], ["System.Photo.Orientation"])[path] as JsonObject;

@@ -89,6 +89,7 @@ public class BurstTests
             var props = await StaWorker.Once("test", () => Library.Props([path], [SubSec.Name]));
             Assert.Equal(0.37, props[path]![SubSec.Name]![1]!.GetValue<double>(), 6);
         }
-        finally { Directory.Delete(dir, true); }
+        // A media store run beside it (MediaStoreTests' folder stores) may still hold a store file there: left to the temp folder.
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 }

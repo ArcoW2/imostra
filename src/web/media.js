@@ -696,7 +696,9 @@ async function turnSelected(action) {
   const done = m.done?.length ?? 0, refused = m.refused ?? [];
   const name = id => id.split('\\').pop();
   if (m.error) return status(m.error, true);
-  status([done ? `Turned ${done} picture${done > 1 ? 's' : ''}.` : '', ...refused.map(r => `${name(r.id)}: ${r.error}`)].filter(Boolean).join(' '), refused.length > 0);
+  if (m.cancelled) return status('Turning cancelled: nothing turned.');
+  status([done ? `Turned ${done} picture${done > 1 ? 's' : ''}.` : '', m.skipped ? `${m.skipped} skipped.` : '',
+    ...refused.map(r => `${name(r.id)}: ${r.error}`)].filter(Boolean).join(' '), refused.length > 0);
 }
 
 // ---------- The Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12) ----------
@@ -797,7 +799,8 @@ Object.assign(events, {
     const stems = new Set(xmps.map(id => id.slice(0, id.lastIndexOf('.')).toLowerCase()));
     const raws = [];
     for (const v of views.values()) if (v instanceof ListView && !isPaged(v))
-      for (const x of v.all) if (!x.folder && mediaKind(x.name) === 'raw' && stems.has(x.id.slice(0, x.id.lastIndexOf('.')).toLowerCase())) raws.push(x.id);
+      // Any picture's (plan 13 3.11: an orientation in a sidecar), not only a RAW's.
+      for (const x of v.all) if (!x.folder && ['raw', 'image'].includes(mediaKind(x.name)) && stems.has(x.id.slice(0, x.id.lastIndexOf('.')).toLowerCase())) raws.push(x.id);
     if (raws.length) events.mediaChanged({ ids: raws });
   },
   mediaTypes(m) {

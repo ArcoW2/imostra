@@ -123,7 +123,9 @@ static partial class MediaServer
         // Read ahead (plan 07) is asked before the file is: its drive pulled out or its share gone, what was read is
         // still shown (docs/plans/executed/07-PLAN-preload.md 3.8).
         async Task<bool> There() => await NetworkGuard.Reachable(path) && File.Exists(path);
-        if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type))
+        // A picture its sidecar turns (plan 13 3.11): as the others below, Windows' picture of it turned.
+        if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type) && !(type.StartsWith("image/", StringComparison.Ordinal)
+            && await Task.Run(() => RawOrientation.TurnedBySidecar(path))))
         {
             // Read ahead (plan 07): from memory.
             if (range is null && Preload.TryGet(path, 0) is { } kept)

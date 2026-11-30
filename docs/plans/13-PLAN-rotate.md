@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-11-29: draft.
 - 2026-11-29: partly executed: everything but Ask and Drop the edge for JPEGs with partial edge blocks.
+- 2026-11-30: partly executed: the rotation settings, the orientation only, the orientation in a sidecar, Ask every time.
 
 Builds on plan 11 (writing a file's properties through Windows' property system, keeping its dates:
 `src/Media/InfoEdit.cs`) and plan 01 (the media store and thumbnails, full screen, the preview).
@@ -51,15 +52,15 @@ once.
 | Full screen | the same chords for the picture shown | 3.9; 6.3 |
 | Tests | unit and test copy | 3.10; 6.4 |
 | RAW orientation | the setting rawOrientation: a .xmp sidecar (default) or the RAW's own two bytes; Imostra showing a RAW turned by its sidecar | 3.6; 6.5 |
+| Rotation settings | Settings > Media, Rotating: a row per kind of file, each with the ways it can be turned; the RAW row takes over the orientation from rawChanges | 3.11; 6.6 |
+| Orientation only | the orientation tag set and the pixels left, for JPEG (with or without EXIF), PNG, TIFF, RAW, HEIC | 3.11; 6.6 |
+| Orientation in a sidecar | any picture's orientation in name.xmp; Imostra showing every picture turned by its sidecar | 3.11; 6.6 |
+| Ask every time | one question per kind set to ask, before anything is turned, with its row's ways | 3.5; 3.11; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Rotation settings | Settings > Media, Rotating: a row per kind of file, each with the ways it can be turned; the RAW row takes over the orientation from rawChanges | -- | 3.11 |
-| Orientation only | the orientation tag set and the pixels left, for JPEG (an EXIF block added where there is none), PNG, TIFF | Rotation settings | 3.11 |
-| Orientation in a sidecar | any picture's orientation in name.xmp; Imostra showing every picture turned by its sidecar | Rotation settings | 3.11; 6.5 |
-| Ask every time | one question per action for the kinds set to ask, each with its row's ways | Rotation settings | 3.5; 3.11 |
 | Partial edge blocks: Drop the edge | changing the image of a JPEG whose sides are not whole blocks: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
@@ -140,11 +141,11 @@ once.
     settings row and not in the Ask question, so nothing offers what would then be refused.
   - **Change the orientation** or **In a sidecar**: nothing is dropped, as for any JPEG (3.11).
   - **Ask every time** (proposed default): one question for all such files of the action, before any of them is
-    turned, listing each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from the right
-    edge"), with the row's ways as the settings row offers them (so without Change the image until the library is
-    in), Skip these and Cancel. One question for the whole action, not one per file: pictures
-    turned together mostly come from one camera and share their size, so a question per file would ask the same
-    thing many times.
+    turned, listing the files and why their image cannot be turned, with the row's ways as the settings row offers
+    them (so without Change the image until the library is in), Skip these and Cancel; once Change the image is
+    offered, each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from the right edge").
+    One question for all of them, not one per file: pictures turned together mostly come from one camera and share
+    their size, so a question per file would ask the same thing many times.
 - The warning in each case says what goes and that the rest stays lossless; a trimmed picture is not turned back to
   its old size by the opposite turn (the dropped pixels are gone).
 - Sources for 3.4 and 3.5: libjpeg-turbo's jpegtran manual (man.archlinux.org/man/extra/libjpeg-turbo/jpegtran.1.en) and transupp.c; Microsoft Learn, WIC's JPEG format overview and IWICBitmapSourceTransform; a review on FastStone's and IrfanView's lossless rotation (whatsoftware.com).
@@ -255,10 +256,11 @@ once.
     the file itself is never written. Imostra shows the picture turned by it (as a RAW now, 6.5: its thumbnail, full
     screen, the preview, read-ahead), for every kind; Explorer and other programs do not read it. The sidecar goes
     with its picture on every file operation (plan 12 3.7).
-  - **Ask every time**: one question per action, before anything is turned, for all its files of the kinds set to
-    ask: each kind with its files and a choice of the ways its settings row offers (never more), then Turn and
-    Cancel. Kinds not set to ask go as
-    set, without a question.
+  - **Ask every time**: before anything is turned, one question per kind set to ask that the action has files of: the
+    kind and the turn in its heading, its files (the first ten by name, the rest counted), a choice of the ways its
+    settings row offers (never more), then Turn, Skip these and Cancel. Cancel: nothing of the action is turned.
+    Kinds not set to ask go as set, without a question. Asked by the host (its question window, AskForm), so full
+    screen asks the same way.
 - GIF has no row: it is refused (3.6), whatever the settings.
 - A file goes by one row: a JPEG by its EXIF row, unless the turn would move its partial edge blocks, then by the
   partial row. The RAW row replaces the orientation part of plan 14's rawChanges, which keeps a RAW's information
@@ -342,3 +344,36 @@ None.
   for byte the same, Imostra's picture of it turned; an existing sidecar's rating kept; in the RAW: two bytes, or put
   back. In the test copy: an MRW turned right showed its thumbnail turned (192 x 144 became 144 x 192), turned left
   again back.
+
+### 6.6 How each kind is turned
+
+- `src/Media/TurnWays.cs`: the rows (setting, name, the ways offered, the default), a file's kind for a turn (a JPEG by
+  its EXIF block, WIC's `/app1/ifd`; the partial row when that turn would move its partial edge blocks), the way set
+  (a value its row does not offer: Ask). `Turn.Do` takes the way: the image (the existing lossless routes; a sidecar's
+  orientation set normal after), the orientation only (`InfoEdit.Write` of `System.Photo.Orientation`, read back, put
+  back when not kept; a RAW: its own two bytes as before), or the sidecar (`RawOrientation.ToSidecar`, now for any
+  picture). A sidecar's orientation counts before the file's own in every way. Correct orientation always turns the
+  image.
+- `TurnOps.Run` (FullScreenForm.cs) reads the kinds off the window's thread, asks one question per kind set to ask over
+  the window or full screen (AskForm with its choices), then turns; the answer says `cancelled` or how many were
+  `skipped`, the status line says so.
+- Settings: Settings > Media, Rotating (`settingrows.js`, marked; the Media tab's groups too), its defaults in
+  `src/defaults/settings.json`; `rawChanges` keeps a RAW's information only, its hint says so.
+- Every picture turned by its sidecar in Imostra: `RawOrientation.Make` turns any file's picture by its sidecar (the
+  thumbnail, the host's pictures); a picture the browser would show from its file but whose sidecar turns it
+  (`TurnedBySidecar`) is shown as Windows' picture of it, turned, in full screen and read-ahead (`MediaServer`,
+  `Preload`); `Library.Stamp` takes a sidecar's date for every file, not only a RAW's (one more file date read per
+  picture); the page asks a picture's thumbnail again when its sidecar changes.
+- Checked (2026-11-30): Windows writes the orientation tag into a JPEG without EXIF (GDI+'s), a PNG and a TIFF and reads
+  it back, so all three rows keep Change the orientation. Whether Windows' thumbnails and the browser turn a PNG by it:
+  [not yet checked].
+- Tests: unit (`TurnWaysTests`): the kinds (a JPEG without EXIF, one with partial blocks for a flip each way, PNG,
+  RAW, HEIC, GIF none), the way set and what a row offers, a JPEG in a sidecar (the file byte for byte the same, the
+  sidecar 6 then 3, Imostra's picture taller than wide; then its image turned and the sidecar 1), the orientation only
+  for JPEG, PNG and TIFF (the tag 6, the pixels not turned, no sidecar). In the test copy (D:\prive\_TestImg\turntest,
+  three camera JPEGs), Rotating, JPEG with EXIF set to Ask every time: Rotate right on the three asked "Rotate right:
+  3 JPEG with EXIF files" with T1 to T3 and the three ways; Cancel turned nothing; In a sidecar and Turn wrote
+  T1.xmp to T3.xmp, the JPEGs untouched (size and date), their thumbnails turned with the sidecar mark; full screen's
+  picture of T1 1275 x 1920.
+- Not checked in the test copy: the Settings window's Rotating group drawn (its rows are tested to be in a group the
+  window shows), the question in full screen, the partial row's question.

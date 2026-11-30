@@ -13,7 +13,7 @@ const SETTING_TABS = [
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Search and scrap', ['Search bar', 'Find']],
-  ['Media', ['Media store', 'Files', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12
+  ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/13-PLAN-rotate.md 3.11
 ];
 
 const SETTING_ROWS = [
@@ -114,7 +114,32 @@ const SETTING_ROWS = [
   // Imostra: where a RAW's changes go (docs/plans/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
   { tab: 'Media', group: 'Files', name: 'rawChanges', kind: 'choice', title: 'RAW changes',
     options: [['xmp', 'In a .xmp sidecar'], ['raw', 'In the RAW itself']],
-    hint: "Where a RAW's changes go: its orientation and its information (title, description, tags, authors, copyright, rating, GPS). A sidecar: name.xmp beside it, as RAW editors keep it; Imostra shows them, Explorer does not. The RAW itself: only what can be written there (its orientation's two bytes, checked); Windows writes no RAW." },
+    hint: "Where a RAW's information goes (title, description, tags, authors, copyright, rating, GPS). A sidecar: name.xmp beside it, as RAW editors keep it; Imostra shows it, Explorer does not. The RAW itself: Windows writes no RAW, so such a change is refused. Its orientation: Media > Rotating, RAW." },
+  // Imostra: how each kind of file is turned (docs/plans/13-PLAN-rotate.md 3.11; TurnWays.cs).
+  { tab: 'Media', group: 'Rotating', name: 'turnJpegExif', kind: 'choice', title: 'JPEG with EXIF (.jpg .jpeg .jpe .jfif)',
+    options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A JPEG (.jpg, .jpeg, .jpe, .jfif) with an EXIF block. The image: its compressed blocks turned, nothing lost, every program shows it turned. The orientation: only its orientation tag; Imostra, Explorer and browsers show it turned, programs that ignore the tag do not. A sidecar: name.xmp beside it, the file untouched; only Imostra shows it turned." },
+  { tab: 'Media', group: 'Rotating', name: 'turnJpegNoExif', kind: 'choice', title: 'JPEG without EXIF',
+    options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A JPEG (.jpg, .jpeg, .jpe, .jfif) without an EXIF block. The orientation: an EXIF block with the orientation tag added, where Windows writes it." },
+  { tab: 'Media', group: 'Rotating', name: 'turnJpegPartial', kind: 'choice', title: 'JPEG, sides not whole blocks',
+    options: [['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A JPEG whose width or height is not a whole number of its 8- or 16-pixel blocks, for a turn that would move its partial edge blocks: its image cannot be turned without loss, so only the orientation or a sidecar. A turn that leaves those blocks in place goes as the JPEG rows say." },
+  { tab: 'Media', group: 'Rotating', name: 'turnPng', kind: 'choice', title: 'PNG (.png)',
+    options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A PNG (.png). The image: the same pixels, turned. The orientation: in its EXIF chunk, where Windows writes it." },
+  { tab: 'Media', group: 'Rotating', name: 'turnTiff', kind: 'choice', title: 'TIFF (.tif .tiff)',
+    options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A TIFF (.tif, .tiff); not a RAW, though some RAW types are built on TIFF. The image: the same pixels, turned. The orientation: its own orientation tag." },
+  { tab: 'Media', group: 'Rotating', name: 'turnBmp', kind: 'choice', title: 'BMP (.bmp .dib)',
+    options: [['image', 'Change the image (its pixels, without loss)'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A BMP (.bmp, .dib). It has no orientation tag: the image, or a sidecar." },
+  { tab: 'Media', group: 'Rotating', name: 'turnRaw', kind: 'choice', title: 'RAW (camera RAW files)',
+    options: [['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A camera RAW file: .cr2 .cr3 .crw .nef .nrw .arw .srf .sr2 .orf .rw2 .raf .dng .pef .srw .x3f .rwl .3fr .erf .kdc .mrw .raw (a DNG is a RAW; a TIFF is not). Its pixels are never touched. The orientation: its own orientation value, two bytes, checked (refused where Windows does not read it back). A sidecar: name.xmp beside it, as RAW editors keep it." },
+  { tab: 'Media', group: 'Rotating', name: 'turnHeic', kind: 'choice', title: 'HEIC, WebP, AVIF',
+    options: [['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "HEIC and HEIF, WebP, AVIF (.heic .heif .webp .avif): their pixels are not touched (written again they lose quality). The orientation: their tag, where Windows writes it; else refused. A sidecar: name.xmp beside it." },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
     options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
     hint: 'How Enter shows a picture full screen. Z there switches it; Ctrl+Left and Ctrl+Right go through the folder (Left and Right too while the picture fits), Esc goes back to this size, then closes.' },

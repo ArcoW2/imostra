@@ -240,7 +240,8 @@ static class Preload
             var info = new FileInfo(path);
             if (!info.Exists) return null;
             var (length, changed) = (info.Length, Library.Stamp(path, info.LastWriteTimeUtc.Ticks));
-            if (MediaServer.BrowserTypes.TryGetValue(Path.GetExtension(path), out var type))
+            if (MediaServer.BrowserTypes.TryGetValue(Path.GetExtension(path), out var type)
+                && !(type.StartsWith("image/", StringComparison.Ordinal) && RawOrientation.TurnedBySidecar(path)))   // plan 13 3.11
             {
                 using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024);
                 var data = new byte[file.Length];

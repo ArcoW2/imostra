@@ -228,7 +228,7 @@ sealed class FullScreenForm : Form
             case "turn":
                 // The picture shown, by the Ctrl+E chords (plan 13 3.9): shown again turned, or a note why not.
                 if (msg["id"]?.GetValue<string>() is { } turnId)
-                    _ = TurnOps.Run(app, [turnId], msg["how"]?.GetValue<string>()).ContinueWith(t => BeginInvoke(() =>
+                    _ = TurnOps.Run(app, [turnId], msg["how"]?.GetValue<string>(), this).ContinueWith(t => BeginInvoke(() =>
                     {
                         var refused = t.Result["refused"]?.AsArray().FirstOrDefault()?["error"]?.GetValue<string>();
                         var screen = Bounds.Size;
@@ -334,7 +334,7 @@ static class MediaOps
                 return true;
             // Turning and flipping the selected pictures (docs/plans/13-PLAN-rotate.md 3.2), in the background.
             case "turn":
-                _ = TurnOps.Run(app, msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [], msg["how"]?.GetValue<string>())
+                _ = TurnOps.Run(app, msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [], msg["how"]?.GetValue<string>(), window)
                     .ContinueWith(t => window.BeginInvoke(() =>
                     {
                         var answer = t.Result;
@@ -459,23 +459,40 @@ static class InfoOps
 /// the files' dates kept as the setting infoKeepDates says; every window told which files changed.</summary>
 static class TurnOps
 {
-    public static async Task<JsonObject> Run(AppHost app, IReadOnlyList<string> ids, string? how)
+    /// <summary>Turns the pictures, each the way Settings > Media, Rotating says for its kind (docs/plans/13-PLAN-rotate.md
+    /// 3.11); the kinds set to ask are asked first, one question per kind, over `owner`. Cancel: nothing turned.</summary>
+    public static async Task<JsonObject> Run(AppHost app, IReadOnlyList<string> ids, string? how, Form owner)
     {
         if (!Enum.TryParse<Turn.How>(how, true, out var h)) return new JsonObject { ["error"] = $"no such turn: {how}" };
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         var keepDates = values?["infoKeepDates"]?.GetValue<bool>() != false;
-        var rawInFile = Sidecar.InRaw(values);   // else a .xmp sidecar (plan 13 3.6, plan 14 3.1)
+        // Each file's kind and way, read off the window's thread.
+        var plan = await StaWorker.Once("turn", () => ids.Select(id =>
+        {
+            var kind = TurnWays.KindOf(id, h);
+            return (Id: id, Kind: kind, Way: kind is null ? TurnWays.Way.Image : TurnWays.SetFor(kind, values));
+        }).ToList());
+        if (h != Turn.How.Correct)
+            foreach (var group in plan.Where(p => p.Way == TurnWays.Way.Ask && p.Kind is not null).GroupBy(p => p.Kind!).ToList())
+            {
+                var chosen = owner.IsDisposed ? null : (string?)owner.Invoke(() => Ask(app, owner, group.Key, group.Select(p => p.Id).ToList(), h));
+                if (chosen is null) return new JsonObject { ["done"] = new JsonArray(), ["refused"] = new JsonArray(), ["cancelled"] = true };
+                var way = Enum.Parse<TurnWays.Way>(chosen);
+                plan = plan.Select(p => p.Kind == group.Key && p.Way == TurnWays.Way.Ask ? p with { Way = way } : p).ToList();
+            }
         var result = await StaWorker.Once("turn", () =>
         {
             var done = new JsonArray();
             var refused = new JsonArray();
-            foreach (var id in ids)
+            var skipped = 0;
+            foreach (var (id, _, way) in plan)
             {
-                var error = Turn.Do(id, h, keepDates, rawInFile);
+                if (way == TurnWays.Way.Skip) { skipped++; continue; }
+                var error = Turn.Do(id, h, keepDates, way);
                 if (error is null) { done.Add(id); MediaServer.Bump(id); }
                 else refused.Add(new JsonObject { ["id"] = id, ["error"] = error });
             }
-            return new JsonObject { ["done"] = done, ["refused"] = refused };
+            return new JsonObject { ["done"] = done, ["refused"] = refused, ["skipped"] = skipped };
         });
         if (result["done"]!.AsArray().Count > 0)
         {
@@ -484,4 +501,42 @@ static class TurnOps
         }
         return result;
     }
+
+    // Shown names at most, the rest counted.
+    const int NamesShown = 10;   // [chosen, not measured]
+
+    // The question for the files of one kind set to Ask every time: how to turn them, its row's ways to choose from.
+    static string? Ask(AppHost app, Form owner, TurnWays.Kind kind, List<string> files, Turn.How how)
+    {
+        var names = files.Take(NamesShown).Select(Path.GetFileName).ToList();
+        if (files.Count > NamesShown) names.Add($"and {files.Count - NamesShown} more");
+        var why = kind == TurnWays.JpegPartial
+            ? "\n\nTheir sides are not whole blocks of the JPEG, so this turn cannot change their image without loss."
+            : "";
+        var q = new AskForm.Question
+        {
+            Heading = $"{Verb(how)}: {files.Count} {kind.Name} file{(files.Count == 1 ? "" : "s")}",
+            Text = string.Join("\n", names) + why + "\n\nHow? (Settings > Media, Rotating, sets it for good.)",
+            Sign = AskForm.Sign.Question,
+            Choices = kind.Ways.Select((w, k) => (w.ToString(), TurnWays.Words(w), k == 0)).ToList(),
+            Buttons = [("turn", "Turn", null), ("skip", "Skip these", null), (null, "Cancel", null)],
+        };
+        var (answer, picked) = AskForm.Ask(app, owner, q);
+        return answer switch
+        {
+            "turn" => picked.FirstOrDefault() ?? kind.Ways[0].ToString(),
+            "skip" => nameof(TurnWays.Way.Skip),
+            _ => null,
+        };
+    }
+
+    static string Verb(Turn.How how) => how switch
+    {
+        Turn.How.Left => "Rotate left",
+        Turn.How.Right => "Rotate right",
+        Turn.How.Half => "Rotate 180",
+        Turn.How.FlipHorizontal => "Flip horizontal",
+        Turn.How.FlipVertical => "Flip vertical",
+        _ => "Correct orientation",
+    };
 }

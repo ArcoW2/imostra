@@ -24,7 +24,16 @@
   "preloadLocal": true,           // read ahead on local drives
   "preloadNetwork": true,         // read ahead on network drives and shares
   "preloadRemovable": true,       // read ahead on removable drives
-  "rawChanges": "xmp",            // a RAW's changes (its orientation, its information): "xmp" (a sidecar beside it) or "raw" (in the RAW itself: its orientation's two bytes)
+  "rawChanges": "xmp",            // a RAW's information: "xmp" (a sidecar beside it) or "raw" (in the RAW itself: Windows writes none)
+  // How each kind of file is turned (docs/plans/13-PLAN-rotate.md 3.11): "image", "orientation", "sidecar" or "ask", as its row offers.
+  "turnJpegExif": "image",
+  "turnJpegNoExif": "image",
+  "turnJpegPartial": "ask",
+  "turnPng": "image",
+  "turnTiff": "image",
+  "turnBmp": "image",
+  "turnRaw": "sidecar",
+  "turnHeic": "orientation",
   "burstSeconds": 0.2,            // bursts (plan 12 3.2): at most this long (s) between two shots of one burst
   "burstSameSecond": true,        // pictures with whole seconds only: the same second is one burst
   "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark

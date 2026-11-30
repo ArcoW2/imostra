@@ -198,11 +198,11 @@ static class Library
         Preload.LowMemory();
     }
 
-    /// <summary>The date a file's pictures and values depend on: its own, or for a RAW its .xmp sidecar's when that is
-    /// later (the sidecar may turn it, docs/plans/13-PLAN-rotate.md 3.6), so the stores see a sidecar's change too.</summary>
+    /// <summary>The date a file's pictures and values depend on: its own, or its .xmp sidecar's when that is later (the
+    /// sidecar may turn it, docs/plans/13-PLAN-rotate.md 3.6, 3.11: a RAW's, or any picture's), so the stores see a
+    /// sidecar's change too.</summary>
     internal static long Stamp(string path, long fileTicks)
     {
-        if (!RawOrientation.IsRaw(path)) return fileTicks;
         try
         {
             var sidecar = File.GetLastWriteTimeUtc(RawOrientation.SidecarOf(path));

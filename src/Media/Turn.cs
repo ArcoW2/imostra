@@ -69,42 +69,74 @@ static class Turn
         return 1;
     }
 
-    /// <summary>Turns one file; null when done, else why not.</summary>
+    /// <summary>Turns one file the way its kind has always been turned (the image of a JPEG, PNG, TIFF or BMP; a RAW's
+    /// orientation in its sidecar or, `rawInFile`, in itself; the orientation of the others); null when done, else why not.</summary>
     public static string? Do(string path, How how, bool keepDates, bool rawInFile = false)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
+        var way = ext is ".jpg" or ".jpeg" or ".jpe" or ".jfif" or ".png" or ".tif" or ".tiff" or ".bmp" or ".dib" ? TurnWays.Way.Image
+            : RawOrientation.IsRaw(path) && !rawInFile ? TurnWays.Way.Sidecar : TurnWays.Way.Orientation;
+        return Do(path, how, keepDates, way);
+    }
+
+    /// <summary>Turns one file the given way (docs/plans/13-PLAN-rotate.md 3.11); null when done, else why not. Correct
+    /// orientation always turns the image.</summary>
+    public static string? Do(string path, How how, bool keepDates, TurnWays.Way way)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext is ".gif") return "a GIF is not turned (it may have several frames)";
+        if (way == TurnWays.Way.Skip) return "skipped";
+        var pixels = ext is ".jpg" or ".jpeg" or ".jpe" or ".jfif" or ".png" or ".tif" or ".tiff" or ".bmp" or ".dib";
+        if (how == How.Correct) way = TurnWays.Way.Image;
         DateTime created = default, modified = default;
         try { (created, modified) = (File.GetCreationTimeUtc(path), File.GetLastWriteTimeUtc(path)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex.Message; }
         var tag = Orientation(path);
-        var total = Of(how) * Upright(tag);
-        if (total == M.I && tag == 1) return how == How.Correct ? null : "nothing to turn";
+        // A sidecar's orientation counts before the file's own.
+        var side = RawOrientation.FromSidecar(path);
+        var current = side ?? tag;
+        var next = TagOf(Of(how) * Upright(current));
         string? error;
-        if (ext is ".jpg" or ".jpeg" or ".jfif") error = Pixels(path, total, jpeg: true);
-        else if (ext is ".png" or ".tif" or ".tiff" or ".bmp") error = Pixels(path, total, jpeg: false);
-        else if (RawOrientation.IsRaw(path))
+        switch (way)
         {
-            // A RAW: never its pixels; its orientation in its sidecar, or in its own two bytes (the setting rawOrientation).
-            if (how == How.Correct) return "a RAW's pixels are not turned; its orientation is left as it is";
-            var current = RawOrientation.FromSidecar(path) ?? tag;
-            var next = TagOf(Of(how) * Upright(current));
-            if (rawInFile)
-            {
-                error = RawOrientation.ToRaw(path, next, () => Orientation(path));
-                if (error is null && RawOrientation.FromSidecar(path) is not null) error = RawOrientation.ToSidecar(path, next);   // the sidecar counts first: kept the same
-            }
-            else error = RawOrientation.ToSidecar(path, next);
-            if (error is not null) return error;
-        }
-        else
-        {
-            // HEIC, WebP, AVIF, ...: their pixels are never touched; only the tag, when Windows can write it.
-            if (how == How.Correct) return "its pixels are not turned (only a JPEG, PNG, TIFF or BMP); its orientation is left as it is";
-            error = InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = TagOf(Of(how) * Upright(tag)) }, keepDates);
-            if (error is null) { Library.InfoWritten(path); return null; }
-            // Windows' handler of this type only reads it (a RAW: access denied): said so, the file untouched.
-            return $"Windows cannot write the orientation of a {ext.TrimStart('.').ToUpperInvariant()} file (its handler only reads it); the file is left as it is";
+            case TurnWays.Way.Image:
+                if (!pixels)
+                    return how == How.Correct
+                        ? RawOrientation.IsRaw(path) ? "a RAW's pixels are not turned; its orientation is left as it is"
+                            : "its pixels are not turned (only a JPEG, PNG, TIFF or BMP); its orientation is left as it is"
+                        : "its pixels are not turned (only a JPEG, PNG, TIFF or BMP)";
+                var total = Of(how) * Upright(current);
+                if (total == M.I && tag == 1 && side is null or 1) return how == How.Correct ? null : "nothing to turn";
+                error = Pixels(path, total, jpeg: ext is not (".png" or ".tif" or ".tiff" or ".bmp" or ".dib"));
+                // The pixels stand as meant now: a sidecar's orientation normal too.
+                if (error is null && side is not null and not 1) error = RawOrientation.ToSidecar(path, 1);
+                break;
+            case TurnWays.Way.Sidecar:
+                error = RawOrientation.ToSidecar(path, next);
+                if (error is not null) return error;
+                Library.InfoWritten(path);
+                return null;
+            case TurnWays.Way.Orientation:
+                if (RawOrientation.IsRaw(path)) error = RawOrientation.ToRaw(path, next, () => Orientation(path));
+                else
+                {
+                    error = InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = next }, keepDates);
+                    // Checked as every write: read back, else put back and refused.
+                    if (error is null && Orientation(path) != next)
+                    {
+                        InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = tag }, keepDates);
+                        error = "Windows did not keep the orientation written";
+                    }
+                    if (error is not null)
+                        return $"Windows cannot write the orientation of this {ext.TrimStart('.').ToUpperInvariant()} file ({error}); the file is left as it is";
+                }
+                // The sidecar counts first: kept the same.
+                if (error is null && side is not null) error = RawOrientation.ToSidecar(path, next);
+                if (error is not null) return error;
+                Library.InfoWritten(path);
+                return null;
+            default:
+                return "not turned: how was not chosen";
         }
         if (error is not null) return error;
         if (keepDates)
@@ -116,6 +148,15 @@ static class Turn
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"turned, but the dates could not be kept: {ex.Message}"; }
         Library.InfoWritten(path);
         return null;
+    }
+
+    /// <summary>Whether turning this JPEG's image would move its partial edge blocks (3.5).</summary>
+    internal static bool MovesPartialEdges(string path, How how)
+    {
+        if (PartialEdges(path) is not { } edges) return false;
+        var m = Of(how) * Upright(RawOrientation.FromSidecar(path) ?? Orientation(path));
+        static bool Stays((int X, int Y) d) => d is (1, 0) or (0, 1);
+        return edges.Right && !Stays(m.Of(1, 0)) || edges.Bottom && !Stays(m.Of(0, 1));
     }
 
     static int Orientation(string path)
