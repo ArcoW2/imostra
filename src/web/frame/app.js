@@ -187,7 +187,7 @@ const listeners = new Map();
 // `tree`: a tree's listing, whose folders say whether they have subfolders and files (their expanders, plan 18 3.4).
 // Imostra: path, a tree's folder on the way to the one it reveals: read before the tree's others (docs/plans/
 // 06-PLAN-reading-priorities.md 3.4).
-function list(channel, location, foldersOnly, onPart, onDone, tree = false, fresh = false, path = false) {   // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): elevated
+function list(channel, location, foldersOnly, onPart, onDone, tree = false, fresh = false, path = false) {   // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): elevated
   const req = ++lastReq;
   listeners.set(channel, { req, onPart, onDone, sent: performance.now(), got: 0, total: null });
   // fresh (F5): the host reads the folder from disk again, not from its cache.
@@ -233,7 +233,7 @@ const showsHidden = id => layout.pane(id)?.hidden ?? !!settings.showHidden;
 const shownName = x => settings.showExtensions === false && x.folder === false && x.name?.lastIndexOf('.') > 0
   ? x.name.slice(0, x.name.lastIndexOf('.')) : x.name;
 
-// Imostra: removed filter sets (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed filter sets (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 
 // What each kind of pane can be (docs/plans/executed/14-PLAN-floating-panes.md 3.7): docked, floating, or both. A pane of a page
 // of its own (a PreviewView: the previews, Info, and every PageView; a tree, a list or a scrap of pagedviews.js) can
@@ -1141,7 +1141,7 @@ class TreeView {
     if (noProps.length) this.askProps(noProps, propNames);
   }
 
-  // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): the tree's (Ctrl+D).
+  // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the tree's (Ctrl+D).
 
   nodeAt(target) {
     const row = target.closest('.row');
@@ -2014,7 +2014,7 @@ class ListView {
   }
 
     // What it shows of what it read: hidden items, Show and the search text (search.js); ".." always. Imostra: its
-  // filter set removed (docs/plans/05-PLAN-frame-trim.md 3.2).
+  // filter set removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
   passes() {
     const hidden = showsHidden(this.id), search = searchTest(this.id);
     return x => x.up || (hidden || !x.hidden) && this.shows(x) && search(x);
@@ -2242,7 +2242,7 @@ class ListView {
 
   // Imostra: removed macros (loaded, macroFiles, selectMatching, focusNamed).
 
-  // The status line, with more than one item selected: what the files take (Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2)).
+  // The status line, with more than one item selected: what the files take (Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2)).
   tellSelection() {
     if (this.selected.size < 2) return;
     let total = 0, n = 0;
@@ -2254,7 +2254,7 @@ class ListView {
     status(`${n} selected: ${formatSize(total)}`, false, 'verbose');
   }
 
-  // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): askSizes, countSizes.
+  // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): askSizes, countSizes.
 
   // A folder opened in this list itself: a list without a parent (or pinned) goes there on its own (plan 12 3.3).
   reveal(path) {
@@ -2321,7 +2321,7 @@ class ListView {
 // its children); filled by drops, Add to scrap and pasting (3.2). Its entries' ids and its name
 // go with the layout (scraps.js decides what is left of them after a restart). Its ring and the edge under its head
 // are dashed (app.css), its head has Delete (from disk, as Alt+Delete); its foot its count. Imostra: its search
-// removed (docs/plans/05-PLAN-frame-trim.md 3.2).
+// removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 class ScrapView extends ListView {
   constructor(id) {
     super(id);
@@ -2996,7 +2996,7 @@ class ProjectsView extends HostPageView {
     this.kindName = 'projects';
   }
 }
-// Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): Manage profiles.
+// Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Manage profiles.
 
 // Imostra: removed macros (Manage macros) and filter sets (Manage filters).
 
@@ -3887,7 +3887,7 @@ function otherChildOf(id) {
   return { kids, target: [...shown.slice(at + 1), ...shown.slice(0, Math.max(at, 0))].find(f => f !== mine)?.id ?? null };
 }
 
-// ---------- Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md; Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2)) ----------
+// ---------- Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md; Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2)) ----------
 
 let clipboardLink = null;   // the clipboard's link source: { kind, path }, or null (the host tells it as it changes)
 
@@ -3957,7 +3957,7 @@ async function pasteLink(folder) {
   return makeLinkTo(clipboardLink.kind, clipboardLink.path, folder);
 }
 
-// Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): takeOwnership, showHelper.
+// Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): takeOwnership, showHelper.
 
 // Ctrl+Shift+O: the folder the active pane focuses opened in the next other child of its parent (of the pane itself
 // when it is a root), in the order the children were made; with no other child shown, as Ctrl+O: a hidden one shown
@@ -4845,7 +4845,7 @@ const events = {
     if (previewCover.on && m.handler && !m.error) post({ op: 'previewSnapshot' });
     previewCoverCheck();
   },
-  // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): previewStopped.
+  // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): previewStopped.
   // Esc in a native viewer (a plugin's window, a preview handler that did not use it): the preview closes, docked or
   // floating.
   previewEscape(m) {

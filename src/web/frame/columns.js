@@ -133,7 +133,7 @@ function naturalCompare(a, b) {
   return x.length - y.length;
 }
 
-// Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): the sizes known.
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the sizes known.
 
 // The value of an item's column to sort by: a number (sizes, dates, numbers, a property's raw value), a text, or null.
 function sortValue(x, id, kind) {
@@ -338,7 +338,7 @@ function sizeTitle(c, x) {
   return '';
 }
 
-// Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): sizeCellsAgain, folderSizesCame, sizesShown, askFolderSizes, countFolderSizes.
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): sizeCellsAgain, folderSizesCame, sizesShown, askFolderSizes, countFolderSizes.
 
 // A column's value in its cell; in the first, a part of its own after the item's marks.
 function columnValue(cell, k, text) {

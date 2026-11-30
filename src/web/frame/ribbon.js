@@ -95,7 +95,7 @@ function rbElements() {
 }
 
 // ---------- Drawing ----------
-// Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): the shield.
+// Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the shield.
 
 function renderRibbon() {
   if (rbInPane) return;

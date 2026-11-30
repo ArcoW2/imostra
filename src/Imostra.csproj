@@ -39,7 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Imostra: Jint and System.Data.OleDb removed with filter sets and search (docs/plans/05-PLAN-frame-trim.md 3.2). -->
+    <!-- Imostra: Jint and System.Data.OleDb removed with filter sets and search (docs/plans/executed/05-PLAN-frame-trim.md 3.2). -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
   </ItemGroup>

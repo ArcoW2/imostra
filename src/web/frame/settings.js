@@ -77,7 +77,7 @@ function control(def) {
     };
     return { el: box, show: fill };
   }
-  // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the lister plugins row.
+  // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the lister plugins row.
   // Imostra: full screen's information fields (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.6, 3.7): [{ id, show, name }]
   // in their order, each with Show, With its name, and Up / Down.
   if (def.kind === 'infoFields') {

@@ -86,7 +86,7 @@ sealed class MainForm : Form
 
     string projectDisplay = "";
 
-    /// <summary>The title: its project, then Imostra: "Project 1 - Imostra" (Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): the profile).</summary>
+    /// <summary>The title: its project, then Imostra: "Project 1 - Imostra" (Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the profile).</summary>
     public void ShowProject(string display)
     {
         projectDisplay = display;
@@ -466,7 +466,7 @@ sealed class MainForm : Form
             {
                 // A link of a kind to `target` in `folder` (plan 31 3.2): named as the item unless a name is given; a name
                 // that is there: { exists, name } (the page asks for another). A symbolic link without developer mode is
-                // refused (Imostra: removed the elevated helper, docs/plans/05-PLAN-frame-trim.md 3.2).
+                // refused (Imostra: removed the elevated helper, docs/plans/executed/05-PLAN-frame-trim.md 3.2).
                 var kind = msg["kind"]!.GetValue<string>();
                 var linkTarget = msg["target"]!.GetValue<string>();
                 var folder = msg["folder"]!.GetValue<string>();
@@ -492,7 +492,7 @@ sealed class MainForm : Form
                     ["kind"] = source?.Kind, ["path"] = source?.Path });
                 break;
             }
-            // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): takeOwnership, helperEnd, helperState.
+            // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): takeOwnership, helperEnd, helperState.
             case "menuTexts":
             {
                 var (menu, error) = ShellMenu.Create(ids, false);
@@ -733,7 +733,7 @@ sealed class MainForm : Form
                 break;
             }
             // Imostra: removed filter sets (filterResults, filterHolds, filterForget).
-            // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): sizeFolders, folderSizes.
+            // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): sizeFolders, folderSizes.
             case "git":
             {
                 var folder = msg["folder"]!.GetValue<string>();
@@ -779,7 +779,7 @@ sealed class MainForm : Form
             case "projectCommand":
                 app.ProjectCommand(this, msg["kind"]!.GetValue<string>(), msg);
                 break;
-            // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): profiles, profileUnlock, profileCommand.
+            // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): profiles, profileUnlock, profileCommand.
             // What a Settings or Manage projects pane of this window asks of the host (PaneHosts; plan 14 3.7): the
             // answers back to that pane through this window's page.
             case "paneHost":
@@ -811,7 +811,7 @@ sealed class MainForm : Form
                 var path = msg["path"]!.GetValue<string>();
                 var pane = msg["pane"]?.GetValue<string>() ?? "";
                 // The viewers of the file (docs/plans/executed/33-PLAN-preview-plugins.md 3.1): Imostra's own, Windows' preview
-                // handler, LexPen's (Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2)); the one asked for (`viewer`: the bar's drop-down),
+                // handler, LexPen's (Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2)); the one asked for (`viewer`: the bar's drop-down),
                 // else the one kept for its type (`kept`: the setting previewViewers), else the first. Without one, or
                 // when a native viewer fails (docs/plans/executed/04-PLAN-preview.md 3.1): text when the file looks like
                 // text, the picture Windows makes of it (its thumbnail handler: a PSD, ...), hex, and the properties
@@ -1071,7 +1071,7 @@ sealed class MainForm : Form
     }
 
     // Imostra: removed search (Search).
-    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): ListElevated.
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): ListElevated.
 
     void ShowMenu(List<string> ids, Point screen, bool extended, bool own, bool item, string? bookmark, JsonObject? imostra = null, JsonArray? imostraOwn = null)
     {

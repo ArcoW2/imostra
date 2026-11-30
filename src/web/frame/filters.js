@@ -1,6 +1,6 @@
 // From Foldex src/web/filters.js at d7e916d; plan numbers in it are Foldex's plans.
 'use strict';
-// Imostra: filter sets removed (docs/plans/05-PLAN-frame-trim.md 3.2). What stays is what the columns and the dialogs use:
+// Imostra: filter sets removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2). What stays is what the columns and the dialogs use:
 // which fields are slow (and their mark), and whether an item has a GPS location.
 
 // Fields read per item after the listing (Windows' properties, the Git status, GPS, a file's contents): slow in a large

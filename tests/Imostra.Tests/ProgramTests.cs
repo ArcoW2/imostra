@@ -11,7 +11,7 @@ public class ProgramTests
         Assert.Equal([@"C:\Temp", @"D:\"], paths);
     }
 
-    // Imostra: profiles removed (docs/plans/05-PLAN-frame-trim.md 3.2): --profile and a profile's pipe name.
+    // Imostra: profiles removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2): --profile and a profile's pipe name.
     [Fact]
     public void WithoutSwitchesEverythingIsAPath()
     {

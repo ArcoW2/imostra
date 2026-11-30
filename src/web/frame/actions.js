@@ -107,7 +107,7 @@ action('item.selectAll', { title: 'Select all', group: 'items', enabled: () => a
 
 // ---------- Scraps and searching (docs/plans/executed/06-PLAN-search-and-scrap.md) ----------
 
-// Imostra: removed search (Find; docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed search (Find; docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('scrap.new', { title: 'New scrap', hint: 'an empty scrap, docked at the right: drop files and folders on it', group: 'scraps',
   run: () => newScrap() });
 action('scrap.add', { title: 'Add to scrap', hint: 'the selected items into a scrap (the files stay where they are)', group: 'scraps',
@@ -262,7 +262,7 @@ action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane
 action('hidden.toggle', { title: 'Hidden items', hint: 'hidden and system files and folders in the active pane (its own choice; the setting is for the others)',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView),
   checked: () => !!activePane && showsHidden(activePane), run: () => setPaneHidden(activePane, !showsHidden(activePane)) });
-// Imostra: removed filter sets (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed filter sets (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Esc in a pane: the typed text that filters it emptied (search.js). Kept under its name, so Esc keeps its key and a
 // pane's page still hands Esc to the window (media.js: Esc twice closes the window).
 action('filters.escape', { title: 'Clear the filter', hint: "the typed text that filters the active pane emptied",
@@ -325,8 +325,8 @@ action('link.paste', { title: 'Paste link', hint: 'the link on the clipboard (Cr
   group: 'items', enabled: () => !!clipboardLink && !!(currentFolder()),
   get variantTitles() { return { '': typeof pasteLinkTitle === 'function' ? pasteLinkTitle() : 'Paste link' }; },
   run: params => pasteLink(params[0] ?? currentFolder()) });
-// Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): Take ownership, End administrator rights.
-// Imostra: removed macros (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Take ownership, End administrator rights.
+// Imostra: removed macros (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Projects (docs/plans/executed/15-PLAN-projects.md 3.6; projectmenu.js).
 action('projects.menu', { title: 'Projects', hint: 'every project and its windows, as at the project in the bottom bar', group: 'projects',
   dropDownOnly: true, dropDown: () => projectListItems(), run: () => projectsMenu() });
@@ -337,7 +337,7 @@ action('project.new', { title: 'New project', hint: 'a new project in a window o
   if (name !== null) projectCommand('new', { name });
 } });
 action('project.rename', { title: 'Rename project', hint: 'the name of the project of this window', group: 'projects', run: () => renameProject() });
-// Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('layout.saveDefault', { title: 'Save layout as default', group: 'projects',
   hint: 'the panes and docks of this window become the layout a new project starts with', run: () => saveLayoutAsDefault() });
 action('layout.resetDefault', { title: 'Reset layout to default', group: 'projects',
@@ -350,10 +350,10 @@ action('columns.fit', { title: 'Fit all columns', hint: 'every column as wide as
   group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().fitColumns('all') });
 action('columns.fitName', { title: 'Fit columns', hint: 'the columns whose Fit is manual or auto as wide as their widest value here; the name column when none is',
   group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().fitColumns('fit') });
-// Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('columns.manage', { title: 'Manage column sets', hint: 'rename, delete, duplicate and edit the column sets; which folders use them',
   group: 'view', run: () => openManageSets() });
-// Imostra: removed bars (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed bars (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Imostra: removed search (the search bar).
 // The presets (docs/plans/executed/03-PLAN-connected-panes.md 3.5; app.js applyPreset).
 const Presets = { default: 'Default', dual: 'Dual', columns: 'Columns', preview: 'Preview' };

@@ -40,7 +40,7 @@ const SETTING_ROWS = [
     hint: 'What the Log pane shows. Errors and the messages Imostra gives are always in it; the status line shows everything as before.' },
   { tab: 'App', group: 'Memory', name: 'folderCacheMB', kind: 'range', range: [16, 4096, 16], unit: ' MB', title: 'Folder cache',
     hint: 'How much memory the folders read may keep, for all windows: a folder read once is shown again at once, and folders you use often are read ahead. When Windows runs short of memory, the cache lets go anyway.' },
-  // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): Keep the elevated helper.
+  // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Keep the elevated helper.
   { tab: 'App', group: 'Memory', name: 'cacheNetwork', kind: 'toggle', title: 'Cache network shares',
     hint: 'On: folders on network shares are kept after they are shown, read ahead, and checked again when shown again. Off: they are kept only while shown, and read anew when opened again. Either way their changes come in item by item, as on a local drive.' },
   { tab: 'App', group: 'Fonts', name: 'appFont', kind: 'font', title: 'Window font',
@@ -209,8 +209,8 @@ const SETTING_ROWS = [
     hint: 'How much of a text, code, markdown or CSV file the preview reads; a larger file shows its start, with Show all above it.' },
   { tab: 'Contents', group: 'Preview', name: 'previewViewers', kind: 'viewers', title: 'Viewer per type',
     hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen." },
-  // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the Lister plugins row.
-  // Imostra: Find removed (docs/plans/05-PLAN-frame-trim.md 3.2): its rows gone; the typing delay under Panes > Behaviour.
+  // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the Lister plugins row.
+  // Imostra: Find removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2): its rows gone; the typing delay under Panes > Behaviour.
   { tab: 'Panes', group: 'Behaviour', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
     hint: 'How long after the last key typed in a pane the typed text is forgotten; each key goes to the first item starting with what was typed.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnIntensity', kind: 'range', range: [0, 200, 5], unit: '%', title: 'Sort columns',
@@ -228,7 +228,7 @@ const SETTING_ROWS = [
   { tab: 'Contents', group: 'Columns', name: 'sizeFormat', kind: 'choice', title: 'Sizes',
     options: [['short', 'Short (1.9 MB)'], ['bytes', 'In bytes (1,966,080)']],
     hint: 'How the Size columns show a size. Either way they sort by the number of bytes, and the tooltip of a size gives it in bytes, KB, MB, GB and TB as far as it reaches.' },
-  // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): Count folder sizes automatically.
+  // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Count folder sizes automatically.
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackground', kind: 'range', range: [0, 50, 1], unit: '%', title: 'Sort columns background',
     hint: 'The columns the pane is sorted on get their colour at this strength over what the row shows (its stripe, the selection, the focus), which still shows through; 0% none.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackgroundColour', kind: 'colour', title: 'Sort columns background: own colour',

@@ -1,9 +1,10 @@
 # Plan 05: The frame cut down to what a media viewer needs
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-11-27: draft.
 - 2026-11-30: partly executed: the ribbon laid out.
+- 2026-11-30: executed.
 
 Taken out of plan 01 (3.3) while building it: the frame was copied from Foldex whole, and cutting out what Imostra
 does not take is too large, and has too many choices, to do as one step of that plan.
@@ -38,17 +39,17 @@ sets, preview plugins, macros, folder sizes, elevation and the helper, languages
 | Part | What | Reference |
 |---|---|---|
 | Ribbon first | Imostra's own ribbon laid out per tab, the parts that go off it | 3.1; 6.1 |
+| Macros | macros, macro language, macro pane, macro files | 3.2; 6.2 |
+| Bars | the bars and their change mode; bookmarks, bookmark folders and quick access stay | 3.2; 6.3 |
+| Search | Find, Everything, Windows search, a scrap's search, the search bar | 3.2; 6.4 |
+| The rest | filter sets, preview plugins, folder sizes, elevation and the helper, profiles; languages were never in the copy | 3.2; 6.5 |
+| Scrap pane as a pane of pictures | its stacks and marks from its own items, rename without companions, the mark of a group held in part | 3.4; 6.6 |
+| Tests | the frame's tests of what is gone removed; the rest pass | 3.3; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Macros | macros, macro language, macro pane, macro files | -- | 3.2 |
-| Bars | the bars and their bookmarks bar; bookmarks, bookmark folders and quick access stay | -- | 3.2 |
-| Scrap pane as a pane of pictures | the scrap's items fed from memory, everything else as a pane of pictures | -- | 3.4 |
-| Search | Find, Everything, Windows search, text search | -- | 3.2 |
-| The rest | filter sets, preview plugins, folder sizes, elevation and the helper, languages, profiles | -- | 3.2 |
-| Tests | the frame's tests of what is gone removed; the rest must pass | -- | 3.3 |
 
 ## 3. Details
 
@@ -125,3 +126,62 @@ None.
   keep their labels (Fit columns, Fit all columns).
 - Tested: the ribbon tests (`dotnet test --filter Ribbon`, 16 passed); the test copy (no ribbon of its own) shows Home
   as laid out.
+
+### 6.2 Macros
+
+- Gone: `macrolang.js`, `macros.js`, `macrospane.js`, `macros.html`, `MacroRun.cs`, `MacrosFile.cs`, the macros' guide, their
+  actions, keys, icons, styles and host requests, and their tests. The list pane's methods only a macro used (`loaded`,
+  `macroFiles`, `selectMatching`, `focusNamed`) went with them. Each place in a file that stays is marked
+  `Imostra: removed macros`.
+
+### 6.3 Bars
+
+- Gone: the bars, their change mode, the Size window, `bars.json` and `BarsFile.cs`. `bars.js` stays, cut down to what the
+  panes and the status line use of it: the drives (the ribbon's Drives list), the active pane's location, a path's
+  parts for a pane's head, and the free space. Its tests keep the path's parts and the "..." of a head.
+
+### 6.4 Search
+
+- Gone: Find (`find.js`), `SearchesFile.cs`, `FileSearch.cs`, `Everything.cs`, `WindowsSearch.cs`, a scrap's search (Stop,
+  Search again, its running bar), the search bar and Ctrl+F / Ctrl+Shift+F. Typing in a pane still goes to the first
+  item starting with what was typed; its delay moved to Settings > Panes > Behaviour.
+
+### 6.5 The rest
+
+- Filter sets: Manage filters, a pane's set and its name in the head, the host's filter jobs and engine
+  (`FilterEngine.cs`, `FilterJobs.cs`, `TextSearch.cs`, `FiltersFile.cs`), the results the folder cache kept for them
+  (plan 36 of Foldex), and the Jint and System.Data.OleDb packages of the app. `filters.js` keeps what the columns and
+  dialogs use: which fields are slow and their mark, and whether an item has a GPS location. Esc keeps its action
+  (`filters.escape`), now only emptying a typed text, so a pane's page still hands Esc to the window (Esc twice
+  closes it).
+- Preview plugins: the lister plugins, their helper process (`ListerHelper.cs`, `Listers.cs`) and their settings row.
+- Folder sizes: Ctrl+D, the setting, the host's counting (`FolderSizes.cs`) and its hooks in the folder cache, the Info
+  pane's folder size. Sorted on size a folder has none now, so it sorts after the files when mixed.
+- Elevation and the helper: List as administrator, Take ownership, the shield on the ribbon, `ElevatedHelper.cs`. A
+  symbolic link without developer mode is refused with the reason.
+- Profiles: `--profile`, Manage profiles, the profile in the status line and the title, `ProfileStore.cs`,
+  `ProfileProcesses.cs`; the data folder is the top folder (what Default had), one instance per user and exe.
+- Languages (Foldex plan 38) were never in the copy: nothing to take out.
+
+### 6.6 The scrap pane
+
+- `media.js`: a scrap goes through the media pane's filter, so it shows its pictures with their stacks, RAWs and
+  sidecar marks, made of its own items only; a name is one per folder in it (a scrap holds several folders). Rename
+  takes exactly its items: several items, or a stack, open the Rename dialog with the companions option off; F2 on one
+  renames it alone.
+- The mark of a group held in part: the host counts each item's group files (`groupCounts`, in `FullScreenForm.cs`,
+  with `Groups.Files`) off the window's thread, read from the folder on disk rather than the folder cache (the cache's
+  listing hook went with folder sizes); counted again when the scrap's items change or a folder of theirs changes. The
+  mark ("1/3") is on the thumbnail and after the name in a row, its hint "1 of 3 files of PICT3807; the others stay as
+  they are".
+- Tested in the test copy: a scrap holding PICT3807.JPG, B1.jpg and B1.xmp shows PICT3807.JPG with the mark 1/3 and that
+  hint, and B1.jpg with B1.xmp as its sidecar; PICT3807.MRW and PICT3807.xmp added: PICT3807.JPG a stack, the mark gone.
+  Not checked in the test copy: the Rename dialog opened from a scrap (the code path is the media pane's, with the
+  companions option passed off).
+
+### 6.7 Tests
+
+- After each part: the tests built and run (`dotnet test tests\Imostra.Tests`), the app started in the test copy with
+  every page checked for errors through CDP (none), Settings and F1 opened. A second start with a folder handed it to
+  the running instance after profiles went. The last full run: 368 passed, 2 failed (BurstTests and SidecarTests, which
+  pass when run alone, as the known parallel flakiness).

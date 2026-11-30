@@ -13,7 +13,7 @@ public class ViewersTests
     static string[] Ids(List<Viewers.Viewer> list) => [.. list.Select(v => v.Id)];
 
     // In this order: LexPen when the type's handler is LexPen's, Imostra's own, else Windows'. Imostra: lister plugins
-    // removed (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
     [Fact]
     public void AFileHasItsViewersInOrder()
     {

@@ -115,7 +115,7 @@ const RIBBON_ICONS = (() => {
     'projects.menu': ['Projects', p(projects)],
     'project.new': ['New project', p('M1.5 3.5h4.5l1.5 1.5h7V8M1.5 3.5v10H9M4 9h4') + plus(12, 12)],
     'project.rename': ['Rename project', p('M1.5 3.5h4.5l1.5 1.5h7V7M1.5 3.5v10H7M4 9h4') + p(pencil)],
-    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
     'layout.saveDefault': ['Save layout as default', p('M2.5 2.5h9l2 2v9h-11zM5 2.5v3.5h5.5V2.5M4.5 13.5V9.5h7v4')],
     'layout.resetDefault': ['Reset layout', p(undo)],
     'layout.preset default': ['Default', win + p('M6 2.5v11M6 8h8.5')],
@@ -131,7 +131,7 @@ const RIBBON_ICONS = (() => {
     // Links and ownership (plan 31): two chain links; them over a clipboard; a key over a page; a shield.
     'link.create': ['Create link', p('M6.5 9.5l3-3M7 4.5l1.5-1.5a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5L7.5 13a2.5 2.5 0 0 1-3.5-3.5L5.5 8')],
     'link.paste': ['Paste link', p(clip) + p('M7 10.5l2-2M7.3 8.3l.7-.7a1.3 1.3 0 0 1 1.8 1.8l-.7.7M8.7 10.7l-.7.7a1.3 1.3 0 0 1-1.8-1.8l.7-.7')],
-    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
     // Imostra
     'theme.toggle': ['Light / dark', p('M13 10.5A5.5 5.5 0 1 1 6 2.8a4.5 4.5 0 0 0 7 7.7z')],
     about: ['About Imostra', '<circle cx="8" cy="8" r="6.5"/>' + t(5.3, 11.3, 9, '?', 700)],

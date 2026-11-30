@@ -16,7 +16,7 @@ sealed class PreviewHost : IDisposable
     readonly Panel panel;
     IPreviewHandler? handler;
     string? shownPath;
-    // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
     readonly PreviewFrame frame;
     Action? escape;
 

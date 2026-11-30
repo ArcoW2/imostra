@@ -28,7 +28,7 @@ const rawOnce = () => settings.rawWithJpegOnce !== false;
 
 // The pairs of a list: RAW id by the id of the JPEG or PNG it goes with; the RAWs shown as part of one.
 function mediaPairs(view) {
-  // A scrap holds files of several folders: a name is one in its folder (docs/plans/05-PLAN-frame-trim.md 3.4).
+  // A scrap holds files of several folders: a name is one in its folder (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
   const scrap = view instanceof ScrapView;
   const keyOf = x => (scrap ? folderOf(x.id).toLowerCase() + '|' : '') + stemOf(x.name);
   const byStem = new Map(), raws = [];
@@ -85,7 +85,7 @@ function mediaPairs(view) {
   return hidden;
 }
 
-// ---------- A scrap's groups in part (docs/plans/05-PLAN-frame-trim.md 3.4) ----------
+// ---------- A scrap's groups in part (docs/plans/executed/05-PLAN-frame-trim.md 3.4) ----------
 
 // An item of a scrap whose group (the files of its folder with its name before the extension) has files that are not
 // in the scrap gets a mark; its hint says how many, as the others stay as they are when it is renamed, moved or
@@ -185,7 +185,7 @@ drawHead = function (v, branch) {
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
-  // A scrap is a pane of pictures too (docs/plans/05-PLAN-frame-trim.md 3.4): its stacks made of its own items only.
+  // A scrap is a pane of pictures too (docs/plans/executed/05-PLAN-frame-trim.md 3.4): its stacks made of its own items only.
   if (this instanceof ScrapView) askGroupCounts(this);
   if (isGroupLocation(this.location)) {                  // a picture's group: every file of it, sidecars and the RAW too (plan 12 3.5)
     this.mediaPairs = this.mediaStacks = this.mediaSidecars = null;
@@ -365,7 +365,7 @@ ListView.prototype.renderThumbs = function () {
       if (r == null) want(x, 'System.Rating');
       else if (r > 0) marks.push(['rating', Star.repeat(stars(r)), `Rated ${stars(r)} of 5`]);
     }
-    const part = partialGroup(this, x);   // a scrap holding its group in part (docs/plans/05-PLAN-frame-trim.md 3.4)
+    const part = partialGroup(this, x);   // a scrap holding its group in part (docs/plans/executed/05-PLAN-frame-trim.md 3.4)
     if (part) marks.push(['partial', `${part[0]}/${part[1]}`, partialHint(part)]);
     if (this.mediaBurstTops?.has(x.id)) marks.push(['burst', `${this.mediaBurstTops.get(x.id)} shots`, `A burst of ${this.mediaBurstTops.get(x.id)} shots`]);
     if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
@@ -467,12 +467,12 @@ addEventListener('DOMContentLoaded', () => {
     const ids = selectedIds();
     // A group's pane: each file alone, no companions (renamed in place below: companionsOf).
     if (isGroupLocation(v.location)) return ids.length > 1 ? openRenameMany(v, ids, false) : run(params, ctx);
-    // A scrap: several items without a stack in the dialog with the companions option off (docs/plans/05-PLAN-frame-trim.md 3.4).
+    // A scrap: several items without a stack in the dialog with the companions option off (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
     if (v instanceof ScrapView && ids.length > 1 && !ids.some(id => v.mediaStacks?.has(id))) return openRenameMany(v, ids, false);
     // A stack among them: the dialog with all its files and the other items; else as the frame does.
     if (!ids.some(id => v.mediaStacks?.has(id))) return run(params, ctx);
     const all = [...new Set(ids.flatMap(id => stackFiles(v, id)).map(id => id.toLowerCase()))];
-    // A scrap: exactly its items, no same-name file of the disk along (docs/plans/05-PLAN-frame-trim.md 3.4).
+    // A scrap: exactly its items, no same-name file of the disk along (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
     return openRenameMany(renameView(v), v.all.filter(x => all.includes(x.id.toLowerCase())).map(x => x.id), v instanceof ScrapView ? false : null);
   };
   // F2 in a group's pane: the file alone, whatever the companions setting (rename.js).
@@ -840,7 +840,7 @@ Object.assign(events, {
   // A RAW's .xmp sidecar changed (turned here or edited elsewhere): its RAW's thumbnail asked again (plan 13 3.6).
   folderChanged(m) {
     frameFolderChanged(m);
-    // A scrap with items in that folder: its groups counted again (docs/plans/05-PLAN-frame-trim.md 3.4).
+    // A scrap with items in that folder: its groups counted again (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
     for (const v of views.values())
       if (v instanceof ScrapView && !isPaged(v) && v.all.some(x => same(folderOf(x.id), m.folder))) {
         v.groupCountsKey = null;

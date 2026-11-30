@@ -204,7 +204,7 @@ public class ColumnsTests : IDisposable
     }
 
     // Folders mixed with the files (settings foldersFirstByName and foldersFirst, or a pane's own): sorted on size, a
-    // folder has none (Imostra: folder sizes removed, docs/plans/05-PLAN-frame-trim.md 3.2), so mixed it goes after the
+    // folder has none (Imostra: folder sizes removed, docs/plans/executed/05-PLAN-frame-trim.md 3.2), so mixed it goes after the
     // files either way, as any empty value; folders first: before them.
     [Fact]
     public void FoldersMixedWithTheFiles()

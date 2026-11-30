@@ -17,7 +17,7 @@ sealed class AppHost : ApplicationContext
     // IMOSTRA_DATA points a test run somewhere else, away from the real state.
     public static readonly string TopDir = DataFolder.Resolve(System.Environment.GetEnvironmentVariable("IMOSTRA_DATA"),
         System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData));
-    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): the data folder is the top folder.
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the data folder is the top folder.
     public static readonly string DataDir = TopDir;
     static string StatePath => DataFolder.StatePath(DataDir, "state.json");
 
@@ -136,7 +136,7 @@ sealed class AppHost : ApplicationContext
     // Imostra: removed filter sets (Filters).
     /// <summary>Network and its machines, known at once and listed again in the background (Shell/PlaceCache.cs).</summary>
     public Shell.PlaceCache Places { get; }
-    // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2) (Sizes).
+    // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2) (Sizes).
     public Shell.FolderUse Use { get; } = new(DataFolder.StatePath(DataDir, Shell.FolderUse.Name));
     Shell.ReadAhead? readAhead;
     readonly System.Windows.Forms.Timer cacheTimer = new() { Interval = 5000 };
@@ -159,9 +159,9 @@ sealed class AppHost : ApplicationContext
         Imostra.Media.Library.Configure(DataDir, values);   // Imostra: the media store's settings
     }
 
-    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2) (Elevated).
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2) (Elevated).
 
-    // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 
     /// <summary>What the cache holds now (the settings window shows it by its slider).</summary>
     public JsonObject CacheInfo()
@@ -811,7 +811,7 @@ sealed class AppHost : ApplicationContext
         ProjectsChanged();
     }
 
-    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2).
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 
     /// <summary>One setting for the Manage window (projectsSort), without telling every page.</summary>
     public static void SetQuietly(string name, JsonNode? value) => SettingsFile.Write(DataDir, name, value);
@@ -830,7 +830,7 @@ sealed class AppHost : ApplicationContext
                 var msg = JsonNode.Parse(await reader.ReadLineAsync() ?? "{}")!;
                 await using var writer = new StreamWriter(server, leaveOpen: true) { AutoFlush = true };
                 await writer.WriteLineAsync("ok");
-                // A launch (Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): another profile's requests).
+                // A launch (Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): another profile's requests).
                 var paths = msg["paths"]?.AsArray().Select(p => p!.GetValue<string>()).ToList() ?? [];
                 Launch(paths, msg["shift"]?.GetValue<bool>() == true);
             }

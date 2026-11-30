@@ -1,6 +1,6 @@
 // From Foldex src/web/bars.js at d7e916d; plan numbers in it are Foldex's plans.
 'use strict';
-// Imostra: the bars themselves removed (docs/plans/05-PLAN-frame-trim.md 3.2): what stays is what the panes and the
+// Imostra: the bars themselves removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2): what stays is what the panes and the
 // status line use of them: the drives (the ribbon's Drives list), the active pane's location, a path's parts for a
 // pane's head, and the free space in the status line.
 

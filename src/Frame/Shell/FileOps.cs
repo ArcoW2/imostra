@@ -58,7 +58,7 @@ sealed class FileOps
 
     public IReadOnlyList<Operation> All => operations;
 
-    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): Rights, Helper (a macro's).
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Rights, Helper (a macro's).
 
     /// <summary>Starts a copy or move of items (parsing names) into a folder, a delete (to the Recycle Bin; `confirmed`:
     /// Imostra asked already, Windows does not ask again), a permanent delete (deletePermanent), a rename of one item (rename: `target` is its new name), or a

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Imostra.Tests;
 
-// Imostra: the bars removed (docs/plans/05-PLAN-frame-trim.md 3.2); what stays of web/bars.js (under Jint) is a path's
+// Imostra: the bars removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2); what stays of web/bars.js (under Jint) is a path's
 // parts for a pane's head.
 public class BarsTests
 {

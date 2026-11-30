@@ -343,7 +343,7 @@ static class MediaOps
                         post(answer);
                     }), TaskScheduler.Default);
                 return true;
-            // How many files each item's group has (a scrap's mark for a group held in part, docs/plans/05-PLAN-frame-trim.md
+            // How many files each item's group has (a scrap's mark for a group held in part, docs/plans/executed/05-PLAN-frame-trim.md
             // 3.4), off the window's thread: { counts: { id: n } }.
             case "groupCounts":
             {

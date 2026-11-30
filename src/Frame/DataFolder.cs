@@ -14,7 +14,7 @@ static class DataFolder
     public static string Resolve(string? variable, string localAppData) =>
         variable is { Length: > 0 } dir ? dir : Path.Combine(localAppData, "Imostra");
 
-    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): ProfileDir, ProfilesPath.
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): ProfileDir, ProfilesPath.
 
 
     public static string StateDir(string dataDir) => Path.Combine(dataDir, StateName);

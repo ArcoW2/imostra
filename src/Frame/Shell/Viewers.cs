@@ -8,7 +8,7 @@ namespace Imostra.Frame.Shell;
 /// <summary>
 /// The viewers a file can be shown in (docs/plans/executed/33-PLAN-preview-plugins.md 3.1), in this order: LexPen, when the
 /// Windows preview handler of its type is LexPen's (3.3), Imostra's own viewer, else the Windows preview handler of its
-/// type. Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2). The one shown: the one asked for (the bar's
+/// type. Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2). The one shown: the one asked for (the bar's
 /// drop-down, preview.nextViewer), else the one kept for the extension (the setting previewViewers), else the first.
 /// </summary>
 static class Viewers
@@ -68,4 +68,4 @@ static class LexPenHandler
     }
 }
 
-// Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the Lister record and ListerDetect.
+// Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the Lister record and ListerDetect.

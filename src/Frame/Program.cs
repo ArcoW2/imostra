@@ -13,14 +13,14 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2).
-        // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the plugin helper.
+        // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
+        // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the plugin helper.
         ApplicationConfiguration.Initialize();
         var (newWindow, rest) = ParseArgs(args);
         var shift = newWindow || (Control.ModifierKeys & Keys.Shift) != 0;
         var paths = rest.Select(FullName).ToArray();
 
-        // One instance per user and exe (Imostra: removed profiles, docs/plans/05-PLAN-frame-trim.md 3.2): a debug build and the published one do not meet.
+        // One instance per user and exe (Imostra: removed profiles, docs/plans/executed/05-PLAN-frame-trim.md 3.2): a debug build and the published one do not meet.
         var name = PipeName(Environment.ProcessPath ?? Application.ExecutablePath, WindowsIdentity.GetCurrent().User?.Value);
 
         using var mutex = new Mutex(true, @"Local\" + name, out var owner);

@@ -72,7 +72,7 @@ static class FileDetails
         yield return ("Folder", Path.GetDirectoryName(info.FullName.TrimEnd('\\')) ?? "", null);
         if (!string.IsNullOrEmpty(type)) yield return ("Type", type, null);
         if (info is FileInfo file) yield return ("Size", $"{Size(file.Length)} ({file.Length.ToString("N0", CultureInfo.CurrentCulture)} bytes)", null);
-        // Imostra: removed folder sizes (docs/plans/05-PLAN-frame-trim.md 3.2): a folder's size.
+        // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): a folder's size.
         yield return ("Created", "", Ms(info.CreationTimeUtc));
         yield return ("Modified", "", Ms(info.LastWriteTimeUtc));
         yield return ("Accessed", "", Ms(info.LastAccessTimeUtc));

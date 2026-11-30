@@ -45,7 +45,7 @@ static class PaneHosts
             case "openSettingsFile":
                 OpenSettingsFile(app, window);
                 break;
-            // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2): the listers row, Add....
+            // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the listers row, Add....
         }
     }
 
@@ -121,5 +121,5 @@ static class PaneHosts
         }
     }
 
-    // Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2): the Manage profiles pane.
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the Manage profiles pane.
 }

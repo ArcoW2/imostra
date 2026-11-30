@@ -102,7 +102,7 @@ body {
   min-width: 0;
 }
 
-/* Imostra: removed bars (docs/plans/05-PLAN-frame-trim.md 3.2). */
+/* Imostra: removed bars (docs/plans/executed/05-PLAN-frame-trim.md 3.2). */
 
 #palette .about {
   color: var(--fg-dim);
@@ -1178,7 +1178,7 @@ dialog.pick-column { width: 26em; }
 .manage-sets .setfolders { color: var(--fg-dim); max-height: 8em; overflow: auto; }
 .manage-sets .setfolders button { margin-left: 6px; }
 
-/* Imostra: removed macros, Manage filters and Find (docs/plans/05-PLAN-frame-trim.md 3.2). */
+/* Imostra: removed macros, Manage filters and Find (docs/plans/executed/05-PLAN-frame-trim.md 3.2). */
 
 .cs-setname { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 /* The tortoise of a slow field: always its room, so the names after it start at the same place (empty: no mark). */

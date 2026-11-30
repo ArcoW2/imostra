@@ -91,7 +91,7 @@ function projectListCame(list) {
   document.querySelector('.menu')?.focus();
 }
 
-// Imostra: removed profiles (docs/plans/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 
 // ---------- A small dialog of the page: a text, or yes / no ----------
 
