@@ -252,6 +252,10 @@ action('bursts.toggle', { title: 'Group bursts', hint: 'in the active pane of pi
   group: 'view', enabled: () => isFolderList(activePane ?? ''), checked: () => !!activePane && showsBursts(activePane),
   run: () => setPaneBursts(activePane, !showsBursts(activePane)) });
 // Imostra: a stack's files in the child pane at the right (docs/plans/executed/12-PLAN-accompanying-images.md 3.6; media.js showIndividual).
+// Imostra: the Group pane (docs/plans/17-PLAN-group-pane.md 3.3; media.js): one list pane without a parent that shows the
+// group of the item focused in the active pane of pictures; opened and closed as the global preview.
+action('group.toggle', { title: 'Group pane', hint: "a pane showing the files of the picture focused in the active pane (its RAW, sidecars, a burst's shots), whichever pane or tab that is",
+  group: 'view', checked: () => !!groupPaneId(), run: () => toggleGroupPane() });
 action('stack.individual', { title: 'Show individual images', hint: "the focused picture's files (its RAW, sidecars, a burst's shots) in the child pane that follows it, one opened at the right when there is none",
   group: 'view', enabled: () => isFolderList(activePane ?? '') && !!layout.state(activePane)?.focus, run: () => showIndividual(activePane) });
 // Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12; media.js EditInfoView).

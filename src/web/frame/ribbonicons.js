@@ -107,6 +107,8 @@ const RIBBON_ICONS = (() => {
     // Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12): the info circle with a pencil.
     'info.edit': ['Edit info', '<circle cx="6.5" cy="6.5" r="5"/>' + p('M6.5 5.8v3') + dot(6.5, 4) + p('M9.5 14.5l5-5-1.5-1.5-5 5V14.5z')],
     // Imostra: bursts as one stack (docs/plans/executed/12-PLAN-accompanying-images.md 3.6): three sheets, one behind the other.
+    // Imostra: the Group pane (docs/plans/17-PLAN-group-pane.md): a picture with its files behind it, in a pane.
+    'group.toggle': ['Group pane', '<rect x="1.5" y="1.5" width="13" height="13" rx="1"/>' + p('M4 5h5v5H4zM6.5 10v2.5h5v-5H9')],
     'bursts.toggle': ['Group bursts', '<rect x="1.5" y="5.5" width="9" height="9" rx="1"/>' + p('M3.5 3.5h9v9') + p('M5.5 1.5h9v9')],
     'hidden.toggle': ['Hidden items', `<path d="${page}" stroke-dasharray="2 1.6"/>` + p('M6 11.5h3') + dot(12, 12)],
     'columns.fit': ['Fit all columns', win + p('M8 2.5v3M8 10.5v3M4 8h8M5.5 6.5L4 8l1.5 1.5M10.5 6.5L12 8l-1.5 1.5')],

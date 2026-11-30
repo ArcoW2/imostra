@@ -494,15 +494,98 @@ addEventListener('DOMContentLoaded', () => {
   };
 });
 
-// The focused picture's files in a list child that follows the pane (made active), else in one opened at the right.
+// The focused picture's files in a list child that follows the pane (made active), else in the Group pane (opened when
+// closed, made active; docs/plans/17-PLAN-group-pane.md 3.3).
 function showIndividual(paneId) {
   const focus = layout.state(paneId)?.focus;
   if (!focus) return;
   const child = layout.followers(paneId, layout.keyOf(paneId)).find(f => f.kind === 'list' && !f.pinned);
-  if (!child) return newChildPane(paneId, 'right');
+  if (!child) {
+    if (!groupPaneId()) toggleGroupPane();
+    followGroupPane(paneId, focus);
+    activate(groupPaneId());
+    return drawHeads();
+  }
   apply(layout.follow(paneId, { id: focus, folder: false }).filter(u => u.pane === child.id));
   activate(child.id);
   drawHeads();
+}
+
+// ---------- The Group pane (docs/plans/17-PLAN-group-pane.md) ----------
+
+// One list pane without a parent (`groupPane` on it, kept with the layout) that shows the group of the item focused in
+// the active pane of pictures, whichever pane or tab that is (3.2): a picture's files (its whole burst when that pane
+// shows bursts as one stack), a folder's items. The Group pane itself, a folders tree, a preview, a pane at a group's
+// location (a child pane of plan 12) or a scrap active: it keeps what it shows. Pinned: it stays.
+const groupPaneId = () => [...layout.panes.values()].find(p => p.groupPane && views.has(p.id))?.id ?? null;
+
+function followGroupPane(paneId, id) {
+  const gp = groupPaneId();
+  if (!gp || !paneId || paneId === gp || layout.pane(gp).pinned || !id) return;
+  if (!isFolderList(paneId) || isGroupLocation(layout.state(paneId)?.location)) return;
+  const folder = !!views.get(paneId)?.entries?.find(x => same(x.id, id))?.folder;
+  const picture = !folder && ['image', 'raw', 'video'].includes(mediaKind(id.split('\\').pop()));
+  if (!folder && !picture) return;
+  const location = folder ? id : `${showsBursts(paneId) ? 'burst' : 'group'}:${id}`, s = layout.state(gp);
+  if ((s.location ?? '').toLowerCase() === location.toLowerCase()) return;
+  Object.assign(s, { location, focus: folder ? null : id, selection: [], focusAt: null });
+  apply([{ pane: gp, location }]);
+  drawHeads();
+}
+
+// Opened and closed (Ctrl+G, the ribbon's Group pane; 3.3), back where it was when closed, docked or floating (3.4); the
+// first time docked at the right of the active pane.
+function toggleGroupPane() {
+  const open = groupPaneId();
+  if (open) return closePane(open);
+  const from = activePane, id = layout.add({ kind: 'list' });
+  layout.pane(id).groupPane = true;
+  const home = paneHomes.groupPane;
+  let view;
+  if (home?.floating) {
+    views.set(id, view = makeView(id));
+    layout.pane(id).floating = { place: home.place ?? { area: 'right' }, bounds: home.bounds ?? null };
+    view.channel?.float(home.bounds ?? null, null, { beside: true });
+    tellLayout();
+  } else view = placeView(makeView(id), home?.place?.pane != null && docks.find(home.place.pane) ? home.place
+    : from != null && docks.find(from) ? { pane: from, side: 'right' } : { area: home?.place?.area ?? 'right' });
+  if (from != null) followGroupPane(from, layout.state(from)?.focus);
+  drawHeads();
+  if (from != null) views.get(from)?.body.focus();   // the keyboard stays in the pane that had it
+  return view;
+}
+
+if (!(typeof PanePage !== 'undefined' && PanePage)) {
+  // It follows the active pane as the global preview does (app.js showGlobal: a focus that rests, a pane activated).
+  const frameShowGlobalForGroup = showGlobal;
+  showGlobal = function (id) {
+    followGroupPane(activePane, id);
+    return frameShowGlobalForGroup(id);
+  };
+  // Closed, where it was is kept for the next time (as paneHomes keeps the global preview's).
+  const frameClosePaneForGroup = closePane;
+  closePane = function (id) {
+    const pane = layout.pane(id);
+    if (pane?.groupPane) paneHomes.groupPane = pane.floating
+      ? { floating: true, place: pane.floating.place, bounds: pane.floating.bounds }
+      : { floating: false, place: docks.placeOf(id) ?? { area: 'right' }, bounds: pane.floatBounds ?? null };
+    return frameClosePaneForGroup(id);
+  };
+  // The ribbon's New child pane (and Ctrl+Alt+N) on a pane of pictures: the Group pane, made active when it is open
+  // (3.3). A folders tree gets a child pane as before; the pane's own menu still makes a child pane of that pane only.
+  addEventListener('DOMContentLoaded', () => {
+    const def = actions.get('pane.newChild');
+    if (!def) return;
+    const run = def.run;
+    def.run = (params, ctx) => {
+      if (!isFolderList(activePane ?? '') || isGroupLocation(layout.state(activePane)?.location)) return run(params, ctx);
+      const from = activePane;
+      if (!groupPaneId()) toggleGroupPane();
+      else followGroupPane(from, layout.state(from)?.focus);
+      activate(groupPaneId());
+      drawHeads();
+    };
+  });
 }
 
 // After a rename or move: a group's pane whose picture got another name goes to it under the new name (3.5, 3.10);

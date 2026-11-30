@@ -66,6 +66,7 @@
       { "name": "Preview", "items": [
         { "action": "preview.toggle", "label": "Preview" }, { "action": "info.toggle", "label": "Info", "stack": true },
         { "action": "info.edit", "label": "Edit info", "stack": true },
+        { "action": "group.toggle", "label": "Group pane" },
         { "action": "preview.pane", "label": "Pane preview" }, { "action": "info.pane", "label": "Pane info", "stack": true } ] },
       { "name": "Projects", "corners": { "left": "projects.manage", "right": "projects.menu" }, "items": [
         { "action": "projects.menu", "size": "large", "label": "Projects" },

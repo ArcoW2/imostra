@@ -44,6 +44,7 @@
   "Ctrl+E, H": "flip.horizontal",
   "Ctrl+E, V": "flip.vertical",
   "Ctrl+Alt+N": ["pane.newChild", "right"],
+  "Ctrl+G": "group.toggle",         // the Group pane (docs/plans/17-PLAN-group-pane.md)
   "Ctrl+Alt+Shift+N": "pane.new",
   "Ctrl+T": "pane.newTab",
   "Ctrl+W": "pane.close",
