@@ -22,10 +22,14 @@ vertical and Correct orientation. Each works on the selected pictures of the act
 is selected), in the background; the keys are the chords Ctrl+E then L, R, U, H or V (E for edit), in the panes and in
 full screen. Only lossless: a turn or flip moves a JPEG's compressed blocks or a PNG's, TIFF's or BMP's exact pixels,
 then sets the orientation tag to normal; what cannot be done without loss is refused and named in the status line,
-never done lossy. A JPEG whose sides are not whole blocks cannot have its partial edge blocks turned for some turns:
-a setting says whether such a turn is refused, asked about, or done by dropping those few edge pixels. A RAW's pixels are never touched: its orientation is
-written to a .xmp sidecar beside it (the default), or, as a setting says, into the RAW's own orientation value (two
-bytes, in place, checked); Windows' RAW handler only reads RAW files.
+never done lossy. How each kind of file is turned is a setting of its own, in a list in Settings > Media, Rotating:
+JPEG with EXIF, JPEG without EXIF, JPEG whose sides are not whole blocks, PNG, TIFF, BMP, RAW, and HEIC, WebP and
+AVIF, each row naming the extensions it covers. Per row: change the image (its pixels, losslessly), change the
+orientation tag only, put the orientation in a .xmp sidecar beside the file, or ask every time; a row offers only
+what can be done for that kind without loss. A JPEG whose sides are not whole blocks cannot have its partial edge
+blocks turned for some turns: changing its image then drops those few edge pixels. A RAW's pixels are never touched:
+its orientation goes into a .xmp sidecar (the default) or into the RAW's own orientation value (two bytes, in place,
+checked); Windows' RAW handler only reads RAW files.
 Correct orientation turns the pixels of a picture whose tag says it is turned so they match, and sets the tag to
 normal. The files' dates are kept. The thumbnails, the media store, the preview and full screen show the result at
 once.
@@ -40,7 +44,7 @@ once.
 | Actions | rotate.left / right / 180, flip.horizontal / vertical, orientation.correct on the selected pictures | 3.2; 6.1 |
 | Keys | the chords Ctrl+E, L / R / U / H / V in the panes | 3.3; 6.1 |
 | Lossless JPEG | a JPEG's blocks turned or flipped through Windows (WIC's JPEG encoder), checked | 3.4; 6.2 |
-| Partial edge blocks: Refuse | a turn that would move a JPEG's partial edge blocks refused, named | 3.5; 6.2 |
+| Partial edge blocks: Refuse | a turn that would move a JPEG's partial edge blocks refused, named (until dropping the edge is built, what changing such a JPEG's image does) | 3.5; 6.2 |
 | Other types | PNG, TIFF, BMP with the same pixels; RAW, HEIC, WebP, AVIF by the tag only; GIF refused | 3.6; 6.2 |
 | Correct orientation | the pixels turned to match the tag, the tag set to normal | 3.7; 6.2 |
 | Following | thumbnails, media store, read-ahead, preview, full screen show the result | 3.8; 6.3 |
@@ -52,7 +56,11 @@ once.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Partial edge blocks: Ask, Drop the edge | the setting jpegPartialEdge with Ask and Drop the edge: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
+| Rotation settings | Settings > Media, Rotating: a row per kind of file, each with the ways it can be turned; the RAW row takes over the orientation from rawChanges | -- | 3.11 |
+| Orientation only | the orientation tag set and the pixels left, for JPEG (an EXIF block added where there is none), PNG, TIFF | Rotation settings | 3.11 |
+| Orientation in a sidecar | any picture's orientation in name.xmp; Imostra showing every picture turned by its sidecar | Rotation settings | 3.11; 6.5 |
+| Ask every time | one question per action for the kinds set to ask, each with its row's ways | Rotation settings | 3.5; 3.11 |
+| Partial edge blocks: Drop the edge | changing the image of a JPEG whose sides are not whole blocks: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
 
@@ -123,19 +131,19 @@ once.
   `-perfect` refuses the transform, `-trim` drops the partial blocks (up to 15 pixels go from one edge; not
   reversible). FastStone: a review says it drops the partial blocks as IrfanView does `[not yet checked]` from
   FastStone's own documentation, and which edge loses them differs between programs.
-- Turns that are perfect for a file always go: a picture with partial blocks only at the bottom can be flipped
-  horizontally. For a turn that would be imperfect for that file, the setting **jpegPartialEdge** (Settings > Media,
-  "JPEG sides that are not whole blocks") decides:
-  - **Refuse**: the file is left as it is and named in the status line with the reason ("its width is not a whole
-    number of 16-pixel blocks").
-  - **Ask** (proposed default; the user named the three choices, not the default): one question for all such files
-    of the action, before any of them is turned, listing each file with how many pixels would go from which edge
-    ("IMG_0012.jpg: 7 pixels from the right edge"), with Drop the edges, Skip these and Cancel. One question for the
-    whole action, not one per file: pictures turned together mostly come from one camera and share their size, so a
-    question per file would ask the same thing many times.
-  - **Drop the edge**: done without asking. The whole blocks are turned losslessly and the partial edge rows or
-    columns are dropped (as `jpegtran -trim`: fewer than one block, at most 15 pixels, from one edge); never encoded
-    again. The status line names each file and what went.
+- Turns that are perfect for a file always go by the file's own row (JPEG with or without EXIF, 3.11): a picture
+  with partial blocks only at the bottom can be flipped horizontally. For a turn that would be imperfect for that
+  file, the row **JPEG, sides not whole blocks** of the rotation settings (3.11) decides:
+  - **Change the image**: the whole blocks are turned losslessly and the partial edge rows or columns are dropped (as
+    `jpegtran -trim`: fewer than one block, at most 15 pixels, from one edge); never encoded again. The status line
+    names each file and what went. Until the library is in (3.4), refused and named with the reason ("its width is
+    not a whole number of 16-pixel blocks").
+  - **Change the orientation** or **In a sidecar**: nothing is dropped, as for any JPEG (3.11).
+  - **Ask every time** (proposed default): one question for all such files of the action, before any of them is
+    turned, listing each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from the right
+    edge"), with the row's ways, Skip these and Cancel. One question for the whole action, not one per file: pictures
+    turned together mostly come from one camera and share their size, so a question per file would ask the same
+    thing many times.
 - The warning in each case says what goes and that the rest stays lossless; a trimmed picture is not turned back to
   its old size by the opposite turn (the dropped pixels are gone).
 - Sources for 3.4 and 3.5: libjpeg-turbo's jpegtran manual (man.archlinux.org/man/extra/libjpeg-turbo/jpegtran.1.en) and transupp.c; Microsoft Learn, WIC's JPEG format overview and IWICBitmapSourceTransform; a review on FastStone's and IrfanView's lossless rotation (whatsoftware.com).
@@ -146,21 +154,21 @@ once.
   WIC with the same pixel format and, for TIFF, the same compression: the same pixels, turned. Their metadata carried
   over through WIC's metadata `[not yet checked]` per format. The orientation tag (TIFF has one) set to normal.
 - RAW: its pixels are never touched. Windows' RAW handler (the Raw Image Extension) only reads RAW files: writing its
-  orientation through the property system is refused (access denied, seen on an MRW). The setting **rawOrientation**
-  (Settings > Media, "RAW orientation") says where the orientation goes:
-  - **In a .xmp sidecar** (default): `<name>.xmp` beside the RAW gets `tiff:Orientation` (made when there is none, the
+  orientation through the property system is refused (access denied, seen on an MRW). The RAW row of the rotation
+  settings (3.11) says where the orientation goes:
+  - **In a sidecar** (default): `<name>.xmp` beside the RAW gets `tiff:Orientation` (made when there is none, the
     rest of an existing one kept), as RAW editors (Lightroom, darktable) keep it. The RAW is never written. Imostra
     shows the RAW turned by it: its thumbnail, full screen, the preview and read-ahead (the picture Windows makes of
     the RAW turned by the sidecar's orientation). Explorer and Windows' own thumbnails do not read sidecars.
-  - **In the RAW itself**: only the orientation value in the RAW's own TIFF header (EXIF tag 274, two bytes) is
+  - **Change the orientation**, in the RAW itself: only the orientation value in the RAW's own TIFF header (EXIF tag 274, two bytes) is
     written, in place; nothing else of the file changes. For RAW types whose header Imostra finds (TIFF-based RAWs such
     as NEF, CR2, ARW, DNG, ORF, PEF; MRW through its TTW block); checked by Windows reading the new orientation back,
     and put back as it was when it does not. A RAW without that value: refused, named.
   A sidecar's orientation counts before the RAW's own. Correct orientation leaves a RAW as it is (its pixels must not
   change).
-- HEIC, WebP, AVIF: encoding them again loses quality, so their pixels are not touched either: as a RAW, only the
-  orientation tag changes when Windows can write it (`[not yet checked]` per type), else refused, named. Correct
-  orientation leaves them as they are.
+- HEIC, WebP, AVIF: encoding them again loses quality, so their pixels are not touched either: as a RAW, the
+  orientation tag changes when Windows can write it (`[not yet checked]` per type), else refused, named, or the
+  orientation goes into a sidecar, as their row (3.11) says. Correct orientation leaves them as they are.
 - GIF: refused (an animated one has several frames; turning them is not done).
 
 ### 3.7 Correct orientation
@@ -170,6 +178,8 @@ once.
   It then looks the same in Imostra and Explorer as before, and right in programs that ignore the tag.
 - A picture with a normal tag (or none) is left as it is. One that cannot be turned losslessly (partial blocks, a
   type whose pixels are not touched): refused, named.
+- The rotation settings (3.11) do not apply: Correct orientation is there to change the pixels. An orientation in a
+  sidecar counts before the file's own tag; after the pixels are turned, both are normal.
 
 ### 3.8 What follows
 
@@ -204,9 +214,56 @@ once.
   edge's partial columns dropped as the setting says; a PNG turned: the same pixels; a RAW:
   only its tag changed, or refused.
 - Host: a read-only file: named, unchanged; a write that fails half way: the original unchanged.
+- The rotation settings (3.11), unit: per row each of its ways: a JPEG with EXIF turned by the orientation only (the
+  pixels and the size class the same, the tag 6); a JPEG without EXIF given one with the tag; a PNG and a TIFF by the
+  tag; a JPEG in a sidecar (the JPEG byte for byte the same, `name.xmp` with `tiff:Orientation`, Imostra's picture of
+  it turned); a BMP offering no tag; a RAW by the RAW row, not by rawChanges. In the test copy: the list in Settings >
+  Media, Rotating, with its rows and extensions; a row set to Ask every time: one question for three JPEGs, the
+  answer used for all three; Cancel: nothing turned.
 - In the test copy over CDP: three pictures selected and turned right by the button and by Ctrl+E, R: their
   thumbnails show them turned, also with the dates kept; the preview and full screen show the turn; Ctrl+E, U in full
   screen; a folder and a text file in the selection are left out.
+
+### 3.11 How each kind is turned (Settings > Media, Rotating)
+
+- A group of its own in Settings > Media, **Rotating**: one row per kind of file, each a choice of how a turn or flip
+  is done for that kind. Each row's title names its extensions, and its hint lists them all, so it is clear what
+  falls where (a TIFF is not a RAW; a DNG is). The rows and what each offers:
+
+  | Row | Extensions | Change the image | Change the orientation | In a sidecar | Ask every time | Default (proposed) |
+  |---|---|---|---|---|---|---|
+  | JPEG with EXIF | .jpg .jpeg .jpe .jfif with an EXIF block | yes | yes | yes | yes | Change the image |
+  | JPEG without EXIF | the same, no EXIF block | yes | yes, an EXIF block added | yes | yes | Change the image |
+  | JPEG, sides not whole blocks | a JPEG of either row, for a turn that would move its partial edge blocks (3.5) | yes, the edge dropped | yes | yes | yes | Ask every time |
+  | PNG | .png | yes | yes, in its eXIf chunk | yes | yes | Change the image |
+  | TIFF | .tif .tiff | yes | yes | yes | yes | Change the image |
+  | BMP | .bmp .dib | yes | no (no tag) | yes | yes | Change the image |
+  | RAW | the camera RAW types (`MediaTypes.RawTypes`: .cr2 .cr3 .crw .nef .nrw .arw .srf .sr2 .orf .rw2 .raf .dng .pef .srw .x3f .rwl .3fr .erf .kdc .mrw .raw) | no (pixels never touched) | yes, its own two bytes (3.6) | yes | yes | In a sidecar |
+  | HEIC, WebP, AVIF | .heic .heif .webp .avif | no (lossy) | yes, where Windows writes it | yes | yes | Change the orientation |
+
+- What the ways do:
+  - **Change the image**: the pixels turned losslessly (3.4 to 3.6), the tag set to normal. Every program shows it
+    turned.
+  - **Change the orientation**: only the orientation tag (EXIF 274) is set to the new turn; the pixels and the rest
+    of the file stay. Imostra, Explorer and the browser show it turned (they read the tag); programs that ignore the
+    tag do not (section 1's problem). Checked as every write: read back, else put back and refused. Whether Windows
+    writes the tag into a JPEG without EXIF, a PNG's eXIf chunk and a TIFF through the property system, and whether
+    Windows' thumbnails and the browser read a PNG's eXIf orientation: `[not yet checked]`; a kind where it is not
+    possible loses this way in its row.
+  - **In a sidecar**: `name.xmp` beside the file gets `tiff:Orientation` (made, or the rest of an existing one kept),
+    the file itself is never written. Imostra shows the picture turned by it (as a RAW now, 6.5: its thumbnail, full
+    screen, the preview, read-ahead), for every kind; Explorer and other programs do not read it. The sidecar goes
+    with its picture on every file operation (plan 12 3.7).
+  - **Ask every time**: one question per action, before anything is turned, for all its files of the kinds set to
+    ask: each kind with its files and a choice of its row's ways, then Turn and Cancel. Kinds not set to ask go as
+    set, without a question.
+- GIF has no row: it is refused (3.6), whatever the settings.
+- A file goes by one row: a JPEG by its EXIF row, unless the turn would move its partial edge blocks, then by the
+  partial row. The RAW row replaces the orientation part of plan 14's rawChanges, which keeps a RAW's information
+  only (title, tags, rating, GPS; its hint and `Sidecar.InRaw` for the orientation change to the RAW row).
+- Settings: one choice per row (`turnJpegExif`, `turnJpegNoExif`, `turnJpegPartial`, `turnPng`, `turnTiff`,
+  `turnBmp`, `turnRaw`, `turnHeic`; values `image`, `orientation`, `sidecar`, `ask`), each a `choice` row in
+  `settingrows.js` (marked) offering only its row's ways, defaults in `src/defaults/settings.json`.
 
 ## 4. Open questions
 
