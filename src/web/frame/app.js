@@ -187,11 +187,11 @@ const listeners = new Map();
 // `tree`: a tree's listing, whose folders say whether they have subfolders and files (their expanders, plan 18 3.4).
 // Imostra: path, a tree's folder on the way to the one it reveals: read before the tree's others (docs/plans/
 // 06-PLAN-reading-priorities.md 3.4).
-function list(channel, location, foldersOnly, onPart, onDone, elevated = false, tree = false, fresh = false, path = false) {
+function list(channel, location, foldersOnly, onPart, onDone, tree = false, fresh = false, path = false) {   // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): elevated
   const req = ++lastReq;
   listeners.set(channel, { req, onPart, onDone, sent: performance.now(), got: 0, total: null });
   // fresh (F5): the host reads the folder from disk again, not from its cache.
-  post({ op: elevated ? 'listElevated' : 'list', channel, location, foldersOnly, tree, req, ...(fresh ? { fresh } : {}), ...(path ? { path } : {}) });
+  post({ op: 'list', channel, location, foldersOnly, tree, req, ...(fresh ? { fresh } : {}), ...(path ? { path } : {}) });
   setTimeout(showProgress, ProgressAfter + 10);
 }
 
@@ -915,7 +915,7 @@ class TreeView {
         this.askColumnValues();
         const focus = layout.state(this.id).focus;
         (focus ? this.reveal(focus, true) : Promise.resolve()).then(done);
-      }, false, true);
+      }, true);
     });
   }
 
@@ -932,7 +932,7 @@ class TreeView {
         this.flatten();
         this.askColumnValues();
         done();
-      }, false, true, false, this.revealing > 0);   // Imostra: on a reveal's path first (docs/plans/executed/06-PLAN-reading-priorities.md 3.4)
+      }, true, false, this.revealing > 0);   // Imostra: on a reveal's path first (docs/plans/executed/06-PLAN-reading-priorities.md 3.4)
     });
     return n.loading;
   }
@@ -947,7 +947,7 @@ class TreeView {
     list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
       if (m.error) return;
       this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
-    }, false, true, fresh);
+    }, true, fresh);
   }
 
   // Some items of a folder open in the tree changed on disk, and the host says which (by name): only those asked
@@ -1691,7 +1691,7 @@ class ListView {
     });
   }
 
-  load(location, elevated = false, fresh = false) {
+  load(location, fresh = false) {
     // Thumbnails still being made for the folder left: no longer (docs/plans/executed/22-PLAN-thumbnails.md 3.1).
     if (this.thumbsAsked) {
       post({ op: 'thumbs', channel: this.id, ids: [] });
@@ -1712,7 +1712,7 @@ class ListView {
     tellWatched();
     if (!location) return;
     let first = true;
-    list(this.id, location, this.content() === 'folders', part => this.take(part, first && !(first = false)), m => this.done(m, first), elevated, false, fresh);
+    list(this.id, location, this.content() === 'folders', part => this.take(part, first && !(first = false)), m => this.done(m, first), false, fresh);
     this.watchSlow();   // Imostra
   }
 
@@ -1957,7 +1957,7 @@ class ListView {
         if (arrived.length) focusItem(this.id, { id: focus.id, folder: focus.folder });   // its children follow it
       }
       this.render();
-    }, false, false, fresh);
+    }, false, fresh);
   }
 
   // Some items of the folder changed on disk, and the host says which (by name): only those asked again and put in
@@ -2048,14 +2048,14 @@ class ListView {
     // A link that may not be listed itself shows its target's contents (plan 05 3.1).
     headTitle(this.el, m.target ? `${m.name} -> ${m.target}` : m.name, m.target ? null : this.location);
     this.name = m.name;
-    if (m.denied && !m.elevated) this.message = 'denied';
+    if (m.denied) this.message = 'denied';
     else if (m.error) this.message = m.error;
     this.render();
     window.__spike.lists.push({ location: m.location, count: this.entries.length, enumMs: m.enumMs });
     if (m.error) status(`${m.name}: ${m.error}`, true);
     // A share that does not answer: what the cache had, said not to be current (plan 24 3.8).
     else if (m.offline) status(`${m.name}: ${this.itemCount()} items as last read; not current: ${m.offline}`, true);
-    else status(`${m.name}${m.elevated ? ' (as administrator)' : ''}: ${this.itemCount()} items`, false, 'verbose');
+    else status(`${m.name}: ${this.itemCount()} items`, false, 'verbose');
     drawTabs();   // the tab shows the folder's name
     // The focus of this branch, as it was left, comes back when it is still there; nothing focused here yet (a pane
     // opened, another folder): the first item, as Down would. Its followers wait until the focus moves, but a preview
@@ -2106,7 +2106,7 @@ class ListView {
         // machine or share (Windows' own prompt), then read again.
         if (this.message === 'denied') msg.textContent = 'This machine or share wants you to log on.';
         button('Log on...', () => askHost({ op: 'netLogon', path: this.location }).then(m => { if (m.ok) this.refresh(); }));
-      } else if (this.message === 'denied') button('List as administrator', () => this.load(this.location, true));
+      }
       // Every error: read again (F5), a share that did not answer tried again at once.
       button('Try again', () => this.refresh());
       this.rows.style.height = '';
@@ -2276,7 +2276,7 @@ class ListView {
 
   // F5: read again from disk, where it is (reread); after an error, opened again, from disk too.
   refresh() {
-    if (this.location && this.message) this.load(this.location, false, true);
+    if (this.location && this.message) this.load(this.location, true);
     else if (this.location) this.reread(null, true);
   }
 
@@ -3893,10 +3893,9 @@ function otherChildOf(id) {
   return { kids, target: [...shown.slice(at + 1), ...shown.slice(0, Math.max(at, 0))].find(f => f !== mine)?.id ?? null };
 }
 
-// ---------- Links and the elevated helper (docs/plans/executed/31-PLAN-elevated-helper-tasks.md) ----------
+// ---------- Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md; Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2)) ----------
 
 let clipboardLink = null;   // the clipboard's link source: { kind, path }, or null (the host tells it as it changes)
-let helperRunning = false;  // whether the elevated helper runs (the shield on the ribbon)
 
 // Windows' menu for items, asked here (a pane's page sends its request: viewpage.js), as only this page knows the
 // other panes for Create link (3.2, 3.5).
@@ -3964,28 +3963,7 @@ async function pasteLink(folder) {
   return makeLinkTo(clipboardLink.kind, clipboardLink.path, folder);
 }
 
-// Take ownership (3.1): the selected items, everything in the folders too when you say so; the helper does it.
-async function takeOwnership() {
-  const ids = selectedIds().filter(id => /^[A-Za-z]:\\|^\\\\/.test(id));
-  if (!ids.length) return;
-  const what = ids.length === 1 ? nameOfPath(ids[0]) : `${ids.length} items`;
-  if (!await askYes(`Take ownership of ${what}? You become their owner (Windows asks for administrator rights the first time).`)) return;
-  const folders = ids.filter(id => views.get(activePane)?.entries?.find(x => same(x.id, id))?.folder);
-  const recursive = folders.length > 0 && await askYes('Also of everything in the folders?');
-  status(`Taking ownership of ${what}...`);
-  const m = await askHost({ op: 'takeOwnership', ids, recursive });
-  if (m.error) return status(`Take ownership: ${m.error}`, true);
-  const failed = m.failed ?? [];
-  if (failed.length) status(`Take ownership: ${m.done} done, ${failed.length} not: ${failed[0].path}: ${failed[0].error}`, true);
-  else statusAction(`Take ownership: ${m.done} done.`);
-}
-
-// The shield on the ribbon (3.3): shown while the helper runs; a click ends it.
-function showHelper(running) {
-  helperRunning = !!running;
-  if (typeof drawHelperShield === 'function') drawHelperShield(helperRunning);
-  ribbonRefresh();
-}
+// Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): takeOwnership, showHelper.
 
 // Ctrl+Shift+O: the folder the active pane focuses opened in the next other child of its parent (of the pane itself
 // when it is a root), in the order the children were made; with no other child shown, as Ctrl+O: a hidden one shown
@@ -4700,7 +4678,6 @@ const events = {
     renames = m.renames ?? renames;
     bookmarksCame(m.bookmarks);
     clipboardLink = m.linkSource ?? null;   // plan 31
-    showHelper(m.helper);
     start(m.paths, m.layout);
   },
   // Imostra: removed bars; the drives there are now (3.2) below.
@@ -4799,10 +4776,9 @@ const events = {
       for (const v of scrapViews()) v.verify(v.ids());   // a scrap's own items, deleted from Explorer's menu
     }, 300);
   },
-  // Plan 31: an action of the Imostra submenu chosen; the clipboard's link source; whether the elevated helper runs.
+  // Plan 31: an action of the Imostra submenu chosen; the clipboard's link source.
   runAction(m) { runAction(m.name, m.params ?? []); },
   linkSource(m) { clipboardLink = m.kind ? { kind: m.kind, path: m.path } : null; ribbonRefresh(); },
-  helper(m) { showHelper(m.running); },
   menuTexts(m) { window.__spike.events.push({ menuTexts: m.texts, error: m.error }); },
   verbDone(m) { window.__spike.events.push({ verbDone: m.ok, error: m.error }); setTimeout(reloadLists, 300); },
   executeFailed(m) { status(m.error, true); },

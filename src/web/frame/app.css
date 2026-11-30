@@ -118,13 +118,8 @@ body {
 #ribbon button { border: 1px solid transparent; color: var(--fg); font: inherit; cursor: default; }
 :where(#ribbon) button { background: none; }   /* weightless: a button's own background (lit, pressed, on) wins */
 .rb-tabs { display: flex; gap: 1px; padding: 2px 8px 0; }
-/* The elevated helper runs (plan 31 3.3): a shield at the tabs' right, in the warning colour; a click ends it. */
-#ribbon .rb-shield { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--warning); cursor: pointer; }
-#ribbon .rb-shield:hover { background: var(--hover); }
-#ribbon .rb-shield[hidden] { display: none; }
-/* Light / dark at the far right (after the shield, when it shows): a moon in light mode, a sun in dark mode. */
+/* Light / dark at the far right: a moon in light mode, a sun in dark mode. Imostra: the elevated helper's shield removed. */
 #ribbon .rb-mode { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; display: flex; }
-#ribbon .rb-shield:not([hidden]) ~ .rb-mode { margin-left: 4px; }
 #ribbon .rb-mode:hover { background: var(--hover); color: var(--fg); }
 #ribbon .rb-mode .rb-sun, :root[data-theme=dark] #ribbon .rb-mode .rb-moon { display: none; }
 :root[data-theme=dark] #ribbon .rb-mode .rb-sun { display: block; }

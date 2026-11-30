@@ -313,9 +313,8 @@ action('palette', { title: 'All actions and keys', group: 'app', run: () => open
 // Imostra: the pictures on a map, full screen (docs/plans/executed/09-PLAN-map.md 3.6; the work in src/web/media.js).
 action('map.open', { title: 'Map', hint: 'the pictures of the active pane (its selected ones when several are selected) on a map, full screen',
   group: 'view', enabled: () => typeof mapOpenEnabled === 'function' && mapOpenEnabled(), run: () => mapOpenRun() });
-// Links and ownership (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.1, 3.2; app.js makeLinkTo): a link of a kind to the
-// focused item in another pane or on the clipboard; the clipboard's link source pasted; the selected items' owner the
-// user. A link is the file system's own; a shortcut (.lnk) is a file of its own: never called one the other.
+// Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.2; app.js makeLinkTo): a link of a kind to the
+// focused item in another pane or on the clipboard; the clipboard's link source pasted. A link is the file system's own; a shortcut (.lnk) is a file of its own: never called one the other.
 const LinkKinds = { symlink: 'Symbolic link', junction: 'Junction', hardlink: 'Hard link', shortcut: 'Shortcut (.lnk)' };
 action('link.create', { title: 'Create link', hint: 'a link to the focused item: in another pane (several: you choose), or on the clipboard for Paste link',
   group: 'items', enabled: params => !!focusedItem() && /^[A-Za-z]:\\|^\\\\/.test(focusedItem().id) && !focusedItem().up && !!LinkKinds[params[0]],
@@ -326,10 +325,7 @@ action('link.paste', { title: 'Paste link', hint: 'the link on the clipboard (Cr
   group: 'items', enabled: () => !!clipboardLink && !!(currentFolder()),
   get variantTitles() { return { '': typeof pasteLinkTitle === 'function' ? pasteLinkTitle() : 'Paste link' }; },
   run: params => pasteLink(params[0] ?? currentFolder()) });
-action('item.takeOwnership', { title: 'Take ownership', hint: 'the selected items owned by you (the elevated helper; Windows asks the first time)',
-  group: 'items', enabled: () => selectedIds().some(id => /^[A-Za-z]:\\|^\\\\/.test(id)), run: () => takeOwnership() });
-action('helper.end', { title: 'End administrator rights', hint: 'the elevated helper ended now: the next task that needs it asks Windows again',
-  group: 'app', enabled: () => helperRunning, run: () => post({ op: 'helperEnd' }) });
+// Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): Take ownership, End administrator rights.
 // Imostra: removed macros (docs/plans/05-PLAN-frame-trim.md 3.2).
 // Projects (docs/plans/executed/15-PLAN-projects.md 3.6; projectmenu.js).
 action('projects.menu', { title: 'Projects', hint: 'every project and its windows, as at the project in the bottom bar', group: 'projects',

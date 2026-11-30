@@ -6,7 +6,6 @@ src/Frame/AskForm.cs <- src/AskForm.cs
 src/Frame/Bookmarks.cs <- src/Bookmarks.cs
 src/Frame/ColumnSetsFile.cs <- src/ColumnSetsFile.cs
 src/Frame/DataFolder.cs <- src/DataFolder.cs
-src/Frame/ElevatedHelper.cs <- src/ElevatedHelper.cs
 src/Frame/Fonts.cs <- src/Fonts.cs
 src/Frame/KeysFile.cs <- src/KeysFile.cs
 src/Frame/MainForm.cs <- src/MainForm.cs

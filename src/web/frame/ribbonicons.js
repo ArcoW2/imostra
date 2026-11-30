@@ -136,8 +136,7 @@ const RIBBON_ICONS = (() => {
     // Links and ownership (plan 31): two chain links; them over a clipboard; a key over a page; a shield.
     'link.create': ['Create link', p('M6.5 9.5l3-3M7 4.5l1.5-1.5a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5L7.5 13a2.5 2.5 0 0 1-3.5-3.5L5.5 8')],
     'link.paste': ['Paste link', p(clip) + p('M7 10.5l2-2M7.3 8.3l.7-.7a1.3 1.3 0 0 1 1.8 1.8l-.7.7M8.7 10.7l-.7.7a1.3 1.3 0 0 1-1.8-1.8l.7-.7')],
-    'item.takeOwnership': ['Take ownership', p(page) + '<circle cx="11.5" cy="10.5" r="1.8"/>' + p('M11.5 12.3v2.2M11.5 13.5h1.2')],
-    'helper.end': ['End administrator rights', p('M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4zM5.5 6l5 5M10.5 6l-5 5')],
+    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2).
     // Imostra
     'theme.toggle': ['Light / dark', p('M13 10.5A5.5 5.5 0 1 1 6 2.8a4.5 4.5 0 0 0 7 7.7z')],
     about: ['About Imostra', '<circle cx="8" cy="8" r="6.5"/>' + t(5.3, 11.3, 9, '?', 700)],

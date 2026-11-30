@@ -409,10 +409,6 @@ sealed class MainForm : Form
                     msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true, msg["tree"]?.GetValue<bool>() == true,
                     msg["path"]?.GetValue<bool>() == true);   // Imostra: the tree's path to a folder (docs/plans/executed/06-PLAN-reading-priorities.md 3.4)
                 break;
-            case "listElevated":
-                await ListElevated(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
-                    msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true);
-                break;
             case "describe":
             {
                 var described = await StaWorker.Once("describe", () => ShellListing.Describe(ids));
@@ -475,8 +471,8 @@ sealed class MainForm : Form
             case "makeLink":
             {
                 // A link of a kind to `target` in `folder` (plan 31 3.2): named as the item unless a name is given; a name
-                // that is there: { exists, name } (the page asks for another); a symbolic link without developer mode:
-                // made by the elevated helper.
+                // that is there: { exists, name } (the page asks for another). A symbolic link without developer mode is
+                // refused (Imostra: removed the elevated helper, docs/plans/05-PLAN-frame-trim.md 3.2).
                 var kind = msg["kind"]!.GetValue<string>();
                 var linkTarget = msg["target"]!.GetValue<string>();
                 var folder = msg["folder"]!.GetValue<string>();
@@ -488,11 +484,7 @@ sealed class MainForm : Form
                     break;
                 }
                 var error = await Task.Run(() => Links.Make(kind, linkTarget, link));
-                if (error == "elevate")
-                {
-                    var r = await app.Elevated.Ask(new JsonObject { ["op"] = "symlink", ["link"] = link, ["target"] = linkTarget });
-                    error = r["error"]?.GetValue<string>();
-                }
+                if (error == "elevate") error = "a symbolic link needs developer mode in Windows (Settings, System, For developers)";
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["error"] = error, ["made"] = error is null ? link : null });
                 break;
             }
@@ -506,22 +498,7 @@ sealed class MainForm : Form
                     ["kind"] = source?.Kind, ["path"] = source?.Path });
                 break;
             }
-            case "takeOwnership":
-            {
-                // The selected items' owner the user (plan 31 3.1), by the elevated helper.
-                var r = await app.Elevated.Ask(new JsonObject { ["op"] = "takeOwnership", ["paths"] = new JsonArray([.. ids.Select(i => (JsonNode)JsonValue.Create(i)!)]),
-                    ["recursive"] = msg["recursive"]?.GetValue<bool>() == true, ["sid"] = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value });
-                r["event"] = "answer";
-                r["req"] = msg["req"]?.DeepClone();
-                Post(r);
-                break;
-            }
-            case "helperEnd":
-                app.Elevated.End();
-                break;
-            case "helperState":
-                Post(new JsonObject { ["event"] = "helper", ["running"] = app.Elevated.Running });
-                break;
+            // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): takeOwnership, helperEnd, helperState.
             case "menuTexts":
             {
                 var (menu, error) = ShellMenu.Create(ids, false);
@@ -1114,28 +1091,7 @@ sealed class MainForm : Form
     }
 
     // Imostra: removed search (Search).
-    // A folder the user cannot read, listed by the elevated helper (UAC asks when it does not run yet); its icons are
-    // this process's own.
-    async Task ListElevated(string location, int req, string channel, bool foldersOnly)
-    {
-        var r = await app.Elevated.Ask(new JsonObject { ["op"] = "list", ["path"] = location });
-        if (foldersOnly && r["entries"] is JsonArray all)
-            r["entries"] = new JsonArray(all.Where(e => e!["folder"]!.GetValue<bool>()).Select(e => e!.DeepClone()).ToArray());
-        if (r["entries"] is JsonArray entries)
-            await app.ShellWork.Run(() =>
-            {
-                foreach (var e in entries)
-                    e!["icon"] = ShellIcons.Of(e["id"]!.GetValue<string>(), e["folder"]!.GetValue<bool>());
-                return 0;
-            });
-        r["event"] = "listed";
-        r["req"] = req;
-        r["channel"] = channel;
-        r["location"] = location;
-        r["name"] = Path.GetFileName(location);
-        r["elevated"] = true;
-        Post(r);
-    }
+    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2): ListElevated.
 
     void ShowMenu(List<string> ids, Point screen, bool extended, bool own, bool item, string? bookmark, JsonObject? imostra = null, JsonArray? imostraOwn = null)
     {
@@ -1241,7 +1197,6 @@ sealed class MainForm : Form
             }
             items.Add(new ShellMenu.OwnItem("Create link", true, link));
         }
-        items.Add(Leaf("Take ownership...", "item.takeOwnership"));
         if (ids.Count == 1 && Directory.Exists(ids[0]) && ShellClipboard.Known is { } source)   // Imostra: as read last
             items.Add(Leaf($"Paste {Links.Words(source.Kind)} to {Path.GetFileName(source.Path.TrimEnd('\\')).Replace("&", "&&")}", "link.paste", ids[0]));
         return items;
@@ -1286,10 +1241,9 @@ sealed class MainForm : Form
             ["ops"] = new JsonArray(app.FileOps.All.Select(o => (JsonNode)o.ToJson()).ToArray()),
             ["bookmarks"] = app.BookmarksJson(),
             ["run"] = AppHost.RunId,
-            // Plan 31: the clipboard's link source and whether the elevated helper runs, from the start.
+            // Plan 31: the clipboard's link source, from the start.
             // Imostra: as read last; a read under way tells it after (TellLinkSource).
             ["linkSource"] = ShellClipboard.Known is { } source ? new JsonObject { ["kind"] = source.Kind, ["path"] = source.Path } : null,
-            ["helper"] = app.Elevated.Running,
         };
         foreach (var (name, value) in files.ToList())
         {

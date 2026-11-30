@@ -187,24 +187,3 @@ public class ShellTests : IDisposable
         Assert.DoesNotContain(items, i => i.Text.Replace("&", "") is "View" or "Sort by" or "Group by" or "Refresh" or "Paste");
     }
 }
-
-public class ElevatedHelperTests
-{
-    [Theory]
-    [InlineData("not json")]
-    [InlineData("""{ "op": "run", "path": "C:\\" }""")]
-    [InlineData("""{ "op": "list", "path": "relative" }""")]
-    [InlineData("""{ "op": "list" }""")]
-    public void AnythingOutsideTheSetIsRefused(string line)
-    {
-        Assert.NotNull(ElevatedHelper.Answer(line)["error"]);
-        Assert.Null(ElevatedHelper.Answer(line)["entries"]);
-    }
-
-    [Fact]
-    public void ListingAFullPathAnswersEntries()
-    {
-        var answer = ElevatedHelper.Answer(new JsonObject { ["op"] = "list", ["path"] = Path.GetTempPath() }.ToJsonString());
-        Assert.NotNull(answer["entries"]);
-    }
-}

@@ -161,21 +161,10 @@ sealed class AppHost : ApplicationContext
         Cache.BudgetBytes = (long)(Math.Clamp(mb, 16, 4096) * 1024 * 1024);
         Cache.CacheNetwork = values?["cacheNetwork"]?.GetValue<bool>() != false;
         Cache.Trim(false);
-        helperMinutes = (int)Math.Clamp(values?["helperMinutes"]?.GetValue<double>() ?? 5, 0, 120);
         Imostra.Media.Library.Configure(DataDir, values);   // Imostra: the media store's settings
     }
 
-    int helperMinutes = 5;
-
-    /// <summary>The elevated helper as every window uses it (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.3): one UAC
-    /// start, kept for the minutes of the setting helperMinutes after its last operation; every window is told whether
-    /// it runs (`helper`: the shield on the ribbon).</summary>
-    public ElevatedHelper.Session Elevated => elevated ??= new ElevatedHelper.Session(() => helperMinutes, running =>
-    {
-        foreach (var w in windows.ToList())
-            if (w.IsHandleCreated) w.BeginInvoke(() => w.Tell(new JsonObject { ["event"] = "helper", ["running"] = running }));
-    });
-    ElevatedHelper.Session? elevated;
+    // Imostra: removed elevation and the elevated helper (docs/plans/05-PLAN-frame-trim.md 3.2) (Elevated).
 
     // Imostra: removed preview plugins (docs/plans/05-PLAN-frame-trim.md 3.2).
 
@@ -196,7 +185,6 @@ sealed class AppHost : ApplicationContext
         {
             foreach (var w in windows) w.Tell(new JsonObject { ["event"] = "fileOp", ["op"] = op.ToJson() });
         });
-        FileOps.Helper = r => Elevated.Ask(r);
         // A cached folder changed: every window showing it asks for the items that changed (names), or reads it again
         // whole (no names).
         // A cached folder or place changed: every window showing it asks for the items that changed (ids), or reads it

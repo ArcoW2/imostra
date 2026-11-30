@@ -89,7 +89,6 @@
   "treeLines": "dotted",          // a tree's lines: "dotted", "solid" or "none"
   "folderCacheMB": 256,            // MB the folder cache may keep (16 to 4096): folders read once, and read ahead
   "cacheNetwork": true,            // folders on network shares kept after shown and read ahead (off: only while shown)
-  "helperMinutes": 5,              // minutes the elevated helper stays after its last task (0 to 120; 0: ended after each)
   "hintOffsetX": 0,                // px, -100 to 100: a hint shows this far right of the mouse pointer (below 0: left)
   "hintOffsetY": 0,                // px, -100 to 100: and this far below it (below 0: above)
   "hintBorder": "flat",            // a hint's border, in the theme's accent: "flat", "raised" or "sunken"

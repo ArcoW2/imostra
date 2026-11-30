@@ -19,7 +19,7 @@ const PageActions = new Set(['item.rename', 'folder.new', 'file.new']);
 const PagedHere = new Set(['ids', 'chosen', 'selectable', 'content', 'iconsView', 'thumbsView', 'shows', 'tabTitle', 'folderTitle', 'showsFiles', 'quickAccessShown', 'topFolder']);
 // The events of the host every pane's page gets as well: what they change is used there too.
 const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'renames', 'propList', 'fileOp', 'folderChanged',
-  'linkSource', 'helper',
+  'linkSource',
   'checkAvailable', 'mediaChanged']);   // Imostra: whether the panes' folders are there (app.js checkAvailable); pictures turned (media.js)
 
 const isPaged = v => !!v?.paged;
@@ -227,7 +227,6 @@ function keepForPages(m) {
   else if (m.event === 'bookmarks') pageHello.bookmarks = m;
   else if (m.event === 'renames') pageHello.renames = m.renames;
   else if (m.event === 'linkSource') pageHello.linkSource = m.kind ? { kind: m.kind, path: m.path } : null;
-  else if (m.event === 'helper') pageHello.helper = m.running;
   else if (m.event === 'project') pageHello.project = m.project;
   else if (m.event === 'profile') pageHello.profile = m.profile;
 }

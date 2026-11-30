@@ -1,6 +1,4 @@
 // From Foldex tests/Foldex.Tests/LinksTests.cs at d7e916d; plan numbers in it are Foldex's plans.
-using System.Security.Principal;
-using System.Text.Json.Nodes;
 using Imostra.Frame.Shell;
 
 namespace Imostra.Tests;
@@ -77,25 +75,5 @@ public class LinksTests : IDisposable
         Assert.Null(Links.SourceOf(System.Text.Encoding.UTF8.GetBytes("nothing|" + path)));
         Assert.Null(Links.SourceOf(System.Text.Encoding.UTF8.GetBytes("no bar")));
         Assert.Null(Links.SourceOf(null));
-    }
-
-    // The helper's fixed set: anything else refused, paths only full; take ownership: one result per path, done or why
-    // not (run here without the helper's rights it may be refused; elevated it is done: checked in the test copy).
-    [Fact]
-    public void TheHelperRefusesWhatIsNotItsAndTakesOwnership()
-    {
-        string Error(string line) => ElevatedHelper.Answer(line)["error"]?.GetValue<string>() ?? "";
-        Assert.Equal("not an operation of the helper", Error("""{"op":"format","path":"C:\\"}"""));
-        Assert.Equal("not a request", Error("not json"));
-        Assert.Equal("list needs a full path", Error("""{"op":"list","path":"relative"}"""));
-        Assert.Equal("takeOwnership needs full paths and the user", Error("""{"op":"takeOwnership","paths":["C:\\x"]}"""));
-        Assert.Equal("takeOwnership needs full paths and the user", Error("""{"op":"takeOwnership","paths":["x"],"sid":"S-1-5-32-544"}"""));
-        Assert.Equal("symlink needs a full path for the link and its target", Error("""{"op":"symlink","link":"x","target":"C:\\y"}"""));
-        var file = Path.Combine(dir, "a.txt");
-        var answer = ElevatedHelper.Answer(new JsonObject { ["op"] = "takeOwnership", ["paths"] = new JsonArray(file),
-            ["sid"] = WindowsIdentity.GetCurrent().User!.Value }.ToJsonString());
-        var failed = answer["failed"]!.AsArray();
-        Assert.Equal(1, answer["done"]!.GetValue<int>() + failed.Count);
-        Assert.All(failed, f => Assert.False(string.IsNullOrEmpty(f!["error"]?.GetValue<string>())));
     }
 }
