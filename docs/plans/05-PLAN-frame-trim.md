@@ -24,7 +24,9 @@ file that stays (`web/frame/app.js`, `MainForm.cs`), its code there goes too, ma
 the place, so a diff against Foldex shows it. Until a part is out, its ribbon buttons are hidden from Imostra's ribbon
 so the window shows a media viewer's tools first. `src/Frame/FROM-FOLDEX.txt` loses the files taken out. The scrap
 stays: a scrap pane is a normal files pane whose items come from a list kept in memory instead of a folder, with
-everything a pane of pictures has (views, preview, full screen, editing), and its dotted frame.
+everything a pane of pictures has (views, preview, full screen, editing), and its dotted frame; an item there whose
+group has files outside the scrap is marked, its hint giving the group's number of files. The Rename dialog
+(multi-rename) stays too: renaming a stack, and a scrap's items, go through it (plan 12 3.10).
 
 ## Status
 
@@ -42,7 +44,7 @@ everything a pane of pictures has (views, preview, full screen, editing), and it
 | Bars and bookmarks | bars, bookmarks, quick access, bookmark folders | open question 2 | 3.2 |
 | Scrap pane as a pane of pictures | the scrap's items fed from memory, everything else as a pane of pictures | -- | 3.4 |
 | Search | Find, Everything, Windows search, text search | open question 2 | 3.2 |
-| The rest | multi-rename, filter sets, preview plugins, folder sizes, elevation, languages, profiles | open question 2 | 3.2 |
+| The rest | filter sets, preview plugins, folder sizes, elevation, languages, profiles | open question 2 | 3.2 |
 | Tests | the frame's tests of what is gone removed; the rest must pass | -- | 3.3 |
 
 ## 3. Details
@@ -78,6 +80,15 @@ everything a pane of pictures has (views, preview, full screen, editing), and it
 - One difference stays on purpose: a scrap's file operations and rename take exactly its items. Its stacks are made
   of the scrap's own items only, and no same-name file or sidecar from the disk goes along (the Rename dialog's
   companions option off). This is how a few files of each group are renamed together (plan 12 3.10).
+- So the user sees what is left behind, an item in the scrap whose group (plan 12 3.1: the files of its folder with
+  the same name before the extension) has files that are not in the scrap gets a mark on its thumbnail and in its
+  row, as the other marks (`thumb-mark`). Its hint says how many files the group has and how many of them are in the
+  scrap ("1 of 3 files of PICT3791; the others stay as they are"). A stack in the scrap holding some of its group:
+  the same mark and hint on the stack. A group wholly in the scrap: no mark. The group's files are counted from the
+  folder cache's listing of the file's folder, off the window's thread (plan 01 3.13), and counted again when that
+  folder changes.
+- Tested in the test copy: PICT3807.JPG alone dragged to a scrap shows the mark, its hint "1 of 3 files of
+  PICT3807"; its MRW and sidecar added: the mark gone.
 
 ### 3.3 Tests
 
@@ -88,6 +99,6 @@ everything a pane of pictures has (views, preview, full screen, editing), and it
 
 1. **The ribbon.** Should Imostra's ribbon be laid out now (3.1, a proposal per tab), or stay Foldex's with the left
    out parts' buttons hidden until a ribbon plan of its own? Suggestion: laid out now, small.
-2. **What stays after all.** The scrap stays (3.4). Other parts left out may be wanted in a media viewer: bookmarks and
+2. **What stays after all.** The scrap (3.4) and multi-rename (plan 12 3.10) stay. Other parts left out may be wanted in a media viewer: bookmarks and
    quick access (favourite photo folders), search (find pictures by name or date), folder sizes. Take them out as
    plan 01 says, or keep any? Suggestion: keep bookmarks and quick access, take the rest out.
