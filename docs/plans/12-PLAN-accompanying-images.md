@@ -30,7 +30,10 @@ child of a folders tree follows the tree: it shows the focused picture's individ
 picture with its sidecars), or the focused folder as now. The child pane is an ordinary files pane, docked or
 floating: every view, the preview, a double click for full screen stepping through its pictures, rename, delete, copy,
 move. A stack's menu has "Show individual images", which opens such a child pane at the right of the media pane when
-it has none. Sidecars go along with their picture on every file operation, in every pane. The host lists the group as a
+it has none. Sidecars go along with their picture on every file operation, in every pane. Renaming a stack opens the
+Rename dialog with every file the stack stands for, so the user names them all at once; single files of it are renamed
+in the child pane, alone. After a rename the media pane and its child pane are refreshed, as the new names may make or
+break stacks and move them. The host lists the group as a
 location of its own, from the folder cache and the media store; plan 03 gives the same pane its duplicate groups the
 same way.
 
@@ -56,6 +59,7 @@ same way.
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations | Group listing | 3.5 |
 | Show individual images | a stack's menu item; opens the child pane at the right when there is none | The group's pane; Stacks | 3.6 |
 | Changes | files made, removed, renamed in the folder update the group's pane | Group listing | 3.5 |
+| Renaming a stack | F2 on a stack: the Rename dialog with all its files; in the group's pane a file alone; both panes refreshed after | Stacks; The group's pane | 3.10 |
 | Tests | unit, and the test copy | the parts above | 3.9 |
 
 ## 3. Details
@@ -156,8 +160,7 @@ same way.
 - The same switch in the ribbon: Home > Filter, **Group bursts** (a toggle, checked while the active pane shows bursts
   as one stack); an action of its own, so a key can be set for it.
 - The right-click menu of a stack (Windows' menu with Imostra's own items at its top, the frame's plan 26 3.0) has
-  **Show individual images**, for any stack. It focuses the picture, and: (Windows' menu with Imostra's own items at its top, the frame's plan 26
-  3.0) has **Show individual images**. It focuses the picture, and:
+  **Show individual images**, for any stack. It focuses the picture, and:
   - with a list child of the media pane that follows it (not pinned): makes that pane active, now showing the group;
   - with none: opens one, docked at the right of the media pane (the frame's new child pane, placed beside its
     parent), which then follows as 3.4; it can be floated and tabbed afterwards as any pane.
@@ -197,6 +200,37 @@ same way.
   child pane opens full screen stepping through its pictures only, not the sidecar. Moving the JPEG in the media pane
   moves its RAW and its sidecar. A file of the group renamed and deleted: the pane follows. The child pane floating:
   the same.
+- Renaming (3.10), in the test copy: F2 on the `PICT3791` stack opens the Rename dialog listing its JPEG, RAW and
+  sidecar; a new name renames all three, the stack stays one and the child pane shows it under the new name. Bursts
+  as one stack, F2 on a burst: every shot and its files listed; `Trip $001` gives each shot its own number, a shot's
+  files the same one. In the child pane, F2 on the RAW alone renames the RAW only: the media pane then shows the JPEG
+  and the RAW apart, the child pane the JPEG with its sidecar. A rename that sorts the stack elsewhere: the media pane
+  re-sorted, the renamed picture still focused, its child pane following it.
+
+### 3.10 Renaming a stack
+
+- **F2 on a stack** (focused, nothing else selected) opens the frame's Rename dialog (Foldex plan 21,
+  `renamedialog.js openRenameMany`) instead of the name in place, with every file the stack stands for: the picture
+  on top, the files behind it (the RAW, other formats), its sidecars, and for a burst shown as one stack every shot
+  with its own files. The user sees them all with their new names in the preview and makes sure each is named as
+  wanted before Rename. More than one item selected: the dialog as now, each selected stack taking all its files.
+  A picture that is no stack (alone, or with only a sidecar) is renamed in place as now, its sidecar along through the
+  companions setting.
+- In that dialog a counter counts shots, not files: the files of one shot (same name before the extension) take the
+  same number, so `Trip $001` keeps a JPEG and its RAW one picture. This changes `renamer.js` (frame, marked
+  `Imostra:`) for an Imostra dialog only; Foldex counts every item.
+- Companions along: in the dialog the stack's files are items themselves, so the option does not add them twice (the
+  dialog already passes over chosen items).
+- **In the group's pane** (3.5) a file is renamed alone: F2 names it in place without its companions, whatever the
+  companions setting, and with more selected the Rename dialog gets just those, its companions option off. This is how
+  the user renames one or some files of a group apart, such as a RAW that should not be paired with that JPEG.
+- **After a rename**, from either pane, once the host reports it done: the media pane takes the folder's new listing,
+  builds its stacks again from the new names (a renamed file may leave its stack or join another), asks the bursts
+  again for its pictures (`askBursts`, keyed on the ids, sees new ids), and sorts again, so a stack may move. The
+  focus stays on the renamed picture under its new name, and the child pane follows it to its new `group:` or
+  `burst:` location; a child pane showing a file renamed out of the stack shows what is left of the group.
+- Imostra's own, through a hook in `src/web/media.js` around the rename action and the operation done (as `PairOps`
+  wraps the other file operations), not a change of `actions.js`.
 
 ## 4. Open questions
 
