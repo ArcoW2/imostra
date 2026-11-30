@@ -2244,6 +2244,9 @@ body.docking, body.docking * {
 dialog.rename-many { width: min(760px, calc(100vw - 32px)); }
 dialog.rename-many .rn-template { font-family: Consolas, monospace; }
 dialog.rename-many select.rn-tokens { flex: none; width: 10em; }
+/* Imostra: the first or every match dimmed without a Find, as Find's options; Step in its label is dimmed by the
+   label rule above (docs/plans/executed/15-PLAN-rename-dialog.md 3.2). */
+dialog.rename-many select:disabled { opacity: .5; }
 .rn-count { color: var(--fg-dim); }
 .rn-list {
   max-height: 40vh;

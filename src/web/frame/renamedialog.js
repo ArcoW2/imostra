@@ -207,7 +207,7 @@ function renameHere(a) {
   form.append(
     row('Search for', searchFor),
     row('Find', find, regexLabel, caseLabel, every),
-    row('Replace with', template, tokens, span(' step '), step,
+    row('Replace with', template, tokens, el('label', {}, 'step ', step),
       // The bracket tokens' [C] has no start and digits of its own.
       ...syntax === 'bracket' ? [span(' start '), counterStart, span(' digits '), counterDigits] : []),
     el('div', { className: 'find-row find-checks' }, companionsLabel),
