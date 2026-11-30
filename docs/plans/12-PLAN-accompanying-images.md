@@ -32,7 +32,8 @@ floating: every view, the preview, a double click for full screen stepping throu
 move. A stack's menu has "Show individual images", which opens such a child pane at the right of the media pane when
 it has none. Sidecars go along with their picture on every file operation, in every pane. Renaming a stack opens the
 Rename dialog with every file the stack stands for, so the user names them all at once; single files of it are renamed
-in the child pane, alone. After a rename the media pane and its child pane are refreshed, as the new names may make or
+in the child pane, alone; with several selected, every file of each selected stack and each other picture go into the
+dialog together, and a few files of each group are renamed through a scrap pane. After a rename the media pane and its child pane are refreshed, as the new names may make or
 break stacks and move them. The host lists the group as a
 location of its own, from the folder cache and the media store; plan 03 gives the same pane its duplicate groups the
 same way.
@@ -204,7 +205,9 @@ same way.
   sidecar; a new name renames all three, the stack stays one and the child pane shows it under the new name. Bursts
   as one stack, F2 on a burst: every shot and its files listed; `Trip $001` gives each shot its own number, a shot's
   files the same one. In the child pane, F2 on the RAW alone renames the RAW only: the media pane then shows the JPEG
-  and the RAW apart, the child pane the JPEG with its sidecar. A rename that sorts the stack elsewhere: the media pane
+  and the RAW apart, the child pane the JPEG with its sidecar. Two stacks and a lone picture selected, F2: the
+  dialog lists every file of both stacks and the lone picture. The JPEGs of two stacks dragged to a scrap, all
+  selected there, renamed: only those two JPEGs renamed, their RAWs and sidecars not. A rename that sorts the stack elsewhere: the media pane
   re-sorted, the renamed picture still focused, its child pane following it.
 
 ### 3.10 Renaming a stack
@@ -213,8 +216,14 @@ same way.
   `renamedialog.js openRenameMany`) instead of the name in place, with every file the stack stands for: the picture
   on top, the files behind it (the RAW, other formats), its sidecars, and for a burst shown as one stack every shot
   with its own files. The user sees them all with their new names in the preview and makes sure each is named as
-  wanted before Rename. More than one item selected: the dialog as now, each selected stack taking all its files.
-  A picture that is no stack (alone, or with only a sidecar) is renamed in place as now, its sidecar along through the
+  wanted before Rename.
+- **More than one item selected**: the Rename dialog gets every file of every selected stack together with the
+  selected pictures that are no stack. A stack is just a shortcut for selecting all its files; there is no choosing a
+  few files of each stack in the media pane.
+- **A few files of each group**: through a scrap pane (plan 05 3.4). The user drags those files to a scrap, selects
+  all there and renames them: in a scrap the dialog gets exactly the scrap's items, its companions option off, so no
+  file that is not in the scrap goes along.
+- A picture that is no stack (alone, or with only a sidecar) is renamed in place as now, its sidecar along through the
   companions setting.
 - In that dialog a counter counts shots, not files: the files of one shot (same name before the extension) take the
   same number, so `Trip $001` keeps a JPEG and its RAW one picture. This changes `renamer.js` (frame, marked

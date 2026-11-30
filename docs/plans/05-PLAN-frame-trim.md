@@ -75,6 +75,9 @@ everything a pane of pictures has (views, preview, full screen, editing), and it
 - Where the frame's scrap pane differs from a pane of pictures today (`ScrapView` in `web/frame/app.js`, Imostra's
   wrappers in `media.js` that pass scraps over: the media filter, the stacks, the group following): the differences
   go, as far as the feeder allows (a scrap has no folder to watch: its items are checked when shown, as now).
+- One difference stays on purpose: a scrap's file operations and rename take exactly its items. Its stacks are made
+  of the scrap's own items only, and no same-name file or sidecar from the disk goes along (the Rename dialog's
+  companions option off). This is how a few files of each group are renamed together (plan 12 3.10).
 
 ### 3.3 Tests
 
