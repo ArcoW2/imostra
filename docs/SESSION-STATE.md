@@ -30,7 +30,7 @@ Read this when the user says "Continue". Saved 2026-11-30 (after plan 15, merged
 - The user's own Imostra may be open at the same time: never send keys or clicks to the desktop; answer the host's
   question windows (AskForm) of the test copy through UI Automation on its process only.
 - Test folders (D:\prive\_TestImg, free to use): burst (bursts), stacktest (PICT3807 JPG+MRW+xmp and the burst
-  shots), turntest (three camera JPEGs, now with T1-T3.xmp sidecars from a test), withRaw.
+  shots), turntest (three camera JPEGs, upright, no sidecars: a test that turns them by a sidecar removes the .xmp after), withRaw.
 - Known flaky in the full parallel test run, passing alone: ThumbnailTests, SidecarTests.EveryField...,
   FolderSizesTests.WhatARecordTakes, TurnTests (a file lock).
 - The CDP helper used (save as cdp.ps1 in the scratchpad; `-Port 9338 -Expr "js"`, `-Match 'pane=p2'`, `-Shot x.png`):
