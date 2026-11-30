@@ -28,7 +28,7 @@ or `$E`, and text typed there stays when Search in changes), then **Replace with
 either case (`$b` is `$B`). The case is a token option (`:upper`, `:lower`, `:title`), a counter only a token with
 its step beside Replace with, enabled only when a counter token is used.
 The dialog becomes a window you can resize: its first size is its smallest, the list of new names takes the room it
-gets, and the size is kept for the next time. A counter's start and digits are the token
+gets, and its size and settings are kept for the next time, also after Cancel. A counter's start and digits are the token
 itself (`$101` counts 101, 102, ...); the one counter field left is the step. "Rename companions along" means that files
 of the same name with another extension keep the same name as their file, counter included, and says so. A file
 without a date taken of its own (a sidecar) takes the date taken of the picture of its name. A part of any token is
@@ -54,6 +54,7 @@ and `Date found` is the date in the text Search for matched.
 | Date taken from the picture | a file without a date taken (a sidecar) takes its picture's | 3.5; 6 |
 | Parts of tokens | `[from:length]` after any token: the name, the extension, the folders, a column | 3.6 |
 | Tests | unit, and the test copy | 3.9; 6 |
+| The last settings | the dialog opens as it last closed, Rename or Cancel | 3.11 |
 
 ### Not yet built
 
@@ -204,6 +205,16 @@ and `Date found` is the date in the text Search for matched.
 - The tokens list offers, for each date (found, taken, modified, created), its formats and the same date changed: an
   hour back, an hour on, a day on, a day on and an hour back, a year back, and a camera at 1900-01-01 when it was
   2026-05-01, with and without a time.
+
+### 3.11 The last settings
+
+- The dialog opens with the settings it had when it last closed, by Rename or by Cancel: Search in, Search for and
+  its checks, Replace with, Step (and the bracket tokens' start and digits), Companions. Kept in renames.json as `last`
+  for every project, as the size (3.1), saved on close with it. The first time: Filename, `$B`, `$B`.
+- Companions forced off by the caller (a group's pane, 3.4) is not kept as the last: the next dialog elsewhere has
+  the companions as they last were there (the setting renameCompanions the first time).
+- Tested in the test copy: Search for `T`, Every match, `Trip $101`, step 5, companions off, then Cancel; opened
+  again with all of these; renames.json holding them as `last`.
 
 ## 4. Open questions
 
