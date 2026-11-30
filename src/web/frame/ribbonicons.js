@@ -133,13 +133,7 @@ const RIBBON_ICONS = (() => {
     'layout.preset dual': ['Dual', win + p('M5.5 2.5v11M10 2.5v11')],
     'layout.preset columns': ['Columns', win + p('M4.5 2.5v11M8 2.5v11M11.5 2.5v11')],
     'layout.preset preview': ['Preview', win + p('M5.5 2.5v11M10 2.5v11') + '<circle cx="12.25" cy="8" r="1"/>'],
-    // Bars
-    'bars.change': ['Change the bars', bar + dim('M2 10h12M2 13h7') + p(pencil)],
-    'bars.reset': ['Reset the bars', bar + p('M7.5 9.5L4.5 12l3 2.5M4.5 12h6a2 2 0 0 0 0-4')],
-    'bars.add path': ['Add path bar', bar + p('M5 5.5l1.2-2M8 5.5l1.2-2') + plus(8, 11.5)],
-    'bars.add drives': ['Add drives bar', bar + p('M4 4.5h3') + dot(11.5, 4.5) + plus(8, 11.5)],
-    'bars.add search': ['Add search bar', bar + mag(4.3, 4.5, 1) + plus(8, 11.5)],
-    'bars.add': ['Add a bar', bar + plus(8, 11.5)],
+    // Imostra: removed bars.
     // The ribbon itself
     'ribbon.change': ['Change the ribbon', '<rect x="1.5" y="2.5" width="13" height="6" rx="1"/>' + p('M4.5 2.5v6M8 2.5v6') + p(pencil)],
     'ribbon.customize': ['Customize the ribbon', p('M2 3h7M2 6.5h7M2 10h4') + p(pencil)],

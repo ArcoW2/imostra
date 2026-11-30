@@ -378,15 +378,7 @@ sealed class AppHost : ApplicationContext
         Broadcast();
     }
 
-    /// <summary>Your bars.json written from a window's bars (docs/plans/executed/10-PLAN-bars.md 3.3), or removed (null: the
-    /// shipped bars again); every window draws them again.</summary>
-    public void SaveBars(JsonNode? bars)
-    {
-        if (bars is null) File.Delete(Path.Combine(DataDir, BarsFile.Name));
-        else BarsFile.Save(DataDir, bars);
-        var message = new JsonObject { ["event"] = "bars", ["bars"] = BarsFile.Load(DataDir, Path.Combine(DefaultsDir, BarsFile.Name)) };
-        foreach (var w in windows) w.Tell((JsonObject)message.DeepClone());
-    }
+    // Imostra: removed bars (SaveBars).
 
     /// <summary>Your ribbon.json written from a window's ribbon (its change mode, Customize; plan 19 3.5), or removed
     /// (null: the shipped ribbon again); every window gets the ribbon again.</summary>

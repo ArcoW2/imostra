@@ -843,21 +843,7 @@ sealed class MainForm : Form
                     Post(new JsonObject { ["event"] = "columnsFailed", ["error"] = ex.Message });
                 }
                 break;
-            case "barsSave":
-                // A bar changed in the window (plan 10 3.3): your bars.json, and every window draws the bars again.
-                try { app.SaveBars(msg["bars"]!); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "barsFailed", ["error"] = ex.Message });
-                }
-                break;
-            case "barsReset":
-                try { app.SaveBars(null); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "barsFailed", ["error"] = ex.Message });
-                }
-                break;
+            // Imostra: removed bars (barsSave, barsReset).
             case "ribbonSave":
             case "ribbonReset":
                 // The ribbon changed in the window (plan 19 3.5): your ribbon.json, and every window gets it again.
@@ -1409,7 +1395,6 @@ sealed class MainForm : Form
         ["themes"] = ThemeFile.Load(AppHost.DataDir),
         ["keys"] = KeysFile.Load(AppHost.DataDir),
         ["ribbon"] = RibbonFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, RibbonFile.Name)),
-        ["bars"] = BarsFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, BarsFile.Name)),
         ["columnSets"] = AppHost.ColumnSets(),
         ["searches"] = SearchesFile.Load(AppHost.DataDir),
         ["filters"] = FiltersFile.Load(AppHost.DataDir),

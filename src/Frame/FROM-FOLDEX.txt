@@ -3,7 +3,6 @@ tools/frame-diff.ps1 lists which of them changed in Foldex since that commit (pl
 
 src/Frame/AppHost.cs <- src/AppHost.cs
 src/Frame/AskForm.cs <- src/AskForm.cs
-src/Frame/BarsFile.cs <- src/BarsFile.cs
 src/Frame/Bookmarks.cs <- src/Bookmarks.cs
 src/Frame/ColumnSetsFile.cs <- src/ColumnSetsFile.cs
 src/Frame/DataFolder.cs <- src/DataFolder.cs
@@ -58,7 +57,6 @@ src/Frame/ThemeFile.cs <- src/ThemeFile.cs
 src/Frame/VirtualDesktop.cs <- src/VirtualDesktop.cs
 src/Frame/WebFiles.cs <- src/WebFiles.cs
 src/Imostra.csproj <- src/Foldex.csproj
-src/defaults/bars.json <- src/defaults/bars.json
 src/defaults/columnsets.json <- src/defaults/columnsets.json
 src/defaults/keys.json <- src/defaults/keys.json
 src/defaults/ribbon.json <- src/defaults/ribbon.json

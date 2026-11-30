@@ -135,7 +135,6 @@ itemMenu = msg => {
 start = () => {};   // the layout is the window's (init)
 // The ribbon, the bars, the drives and the project are the window's: not drawn here.
 setRibbon = () => {};
-setBars = () => {};
 setDrives = () => {};
 showProject = () => {};
 settingsProblems = () => {};   // said by the window

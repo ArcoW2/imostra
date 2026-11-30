@@ -367,44 +367,7 @@ function sortHere(a) {
   return new Promise(resolve => dialog.addEventListener('close', () => resolve(null), { once: true }));
 }
 
-// The Size of a bar (bars.js openSizeWindow; not modal): its limits, each in its colour as its mark on the bar; a
-// change sizes the bar at once. { keep } for OK, null for Cancel.
-function sizeHere(a) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'ask size-window';
-  dialog.innerHTML = `<p>The size of the ${a.barKind} bar. Empty: not set.</p><div class="fields"></div>` +
-    '<div class="buttons"><button class="ok">OK</button><button class="cancel">Cancel</button></div>';
-  for (const [name, title, colour] of a.fields) {
-    const label = document.createElement('label');
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch';
-    swatch.style.background = colour;
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.min = name === 'maxShare' ? 1 : 0;
-    if (name === 'maxShare') input.max = 100;
-    input.value = a.values[name] ?? '';
-    input.addEventListener('input', () => askWindow({ name, value: input.value }));
-    // Maximum %: the bar's share of the window now beside it, as the window's page tells it.
-    const caption = document.createElement('span');
-    caption.textContent = title;
-    if (name === 'maxShare') caption.append(' ', Object.assign(document.createElement('span'), { className: 'size-share' }));
-    label.append(swatch, caption, input, name === 'maxShare' ? '%' : a.unit);
-    dialog.querySelector('.fields').append(label);
-  }
-  let keep = false;
-  dialog.querySelector('.ok').addEventListener('click', () => { keep = true; dialog.close(); });
-  dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
-  document.body.append(dialog);
-  dialog.showModal();
-  dialog.querySelector('input').select();
-  return new Promise(resolve => dialog.addEventListener('close', () => resolve(keep ? { keep } : null), { once: true }));
-}
-
-paneHandlers.share = m => {
-  const at = document.querySelector('.size-share');
-  if (at) at.textContent = `(now ${m.share}%)`;
-};
+// Imostra: removed bars (the Size of a bar).
 
 // Customize the ribbon (ribbon.js rbCustomize; docs/plans/executed/19-PLAN-ribbon-change-mode.md 3.9; as LexPen's): at
 // the left every action by group with a search, at the right the ribbon as lines. Each change is the window's page's
@@ -492,7 +455,6 @@ paneHandlers.args = async m => {
   if (m.what === 'about') return done(await aboutHere(m.info ?? {}));
   if (m.what === 'askText') return done(await askTextHere(m.title, m.value, m.placeholder, m.select));
   if (m.what === 'find') return done(await findHere(m));
-  if (m.what === 'barSize') return done(await sizeHere(m));
   if (m.what === 'rename') return done(await renameHere(m));
   if (m.what === 'selectColumns') return done(await selectColumnsHere(m));
   if (m.what === 'pickColumn') return done(await pickColumnHere(m));

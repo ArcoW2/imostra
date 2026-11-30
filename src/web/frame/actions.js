@@ -417,16 +417,9 @@ action('folders.size', { title: 'Folder sizes', hint: 'the size of the folders h
   group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().countSizes() });
 action('columns.manage', { title: 'Manage column sets', hint: 'rename, delete, duplicate and edit the column sets; which folders use them',
   group: 'view', run: () => openManageSets() });
-// Bars (docs/plans/executed/10-PLAN-bars.md 3.3; bars.js): added from here too, so a window without bars can get one back.
-action('bars.add', { title: 'Add a bar', hint: 'a bar at the top: the path or the drives', group: 'view',
-  variants: [['path'], ['drives'], ['search']], variantTitles: { path: 'Add a path bar', drives: 'Add a drives bar', search: 'Add a search bar' },
-  run: params => addBar(params[0] ?? 'path') });
+// Imostra: removed bars (docs/plans/05-PLAN-frame-trim.md 3.2).
 action('search.focus', { title: 'Search bar', hint: 'the keyboard to the search bar, which filters the active pane on what you type',
   group: 'view', run: () => focusSearch() });
-action('bars.change', { title: 'Change the bars', hint: 'their change mode: drag a grip to move a bar, the border after it to size it; right-click for its menu; Esc or Done ends it',
-  group: 'view', checked: () => barsChanging, run: () => changeBars(!barsChanging) });
-action('bars.reset', { title: 'Reset the bars', hint: 'the bars as Imostra ships them (your bars.json removed)', group: 'view',
-  run: () => askYes('Put the bars back as Imostra ships them?').then(yes => yes && post({ op: 'barsReset' })) });
 // The presets (docs/plans/executed/03-PLAN-connected-panes.md 3.5; app.js applyPreset).
 const Presets = { default: 'Default', dual: 'Dual', columns: 'Columns', preview: 'Preview' };
 action('layout.preset', { title: 'Preset', hint: 'the panes of this window made again in a preset arrangement, at the folder shown now', group: 'projects',
