@@ -53,3 +53,6 @@
 .pane > .head .bursts:hover { background: var(--hover); }
 .pane > .head .bursts.on { color: var(--accent); }
 .thumb-mark.burst { background: rgba(150, 70, 160, .85); }
+/* A scrap holding a picture's group in part (docs/plans/05-PLAN-frame-trim.md 3.4): on its thumbnail and after its name in a row. */
+.thumb-mark.partial { background: rgba(190, 110, 20, .9); }
+.row-mark.partial { margin-left: 6px; padding: 0 4px; border-radius: 3px; background: rgba(190, 110, 20, .9); color: #fff; font-size: .85em; }
