@@ -84,7 +84,9 @@ It always follows the focus: there are no fixed copies of it.
   as now (a media pane for that tree). Imostra's own action wrapping the frame's in `media.js`, not a change of
   `actions.js`, where a hook will do.
 - **Ctrl+G**: opens and closes the Group pane, as Alt+P the preview (free in `src/defaults/keys.json`: checked). An
-  item "Group pane" in the ribbon's View > Preview group beside Preview and Info.
+  item "Group pane" in the ribbon's View > Preview group beside Preview and Info, and a large one in Home > Show
+  beside Map. Home has no Open group: Open only opened or closed a tree item, Select all is Ctrl+A, and Properties is
+  on an item's right-click menu; their actions stay, for keys and a ribbon of your own.
 - **Show individual images** (a stack's menu, `stack.individual`): a plan 12 child pane that follows the pane and is
   not pinned: that one, as now; else the Group pane, opened when closed, made active.
 - **The pane's own menu, New child pane > At the right / Below**: a child pane of that pane only, as plan 12 built it,
@@ -128,7 +130,8 @@ None.
 - Its head shows the group's name as the host gives it ("PICT3807 (3 files)"); it has no pane name, as a named pane
   without a parent hides its title.
 - Opening: the action `group.toggle` (frame `actions.js`, marked), Ctrl+G (`src/defaults/keys.json`), and View > Preview >
-  Group pane on the ribbon (an icon of its own in `ribbonicons.js`). The action `pane.newChild` (the ribbon's New child
+  Group pane on the ribbon (an icon of its own in `ribbonicons.js`), and Home > Show > Group pane (large, after Map);
+  Home's Open group taken out of the shipped ribbon (checked in the test copy: Show has Group pane, Home no Open). The action `pane.newChild` (the ribbon's New child
   pane, Ctrl+Alt+N) is wrapped in `media.js`: on a pane of pictures it opens the Group pane, or makes it active; on a
   folders tree it makes a child as before. The pane menu's New child pane calls the frame directly and still makes a
   child of that pane. Show individual images: a child that follows the pane as before, else the Group pane.

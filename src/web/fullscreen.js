@@ -337,7 +337,7 @@ addEventListener('keydown', e => {
   // to the clipboard.
   if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyC') { e.preventDefault(); return copyPath(); }
   if (mapMode) return void mapKey(e);   // the map's keys (fullscreenmap.js)
-  // Ctrl+E, then L, R, U, H or V: the picture shown turned or flipped without loss (docs/plans/13-PLAN-rotate.md 3.9).
+  // Ctrl+E, then L, R, U, H or V: the picture shown turned or flipped without loss (docs/plans/executed/13-PLAN-rotate.md 3.9).
   if (turnChord && !['Control', 'Shift', 'Alt'].includes(k)) {
     turnChord = false;
     noteHide();
@@ -399,7 +399,7 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-// ---------- Turning (docs/plans/13-PLAN-rotate.md 3.9) ----------
+// ---------- Turning (docs/plans/executed/13-PLAN-rotate.md 3.9) ----------
 
 let turnChord = false;   // Ctrl+E pressed: the next key says which turn
 async function turnShown(how) {
@@ -417,7 +417,8 @@ function turned(m) {
   Object.assign(item, { url: m.url, thumb: m.thumb });
   kept.delete(item.id);   // its zoom was of the old way round
   details.delete(item.id);
-  noteHide();
+  // Its partial edge blocks dropped (docs/plans/executed/13-PLAN-rotate.md 3.5): said what went.
+  if (m.dropped) note(`${m.dropped} dropped.`); else noteHide();
   if (shown?.item === item) show(index);
 }
 

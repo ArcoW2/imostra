@@ -4,7 +4,7 @@ namespace Imostra.Media;
 
 /// <summary>
 /// The Windows Imaging Component's interfaces as Imostra uses them (GpsWrite: GPS through the metadata writer;
-/// Turn: lossless turns and flips, docs/plans/13-PLAN-rotate.md 3.4), each with every method before the ones called,
+/// Turn: lossless turns and flips, docs/plans/executed/13-PLAN-rotate.md 3.4), each with every method before the ones called,
 /// in their order (the rest are not called).
 /// </summary>
 static class Wic

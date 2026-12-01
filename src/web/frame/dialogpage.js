@@ -132,7 +132,10 @@ function aboutHere(info) {
   };
   section('Needed to run (installed)', [['Windows 10 or 11, x64', info.os], ['.NET 10 Desktop Runtime', info.dotnet],
     ['Microsoft Edge WebView2 Runtime', info.webView2]]);
-  section('Included', [['WebView2 SDK', info.webView2Sdk]]);
+  // Imostra: libjpeg-turbo, for lossless JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4); its licenses ask for the IJG line.
+  section('Included', [['WebView2 SDK', info.webView2Sdk], ['libjpeg-turbo (lossless JPEG turns)', info.libjpegTurbo]]);
+  const credits = text('p', 'about-credits', 'This software is based in part on the work of the Independent JPEG Group. '
+    + "libjpeg-turbo's licenses are in the folder licenses, next to Imostra.exe.");
   const form = Object.assign(document.createElement('form'), { method: 'dialog' });
   const buttons = Object.assign(document.createElement('div'), { className: 'ask-buttons' });
   buttons.append(Object.assign(document.createElement('button'), { value: 'ok', textContent: 'OK' }));
@@ -140,7 +143,7 @@ function aboutHere(info) {
   dialog.append(text('h1', '', 'Imostra'),
     text('p', 'about-line', 'A file explorer for Windows, with panes that connect into branches.'),
     text('p', 'about-created', 'Created by Arco Witter'), coffee,
-    text('p', 'about-version', `Version ${info.version}${info.commit ? ` (${info.commit})` : ''}, built ${built}`), table, form);
+    text('p', 'about-version', `Version ${info.version}${info.commit ? ` (${info.commit})` : ''}, built ${built}`), table, credits, form);
   document.body.append(dialog);
   dialog.showModal();
   form.querySelector('button').focus();

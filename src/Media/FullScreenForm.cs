@@ -86,7 +86,7 @@ sealed class FullScreenForm : Form
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
-        // A RAW's thumbnail address with its sidecar's date too (docs/plans/13-PLAN-rotate.md 3.6), read in the background.
+        // A RAW's thumbnail address with its sidecar's date too (docs/plans/executed/13-PLAN-rotate.md 3.6), read in the background.
         var raws = items.OfType<JsonObject>().Where(i => RawOrientation.IsRaw(i["id"]!.GetValue<string>())).ToList();
         if (raws.Count > 0)
             await Task.Run(() =>
@@ -235,6 +235,7 @@ sealed class FullScreenForm : Form
                         Send(new JsonObject
                         {
                             ["event"] = "turned", ["id"] = turnId, ["error"] = refused,
+                            ["dropped"] = t.Result["trimmed"]?.AsArray().FirstOrDefault()?["dropped"]?.GetValue<string>(),
                             ["url"] = MediaServer.FileUrl(turnId, screen.Width, screen.Height),
                             ["thumb"] = MediaServer.ThumbUrl(turnId, Frame.Shell.Thumbnails.Sizes[^1]),
                         });
@@ -332,7 +333,7 @@ static class MediaOps
             case "infoSave":
                 _ = InfoOps.Answer(app, msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
-            // Turning and flipping the selected pictures (docs/plans/13-PLAN-rotate.md 3.2), in the background.
+            // Turning and flipping the selected pictures (docs/plans/executed/13-PLAN-rotate.md 3.2), in the background.
             case "turn":
                 _ = TurnOps.Run(app, msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [], msg["how"]?.GetValue<string>(), window)
                     .ContinueWith(t => window.BeginInvoke(() =>
@@ -473,11 +474,11 @@ static class InfoOps
     }
 }
 
-/// <summary>Turning and flipping pictures (docs/plans/13-PLAN-rotate.md): one after another on an STA thread of its own;
+/// <summary>Turning and flipping pictures (docs/plans/executed/13-PLAN-rotate.md): one after another on an STA thread of its own;
 /// the files' dates kept as the setting infoKeepDates says; every window told which files changed.</summary>
 static class TurnOps
 {
-    /// <summary>Turns the pictures, each the way Settings > Media, Rotating says for its kind (docs/plans/13-PLAN-rotate.md
+    /// <summary>Turns the pictures, each the way Settings > Media, Rotating says for its kind (docs/plans/executed/13-PLAN-rotate.md
     /// 3.11); the kinds set to ask are asked first, one question per kind, over `owner`. Cancel: nothing turned.</summary>
     public static async Task<JsonObject> Run(AppHost app, IReadOnlyList<string> ids, string? how, Form owner)
     {
@@ -488,12 +489,15 @@ static class TurnOps
         var plan = await StaWorker.Once("turn", () => ids.Select(id =>
         {
             var kind = TurnWays.KindOf(id, h);
-            return (Id: id, Kind: kind, Way: kind is null ? TurnWays.Way.Image : TurnWays.SetFor(kind, values));
+            // What changing its image drops: a JPEG whose sides are not whole blocks (3.5).
+            var dropped = kind == TurnWays.JpegPartial ? Turn.EdgeDropped(id, h) : null;
+            return (Id: id, Kind: kind, Way: kind is null ? TurnWays.Way.Image : TurnWays.SetFor(kind, values), Dropped: dropped);
         }).ToList());
         if (h != Turn.How.Correct)
             foreach (var group in plan.Where(p => p.Way == TurnWays.Way.Ask && p.Kind is not null).GroupBy(p => p.Kind!).ToList())
             {
-                var chosen = owner.IsDisposed ? null : (string?)owner.Invoke(() => Ask(app, owner, group.Key, group.Select(p => p.Id).ToList(), h));
+                var files = group.Select(p => (p.Id, p.Dropped)).ToList();
+                var chosen = owner.IsDisposed ? null : (string?)owner.Invoke(() => Ask(app, owner, group.Key, files, h));
                 if (chosen is null) return new JsonObject { ["done"] = new JsonArray(), ["refused"] = new JsonArray(), ["cancelled"] = true };
                 var way = Enum.Parse<TurnWays.Way>(chosen);
                 plan = plan.Select(p => p.Kind == group.Key && p.Way == TurnWays.Way.Ask ? p with { Way = way } : p).ToList();
@@ -502,15 +506,21 @@ static class TurnOps
         {
             var done = new JsonArray();
             var refused = new JsonArray();
+            var trimmed = new JsonArray();
             var skipped = 0;
-            foreach (var (id, _, way) in plan)
+            foreach (var (id, _, way, dropped) in plan)
             {
                 if (way == TurnWays.Way.Skip) { skipped++; continue; }
                 var error = Turn.Do(id, h, keepDates, way);
-                if (error is null) { done.Add(id); MediaServer.Bump(id); }
+                if (error is null)
+                {
+                    done.Add(id);
+                    MediaServer.Bump(id);
+                    if (way == TurnWays.Way.Image && dropped is not null) trimmed.Add(new JsonObject { ["id"] = id, ["dropped"] = dropped });
+                }
                 else refused.Add(new JsonObject { ["id"] = id, ["error"] = error });
             }
-            return new JsonObject { ["done"] = done, ["refused"] = refused, ["skipped"] = skipped };
+            return new JsonObject { ["done"] = done, ["refused"] = refused, ["skipped"] = skipped, ["trimmed"] = trimmed };
         });
         if (result["done"]!.AsArray().Count > 0)
         {
@@ -524,19 +534,23 @@ static class TurnOps
     const int NamesShown = 10;   // [chosen, not measured]
 
     // The question for the files of one kind set to Ask every time: how to turn them, its row's ways to choose from.
-    static string? Ask(AppHost app, Form owner, TurnWays.Kind kind, List<string> files, Turn.How how)
+    static string? Ask(AppHost app, Form owner, TurnWays.Kind kind, List<(string Id, string? Dropped)> files, Turn.How how)
     {
-        var names = files.Take(NamesShown).Select(Path.GetFileName).ToList();
+        var partial = kind == TurnWays.JpegPartial;
+        var names = files.Take(NamesShown).Select(f => Path.GetFileName(f.Id) + (partial && f.Dropped is not null ? $": {f.Dropped}" : "")).ToList();
         if (files.Count > NamesShown) names.Add($"and {files.Count - NamesShown} more");
-        var why = kind == TurnWays.JpegPartial
-            ? "\n\nTheir sides are not whole blocks of the JPEG, so this turn cannot change their image without loss."
+        var why = partial
+            ? "\n\nTheir sides are not whole blocks of the JPEG. Changing their image drops the partial blocks at that edge"
+              + " (gone for good; the rest is turned without loss). The orientation or a sidecar drops nothing."
             : "";
         var q = new AskForm.Question
         {
             Heading = $"{Verb(how)}: {files.Count} {kind.Name} file{(files.Count == 1 ? "" : "s")}",
             Text = string.Join("\n", names) + why + "\n\nHow? (Settings > Media, Rotating, sets it for good.)",
             Sign = AskForm.Sign.Question,
-            Choices = kind.Ways.Select((w, k) => (w.ToString(), TurnWays.Words(w), k == 0)).ToList(),
+            Choices = kind.Ways.Select((w, k) => (w.ToString(), partial && w == TurnWays.Way.Image ? "Change the image, its edge dropped" : TurnWays.Words(w),
+                // Dropping pixels is never the choice made for you: for the partial row the orientation is.
+                partial ? w == TurnWays.Way.Orientation : k == 0)).ToList(),
             Buttons = [("turn", "Turn", null), ("skip", "Skip these", null), (null, "Cancel", null)],
         };
         var (answer, picked) = AskForm.Ask(app, owner, q);

@@ -4,7 +4,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>A RAW turned (docs/plans/13-PLAN-rotate.md 3.6): its orientation in a .xmp sidecar, or in its own two bytes;
+/// <summary>A RAW turned (docs/plans/executed/13-PLAN-rotate.md 3.6): its orientation in a .xmp sidecar, or in its own two bytes;
 /// never its pixels. On a copy of a Minolta MRW of the test folder (D:\prive\_TestImg); without it, nothing to check.</summary>
 public class RawOrientationTests
 {

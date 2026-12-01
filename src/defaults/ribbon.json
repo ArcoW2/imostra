@@ -35,9 +35,6 @@
         { "action": "rotate.180", "label": "Rotate 180", "stack": true },
         { "action": "flip.horizontal", "label": "Flip horizontal" }, { "action": "flip.vertical", "label": "Flip vertical", "stack": true },
         { "action": "orientation.correct", "label": "Correct orientation", "stack": true } ] },
-      { "name": "Open", "items": [
-        { "action": "item.open", "size": "large", "label": "Open" },
-        { "action": "item.properties", "label": "Properties" }, { "action": "item.selectAll", "label": "Select all", "stack": true } ] },
       { "name": "Scrap", "items": [
         { "action": "scrap.new", "label": "New scrap" }, { "action": "scrap.add", "label": "Add to scrap", "stack": true } ] },
       { "name": "Go", "corners": { "left": "bookmarks.manage", "right": "bookmarks.menu" }, "items": [
@@ -51,6 +48,7 @@
       { "name": "Show", "items": [
         { "action": "view.menu", "size": "large", "label": "Views" },
         { "action": "map.open", "size": "large", "label": "Map" },
+        { "action": "group.toggle", "size": "large", "label": "Group\npane" },
         { "action": "preview.toggle", "size": "large", "label": "Preview", "tip": "P" },
         { "action": "preview.float", "label": "In window", "stack": true } ] } ] },
 

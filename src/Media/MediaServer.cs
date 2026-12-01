@@ -36,7 +36,7 @@ static partial class MediaServer
     public static string ThumbUrl(string path, int px, long changed) =>
         $"https://{WebFiles.Host}{Prefix}thumb?s={px}&k={changed}{Turned(path)}&p={Uri.EscapeDataString(path)}";
 
-    // A file turned (docs/plans/13-PLAN-rotate.md 3.8): its addresses change, so the browser does not show the old
+    // A file turned (docs/plans/executed/13-PLAN-rotate.md 3.8): its addresses change, so the browser does not show the old
     // picture from its cache (with its dates kept, its date says nothing).
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> turns = new(StringComparer.OrdinalIgnoreCase);
     public static void Bump(string path) => turns.AddOrUpdate(path, 1, (_, n) => n + 1);

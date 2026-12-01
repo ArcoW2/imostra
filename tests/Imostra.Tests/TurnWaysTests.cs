@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace Imostra.Tests;
 
-/// <summary>How each kind of file is turned (docs/plans/13-PLAN-rotate.md 3.11): the kind a file is, the way its row
+/// <summary>How each kind of file is turned (docs/plans/executed/13-PLAN-rotate.md 3.11): the kind a file is, the way its row
 /// allows, and each way done: the image, the orientation only, a sidecar.</summary>
 public class TurnWaysTests(ITestOutputHelper output)
 {
@@ -54,10 +54,9 @@ public class TurnWaysTests(ITestOutputHelper output)
         Assert.Equal(TurnWays.Way.Image, TurnWays.SetFor(TurnWays.JpegExif, new JsonObject()));
         Assert.Equal(TurnWays.Way.Sidecar, TurnWays.SetFor(TurnWays.Raw, new JsonObject()));
         Assert.Equal(TurnWays.Way.Orientation, TurnWays.SetFor(TurnWays.JpegExif, new JsonObject { ["turnJpegExif"] = "orientation" }));
-        // Not offered by its row (a RAW's image; a partial JPEG's image until the library): asked.
+        // Not offered by its row (a RAW's image): asked. A partial JPEG's image: its edge dropped (libjpeg-turbo).
         Assert.Equal(TurnWays.Way.Ask, TurnWays.SetFor(TurnWays.Raw, new JsonObject { ["turnRaw"] = "image" }));
-        Assert.Equal(TurnWays.Way.Ask, TurnWays.SetFor(TurnWays.JpegPartial, new JsonObject { ["turnJpegPartial"] = "image" }));
-        Assert.DoesNotContain(TurnWays.Way.Image, TurnWays.JpegPartial.Ways);
+        Assert.Equal(TurnWays.Way.Image, TurnWays.SetFor(TurnWays.JpegPartial, new JsonObject { ["turnJpegPartial"] = "image" }));
         Assert.DoesNotContain(TurnWays.Way.Orientation, TurnWays.Bmp.Ways);
     }
 

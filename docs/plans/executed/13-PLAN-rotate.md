@@ -1,10 +1,11 @@
 # Plan 13: Rotating and flipping pictures from the panes
 
-Status: partly executed; see Status.
+Status: executed; see As built.
 
 - 2026-11-29: draft.
 - 2026-11-29: partly executed: everything but Ask and Drop the edge for JPEGs with partial edge blocks.
 - 2026-11-30: partly executed: the rotation settings, the orientation only, the orientation in a sidecar, Ask every time.
+- 2026-12-01: executed.
 
 Builds on plan 11 (writing a file's properties through Windows' property system, keeping its dates:
 `src/Media/InfoEdit.cs`) and plan 01 (the media store and thumbnails, full screen, the preview).
@@ -56,19 +57,18 @@ once.
 | Orientation only | the orientation tag set and the pixels left, for JPEG (with or without EXIF), PNG, TIFF, RAW, HEIC | 3.11; 6.6 |
 | Orientation in a sidecar | any picture's orientation in name.xmp; Imostra showing every picture turned by its sidecar | 3.11; 6.6 |
 | Ask every time | one question per kind set to ask, before anything is turned, with its row's ways | 3.5; 3.11; 6.6 |
+| Partial edge blocks: Drop the edge | changing the image of a JPEG whose sides are not whole blocks: the partial blocks dropped, the rest turned losslessly, through libjpeg-turbo bundled with Imostra | 3.4; 3.5; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Partial edge blocks: Drop the edge | changing the image of a JPEG whose sides are not whole blocks: the partial blocks dropped, the rest turned losslessly | a lossless JPEG library (libjpeg-turbo) in Imostra: Windows cannot drop them | 3.4; 3.5; 6.2 |
 
 ## 3. Details
 
 ### 3.1 The ribbon
 
-- The Home tab has no Edit group yet: its groups are Clipboard, Organize, Open, Find, Go, Filter and Show
-  (`src/defaults/ribbon.json`). A group Edit comes after Organize: Rotate left and Rotate right stacked, Rotate 180
+- In the Home tab (`src/defaults/ribbon.json`) a group Edit comes after Organize: Rotate left and Rotate right stacked, Rotate 180
   under them, Flip horizontal and Flip vertical stacked, and Correct orientation. A ribbon of your own (Customize)
   gets them through the ribbon's change mode, as any button.
 - Icons in `src/web/frame/ribbonicons.js` (marked `Imostra:`), drawn as the others: a sheet with a curved arrow
@@ -137,13 +137,12 @@ once.
   file, the row **JPEG, sides not whole blocks** of the rotation settings (3.11) decides:
   - **Change the image**: the whole blocks are turned losslessly and the partial edge rows or columns are dropped (as
     `jpegtran -trim`: fewer than one block, at most 15 pixels, from one edge); never encoded again. The status line
-    names each file and what went. Until the library is in (3.4) this way is not offered at all: not in the
-    settings row and not in the Ask question, so nothing offers what would then be refused.
+    names each file and what went.
   - **Change the orientation** or **In a sidecar**: nothing is dropped, as for any JPEG (3.11).
   - **Ask every time** (proposed default): one question for all such files of the action, before any of them is
     turned, listing the files and why their image cannot be turned, with the row's ways as the settings row offers
-    them (so without Change the image until the library is in), Skip these and Cancel; once Change the image is
-    offered, each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from the right edge").
+    them, Skip these and Cancel, each file with how many pixels would go from which edge ("IMG_0012.jpg: 7 pixels from
+    the right edge").
     One question for all of them, not one per file: pictures turned together mostly come from one camera and share
     their size, so a question per file would ask the same thing many times.
 - The warning in each case says what goes and that the rest stays lossless; a trimmed picture is not turned back to
@@ -236,7 +235,7 @@ once.
   |---|---|---|---|---|---|---|
   | JPEG with EXIF | .jpg .jpeg .jpe .jfif with an EXIF block | yes | yes | yes | yes | Change the image |
   | JPEG without EXIF | the same, no EXIF block | yes | yes, an EXIF block added | yes | yes | Change the image |
-  | JPEG, sides not whole blocks | a JPEG of either row, for a turn that would move its partial edge blocks (3.5) | yes, the edge dropped, once the library is in (3.4); until then not offered | yes | yes | yes | Ask every time |
+  | JPEG, sides not whole blocks | a JPEG of either row, for a turn that would move its partial edge blocks (3.5) | yes, the edge dropped (3.4) | yes | yes | yes | Ask every time |
   | PNG | .png | yes | yes, in its eXIf chunk | yes | yes | Change the image |
   | TIFF | .tif .tiff | yes | yes | yes | yes | Change the image |
   | BMP | .bmp .dib | yes | no (no tag) | yes | yes | Change the image |
@@ -300,7 +299,7 @@ None.
   is left as it was. Written beside the file, put in its place by `File.Replace`; the dates set back as the setting
   infoKeepDates says (on by default).
 - Partial edge blocks: read from the JPEG's frame header (its colour sampling gives the block size); a turn that would
-  move them is refused with the reason. Drop the edge waits for the library, Ask for the rotation settings (Not yet built).
+  move them is refused with the reason, unless the edge is dropped (6.7).
 - PNG, TIFF, BMP: decoded, turned by WIC's flip-rotator, written with the same pixel format. Others: the orientation
   tag through the property system (plan 11's InfoEdit), whether Windows writes it for RAW and HEIC is
   [not yet checked] (no such file at hand); GIF refused.
@@ -377,3 +376,31 @@ None.
   picture of T1 1275 x 1920.
 - Not checked in the test copy: the Settings window's Rotating group drawn (its rows are tested to be in a group the
   window shows), the question in full screen, the partial row's question.
+
+### 6.7 Drop the edge
+
+- The library: libjpeg-turbo 3.2.1, `turbojpeg.dll` from its release `libjpeg-turbo-3.2.1-vc-x64.exe` (GitHub,
+  libjpeg-turbo/libjpeg-turbo; the installer's signature checked valid, signed by the project's maintainer), in
+  `src/lib/libjpeg-turbo` with its `LICENSE.md` and `README.ijg`. Copied next to the exe (outside the single file);
+  the licenses to `licenses\libjpeg-turbo` next to it. About lists it under Included, with the line its licenses ask
+  for ("This software is based in part on the work of the Independent JPEG Group") and where the licenses are.
+  `LosslessJpeg.Version` holds its version for About; a test keeps it equal to the dll's.
+- `src/Media/LosslessJpeg.cs`: TurboJPEG's `tj3Transform` through P/Invoke, the turn as its operation (the matrix
+  mapped to TJXOP_*), `TJXOPT_TRIM`; markers copied (its default); a warning counts as a failure. The orientation tag
+  set to normal in the result's EXIF block, two bytes in memory.
+- `Turn.Pixels`: a JPEG whose turn would move its partial edge blocks goes this way when its image is changed (the
+  partial row set to Change the image, or chosen in its question); Correct orientation still refuses it (3.7).
+  Checked as every turn: the result turned back (a perfect turn) must decode to the same pixels as the original cut
+  to the kept size (cut on whole blocks, without loss, by the same library), else the file is left as it was.
+- `Turn.EdgeDropped` names what goes, as the picture is shown now (a tag 6 picture's stored right edge is its bottom):
+  in the question per file, in the status line after ("E1.jpg: 9 pixels from the right edge dropped."), and as a note
+  in full screen.
+- The partial row offers Change the image ("Change the image, its edge dropped"); its default stays Ask every time.
+  In its question the orientation is the choice made beforehand, not the image: dropping pixels is never preselected.
+- Tests: unit (`TurnTests`): a 70 x 48 JPEG flipped vertically kept whole, flipped horizontally became 64 x 48 with its
+  corners right, its dates kept, no file left beside it; with tag 6, Rotate right named "6 pixels from the bottom
+  edge", came out 64 x 48 with the tag normal; with tag 3, Correct orientation refused and the file byte for byte the
+  same; the dll's version. In the test copy (D:\prive\_TestImg\edgetest, a 1001 x 667 JPEG), the partial row set to
+  Change the image: Rotate left gave 667 x 992 and the status line above.
+- Not checked in the test copy: the partial row's question (a host window; no input is sent to the desktop), the note
+  in full screen.

@@ -97,7 +97,7 @@ const RIBBON_ICONS = (() => {
     // Imostra: the map (docs/plans/executed/09-PLAN-map.md): a folded map.
     'map.open': ['Map', p('M1.5 3.5l4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5zM5.5 2v10.5M10.5 3.5V14')],
     'info.pane': ['Pane info', '<circle cx="8" cy="8" r="6.5"/>' + p('M8 7v4.5') + dot(8, 4.6)],
-    // Imostra: turning and flipping (docs/plans/13-PLAN-rotate.md 3.1): a sheet with a curved arrow, or with its mirror line.
+    // Imostra: turning and flipping (docs/plans/executed/13-PLAN-rotate.md 3.1): a sheet with a curved arrow, or with its mirror line.
     'rotate.left': ['Rotate left', '<rect x="5.5" y="5.5" width="8" height="9" rx="1"/>' + p('M2.5 8.5V5.5a3 3 0 0 1 3-3h3') + p('M7 1l1.8 1.5L7 4')],
     'rotate.right': ['Rotate right', '<rect x="2.5" y="5.5" width="8" height="9" rx="1"/>' + p('M13.5 8.5V5.5a3 3 0 0 0-3-3h-3') + p('M9 1L7.2 2.5 9 4')],
     'rotate.180': ['Rotate 180', '<rect x="4.5" y="6.5" width="7" height="8" rx="1"/>' + p('M3 5a5 4 0 0 1 10 0') + p('M11.4 3.4L13 5l1.6-1.6')],

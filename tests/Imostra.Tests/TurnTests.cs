@@ -6,7 +6,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-/// <summary>Turning and flipping without loss (docs/plans/13-PLAN-rotate.md 3.10): a picture's corners where the turn
+/// <summary>Turning and flipping without loss (docs/plans/executed/13-PLAN-rotate.md 3.10): a picture's corners where the turn
 /// puts them, its orientation tag normal after, its dates kept; a JPEG's partial edge blocks never moved.</summary>
 public class TurnTests
 {
@@ -119,21 +119,71 @@ public class TurnTests
     }
 
     [Fact]
-    public async Task PartialEdgeBlocksAreNeverMoved()
+    public async Task PartialEdgeBlocksAreDroppedOnlyWhenTheTurnWouldMoveThem()
     {
-        // 70 wide: its right edge has partial blocks; 48 high: whole blocks.
+        // 70 wide: its right edge has partial blocks (6 pixels past 64); 48 high: whole blocks.
         var path = Picture(70, 48);
         try
         {
             Assert.Equal((true, false), Turn.PartialEdges(path) is { } e ? (e.Right, e.Bottom) : (false, false));
-            var before = File.ReadAllBytes(path);
-            Assert.NotNull(await Sta(() => Turn.Do(path, Turn.How.FlipHorizontal, keepDates: true)));   // the right edge would go left
-            Assert.Equal(before, File.ReadAllBytes(path));
+            Assert.Null(await Sta(() => Turn.EdgeDropped(path, Turn.How.FlipVertical)));
             var error = await Sta(() => Turn.Do(path, Turn.How.FlipVertical, keepDates: true));       // the right edge stays right
             Assert.True(error is null, error);
             Assert.Equal("BYRG 70x48", Corners(path));
+            Assert.Equal("6 pixels from the right edge", await Sta(() => Turn.EdgeDropped(path, Turn.How.FlipHorizontal)));
+            var modified = File.GetLastWriteTimeUtc(path);
+            error = await Sta(() => Turn.Do(path, Turn.How.FlipHorizontal, keepDates: true));          // the right edge would go left
+            Assert.True(error is null, error);
+            Assert.Equal("YBGR 64x48", Corners(path));   // flipped both ways now, 6 pixels less wide
+            Assert.Null(Turn.PartialEdges(path));
+            Assert.Equal(modified, File.GetLastWriteTimeUtc(path));
+            Assert.Single(Directory.GetFiles(Path.GetDirectoryName(path)!));
         }
         finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public async Task CorrectOrientationNeverDropsAnEdge()
+    {
+        var path = Picture(70, 48);
+        try
+        {
+            // Tag 3: upright means turned 180, which would move the partial right edge.
+            Assert.Null(await Sta(() => InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = 3 }, keepDates: true)));
+            var before = File.ReadAllBytes(path);
+            Assert.NotNull(await Sta(() => Turn.Do(path, Turn.How.Correct, keepDates: true)));
+            Assert.Equal(before, File.ReadAllBytes(path));
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public async Task AnEdgeDroppedFromATurnedPictureIsNamedAsShownAndItsTagMadeNormal()
+    {
+        // Tag 6: the stored right edge is shown at the bottom. Rotate right from there: the stored picture turned 180, so
+        // its partial right edge would move and goes, named as the bottom edge.
+        var path = Picture(70, 48);
+        try
+        {
+            Assert.Null(await Sta(() => InfoEdit.Write(path, new JsonObject { ["System.Photo.Orientation"] = 6 }, keepDates: true)));
+            Assert.Equal("6 pixels from the bottom edge", await Sta(() => Turn.EdgeDropped(path, Turn.How.Right)));
+            var error = await Sta(() => Turn.Do(path, Turn.How.Right, keepDates: true, TurnWays.Way.Image));
+            Assert.True(error is null, error);
+            Assert.Equal("YBGR 64x48", Corners(path));
+            var read = await Sta(() => InfoEdit.Read(path));
+            var tag = read["groups"]!.AsArray().SelectMany(g => g!["fields"]!.AsArray()).OfType<JsonObject>()
+                .FirstOrDefault(f => f["name"]!.GetValue<string>() == "System.Photo.Orientation")?["value"]?.GetValue<double>();
+            Assert.True(tag is null or 1, $"tag {tag}");
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
+    }
+
+    [Fact]
+    public void TheBundledLibraryIsTheVersionAboutShows()
+    {
+        var dll = Path.Combine(AppContext.BaseDirectory, "turbojpeg.dll");
+        Assert.True(File.Exists(dll), dll);
+        Assert.Equal(LosslessJpeg.Version, System.Diagnostics.FileVersionInfo.GetVersionInfo(dll).ProductVersion);
     }
 
     [Fact]

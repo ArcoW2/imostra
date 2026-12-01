@@ -814,7 +814,7 @@ addEventListener('keydown', e => {
   else previewPlayPause();
 });
 
-// ---------- Turning and flipping (docs/plans/13-PLAN-rotate.md) ----------
+// ---------- Turning and flipping (docs/plans/executed/13-PLAN-rotate.md) ----------
 
 // The pictures an action works on: the active pane's selected items (the focused one when none is selected), only
 // pictures (no folders, no videos).
@@ -836,6 +836,8 @@ async function turnSelected(action) {
   if (m.error) return status(m.error, true);
   if (m.cancelled) return status('Turning cancelled: nothing turned.');
   status([done ? `Turned ${done} picture${done > 1 ? 's' : ''}.` : '', m.skipped ? `${m.skipped} skipped.` : '',
+    // A JPEG whose partial edge blocks were dropped (docs/plans/executed/13-PLAN-rotate.md 3.5): each named with what went.
+    ...(m.trimmed ?? []).map(t => `${name(t.id)}: ${t.dropped} dropped.`),
     ...refused.map(r => `${name(r.id)}: ${r.error}`)].filter(Boolean).join(' '), refused.length > 0);
 }
 

@@ -12,7 +12,7 @@ const SETTING_TABS = [
   ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
-  ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/13-PLAN-rotate.md 3.11
+  ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11
 ];
 
 const SETTING_ROWS = [
@@ -109,11 +109,11 @@ const SETTING_ROWS = [
     hint: 'A shot taken at most this long after the one before, by the same camera, is in its burst; a longer gap starts a new one. For pictures that keep the fraction of a second they were taken.' },
   { tab: 'Media', group: 'Files', name: 'burstSameSecond', kind: 'toggle', title: 'Shots in the same second as one burst',
     hint: 'For pictures that keep only the whole second they were taken: the shots of one camera in the same second are one burst. Off: such pictures are never in a burst.' },
-  // Imostra: where a RAW's changes go (docs/plans/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
+  // Imostra: where a RAW's changes go (docs/plans/executed/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
   { tab: 'Media', group: 'Files', name: 'rawChanges', kind: 'choice', title: 'RAW changes',
     options: [['xmp', 'In a .xmp sidecar'], ['raw', 'In the RAW itself']],
     hint: "Where a RAW's information goes (title, description, tags, authors, copyright, rating, GPS). A sidecar: name.xmp beside it, as RAW editors keep it; Imostra shows it, Explorer does not. The RAW itself: Windows writes no RAW, so such a change is refused. Its orientation: Media > Rotating, RAW." },
-  // Imostra: how each kind of file is turned (docs/plans/13-PLAN-rotate.md 3.11; TurnWays.cs).
+  // Imostra: how each kind of file is turned (docs/plans/executed/13-PLAN-rotate.md 3.11; TurnWays.cs).
   { tab: 'Media', group: 'Rotating', name: 'turnJpegExif', kind: 'choice', title: 'JPEG with EXIF (.jpg .jpeg .jpe .jfif)',
     options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
     hint: "A JPEG (.jpg, .jpeg, .jpe, .jfif) with an EXIF block. The image: its compressed blocks turned, nothing lost, every program shows it turned. The orientation: only its orientation tag; Imostra, Explorer and browsers show it turned, programs that ignore the tag do not. A sidecar: name.xmp beside it, the file untouched; only Imostra shows it turned." },
@@ -121,8 +121,8 @@ const SETTING_ROWS = [
     options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
     hint: "A JPEG (.jpg, .jpeg, .jpe, .jfif) without an EXIF block. The orientation: an EXIF block with the orientation tag added, where Windows writes it." },
   { tab: 'Media', group: 'Rotating', name: 'turnJpegPartial', kind: 'choice', title: 'JPEG, sides not whole blocks',
-    options: [['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
-    hint: "A JPEG whose width or height is not a whole number of its 8- or 16-pixel blocks, for a turn that would move its partial edge blocks: its image cannot be turned without loss, so only the orientation or a sidecar. A turn that leaves those blocks in place goes as the JPEG rows say." },
+    options: [['image', 'Change the image, its edge dropped'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
+    hint: "A JPEG whose width or height is not a whole number of its 8- or 16-pixel blocks, for a turn that would move its partial edge blocks. The image: those partial blocks dropped (fewer than one block, at most 15 pixels, from an edge; gone for good), the rest turned without loss. The orientation or a sidecar: nothing dropped. A turn that leaves those blocks in place goes as the JPEG rows say." },
   { tab: 'Media', group: 'Rotating', name: 'turnPng', kind: 'choice', title: 'PNG (.png)',
     options: [['image', 'Change the image (its pixels, without loss)'], ['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
     hint: "A PNG (.png). The image: the same pixels, turned. The orientation: in its EXIF chunk, where Windows writes it." },

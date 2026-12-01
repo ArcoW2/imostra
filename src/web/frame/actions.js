@@ -237,7 +237,7 @@ action('preview.nextViewer', { title: 'Next viewer', hint: "the preview's file i
 const ownPreview = info =>layout.followers(activePane ?? '').some(f => f.kind === 'preview' && !!f.info === info);
 action('preview.pane', { title: 'Pane preview', hint: 'a preview of the active pane only: its child, following its focused item', group: 'view',
   enabled: () => !!activeView() && !(activeView() instanceof PreviewView), checked: () => ownPreview(false), run: () => togglePanePreview(activePane, false) });
-// Imostra: turning and flipping the selected pictures without loss (docs/plans/13-PLAN-rotate.md; media.js turnSelected).
+// Imostra: turning and flipping the selected pictures without loss (docs/plans/executed/13-PLAN-rotate.md; media.js turnSelected).
 for (const [name, title, hint] of [
   ['rotate.left', 'Rotate left', 'the selected pictures a quarter turn to the left, without loss (a JPEG in its blocks); the dates kept'],
   ['rotate.right', 'Rotate right', 'the selected pictures a quarter turn to the right, without loss; the dates kept'],

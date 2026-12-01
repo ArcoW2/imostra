@@ -5,10 +5,11 @@ using static Imostra.Media.Wic;
 namespace Imostra.Media;
 
 /// <summary>
-/// Pictures turned and flipped without loss (docs/plans/13-PLAN-rotate.md): the picture made upright as its orientation
+/// Pictures turned and flipped without loss (docs/plans/executed/13-PLAN-rotate.md): the picture made upright as its orientation
 /// tag says, then turned as asked, the tag set to normal. A JPEG through WIC's encoder turning its compressed blocks
 /// (BitmapTransform), checked by turning the result back and comparing its pixels with the original's before it takes
-/// the file's place; a turn that would move a JPEG's partial edge blocks is refused. PNG, TIFF, BMP: the same pixels
+/// the file's place; a turn that would move a JPEG's partial edge blocks drops them through libjpeg-turbo (LosslessJpeg),
+/// checked the same way (Correct orientation refuses it). PNG, TIFF, BMP: the same pixels
 /// written again. RAW, HEIC and the like: only the orientation tag (their pixels are never touched). The files' dates
 /// kept. Run on an STA thread.
 /// </summary>
@@ -79,7 +80,7 @@ static class Turn
         return Do(path, how, keepDates, way);
     }
 
-    /// <summary>Turns one file the given way (docs/plans/13-PLAN-rotate.md 3.11); null when done, else why not. Correct
+    /// <summary>Turns one file the given way (docs/plans/executed/13-PLAN-rotate.md 3.11); null when done, else why not. Correct
     /// orientation always turns the image.</summary>
     public static string? Do(string path, How how, bool keepDates, TurnWays.Way way)
     {
@@ -107,7 +108,9 @@ static class Turn
                         : "its pixels are not turned (only a JPEG, PNG, TIFF or BMP)";
                 var total = Of(how) * Upright(current);
                 if (total == M.I && tag == 1 && side is null or 1) return how == How.Correct ? null : "nothing to turn";
-                error = Pixels(path, total, jpeg: ext is not (".png" or ".tif" or ".tiff" or ".bmp" or ".dib"));
+                // A JPEG's partial edge blocks that this turn would move are dropped (the partial row's Change the image,
+                // 3.5); Correct orientation refuses that (3.7).
+                error = Pixels(path, total, jpeg: ext is not (".png" or ".tif" or ".tiff" or ".bmp" or ".dib"), dropEdge: how != How.Correct);
                 // The pixels stand as meant now: a sidecar's orientation normal too.
                 if (error is null && side is not null and not 1) error = RawOrientation.ToSidecar(path, 1);
                 break;
@@ -155,8 +158,25 @@ static class Turn
     {
         if (PartialEdges(path) is not { } edges) return false;
         var m = Of(how) * Upright(RawOrientation.FromSidecar(path) ?? Orientation(path));
-        static bool Stays((int X, int Y) d) => d is (1, 0) or (0, 1);
         return edges.Right && !Stays(m.Of(1, 0)) || edges.Bottom && !Stays(m.Of(0, 1));
+    }
+
+    // A partial edge stays where it is (right or bottom) after a turn that sends it this way.
+    static bool Stays((int X, int Y) d) => d is (1, 0) or (0, 1);
+
+    /// <summary>What changing this JPEG's image for this turn drops (3.5), the edges named as the picture is shown now:
+    /// "7 pixels from the right edge"; null when nothing.</summary>
+    internal static string? EdgeDropped(string path, How how)
+    {
+        if (how == How.Correct || Frame(path) is not { } f) return null;
+        var shown = Upright(RawOrientation.FromSidecar(path) ?? Orientation(path));
+        var m = Of(how) * shown;
+        static string Edge((int X, int Y) d) => d switch { (1, 0) => "right", (-1, 0) => "left", (0, 1) => "bottom", _ => "top" };
+        static string Pixels(int n) => n == 1 ? "1 pixel" : $"{n} pixels";
+        var parts = new List<string>();
+        if (f.W % f.BlockW != 0 && !Stays(m.Of(1, 0))) parts.Add($"{Pixels(f.W % f.BlockW)} from the {Edge(shown.Of(1, 0))} edge");
+        if (f.H % f.BlockH != 0 && !Stays(m.Of(0, 1))) parts.Add($"{Pixels(f.H % f.BlockH)} from the {Edge(shown.Of(0, 1))} edge");
+        return parts.Count == 0 ? null : string.Join(" and ", parts);
     }
 
     static int Orientation(string path)
@@ -169,15 +189,16 @@ static class Turn
 
     // The pixels turned: a JPEG in its compressed blocks (WIC's encoder), the others decoded and written again with the
     // same pixel format. Written beside the file, checked, then put in its place.
-    static string? Pixels(string path, M m, bool jpeg)
+    static string? Pixels(string path, M m, bool jpeg, bool dropEdge)
     {
         var options = WicOptions(m);
+        var moves = false;
         if (jpeg && PartialEdges(path) is { } edges)
         {
             // The right or bottom edge has partial blocks: they cannot be moved losslessly; the turn is perfect only when
             // those edges stay at the right or bottom (3.5).
-            static bool Stays((int X, int Y) d) => d is (1, 0) or (0, 1);
-            if (edges.Right && !Stays(m.Of(1, 0)) || edges.Bottom && !Stays(m.Of(0, 1)))
+            moves = edges.Right && !Stays(m.Of(1, 0)) || edges.Bottom && !Stays(m.Of(0, 1));
+            if (moves && !dropEdge)
                 return $"its {(edges.Right ? "width" : "height")} is not a whole number of {(edges.Right ? edges.BlockW : edges.BlockH)}-pixel blocks: this turn cannot be done without loss";
         }
         var dir = Path.GetDirectoryName(path)!;
@@ -186,6 +207,13 @@ static class Turn
         var factory = (IWICImagingFactory)new WICImagingFactory();
         try
         {
+            if (moves)
+            {
+                if (DropEdge(factory, path, m, temp, check) is { } dropFailed) return dropFailed;
+                File.SetAttributes(temp, File.GetAttributes(path));
+                File.Replace(temp, path, null, ignoreMetadataErrors: true);
+                return null;
+            }
             // A turn and a flip together (orientations 5 and 7) in two steps, each lossless; WIC's both at once is not.
             int[] Steps(int o) => (o & 3) != 0 && (o & 24) != 0 ? [o & 3, o & 24] : [o];
             if (Run(factory, path, temp, Steps(options), jpeg) is { } failed) return failed;
@@ -215,6 +243,32 @@ static class Turn
             return Write(factory, from, between, steps[0], jpeg) ?? Write(factory, between, to, steps[1], jpeg);
         }
         finally { TryDelete(between); }
+    }
+
+    // A JPEG whose turn would move its partial edge blocks, into `to`: libjpeg-turbo turns its blocks and drops those
+    // (3.5), the orientation tag set to normal. Checked as every turn: the result turned back must decode to the
+    // original's pixels cut to what is kept (both cut on whole blocks, without loss).
+    static string? DropEdge(IWICImagingFactory factory, string path, M m, string to, string check)
+    {
+        var original = File.ReadAllBytes(path);
+        var (turned, error) = LosslessJpeg.Turned(original, m, trim: true);
+        if (turned is null) return error;
+        LosslessJpeg.SetNormal(turned);
+        var (back, backError) = LosslessJpeg.Turned(turned, Inverse(m), trim: false);
+        if (back is null) return $"the turn could not be checked: {backError}";
+        if (Frame(new MemoryStream(back)) is not { } kept) return "the turn could not be checked: its result has no frame";
+        var (cut, cutError) = LosslessJpeg.Cropped(original, kept.W, kept.H);
+        if (cut is null) return $"the turn could not be checked: {cutError}";
+        var keptFile = check + ".kept";
+        try
+        {
+            File.WriteAllBytes(check, back);
+            File.WriteAllBytes(keptFile, cut);
+            if (!SamePixels(factory, keptFile, check)) return "its edge could not be dropped without changing the rest; the file is left as it is";
+            File.WriteAllBytes(to, turned);
+            return null;
+        }
+        finally { TryDelete(keptFile); }
     }
 
     internal static M Inverse(M m) { for (var k = 1; k < 8; k++) if (m.Pow(k) * m == M.I) return m.Pow(k); return M.I; }
@@ -301,10 +355,20 @@ static class Turn
 
     // A JPEG's block size (8 or 16 by its colour sampling) and whether its right or bottom edge has partial blocks:
     // from its frame header (SOF), read only.
-    internal static (bool Right, bool Bottom, int BlockW, int BlockH)? PartialEdges(string path)
+    internal static (bool Right, bool Bottom, int BlockW, int BlockH)? PartialEdges(string path) =>
+        Frame(path) is { } f && (f.W % f.BlockW != 0 || f.H % f.BlockH != 0)
+            ? (f.W % f.BlockW != 0, f.H % f.BlockH != 0, f.BlockW, f.BlockH) : null;
+
+    static (int W, int H, int BlockW, int BlockH)? Frame(string path)
     {
         using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var r = new BinaryReader(f);
+        return Frame(f);
+    }
+
+    // A JPEG's size and block size, from its frame header (SOF).
+    static (int W, int H, int BlockW, int BlockH)? Frame(Stream f)
+    {
+        using var r = new BinaryReader(f, System.Text.Encoding.ASCII, leaveOpen: true);
         if (r.ReadByte() != 0xFF || r.ReadByte() != 0xD8) return null;
         while (f.Position < f.Length - 4)
         {
@@ -327,8 +391,7 @@ static class Turn
                     maxV = Math.Max(maxV, s & 15);
                     r.ReadByte();
                 }
-                int bw = 8 * maxH, bh = 8 * maxV;
-                return w % bw != 0 || h % bh != 0 ? (w % bw != 0, h % bh != 0, bw, bh) : null;
+                return (w, h, 8 * maxH, 8 * maxV);
             }
             f.Seek(length - 2, SeekOrigin.Current);
         }

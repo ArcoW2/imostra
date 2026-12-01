@@ -33,6 +33,11 @@
          served from the same place in the page, so the frame's files keep their names and paths. -->
     <EmbeddedResource Include="web\frame\**" LogicalName="web\%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="web\**" Exclude="web\frame\**" LogicalName="web\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- libjpeg-turbo's TurboJPEG library (3.2.1, from its signed release libjpeg-turbo-3.2.1-vc-x64.exe) for lossless
+         JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4): next to the exe, native, so outside the single file; its licenses
+         in licenses\libjpeg-turbo. -->
+    <Content Include="lib\libjpeg-turbo\turbojpeg.dll" Link="turbojpeg.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="lib\libjpeg-turbo\LICENSE.md;lib\libjpeg-turbo\README.ijg" Link="licenses\libjpeg-turbo\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="Imostra.Tests" />
     <InternalsVisibleTo Include="measure-reading" />
     <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />

@@ -5,7 +5,7 @@ using static Imostra.Media.Wic;
 namespace Imostra.Media;
 
 /// <summary>
-/// How each kind of file is turned (docs/plans/13-PLAN-rotate.md 3.11, Settings > Media, Rotating): per kind a way, from
+/// How each kind of file is turned (docs/plans/executed/13-PLAN-rotate.md 3.11, Settings > Media, Rotating): per kind a way, from
 /// the ways that kind can be turned without loss: its image (the pixels, Turn's lossless routes), its orientation tag
 /// only, the orientation in a .xmp sidecar beside it, or ask every time. Run on an STA thread.
 /// </summary>
@@ -17,11 +17,11 @@ static class TurnWays
     /// asked), its default.</summary>
     public sealed record Kind(string Setting, string Name, Way[] Ways, Way Default);
 
-    // The rows of Settings > Media, Rotating, in their order. A JPEG whose sides are not whole blocks cannot have its image
-    // turned without loss until a library can drop the edge (3.4, 3.5): not offered.
+    // The rows of Settings > Media, Rotating, in their order. A JPEG whose sides are not whole blocks: changing its image
+    // drops the partial edge blocks the turn would move (3.4, 3.5).
     public static readonly Kind JpegExif = new("turnJpegExif", "JPEG with EXIF", [Way.Image, Way.Orientation, Way.Sidecar], Way.Image);
     public static readonly Kind JpegNoExif = new("turnJpegNoExif", "JPEG without EXIF", [Way.Image, Way.Orientation, Way.Sidecar], Way.Image);
-    public static readonly Kind JpegPartial = new("turnJpegPartial", "JPEG whose sides are not whole blocks", [Way.Orientation, Way.Sidecar], Way.Ask);
+    public static readonly Kind JpegPartial = new("turnJpegPartial", "JPEG whose sides are not whole blocks", [Way.Image, Way.Orientation, Way.Sidecar], Way.Ask);
     public static readonly Kind Png = new("turnPng", "PNG", [Way.Image, Way.Orientation, Way.Sidecar], Way.Image);
     public static readonly Kind Tiff = new("turnTiff", "TIFF", [Way.Image, Way.Orientation, Way.Sidecar], Way.Image);
     public static readonly Kind Bmp = new("turnBmp", "BMP", [Way.Image, Way.Sidecar], Way.Image);

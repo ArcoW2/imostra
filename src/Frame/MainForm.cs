@@ -359,6 +359,8 @@ sealed class MainForm : Form
                     ["dotnet"] = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                     ["webView2"] = web.CoreWebView2.Environment.BrowserVersionString,
                     ["webView2Sdk"] = typeof(Microsoft.Web.WebView2.Core.CoreWebView2).Assembly.GetName().Version!.ToString(),
+                    // Imostra: libjpeg-turbo, for lossless JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4).
+                    ["libjpegTurbo"] = Imostra.Media.LosslessJpeg.Version,
                 });
                 break;
             }
