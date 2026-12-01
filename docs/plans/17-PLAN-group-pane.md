@@ -86,7 +86,9 @@ It always follows the focus: there are no fixed copies of it.
 - **Ctrl+G**: opens and closes the Group pane, as Alt+P the preview (free in `src/defaults/keys.json`: checked). An
   item "Group pane" in the ribbon's View > Preview group beside Preview and Info, and a large one in Home > Show
   beside Map. Home has no Open group: Open only opened or closed a tree item, Select all is Ctrl+A, and Properties is
-  on an item's right-click menu; their actions stay, for keys and a ribbon of your own.
+  on an item's right-click menu; their actions stay, for keys and a ribbon of your own. Home ends with a group New,
+  as Foldex's (its ribbon.json, ffd0a90): tab and Child; Child is `pane.newChild`, so on a pane of pictures it opens
+  the Group pane.
 - **Show individual images** (a stack's menu, `stack.individual`): a plan 12 child pane that follows the pane and is
   not pinned: that one, as now; else the Group pane, opened when closed, made active.
 - **The pane's own menu, New child pane > At the right / Below**: a child pane of that pane only, as plan 12 built it,

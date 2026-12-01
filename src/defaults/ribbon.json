@@ -50,7 +50,10 @@
         { "action": "map.open", "size": "large", "label": "Map" },
         { "action": "group.toggle", "size": "large", "label": "Group\npane" },
         { "action": "preview.toggle", "size": "large", "label": "Preview", "tip": "P" },
-        { "action": "preview.float", "label": "In window", "stack": true } ] } ] },
+        { "action": "preview.float", "label": "In window", "stack": true } ] },
+      { "name": "New", "items": [
+        { "action": "pane.newTab", "label": "tab" },
+        { "action": "pane.newChild", "params": ["right"], "label": "Child", "stack": true } ] } ] },
 
     { "name": "View", "groups": [
       { "name": "Panes", "items": [
