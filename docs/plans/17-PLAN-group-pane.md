@@ -139,6 +139,10 @@ None.
   child of that pane. Show individual images: a child that follows the pane as before, else the Group pane.
 - Coming back: `closePane` is wrapped to keep where it was in `paneHomes.groupPane`, floating or docked; the first time
   it docks at the right of the active pane.
+- A pane in a page of its own tells its new focus before its stand-in in the window knows the item, so after Back or
+  Forward a focused folder was not recognised and the Group pane stayed. It follows again on each sync of the active
+  pane (`pagedReceive` wrapped, once all scripts are loaded). Tested in the test copy from inside the pane's page: Back
+  left it behind before the fix and moved it after; Forward brought it back to the picture's group.
 - After a rename or move it follows as plan 12's child does (the `fileOp` hook walks every pane at a group's location).
 
 ### 6.2 Tests
