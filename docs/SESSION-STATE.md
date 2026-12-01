@@ -1,24 +1,23 @@
 # Session state (where the last session stopped)
 
-Read this when the user says "Continue". Saved 2026-11-30 (after plan 15, merged into main). Update or delete it when the work below moves on.
+Read this when the user says "Continue". Saved 2026-11-30 (after plans 05 and 17). Update or delete it when the work below moves on.
 
 ## Branches
 
-- main (pushed) is at cc610fb: every branch so far merged into it (fast-forward from build/plan-15), 2026-11-30.
-- `build/plan-13b`: plan 13 left with Drop the edge, waiting for the libjpeg-turbo decision (never answered).
-- `build/plan-05`: plan 05's open questions answered and the ribbon laid out (part "Ribbon first" built); the rest
-  of plan 05 not built.
-- `build/plan-15` (pushed): plan 15 executed (docs/plans/executed/15-PLAN-rename-dialog.md): the Rename dialog as
-  Search in, Search for, Replace with; token parts, case options, dollar tokens in either case, counters with a step,
-  Date found, a date's shift and base after `;`, a sidecar's date taken from its picture, the window resizable with
-  its size kept.
+- main (pushed) is at a5a4b34: build/rename-last merged (the Rename dialog's last settings; plan 17 drafted).
+- `build/plan-05b` (local, not pushed): plan 05 executed (docs/plans/executed/05-PLAN-frame-trim.md): macros, bars,
+  search, filter sets, preview plugins, folder sizes, elevation, profiles taken out; the scrap pane as a pane of
+  pictures with its group mark. A commit per part.
+- `build/plan-17` (local, from build/plan-05b, not pushed): plan 17 built but for duplicate groups (waits for plan 03):
+  the Group pane (docs/plans/17-PLAN-group-pane.md).
+- Pushing was refused by the permission check in this session: push and merge wait for the user.
 
 ## Where the conversation stands
 
-- Plan 16 (docs/plans/16-PLAN-change-date-taken.md), changing the date taken by a shift or a base: drafted, waiting
-  on its open questions 1-5, not to be built before a go.
-- Next: plan 05's remaining parts in its order (macros first, then bars, search, the rest, the scrap pane as a pane
-  of pictures with its group mark), on a branch from main.
+- Plan 13: only Drop the edge is left; it needs libjpeg-turbo (a native library downloaded and bundled): asked of the
+  user, not answered yet.
+- Plan 16 (docs/plans/16-PLAN-change-date-taken.md): drafted, waiting on its open questions 1-5, not to be built
+  before a go.
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup

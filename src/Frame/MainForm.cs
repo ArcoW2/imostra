@@ -86,18 +86,12 @@ sealed class MainForm : Form
 
     string projectDisplay = "";
 
-    /// <summary>The title: Imostra, then the window's profile when it is not Default (docs/plans/executed/41-PLAN-profiles.md
-    /// 3.5) and its project: "Work/Project 1 - Imostra", "Project 1 - Imostra" in Default.</summary>
+    /// <summary>The title: its project, then Imostra: "Project 1 - Imostra" (Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the profile).</summary>
     public void ShowProject(string display)
     {
         projectDisplay = display;
-        var profile = AppHost.Profile == ProfileStore.Default ? "" : AppHost.ProfileName;
-        var what = profile.Length > 0 && display.Length > 0 ? $"{profile}/{display}" : profile + display;
-        Text = what.Length > 0 ? $"{what} - Imostra" : "Imostra";
+        Text = display.Length > 0 ? $"{display} - Imostra" : "Imostra";
     }
-
-    /// <summary>The profile renamed: the title again.</summary>
-    public void Retitle() => ShowProject(projectDisplay);
 
     void AddBrowser()
     {
@@ -404,15 +398,10 @@ sealed class MainForm : Form
                 {
                     app.Cache.Invalidate(msg["location"]!.GetValue<string>());
                     Shell.NetworkGuard.Forget(msg["location"]!.GetValue<string>());
-                    app.Sizes.Forget(msg["location"]!.GetValue<string>());   // its folder sizes too (plan 37 3.6)
                 }
                 await List(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
                     msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true, msg["tree"]?.GetValue<bool>() == true,
                     msg["path"]?.GetValue<bool>() == true);   // Imostra: the tree's path to a folder (docs/plans/executed/06-PLAN-reading-priorities.md 3.4)
-                break;
-            case "listElevated":
-                await ListElevated(msg["location"]!.GetValue<string>(), msg["req"]?.GetValue<int>() ?? 0,
-                    msg["channel"]?.GetValue<string>() ?? "", msg["foldersOnly"]?.GetValue<bool>() == true);
                 break;
             case "describe":
             {
@@ -476,8 +465,8 @@ sealed class MainForm : Form
             case "makeLink":
             {
                 // A link of a kind to `target` in `folder` (plan 31 3.2): named as the item unless a name is given; a name
-                // that is there: { exists, name } (the page asks for another); a symbolic link without developer mode:
-                // made by the elevated helper.
+                // that is there: { exists, name } (the page asks for another). A symbolic link without developer mode is
+                // refused (Imostra: removed the elevated helper, docs/plans/executed/05-PLAN-frame-trim.md 3.2).
                 var kind = msg["kind"]!.GetValue<string>();
                 var linkTarget = msg["target"]!.GetValue<string>();
                 var folder = msg["folder"]!.GetValue<string>();
@@ -489,11 +478,7 @@ sealed class MainForm : Form
                     break;
                 }
                 var error = await Task.Run(() => Links.Make(kind, linkTarget, link));
-                if (error == "elevate")
-                {
-                    var r = await app.Elevated.Ask(new JsonObject { ["op"] = "symlink", ["link"] = link, ["target"] = linkTarget });
-                    error = r["error"]?.GetValue<string>();
-                }
+                if (error == "elevate") error = "a symbolic link needs developer mode in Windows (Settings, System, For developers)";
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["error"] = error, ["made"] = error is null ? link : null });
                 break;
             }
@@ -507,22 +492,7 @@ sealed class MainForm : Form
                     ["kind"] = source?.Kind, ["path"] = source?.Path });
                 break;
             }
-            case "takeOwnership":
-            {
-                // The selected items' owner the user (plan 31 3.1), by the elevated helper.
-                var r = await app.Elevated.Ask(new JsonObject { ["op"] = "takeOwnership", ["paths"] = new JsonArray([.. ids.Select(i => (JsonNode)JsonValue.Create(i)!)]),
-                    ["recursive"] = msg["recursive"]?.GetValue<bool>() == true, ["sid"] = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value });
-                r["event"] = "answer";
-                r["req"] = msg["req"]?.DeepClone();
-                Post(r);
-                break;
-            }
-            case "helperEnd":
-                app.Elevated.End();
-                break;
-            case "helperState":
-                Post(new JsonObject { ["event"] = "helper", ["running"] = app.Elevated.Running });
-                break;
+            // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): takeOwnership, helperEnd, helperState.
             case "menuTexts":
             {
                 var (menu, error) = ShellMenu.Create(ids, false);
@@ -589,15 +559,10 @@ sealed class MainForm : Form
                 // Pasted onto a scrap (plan 06 3.5): the files on the clipboard become entries; nothing is copied.
                 await Entries(ShellClipboard.Take().Files, msg["req"]);
                 break;
-            case "search":
-                await Search(msg);
-                break;
             case "thumbs":
                 Thumbs(msg, ids);
                 break;
-            case "searchStop":
-                if (searches.Remove(msg["channel"]?.GetValue<string>() ?? "", out var stopping)) stopping.Cancel();
-                break;
+            // Imostra: removed search (search, searchStop, searchesSave).
             case "renameMany":
                 // The Rename dialog (plan 21 3.4): every item to its new name, as one operation.
                 app.FileOps.StartRenames(msg["renames"]!.AsArray().Select(r => (r![0]!.GetValue<string>(), r[1]!.GetValue<string>())).ToList(), Handle);
@@ -699,40 +664,7 @@ sealed class MainForm : Form
                     Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{RenamesFile.Name}: {ex.Message}" });
                 }
                 break;
-            case "searchesSave":
-                try { app.SaveSearches(msg["searches"]!); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{SearchesFile.Name}: {ex.Message}" });
-                }
-                break;
-            case "filtersSave":
-                // The kept filter sets changed (plan 32 3.4): filters.json, and every window gets them again.
-                try { app.SaveFilters(msg["filters"]!); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{FiltersFile.Name}: {ex.Message}" });
-                }
-                break;
-            case "macroHelp":
-            {
-                // The guide to the macro language (plan 34 3.9): shipped with the defaults, opened as Windows opens a .md.
-                var guide = Path.Combine(AppHost.DefaultsDir, MacrosFile.Folder, "README.md");
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(guide) { UseShellExecute = true }); }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or FileNotFoundException)
-                {
-                    Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"The macros' guide ({guide}): {ex.Message}" });
-                }
-                break;
-            }
-            case "macrosSave":
-                // The macros changed (plan 34 3.5): macros\macros.json, and every window gets them again.
-                try { app.SaveMacros(msg["macros"]); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "settingFailed", ["error"] = $"{MacrosFile.Name}: {ex.Message}" });
-                }
-                break;
+            // Imostra: removed filter sets (filtersSave).
             case "paste":
             {
                 var (onClipboard, move) = ShellClipboard.Take();
@@ -787,46 +719,7 @@ sealed class MainForm : Form
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["ok"] = ok });
                 break;
             }
-            case "macroRun":
-            {
-                // A macro's run (plan 34 3.3): started here; the answer once it ended when it waits.
-                var answer = await MacroRun.Run(MacroRun.Request.Of(msg), app.Elevated.Ask);
-                answer["event"] = "answer";
-                answer["req"] = msg["req"]?.DeepClone();
-                Post(answer);
-                break;
-            }
-            // A macro's administrator rights (docs/plans/executed/39-PLAN-elevated-macros.md 3.2, 3.4): asked (the helper started,
-            // or running already); while it runs, its file operations follow them; at its end, gone.
-            case "macroElevate":
-            {
-                var a = await app.Elevated.Ask(new JsonObject { ["op"] = "hello" });
-                if (a["error"] is null) app.FileOps.Rights = "elevated";
-                Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["error"] = a["error"]?.DeepClone() });
-                break;
-            }
-            case "macroRights":
-                app.FileOps.Rights = msg["rights"]?.GetValue<string>() ?? "";
-                break;
-            // copy / move <items> to <folder> (3.4): the answer once done; aborted (cancelled, or refused under never) or
-            // failed is the step's error.
-            case "macroFileOp":
-            {
-                var kind = msg["move"]?.GetValue<bool>() == true ? "move" : "copy";
-                var items = msg["items"]!.AsArray().Select(n => n!.GetValue<string>()).ToList();
-                var folder = msg["folder"]?.GetValue<string>() ?? "";
-                string? error = null;
-                if (!Path.IsPathFullyQualified(folder) || !Directory.Exists(folder)) error = $"{kind}: the folder \"{folder}\" is not there";
-                else if (items.FirstOrDefault(i => !Path.IsPathFullyQualified(i)) is { } part) error = $"{kind}: \"{part}\" is no full path";
-                else if (items.Count > 0)
-                {
-                    var op = app.FileOps.Start(kind, items, folder, Handle, false, null, msg["conflict"]?.GetValue<string>());
-                    await op.Completion.Task;
-                    error = op.Error is { } e ? $"{kind}: {e}" : op.Aborted ? $"{kind}: not done (cancelled, or refused)" : null;
-                }
-                Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["error"] = error });
-                break;
-            }
+            // Imostra: removed macros (macroRun, macroElevate, macroRights, macroFileOp).
             case "changedEntries":
             {
                 // The items of a cached folder that changed (FolderCache.Entries), for a pane to put in where they are.
@@ -839,38 +732,8 @@ sealed class MainForm : Form
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["whole"] = entries is null, ["entries"] = entries });
                 break;
             }
-            case "filterResults":
-            case "filterHolds":
-            {
-                // A pane's filter worked out here (plan 36 3.4, 3.7): what is known now, waited for a moment when it is
-                // not done; the page asks again until it is. A share that is down: nothing (it is not touched).
-                var r = new Shell.FilterJobs.Request(msg["location"]!.GetValue<string>(), msg["key"]?.GetValue<string>(),
-                    msg["filter"]!.GetValue<string>(), msg["run"]?.GetValue<string>() ?? "", msg["set"]!.DeepClone(),
-                    msg["kinds"] as JsonObject is { } kinds ? (JsonObject)kinds.DeepClone() : [],
-                    msg["props"] is JsonArray props ? [.. props.Select(p => p!.GetValue<string>())] : [],
-                    msg["git"]?.GetValue<bool>() == true, msg["now"]?.GetValue<long>() ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    msg["from"]?.GetValue<int>() ?? 0, (msg["startKB"]?.GetValue<long>() ?? 0) * 1024);
-                var reachable = Path.IsPathFullyQualified(r.Location) && await NetworkGuard.Reachable(r.Location);
-                var (results, done, next) = !reachable ? ([], true, 0)
-                    : msg["op"]!.GetValue<string>() == "filterHolds" ? await app.Filters.Holds(r, TimeSpan.FromMilliseconds(400))
-                    : await app.Filters.Results(r, TimeSpan.FromMilliseconds(400));
-                Post(new JsonObject { ["event"] = msg["op"]!.GetValue<string>(), ["req"] = msg["req"]?.DeepClone(), ["location"] = r.Location, ["results"] = results, ["done"] = done, ["next"] = next });
-                break;
-            }
-            case "filterForget":
-                app.Filters.Forget(msg["filter"]!.GetValue<string>());
-                break;
-            // Folder sizes (docs/plans/executed/37-PLAN-folder-sizes.md): folders to count (Ctrl+D, or the setting: `auto`), told as
-            // each is done (AppHost); the sizes known of folders shown, and which of them wait to be counted.
-            case "sizeFolders":
-                app.Sizes.Count(msg["folders"]!.AsArray().Select(n => n!.GetValue<string>()).ToList(), msg["auto"]?.GetValue<bool>() == true);
-                break;
-            case "folderSizes":
-            {
-                var (sizes, counting) = app.Sizes.Known(msg["folders"]!.AsArray().Select(n => n!.GetValue<string>()).ToList());
-                Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["sizes"] = sizes, ["counting"] = counting });
-                break;
-            }
+            // Imostra: removed filter sets (filterResults, filterHolds, filterForget).
+            // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): sizeFolders, folderSizes.
             case "git":
             {
                 var folder = msg["folder"]!.GetValue<string>();
@@ -900,21 +763,7 @@ sealed class MainForm : Form
                     Post(new JsonObject { ["event"] = "columnsFailed", ["error"] = ex.Message });
                 }
                 break;
-            case "barsSave":
-                // A bar changed in the window (plan 10 3.3): your bars.json, and every window draws the bars again.
-                try { app.SaveBars(msg["bars"]!); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "barsFailed", ["error"] = ex.Message });
-                }
-                break;
-            case "barsReset":
-                try { app.SaveBars(null); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Post(new JsonObject { ["event"] = "barsFailed", ["error"] = ex.Message });
-                }
-                break;
+            // Imostra: removed bars (barsSave, barsReset).
             case "ribbonSave":
             case "ribbonReset":
                 // The ribbon changed in the window (plan 19 3.5): your ribbon.json, and every window gets it again.
@@ -930,20 +779,7 @@ sealed class MainForm : Form
             case "projectCommand":
                 app.ProjectCommand(this, msg["kind"]!.GetValue<string>(), msg);
                 break;
-            // The Profiles menu (docs/plans/executed/41-PLAN-profiles.md 3.5): its list, a password before a change, a command.
-            case "profiles":
-                Post(new JsonObject { ["event"] = "profileList", ["list"] = AppHost.ProfileList() });
-                break;
-            case "profileUnlock":
-                Post(new JsonObject
-                {
-                    ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
-                    ["yes"] = app.ProfileUnlock(this, msg["profile"]!.GetValue<int>(), msg["always"]?.GetValue<bool>() == true),
-                });
-                break;
-            case "profileCommand":
-                app.ProfileCommand(this, msg["kind"]!.GetValue<string>(), msg);
-                break;
+            // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): profiles, profileUnlock, profileCommand.
             // What a Settings or Manage projects pane of this window asks of the host (PaneHosts; plan 14 3.7): the
             // answers back to that pane through this window's page.
             case "paneHost":
@@ -953,7 +789,6 @@ sealed class MainForm : Form
                 var asked = (JsonObject)msg["msg"]!.DeepClone();
                 var page = msg["page"]?.GetValue<string>();
                 if (page == "settings") PaneHosts.Settings(app, this, asked, Reply);
-                else if (page == "profiles") PaneHosts.Profiles(app, this, asked, Reply);
                 else PaneHosts.Projects(app, this, asked, Reply);
                 break;
             }
@@ -976,7 +811,7 @@ sealed class MainForm : Form
                 var path = msg["path"]!.GetValue<string>();
                 var pane = msg["pane"]?.GetValue<string>() ?? "";
                 // The viewers of the file (docs/plans/executed/33-PLAN-preview-plugins.md 3.1): Imostra's own, Windows' preview
-                // handler, LexPen's, the lister plugins that take it; the one asked for (`viewer`: the bar's drop-down),
+                // handler, LexPen's (Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2)); the one asked for (`viewer`: the bar's drop-down),
                 // else the one kept for its type (`kept`: the setting previewViewers), else the first. Without one, or
                 // when a native viewer fails (docs/plans/executed/04-PLAN-preview.md 3.1): text when the file looks like
                 // text, the picture Windows makes of it (its thumbnail handler: a PSD, ...), hex, and the properties
@@ -997,13 +832,11 @@ sealed class MainForm : Form
                 }
                 var reachable = await NetworkGuard.Reachable(path);
                 var viewers = new List<Shell.Viewers.Viewer>();
-                List<Shell.Lister> listers = [];
                 if (reachable && File.Exists(path))
                 {
-                    listers = await app.Listers.Known(msg["listers"]?.AsArray().Select(n => n?.GetValue<string>() ?? "") ?? []);
                     var windows = Shell.PreviewHost.HandlerFor(path);
                     var lexPen = windows is Guid clsid && Shell.LexPenHandler.Is(clsid);
-                    viewers = await Task.Run(() => Shell.Viewers.For(path, windows, lexPen, listers));
+                    viewers = await Task.Run(() => Shell.Viewers.For(path, windows, lexPen));
                     viewer = Shell.Viewers.Pick(viewers, msg["viewer"]?.GetValue<string>(), msg["kept"] as JsonObject, path);
                     foreach (var v in viewers) offered.Add(new JsonObject { ["id"] = v.Id, ["name"] = v.Name });
                 }
@@ -1027,17 +860,9 @@ sealed class MainForm : Form
                         web.Focus();
                         Post(new JsonObject { ["event"] = "previewEscape", ["pane"] = pane });
                     }
-                    if (viewer?.StartsWith(Shell.Viewers.ListerPrefix) == true
-                        && listers.FirstOrDefault(l => Shell.Viewers.ListerPrefix + l.Name == viewer) is { } lister)
-                    {
-                        void Stopped() => Post(new JsonObject { ["event"] = "previewStopped", ["pane"] = pane, ["path"] = path,
-                            ["text"] = $"The plugin {lister.Name} stopped (it crashed or did not answer)." });
-                        (handler, error) = await PreviewOf(pane).ShowLister(app.Listers, lister, path, area, Stopped, Escape);
-                        if (previewAsks.GetValueOrDefault(pane) != ask) break;
-                    }
-                    else (handler, error) = PreviewOf(pane).Show(path, area, Escape);
-                    // LexPen or a plugin that fails says why under the bar (another viewer one click away); Windows' as before.
-                    plugged = viewer is Shell.Viewers.LexPen || viewer?.StartsWith(Shell.Viewers.ListerPrefix) == true;
+                    (handler, error) = PreviewOf(pane).Show(path, area, Escape);
+                    // LexPen that fails says why under the bar (another viewer one click away); Windows' as before.
+                    plugged = viewer is Shell.Viewers.LexPen;
                     if (error is not null && reachable && File.Exists(path) && !plugged)
                     {
                         own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download, hex: false)));
@@ -1074,8 +899,7 @@ sealed class MainForm : Form
             {
                 // Everything Windows knows of an item, for the Info pane (Shell/FileDetails.cs), off this thread.
                 var path = msg["path"]!.GetValue<string>();
-                var counted = app.Sizes.Of(path);   // a folder's size when counted (plan 37)
-                var groups = await NetworkGuard.Reachable(path) ? await StaWorker.Once("fileInfo", () => Shell.FileDetails.Groups(path, counted)) : null;
+                var groups = await NetworkGuard.Reachable(path) ? await StaWorker.Once("fileInfo", () => Shell.FileDetails.Groups(path)) : null;
                 if (groups is not null) await Imostra.Media.Places.AddTo(groups, path);   // Imostra: the GPS place (plan 08 3.6)
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["groups"] = groups,
                     ["error"] = groups is null ? $"{NetworkGuard.Server(path)} is not reachable" : null });
@@ -1246,56 +1070,8 @@ sealed class MainForm : Form
         });
     }
 
-    // The search running per scrap (its channel); a new one on the same scrap or Stop ends it.
-    readonly Dictionary<string, CancellationTokenSource> searches = [];
-
-    // A search for a scrap (plan 06 3.4): what it finds in batches ("found"), then "searched" with the engine used.
-    async Task Search(JsonObject msg)
-    {
-        var channel = msg["channel"]?.GetValue<string>() ?? "";
-        if (searches.Remove(channel, out var before)) before.Cancel();
-        var cancel = searches[channel] = new CancellationTokenSource();
-        var options = FileSearch.Options.From(msg);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        string? error = null;
-        var (engine, count) = ("", 0);
-        try
-        {
-            (engine, count) = await StaWorker.Once("search", () => FileSearch.Run(options,
-                part => BeginInvoke(() => Post(new JsonObject { ["event"] = "found", ["channel"] = channel, ["entries"] = part })),
-                cancel.Token));
-        }
-        catch (ArgumentException ex) { error = ex.Message; }
-        if (searches.GetValueOrDefault(channel) == cancel) searches.Remove(channel);
-        BeginInvoke(() => Post(new JsonObject
-        {
-            ["event"] = "searched", ["channel"] = channel, ["engine"] = engine, ["count"] = count, ["error"] = error,
-            ["stopped"] = cancel.IsCancellationRequested, ["ms"] = clock.ElapsedMilliseconds,
-        }));
-    }
-
-    // A folder the user cannot read, listed by the elevated helper (UAC asks when it does not run yet); its icons are
-    // this process's own.
-    async Task ListElevated(string location, int req, string channel, bool foldersOnly)
-    {
-        var r = await app.Elevated.Ask(new JsonObject { ["op"] = "list", ["path"] = location });
-        if (foldersOnly && r["entries"] is JsonArray all)
-            r["entries"] = new JsonArray(all.Where(e => e!["folder"]!.GetValue<bool>()).Select(e => e!.DeepClone()).ToArray());
-        if (r["entries"] is JsonArray entries)
-            await app.ShellWork.Run(() =>
-            {
-                foreach (var e in entries)
-                    e!["icon"] = ShellIcons.Of(e["id"]!.GetValue<string>(), e["folder"]!.GetValue<bool>());
-                return 0;
-            });
-        r["event"] = "listed";
-        r["req"] = req;
-        r["channel"] = channel;
-        r["location"] = location;
-        r["name"] = Path.GetFileName(location);
-        r["elevated"] = true;
-        Post(r);
-    }
+    // Imostra: removed search (Search).
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): ListElevated.
 
     void ShowMenu(List<string> ids, Point screen, bool extended, bool own, bool item, string? bookmark, JsonObject? imostra = null, JsonArray? imostraOwn = null)
     {
@@ -1401,7 +1177,6 @@ sealed class MainForm : Form
             }
             items.Add(new ShellMenu.OwnItem("Create link", true, link));
         }
-        items.Add(Leaf("Take ownership...", "item.takeOwnership"));
         if (ids.Count == 1 && Directory.Exists(ids[0]) && ShellClipboard.Known is { } source)   // Imostra: as read last
             items.Add(Leaf($"Paste {Links.Words(source.Kind)} to {Path.GetFileName(source.Path.TrimEnd('\\')).Replace("&", "&&")}", "link.paste", ids[0]));
         return items;
@@ -1442,14 +1217,12 @@ sealed class MainForm : Form
             ["doubleClickTime"] = SystemInformation.DoubleClickTime,
             ["inFront"] = InFront(),
             ["project"] = app.ProjectInfo(this),
-            ["profile"] = AppHost.ProfileInfo(),
             ["ops"] = new JsonArray(app.FileOps.All.Select(o => (JsonNode)o.ToJson()).ToArray()),
             ["bookmarks"] = app.BookmarksJson(),
             ["run"] = AppHost.RunId,
-            // Plan 31: the clipboard's link source and whether the elevated helper runs, from the start.
+            // Plan 31: the clipboard's link source, from the start.
             // Imostra: as read last; a read under way tells it after (TellLinkSource).
             ["linkSource"] = ShellClipboard.Known is { } source ? new JsonObject { ["kind"] = source.Kind, ["path"] = source.Path } : null,
-            ["helper"] = app.Elevated.Running,
         };
         foreach (var (name, value) in files.ToList())
         {
@@ -1466,11 +1239,7 @@ sealed class MainForm : Form
         ["themes"] = ThemeFile.Load(AppHost.DataDir),
         ["keys"] = KeysFile.Load(AppHost.DataDir),
         ["ribbon"] = RibbonFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, RibbonFile.Name)),
-        ["bars"] = BarsFile.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, BarsFile.Name)),
         ["columnSets"] = AppHost.ColumnSets(),
-        ["searches"] = SearchesFile.Load(AppHost.DataDir),
-        ["filters"] = FiltersFile.Load(AppHost.DataDir),
-        ["macros"] = MacrosFile.Load(AppHost.DataDir),
         ["renames"] = RenamesFile.Load(AppHost.DataDir),
     };
 

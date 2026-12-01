@@ -107,8 +107,7 @@ action('item.selectAll', { title: 'Select all', group: 'items', enabled: () => a
 
 // ---------- Scraps and searching (docs/plans/executed/06-PLAN-search-and-scrap.md) ----------
 
-action('find', { title: 'Find files or folders', hint: 'a search whose results fill a scrap; in a scrap: a search in its items', group: 'scraps',
-  run: () => openFind() });
+// Imostra: removed search (Find; docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('scrap.new', { title: 'New scrap', hint: 'an empty scrap, docked at the right: drop files and folders on it', group: 'scraps',
   run: () => newScrap() });
 action('scrap.add', { title: 'Add to scrap', hint: 'the selected items into a scrap (the files stay where they are)', group: 'scraps',
@@ -118,10 +117,7 @@ action('scrap.add', { title: 'Add to scrap', hint: 'the selected items into a sc
   } });
 action('scrap.clear', { title: 'Clear scrap', hint: 'every item out of the scrap; the files stay', group: 'scraps',
   enabled: () => inScrap() && activeView().all.length > 0, run: () => activeView().clear() });
-action('scrap.searchAgain', { title: 'Search again', hint: "the scrap's search in the Find dialog, to change and run again", group: 'scraps',
-  enabled: () => inScrap() && !!layout.pane(activePane).search, run: () => openFind({ again: activeView() }) });
-action('scrap.stop', { title: 'Stop the search', group: 'scraps', enabled: () => inScrap() && activeView().searching,
-  run: () => activeView().stop() });
+// Imostra: removed search (a scrap's Search again, Stop the search).
 
 // ---------- Folders ----------
 
@@ -236,7 +232,7 @@ action('info.toggle', { title: 'Info', hint: 'a pane with everything known of th
 action('preview.float', { title: 'Preview in a window', hint: 'the focused item in a new floating preview window that keeps it; F3 again opens another, to compare; Esc there closes it',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView) && !!layout.state(activePane).focus,
   run: () => floatPreview() });
-action('preview.nextViewer', { title: 'Next viewer', hint: "the preview's file in the next viewer it has (Imostra, Windows, LexPen, a lister plugin), kept for its type as the bar's drop-down keeps it",
+action('preview.nextViewer', { title: 'Next viewer', hint: "the preview's file in the next viewer it has (Imostra, Windows, LexPen), kept for its type as the bar's drop-down keeps it",
   group: 'view', enabled: () => (previewTarget()?.viewers?.length ?? 0) > 1, run: () => previewTarget().nextViewer() });
 const ownPreview = info =>layout.followers(activePane ?? '').some(f => f.kind === 'preview' && !!f.info === info);
 action('preview.pane', { title: 'Pane preview', hint: 'a preview of the active pane only: its child, following its focused item', group: 'view',
@@ -256,6 +252,10 @@ action('bursts.toggle', { title: 'Group bursts', hint: 'in the active pane of pi
   group: 'view', enabled: () => isFolderList(activePane ?? ''), checked: () => !!activePane && showsBursts(activePane),
   run: () => setPaneBursts(activePane, !showsBursts(activePane)) });
 // Imostra: a stack's files in the child pane at the right (docs/plans/executed/12-PLAN-accompanying-images.md 3.6; media.js showIndividual).
+// Imostra: the Group pane (docs/plans/17-PLAN-group-pane.md 3.3; media.js): one list pane without a parent that shows the
+// group of the item focused in the active pane of pictures; opened and closed as the global preview.
+action('group.toggle', { title: 'Group pane', hint: "a pane showing the files of the picture focused in the active pane (its RAW, sidecars, a burst's shots), whichever pane or tab that is",
+  group: 'view', checked: () => !!groupPaneId(), run: () => toggleGroupPane() });
 action('stack.individual', { title: 'Show individual images', hint: "the focused picture's files (its RAW, sidecars, a burst's shots) in the child pane that follows it, one opened at the right when there is none",
   group: 'view', enabled: () => isFolderList(activePane ?? '') && !!layout.state(activePane)?.focus, run: () => showIndividual(activePane) });
 // Imostra: the Edit info pane (docs/plans/executed/11-PLAN-fullscreen-info-panel.md 3.12; media.js EditInfoView).
@@ -266,57 +266,16 @@ action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane
 action('hidden.toggle', { title: 'Hidden items', hint: 'hidden and system files and folders in the active pane (its own choice; the setting is for the others)',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView),
   checked: () => !!activePane && showsHidden(activePane), run: () => setPaneHidden(activePane, !showsHidden(activePane)) });
-// Filter sets (docs/plans/executed/32-PLAN-filter-sets.md 3.7, 3.8).
-const filterable = () => !!activePane && !!views.get(activePane) && !(views.get(activePane) instanceof PreviewView) && !(views.get(activePane) instanceof PageView);
-action('pane.filter', { title: 'Filter...', hint: 'the active pane\'s filter set, in Manage filters: lines on any column, and / or, brackets', group: 'view',
-  enabled: filterable, run: () => openManageFilters(activePane) });
-const filtersMenu = () => [
-  { label: 'None', checked: !paneFilterSet(activePane), enabled: filterable(), run: () => setPaneFilter(activePane, null) },
-  ...(filterSets.temp?.lines?.length ? [{ label: '(temp)', checked: !!paneFilterSet(activePane)?.temp, enabled: filterable(),
-    run: () => setPaneFilter(activePane, { temp: true, lines: filterSets.temp.lines }) }] : []),
-  ...filterSets.sets.map(s => ({ label: s.name, key: s.key ?? '', checked: paneFilterSet(activePane)?.name === s.name, enabled: filterable(),
-    run: () => setPaneFilter(activePane, { name: s.name, lines: s.lines }) })),
-  '-', { label: 'Manage filters...', run: () => openManageFilters(filterable() ? activePane : null) }];
-action('filters.list', { title: 'Filters', hint: 'the kept filter sets: one chosen filters the active pane', group: 'view',
-  dropDownOnly: true, dropDown: () => filtersMenu(), run: () => {
-    const r = (views.get(activePane)?.body ?? document.body).getBoundingClientRect();
-    openMenu(r.left, r.top, filtersMenu());
-  } });
-action('filters.manage', { title: 'Manage filters', hint: 'the kept filter sets: make, change, name, a key, the defaults for new panes', group: 'view',
-  run: () => openManageFilters(filterable() ? activePane : null) });
-// Esc in a pane: the search bar's filter emptied; without one, the pane's filter switched off (as Filter on or off does
-// when it is on), and on again by the next Esc when an Esc switched it off (escapedFilters: the panes whose filter it
-// did); a filter switched off another way stays off.
-const escapedFilters = new Set();
-action('filters.escape', { title: 'Clear the filter', hint: "the search bar's filter of the active pane emptied; with none, the pane's filter switched off; the next Esc on again",
-  group: 'view', enabled: () => {
-    if (!activePane) return false;
-    const set = paneFilterSet(activePane);
-    return paneSearch.has(activePane) || filterable() && !!set && (!set.off || escapedFilters.has(activePane));
-  },
+// Imostra: removed filter sets (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
+// Esc in a pane: the typed text that filters it emptied (search.js). Kept under its name, so Esc keeps its key and a
+// pane's page still hands Esc to the window (media.js: Esc twice closes the window).
+action('filters.escape', { title: 'Clear the filter', hint: "the typed text that filters the active pane emptied",
+  group: 'view', enabled: () => !!activePane && paneSearch.has(activePane),
   run: () => {
-    if (paneSearch.has(activePane)) {
-      // As the bar's own Esc: its text gone too (a bar with the keyboard keeps what it shows), the keyboard to the pane.
-      setSearch(activePane, '');
-      for (const box of searchBoxes()) box.value = '';
-      showSearch('');
-      return views.get(activePane)?.body.focus();
-    }
-    const set = paneFilterSet(activePane);
-    if (!set) return;
-    if (set.off) escapedFilters.delete(activePane);
-    else escapedFilters.add(activePane);
-    togglePaneFilter(activePane);
+    setSearch(activePane, '');
+    showSearch('');
+    return views.get(activePane)?.body.focus();
   } });
-action('filters.toggle', { title: 'Filter on or off', hint: 'the active pane\'s filter switched off (every item shown) or on again', group: 'view',
-  enabled: () => filterable() && !!paneFilterSet(activePane), checked: () => !!paneFilterSet(activePane) && !paneFilterSet(activePane).off,
-  run: () => {
-    escapedFilters.delete(activePane);   // switched by hand: Esc no longer switches it back on
-    togglePaneFilter(activePane);
-  } });
-// A kept set's key (Manage filters): that set on the active pane.
-action('filters.apply', { title: 'Filter by a kept set', group: 'view', enabled: params => filterable() && !!keptFilter(params[0]),
-  variantTitles: {}, run: params => { const s = keptFilter(params[0]); if (s) setPaneFilter(activePane, { name: s.name, lines: s.lines }); } });
 
 // ---------- Imostra ----------
 
@@ -358,9 +317,8 @@ action('palette', { title: 'All actions and keys', group: 'app', run: () => open
 // Imostra: the pictures on a map, full screen (docs/plans/executed/09-PLAN-map.md 3.6; the work in src/web/media.js).
 action('map.open', { title: 'Map', hint: 'the pictures of the active pane (its selected ones when several are selected) on a map, full screen',
   group: 'view', enabled: () => typeof mapOpenEnabled === 'function' && mapOpenEnabled(), run: () => mapOpenRun() });
-// Links and ownership (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.1, 3.2; app.js makeLinkTo): a link of a kind to the
-// focused item in another pane or on the clipboard; the clipboard's link source pasted; the selected items' owner the
-// user. A link is the file system's own; a shortcut (.lnk) is a file of its own: never called one the other.
+// Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.2; app.js makeLinkTo): a link of a kind to the
+// focused item in another pane or on the clipboard; the clipboard's link source pasted. A link is the file system's own; a shortcut (.lnk) is a file of its own: never called one the other.
 const LinkKinds = { symlink: 'Symbolic link', junction: 'Junction', hardlink: 'Hard link', shortcut: 'Shortcut (.lnk)' };
 action('link.create', { title: 'Create link', hint: 'a link to the focused item: in another pane (several: you choose), or on the clipboard for Paste link',
   group: 'items', enabled: params => !!focusedItem() && /^[A-Za-z]:\\|^\\\\/.test(focusedItem().id) && !focusedItem().up && !!LinkKinds[params[0]],
@@ -371,25 +329,8 @@ action('link.paste', { title: 'Paste link', hint: 'the link on the clipboard (Cr
   group: 'items', enabled: () => !!clipboardLink && !!(currentFolder()),
   get variantTitles() { return { '': typeof pasteLinkTitle === 'function' ? pasteLinkTitle() : 'Paste link' }; },
   run: params => pasteLink(params[0] ?? currentFolder()) });
-action('item.takeOwnership', { title: 'Take ownership', hint: 'the selected items owned by you (the elevated helper; Windows asks the first time)',
-  group: 'items', enabled: () => selectedIds().some(id => /^[A-Za-z]:\\|^\\\\/.test(id)), run: () => takeOwnership() });
-action('helper.end', { title: 'End administrator rights', hint: 'the elevated helper ended now: the next task that needs it asks Windows again',
-  group: 'app', enabled: () => helperRunning, run: () => post({ op: 'helperEnd' }) });
-// Macros (docs/plans/executed/34-PLAN-macros.md 3.7; macros.js): one run by its id (each macro a variant, so F1 lists them with
-// their folders and keys, and a ribbon button can be one), the Macros menu (the tree), Manage macros.
-action('macro.run', { title: 'Run a macro', group: 'app', enabled: params => typeof macroById === 'function' && !!macroById(params[0]),
-  run: params => runMacroById(params[0]) });
-Object.defineProperties(actions.get('macro.run'), {
-  variants: { get: () => typeof allMacros === 'function' ? allMacros().map(m => [m.id]) : [] },
-  variantTitles: { get: () => typeof allMacros === 'function' ? Object.fromEntries(allMacros().map(m => [m.id, `Macro: ${macroTitle(m)}`])) : {} },
-});
-action('macros.menu', { title: 'Macros', hint: 'every macro, in its folders; Manage macros', group: 'app',
-  dropDownOnly: true, dropDown: () => macrosMenu(), run: (params, ctx) => {
-    const r = (ctx.el ?? views.get(activePane)?.body ?? document.body).getBoundingClientRect();
-    openMenu(r.left, ctx.el ? r.bottom : r.top, macrosMenu());
-  } });
-action('macros.manage', { title: 'Manage macros', hint: 'the macros in their folders: new, edit, run, keys, icons', group: 'app',
-  run: () => openOnePane('macros') });
+// Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Take ownership, End administrator rights.
+// Imostra: removed macros (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Projects (docs/plans/executed/15-PLAN-projects.md 3.6; projectmenu.js).
 action('projects.menu', { title: 'Projects', hint: 'every project and its windows, as at the project in the bottom bar', group: 'projects',
   dropDownOnly: true, dropDown: () => projectListItems(), run: () => projectsMenu() });
@@ -400,19 +341,7 @@ action('project.new', { title: 'New project', hint: 'a new project in a window o
   if (name !== null) projectCommand('new', { name });
 } });
 action('project.rename', { title: 'Rename project', hint: 'the name of the project of this window', group: 'projects', run: () => renameProject() });
-// Profiles (docs/plans/executed/41-PLAN-profiles.md 3.5; projectmenu.js): the menu, and its commands for this window's profile.
-action('profiles.menu', { title: 'Profiles', hint: 'every profile, as at the profile in the bottom bar', group: 'profiles',
-  dropDownOnly: true, dropDown: () => profileListItems(), run: () => profilesMenu() });
-action('profiles.manage', { title: 'Manage profiles', hint: 'every profile in a list: open, copy, rename, password, close, delete', group: 'profiles',
-  run: () => openOnePane('profiles') });
-action('profile.copy', { title: 'Copy profile', hint: 'a new profile as a copy of this window\'s: its settings, ribbon, themes, bookmarks; no projects, no password',
-  group: 'profiles', run: () => runProfileItem('copy') });
-action('profile.rename', { title: 'Rename profile', hint: 'the name of this window\'s profile', group: 'profiles',
-  enabled: () => profile.number !== 0, run: () => runProfileItem('rename') });
-action('profile.password', { title: 'Profile password', hint: 'set or change the password of this window\'s profile', group: 'profiles',
-  enabled: () => profile.number !== 0, run: () => runProfileItem('password') });
-action('profile.close', { title: 'Close profile', hint: 'every window of this profile closes; they come back when it opens again', group: 'profiles',
-  run: () => runProfileItem('close') });
+// Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('layout.saveDefault', { title: 'Save layout as default', group: 'projects',
   hint: 'the panes and docks of this window become the layout a new project starts with', run: () => saveLayoutAsDefault() });
 action('layout.resetDefault', { title: 'Reset layout to default', group: 'projects',
@@ -425,22 +354,11 @@ action('columns.fit', { title: 'Fit all columns', hint: 'every column as wide as
   group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().fitColumns('all') });
 action('columns.fitName', { title: 'Fit columns', hint: 'the columns whose Fit is manual or auto as wide as their widest value here; the name column when none is',
   group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().fitColumns('fit') });
-// Folder sizes (docs/plans/executed/37-PLAN-folder-sizes.md): counted in the host, in the Size column; the setting
-// folderSizesAuto does it by itself.
-action('folders.size', { title: 'Folder sizes', hint: 'the size of the folders here in the Size column, counted in the background: the focused folder first, then the selected ones, then the rest; kept while Imostra runs',
-  group: 'view', enabled: () => !!activeColumns(), run: () => activeColumns().countSizes() });
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 action('columns.manage', { title: 'Manage column sets', hint: 'rename, delete, duplicate and edit the column sets; which folders use them',
   group: 'view', run: () => openManageSets() });
-// Bars (docs/plans/executed/10-PLAN-bars.md 3.3; bars.js): added from here too, so a window without bars can get one back.
-action('bars.add', { title: 'Add a bar', hint: 'a bar at the top: the path or the drives', group: 'view',
-  variants: [['path'], ['drives'], ['search']], variantTitles: { path: 'Add a path bar', drives: 'Add a drives bar', search: 'Add a search bar' },
-  run: params => addBar(params[0] ?? 'path') });
-action('search.focus', { title: 'Search bar', hint: 'the keyboard to the search bar, which filters the active pane on what you type',
-  group: 'view', run: () => focusSearch() });
-action('bars.change', { title: 'Change the bars', hint: 'their change mode: drag a grip to move a bar, the border after it to size it; right-click for its menu; Esc or Done ends it',
-  group: 'view', checked: () => barsChanging, run: () => changeBars(!barsChanging) });
-action('bars.reset', { title: 'Reset the bars', hint: 'the bars as Imostra ships them (your bars.json removed)', group: 'view',
-  run: () => askYes('Put the bars back as Imostra ships them?').then(yes => yes && post({ op: 'barsReset' })) });
+// Imostra: removed bars (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
+// Imostra: removed search (the search bar).
 // The presets (docs/plans/executed/03-PLAN-connected-panes.md 3.5; app.js applyPreset).
 const Presets = { default: 'Default', dual: 'Dual', columns: 'Columns', preview: 'Preview' };
 action('layout.preset', { title: 'Preset', hint: 'the panes of this window made again in a preset arrangement, at the folder shown now', group: 'projects',

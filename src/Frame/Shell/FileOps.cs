@@ -58,53 +58,23 @@ sealed class FileOps
 
     public IReadOnlyList<Operation> All => operations;
 
-    /// <summary>The rights of the macro running (docs/plans/executed/39-PLAN-elevated-macros.md 3.4): "elevated" (the helper does
-    /// every operation, so Windows asks nothing), "never" (Windows' question for administrator permission not shown:
-    /// the operation is aborted), or "" (as always). One macro runs at a time.</summary>
-    public string Rights { get; set; } = "";
-
-    /// <summary>The elevated helper (AppHost.Elevated.Ask), for operations while a macro has the rights.</summary>
-    public Func<JsonObject, Task<JsonObject>>? Helper { get; set; }
+    // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Rights, Helper (a macro's).
 
     /// <summary>Starts a copy or move of items (parsing names) into a folder, a delete (to the Recycle Bin; `confirmed`:
     /// Imostra asked already, Windows does not ask again), a permanent delete (deletePermanent), a rename of one item (rename: `target` is its new name), or a
-    /// new folder or file in `target` ("New folder", "New file.txt"; numbered by Windows when the name is taken). Returns at once.
-    /// `conflict` (a macro's copy or move, plan 39 3.4): "replace" replaces a name that is there without asking,
-    /// "noreplace" leaves it (that item is not copied or moved), null: Windows asks.</summary>
-    public Operation Start(string kind, IReadOnlyList<string> ids, string? target, IntPtr owner, bool confirmed, string? name = null,
-        string? conflict = null)
+    /// new folder or file in `target` ("New folder", "New file.txt"; numbered by Windows when the name is taken). Returns at once.</summary>
+    public Operation Start(string kind, IReadOnlyList<string> ids, string? target, IntPtr owner, bool confirmed, string? name = null)
     {
-        if (conflict == "noreplace" && kind is "copy" or "move" && target is not null)
-            ids = [.. ids.Where(id => !Exists(Path.Combine(target, Path.GetFileName(id.TrimEnd('\\')))))];
         var op = new Operation { Id = ++lastId, Kind = kind, Items = ids.Count, Ids = [.. ids] };
         operations.Add(op);
         changed(op);
-        var flags = FlagsFor(kind, confirmed) | (conflict == "replace" ? Native.FofNoConfirmation : 0) | (Rights == "never" ? Native.FofNoErrorUi : 0)
+        var flags = FlagsFor(kind, confirmed)
             | (IntoOwnFolder(kind, ids, target) ? Native.FofRenameOnCollision : 0);
-        if (Rights == "elevated" && Helper is { } helper)
-        {
-            // By the helper (plan 39 3.6): its answer once done; no progress on the way.
-            _ = Task.Run(async () =>
-            {
-                var a = await helper(new JsonObject
-                {
-                    ["op"] = "fileOp", ["kind"] = kind, ["ids"] = new JsonArray([.. ids.Select(i => JsonValue.Create(i))]),
-                    ["target"] = target, ["name"] = name, ["flags"] = flags,
-                });
-                op.Error = a["error"]?.GetValue<string>();
-                op.Aborted = a["aborted"]?.GetValue<bool>() == true;
-                op.Finished = true;
-                Report(op);
-            });
-            return op;
-        }
         var thread = new Thread(() => Run(op, ids, target, owner, flags, name)) { IsBackground = true, Name = $"file operation {op.Id}" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return op;
     }
-
-    static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
     // A copy into the folder the items are in (Copy and Paste in the same folder): a copy by a new name ("a - Copy.txt"),
     // as Explorer makes it, not Windows' "The source and destination file names are the same". Only then: into another
@@ -134,8 +104,7 @@ sealed class FileOps
         Report(op);
     }
 
-    /// <summary>One operation, on this (STA) thread; true when some of it was aborted. The elevated helper runs it so
-    /// too (plan 39 3.6), without a sink.</summary>
+    /// <summary>One operation, on this (STA) thread; true when some of it was aborted.</summary>
     internal static bool Perform(string kind, IReadOnlyList<string> ids, string? target, IntPtr owner, uint flags, string? name,
         IFileOperationProgressSink? sink)
     {

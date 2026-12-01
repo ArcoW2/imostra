@@ -28,17 +28,20 @@ const rawOnce = () => settings.rawWithJpegOnce !== false;
 
 // The pairs of a list: RAW id by the id of the JPEG or PNG it goes with; the RAWs shown as part of one.
 function mediaPairs(view) {
+  // A scrap holds files of several folders: a name is one in its folder (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
+  const scrap = view instanceof ScrapView;
+  const keyOf = x => (scrap ? folderOf(x.id).toLowerCase() + '|' : '') + stemOf(x.name);
   const byStem = new Map(), raws = [];
   for (const x of view.all) {
     if (x.folder || x.up) continue;
     const ext = extOf(x.name);
-    if (PairTypes.has(ext)) { if (!byStem.has(stemOf(x.name))) byStem.set(stemOf(x.name), x); }
+    if (PairTypes.has(ext)) { if (!byStem.has(keyOf(x))) byStem.set(keyOf(x), x); }
     else if (mediaKind(x.name) === 'raw') raws.push(x);
   }
   const pairOf = new Map(), hidden = new Set();
   if (rawOnce())
     for (const r of raws) {
-      const main = byStem.get(stemOf(r.name));
+      const main = byStem.get(keyOf(r));
       if (!main) continue;
       pairOf.set(main.id, r.id);
       hidden.add(r.id);
@@ -48,7 +51,7 @@ function mediaPairs(view) {
   // own here (its RAW behind it): drawn as a stack. Its sidecars (.xmp and other files of its name that are no pictures):
   // a mark on it. Both go along with it (3.7).
   const byName = new Map();
-  for (const x of view.all) if (!x.folder && !x.up) (byName.get(stemOf(x.name)) ?? byName.set(stemOf(x.name), []).get(stemOf(x.name))).push(x);
+  for (const x of view.all) if (!x.folder && !x.up) (byName.get(keyOf(x)) ?? byName.set(keyOf(x), []).get(keyOf(x))).push(x);
   const stacks = new Map(), sidecars = new Map();
   for (const files of byName.values()) {
     if (files.length < 2) continue;
@@ -81,6 +84,52 @@ function mediaPairs(view) {
   view.mediaBurstTops = bursts;
   return hidden;
 }
+
+// ---------- A scrap's groups in part (docs/plans/executed/05-PLAN-frame-trim.md 3.4) ----------
+
+// An item of a scrap whose group (the files of its folder with its name before the extension) has files that are not
+// in the scrap gets a mark; its hint says how many, as the others stay as they are when it is renamed, moved or
+// deleted. The host counts each group's files off the window's thread; asked again when the scrap's items change or a
+// folder of theirs changes (events.folderChanged).
+function askGroupCounts(view) {
+  const ids = view.all.filter(x => !x.folder && !x.up).map(x => x.id);
+  const key = ids.join('|').toLowerCase();
+  if (view.groupCountsKey === key) return;
+  view.groupCountsKey = key;
+  if (!ids.length) return (view.groupCounts = new Map());
+  askHost({ op: 'groupCounts', ids }).then(m => {
+    if (view.groupCountsKey !== key) return;
+    view.groupCounts = new Map(Object.entries(m.counts ?? {}).map(([id, n]) => [id.toLowerCase(), n]));
+    view.render();
+  });
+}
+
+// A shown item of a scrap whose group is there only in part: [its files in the scrap, its files in all, its name
+// without the extension]; null when the whole group is in the scrap, or not known yet.
+const groupKeyOf = x => folderOf(x.id).toLowerCase() + '|' + stemOf(x.name);
+function partialGroup(view, x) {
+  if (!(view instanceof ScrapView) || x.folder || x.up || !view.groupCounts) return null;
+  const total = view.groupCounts.get(x.id.toLowerCase());
+  if (!total) return null;
+  const key = groupKeyOf(x);
+  const here = view.all.filter(y => !y.folder && !y.up && groupKeyOf(y) === key).length;
+  return here < total ? [here, total, x.name.replace(/\.[^.]*$/, '')] : null;
+}
+const partialHint = ([here, total, stem]) => `${here} of ${total} files of ${stem}; the others stay as they are`;
+
+// The mark in a row (Details and the other views of rows): after the name, as the thumbnails have it in their marks.
+const frameRenderRows = ListView.prototype.render;
+ListView.prototype.render = function (...args) {
+  const result = frameRenderRows.apply(this, args);
+  if (this instanceof ScrapView && this.groupCounts && !this.thumbsView?.())
+    for (const row of this.rows?.children ?? []) {
+      const x = this.entries[+row.dataset.index], part = x && partialGroup(this, x);
+      if (!part) continue;
+      row.querySelector(':scope > .cell')?.append(Object.assign(document.createElement('span'),
+        { className: 'row-mark partial', textContent: `${part[0]}/${part[1]}`, title: partialHint(part) }));
+    }
+  return result;
+};
 
 // ---------- Bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2, 3.6) ----------
 
@@ -136,7 +185,8 @@ drawHead = function (v, branch) {
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
-  if (this instanceof ScrapView) return frame;   // a scrap's items are what was put in or found
+  // A scrap is a pane of pictures too (docs/plans/executed/05-PLAN-frame-trim.md 3.4): its stacks made of its own items only.
+  if (this instanceof ScrapView) askGroupCounts(this);
   if (isGroupLocation(this.location)) {                  // a picture's group: every file of it, sidecars and the RAW too (plan 12 3.5)
     this.mediaPairs = this.mediaStacks = this.mediaSidecars = null;
     return frame;
@@ -154,7 +204,7 @@ ListView.prototype.passes = function () {
 const frameTake = ListView.prototype.take;
 ListView.prototype.take = function (entries, reset) {
   frameTake.call(this, entries, reset);
-  if (this instanceof ScrapView || isGroupLocation(this.location) || !rawOnce()) return;
+  if (isGroupLocation(this.location) || !rawOnce()) return;
   const pairs = this.mediaPairs ?? new Map(), shownIds = new Set(this.entries.map(x => x.id));
   if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
 };
@@ -315,6 +365,8 @@ ListView.prototype.renderThumbs = function () {
       if (r == null) want(x, 'System.Rating');
       else if (r > 0) marks.push(['rating', Star.repeat(stars(r)), `Rated ${stars(r)} of 5`]);
     }
+    const part = partialGroup(this, x);   // a scrap holding its group in part (docs/plans/executed/05-PLAN-frame-trim.md 3.4)
+    if (part) marks.push(['partial', `${part[0]}/${part[1]}`, partialHint(part)]);
     if (this.mediaBurstTops?.has(x.id)) marks.push(['burst', `${this.mediaBurstTops.get(x.id)} shots`, `A burst of ${this.mediaBurstTops.get(x.id)} shots`]);
     if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
     if (icons.includes('video') && mediaKind(x.name) === 'video') {
@@ -411,18 +463,21 @@ addEventListener('DOMContentLoaded', () => {
   const run = def.run;
   def.run = (params, ctx) => {
     const v = activeView();
-    if (!(v instanceof ListView) || v instanceof ScrapView) return run(params, ctx);
+    if (!(v instanceof ListView)) return run(params, ctx);
     const ids = selectedIds();
     // A group's pane: each file alone, no companions (renamed in place below: companionsOf).
     if (isGroupLocation(v.location)) return ids.length > 1 ? openRenameMany(v, ids, false) : run(params, ctx);
+    // A scrap: several items without a stack in the dialog with the companions option off (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
+    if (v instanceof ScrapView && ids.length > 1 && !ids.some(id => v.mediaStacks?.has(id))) return openRenameMany(v, ids, false);
     // A stack among them: the dialog with all its files and the other items; else as the frame does.
     if (!ids.some(id => v.mediaStacks?.has(id))) return run(params, ctx);
     const all = [...new Set(ids.flatMap(id => stackFiles(v, id)).map(id => id.toLowerCase()))];
-    return openRenameMany(renameView(v), v.all.filter(x => all.includes(x.id.toLowerCase())).map(x => x.id));
+    // A scrap: exactly its items, no same-name file of the disk along (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
+    return openRenameMany(renameView(v), v.all.filter(x => all.includes(x.id.toLowerCase())).map(x => x.id), v instanceof ScrapView ? false : null);
   };
   // F2 in a group's pane: the file alone, whatever the companions setting (rename.js).
   const frameCompanions = companionsOf;
-  companionsOf = (view, item) => isGroupLocation(view?.location) ? [] : frameCompanions(view, item);
+  companionsOf = (view, item) => isGroupLocation(view?.location) || view instanceof ScrapView ? [] : frameCompanions(view, item);
 });
 
 // ---------- Show individual images (3.6) ----------
@@ -439,15 +494,98 @@ addEventListener('DOMContentLoaded', () => {
   };
 });
 
-// The focused picture's files in a list child that follows the pane (made active), else in one opened at the right.
+// The focused picture's files in a list child that follows the pane (made active), else in the Group pane (opened when
+// closed, made active; docs/plans/17-PLAN-group-pane.md 3.3).
 function showIndividual(paneId) {
   const focus = layout.state(paneId)?.focus;
   if (!focus) return;
   const child = layout.followers(paneId, layout.keyOf(paneId)).find(f => f.kind === 'list' && !f.pinned);
-  if (!child) return newChildPane(paneId, 'right');
+  if (!child) {
+    if (!groupPaneId()) toggleGroupPane();
+    followGroupPane(paneId, focus);
+    activate(groupPaneId());
+    return drawHeads();
+  }
   apply(layout.follow(paneId, { id: focus, folder: false }).filter(u => u.pane === child.id));
   activate(child.id);
   drawHeads();
+}
+
+// ---------- The Group pane (docs/plans/17-PLAN-group-pane.md) ----------
+
+// One list pane without a parent (`groupPane` on it, kept with the layout) that shows the group of the item focused in
+// the active pane of pictures, whichever pane or tab that is (3.2): a picture's files (its whole burst when that pane
+// shows bursts as one stack), a folder's items. The Group pane itself, a folders tree, a preview, a pane at a group's
+// location (a child pane of plan 12) or a scrap active: it keeps what it shows. Pinned: it stays.
+const groupPaneId = () => [...layout.panes.values()].find(p => p.groupPane && views.has(p.id))?.id ?? null;
+
+function followGroupPane(paneId, id) {
+  const gp = groupPaneId();
+  if (!gp || !paneId || paneId === gp || layout.pane(gp).pinned || !id) return;
+  if (!isFolderList(paneId) || isGroupLocation(layout.state(paneId)?.location)) return;
+  const folder = !!views.get(paneId)?.entries?.find(x => same(x.id, id))?.folder;
+  const picture = !folder && ['image', 'raw', 'video'].includes(mediaKind(id.split('\\').pop()));
+  if (!folder && !picture) return;
+  const location = folder ? id : `${showsBursts(paneId) ? 'burst' : 'group'}:${id}`, s = layout.state(gp);
+  if ((s.location ?? '').toLowerCase() === location.toLowerCase()) return;
+  Object.assign(s, { location, focus: folder ? null : id, selection: [], focusAt: null });
+  apply([{ pane: gp, location }]);
+  drawHeads();
+}
+
+// Opened and closed (Ctrl+G, the ribbon's Group pane; 3.3), back where it was when closed, docked or floating (3.4); the
+// first time docked at the right of the active pane.
+function toggleGroupPane() {
+  const open = groupPaneId();
+  if (open) return closePane(open);
+  const from = activePane, id = layout.add({ kind: 'list' });
+  layout.pane(id).groupPane = true;
+  const home = paneHomes.groupPane;
+  let view;
+  if (home?.floating) {
+    views.set(id, view = makeView(id));
+    layout.pane(id).floating = { place: home.place ?? { area: 'right' }, bounds: home.bounds ?? null };
+    view.channel?.float(home.bounds ?? null, null, { beside: true });
+    tellLayout();
+  } else view = placeView(makeView(id), home?.place?.pane != null && docks.find(home.place.pane) ? home.place
+    : from != null && docks.find(from) ? { pane: from, side: 'right' } : { area: home?.place?.area ?? 'right' });
+  if (from != null) followGroupPane(from, layout.state(from)?.focus);
+  drawHeads();
+  if (from != null) views.get(from)?.body.focus();   // the keyboard stays in the pane that had it
+  return view;
+}
+
+if (!(typeof PanePage !== 'undefined' && PanePage)) {
+  // It follows the active pane as the global preview does (app.js showGlobal: a focus that rests, a pane activated).
+  const frameShowGlobalForGroup = showGlobal;
+  showGlobal = function (id) {
+    followGroupPane(activePane, id);
+    return frameShowGlobalForGroup(id);
+  };
+  // Closed, where it was is kept for the next time (as paneHomes keeps the global preview's).
+  const frameClosePaneForGroup = closePane;
+  closePane = function (id) {
+    const pane = layout.pane(id);
+    if (pane?.groupPane) paneHomes.groupPane = pane.floating
+      ? { floating: true, place: pane.floating.place, bounds: pane.floating.bounds }
+      : { floating: false, place: docks.placeOf(id) ?? { area: 'right' }, bounds: pane.floatBounds ?? null };
+    return frameClosePaneForGroup(id);
+  };
+  // The ribbon's New child pane (and Ctrl+Alt+N) on a pane of pictures: the Group pane, made active when it is open
+  // (3.3). A folders tree gets a child pane as before; the pane's own menu still makes a child pane of that pane only.
+  addEventListener('DOMContentLoaded', () => {
+    const def = actions.get('pane.newChild');
+    if (!def) return;
+    const run = def.run;
+    def.run = (params, ctx) => {
+      if (!isFolderList(activePane ?? '') || isGroupLocation(layout.state(activePane)?.location)) return run(params, ctx);
+      const from = activePane;
+      if (!groupPaneId()) toggleGroupPane();
+      else followGroupPane(from, layout.state(from)?.focus);
+      activate(groupPaneId());
+      drawHeads();
+    };
+  });
 }
 
 // After a rename or move: a group's pane whose picture got another name goes to it under the new name (3.5, 3.10);
@@ -785,6 +923,12 @@ Object.assign(events, {
   // A RAW's .xmp sidecar changed (turned here or edited elsewhere): its RAW's thumbnail asked again (plan 13 3.6).
   folderChanged(m) {
     frameFolderChanged(m);
+    // A scrap with items in that folder: its groups counted again (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
+    for (const v of views.values())
+      if (v instanceof ScrapView && !isPaged(v) && v.all.some(x => same(folderOf(x.id), m.folder))) {
+        v.groupCountsKey = null;
+        askGroupCounts(v);
+      }
     // A picture's group (plan 12 3.5): read again when a file of its name changed in its folder (a sidecar made by a
     // turn, a RAW come or gone), or the whole folder (no ids).
     const stem = id => id.slice(id.lastIndexOf('\\') + 1).replace(/\.[^.]*$/, '').toLowerCase();

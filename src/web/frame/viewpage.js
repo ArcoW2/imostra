@@ -93,7 +93,7 @@ function flush() {
   const msg = { kind: 'sync', fields, location: v.location ?? null, name: v.name ?? null, title: v.el.querySelector('.title').textContent, crumbs: v.el.querySelector('.title').dataset.path || null,
     text: v.locationText(), message: v.message ?? null, count: v.itemCount?.() ?? 0, entries: shown,
     selected: v instanceof TreeView ? v.chosen() : [...(v.selected ?? [])],   // a tree's in the order of its rows
-    all: v.all?.length ?? 0, allIds: scrap ? v.all.map(x => x.id) : undefined, searching: !!v.searching, watch: watchedHere(v),
+    all: v.all?.length ?? 0, allIds: scrap ? v.all.map(x => x.id) : undefined, watch: watchedHere(v),
     tree: v instanceof TreeView ? treeHere(v) : undefined, widths: v.cols ? columnWidthsOf(v.cols) : undefined };
   const text = JSON.stringify(msg);
   if (text === lastSync && !Object.keys(flags).length) return;
@@ -135,7 +135,6 @@ itemMenu = msg => {
 start = () => {};   // the layout is the window's (init)
 // The ribbon, the bars, the drives and the project are the window's: not drawn here.
 setRibbon = () => {};
-setBars = () => {};
 setDrives = () => {};
 showProject = () => {};
 settingsProblems = () => {};   // said by the window
@@ -212,7 +211,7 @@ for (const C of [ListView, TreeView]) {
     if (this !== pageView) return out;
     const s = layout.state(this.id);
     const key = [s.focus, s.location, this.location, this.root, this.name, this.message, this.selected?.size, this.entries?.length, this.all?.length,
-      this.flat?.length, this.searching, this.el.querySelector('.title').textContent].join('|');
+      this.flat?.length, this.el.querySelector('.title').textContent].join('|');
     if (key !== drawnKey) {
       drawnKey = key;
       syncSoon();

@@ -102,280 +102,7 @@ body {
   min-width: 0;
 }
 
-.bars {
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-bar);
-}
-
-#bars-left, #bars-right {
-  flex-direction: row;
-}
-
-#bars-top:not(:empty) { border-bottom: 1px solid var(--border); }
-#bars-bottom:not(:empty) { border-top: 1px solid var(--border); }
-#bars-left:not(:empty) { border-right: 1px solid var(--border); }
-#bars-right:not(:empty) { border-left: 1px solid var(--border); }
-
-.bar-line {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  position: relative;
-}
-
-#bars-top .bar-line + .bar-line, #bars-bottom .bar-line + .bar-line { border-top: 1px solid var(--border); }
-#bars-left .bar-line + .bar-line, #bars-right .bar-line + .bar-line { border-left: 1px solid var(--border); }
-
-#bars-left .bar-line, #bars-right .bar-line {
-  flex-direction: column;
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-  padding: 3px 4px 3px 0;
-  box-sizing: border-box;
-}
-
-#bars-left .bar, #bars-right .bar {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 0 3px 4px;
-}
-
-.bar + .bar { border-left: 1px solid var(--border); }
-#bars-left .bar + .bar, #bars-right .bar + .bar { border-left: none; border-top: 1px solid var(--border); }
-
-/* The grip: dragging it moves the bar. The grips and the splitters show only in the change mode. */
-body:not(.bars-changing) .bar-grip, body:not(.bars-changing) .bar-end { display: none; }
-
-/* The change mode: the bars marked, their content not responding (a right-click opens the bar's menu). */
-body.bars-changing .bar { outline: 1px dashed var(--accent); outline-offset: -2px; padding-right: 12px; }
-body.bars-changing #bars-left .bar, body.bars-changing #bars-right .bar { padding-right: 3px; padding-bottom: 12px; }
-body.bars-changing .bar-body, body.bars-changing .line-more { pointer-events: none; }
-
-.bars-done {
-  position: fixed;
-  z-index: 75;
-  left: 50%;
-  bottom: 34px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 8px 6px 12px;
-  color: var(--fg);
-  background: var(--bg-bar);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
-}
-
-.bars-done button {
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 3px 14px;
-}
-
-.bar-grip {
-  flex: none;
-  align-self: stretch;
-  width: 8px;
-  cursor: grab;
-  background: radial-gradient(circle, var(--fg-dim) 1px, transparent 1.5px) center / 4px 4px repeat-y;
-  opacity: .5;
-}
-
-#bars-left .bar-grip, #bars-right .bar-grip {
-  width: auto;
-  height: 8px;
-  background-repeat: repeat-x;
-}
-
-.bar-body {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-#bars-left .bar-body, #bars-right .bar-body {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.bar-body.scrolls {
-  overflow: auto;
-  scrollbar-width: thin;
-}
-
-/* Its end, a splitter: dragging it sets the normal size. Wide, as it shows only in the change mode. */
-.bar-end {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 12px;
-  cursor: ew-resize;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-right: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.bar-end:hover {
-  border-right-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-#bars-left .bar-end, #bars-right .bar-end {
-  left: 0;
-  right: 0;
-  top: auto;
-  width: auto;
-  height: 12px;
-  cursor: ns-resize;
-  border-right: none;
-  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-#bars-left .bar-end:hover, #bars-right .bar-end:hover {
-  border-bottom-color: var(--accent);
-}
-
-.bar-path {
-  flex: 1;
-  min-width: 40px;
-}
-
-/* The search bar's box (search.js) and its X, which shows while there is a text. */
-.bar-search-box {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  min-width: 40px;
-  position: relative;
-}
-
-.bar-search-box input {
-  flex: 1;
-  min-width: 0;
-  padding-right: 22px;
-}
-
-.bar-search-clear {
-  position: absolute;
-  right: 3px;
-  display: none;
-  font: inherit;
-  font-size: .85em;
-  color: var(--fg-dim);
-  background: none;
-  border: 0;
-  border-radius: 3px;
-  padding: 0 4px;
-  cursor: pointer;
-}
-
-.bar-search.has-text .bar-search-clear { display: block; }
-.bar-search-clear:hover { color: var(--fg); background: var(--hover); }
-
-.bar-item, .bar-more, .line-more {
-  flex: none;
-  position: relative;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  color: var(--fg);
-  font: inherit;
-  padding: 1px 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bar-item:hover, .bar-more:hover, .line-more:hover {
-  background: var(--hover);
-}
-
-.bar-item.current {
-  border-color: var(--accent);
-}
-
-.segment {
-  text-align: left;
-}
-
-/* A drive's space used: a thin mark along its foot. */
-.drive .used {
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: 1px;
-  height: 2px;
-  background: linear-gradient(to right, var(--accent) var(--used), var(--border) var(--used));
-}
-
-.bar-more, .line-more {
-  color: var(--fg-dim);
-  padding: 1px 0;
-  width: 24px;   /* bars.js MoreLength */
-  box-sizing: border-box;
-  text-overflow: clip;
-}
-
-.line-more {
-  margin-left: auto;
-}
-
-#bars-left .bar-more, #bars-right .bar-more, #bars-left .line-more, #bars-right .line-more {
-  width: auto;
-}
-
-/* While a bar is dragged: every side shows where a bar can go, and the place it would land is marked. */
-body.bar-dragging .bars {
-  min-height: 10px;
-  min-width: 10px;
-  outline: 1px dashed var(--border);
-  outline-offset: -1px;
-}
-
-.bar-drop, .size-mark {
-  position: fixed;
-  z-index: 70;
-  pointer-events: none;
-}
-
-.bar-drop {
-  background: var(--accent);
-}
-
-.size-window .fields {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0;
-}
-
-.size-window label {
-  display: grid;
-  grid-template-columns: 12px 1fr 80px 40px;
-  align-items: center;
-  gap: 8px;
-}
-
-.size-window .swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
+/* Imostra: removed bars (docs/plans/executed/05-PLAN-frame-trim.md 3.2). */
 
 #palette .about {
   color: var(--fg-dim);
@@ -391,13 +118,8 @@ body.bar-dragging .bars {
 #ribbon button { border: 1px solid transparent; color: var(--fg); font: inherit; cursor: default; }
 :where(#ribbon) button { background: none; }   /* weightless: a button's own background (lit, pressed, on) wins */
 .rb-tabs { display: flex; gap: 1px; padding: 2px 8px 0; }
-/* The elevated helper runs (plan 31 3.3): a shield at the tabs' right, in the warning colour; a click ends it. */
-#ribbon .rb-shield { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--warning); cursor: pointer; }
-#ribbon .rb-shield:hover { background: var(--hover); }
-#ribbon .rb-shield[hidden] { display: none; }
-/* Light / dark at the far right (after the shield, when it shows): a moon in light mode, a sun in dark mode. */
+/* Light / dark at the far right: a moon in light mode, a sun in dark mode. Imostra: the elevated helper's shield removed. */
 #ribbon .rb-mode { margin-left: auto; align-self: center; padding: 1px 4px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; display: flex; }
-#ribbon .rb-shield:not([hidden]) ~ .rb-mode { margin-left: 4px; }
 #ribbon .rb-mode:hover { background: var(--hover); color: var(--fg); }
 #ribbon .rb-mode .rb-sun, :root[data-theme=dark] #ribbon .rb-mode .rb-moon { display: none; }
 :root[data-theme=dark] #ribbon .rb-mode .rb-sun { display: block; }
@@ -801,22 +523,6 @@ body[data-focus-away] .pane.active > .head {
 }
 
 .pane:not(.child) > .head .pane-name { flex: 1; max-width: none; }
-
-/* Its filter set (app.js drawHead; plan 32 3.6): first, in italic between brackets, a click switching it; dimmed while
-   off. It gives way first: at most a third of the head, down to "[..." when narrow. */
-.pane > .head .filter-name {
-  flex: 0 1 auto;
-  max-width: 33%;
-  min-width: 2.2em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  font-style: italic;
-  cursor: pointer;
-}
-
-.pane > .head .filter-name.off { opacity: 0.45; }
-.pane > .head .filter-name:hover { text-decoration: underline; }
 
 /* The title as a path (app.js headTitle; plan 29): each folder before the one shown a button, "..." the ones left out. */
 .pane > .head .crumb:not(.here) {
@@ -1472,81 +1178,9 @@ dialog.pick-column { width: 26em; }
 .manage-sets .setfolders { color: var(--fg-dim); max-height: 8em; overflow: auto; }
 .manage-sets .setfolders button { margin-left: 6px; }
 
-/* Manage filters (filters.html, filterspane.js; plan 32 3.3): as Manage column sets; the lines in a list (And / Or,
-   brackets, Not, what it tests), under them the line chosen; a field's list with a tortoise for the slow ones. */
-.filters-page .cs-set > .bm-body { flex: 0 1 auto; min-height: 7em; max-height: 40%; }
-.fl-linerow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.fl-linerow select { padding: 0 2px; }
-.fl-linerow .fl-join { width: 4.6em; flex: none; box-sizing: border-box; }
-.fl-indent { flex: none; }   /* a step per bracket open before the line (filterspane.js drawLines) */
-.fl-bracket { width: 3.4em; flex: none; font-family: Consolas, monospace; }
-.fl-bracket.fl-wrong { outline: 2px solid var(--warning); outline-offset: 0; }   /* a bracket missing here */
-/* Not: a toggle in its own column; dimmed while off, the accent while on. */
-.fl-not { flex: none; width: 3.4em; padding: 0 2px; border: 1px solid var(--border); border-radius: 3px; background: none;
-  color: var(--fg-dim); font: inherit; cursor: pointer; }
-.fl-not:hover { background: var(--hover); }
-.fl-not.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
-.fl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 4px; }
-.fl-editor { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 2px; border-top: 1px solid var(--border); }
-.fl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.fl-row .cs-caption { min-width: 5.5em; }
-.fl-check { white-space: nowrap; }
-/* A field's condition and its "or ... is empty": one box under the field, so they read as the value's. */
-.fl-cond { display: flex; flex-direction: column; gap: 6px; margin-left: 1.2em; padding: 6px 8px; border-left: 2px solid var(--border); }
-.fl-setextra { display: flex; flex-direction: column; gap: 6px; }
-/* Manage macros (macros.html, macrospane.js; plan 34 3.6): laid out as Manage filters; the tree's rows as the bookmarks'
-   (one column: the name, the keys at its right); the steps in an editor of a text box over its coloured copy. */
-.macros-page .cs-sets { width: var(--cs-left, 22em); }
-.mc-tree { overflow-x: hidden; }
-.mc-tree .mc-row { grid-template-columns: minmax(0, 1fr) auto; width: auto; }
-.mc-keys { color: var(--fg-dim); font-size: 0.9em; padding: 2px 6px; white-space: nowrap; }
-.mc-icon { width: 16px; height: 16px; flex: none; vertical-align: middle; }
-.mc-macro .fl-row input:not(.key-field) { width: 20em; }
-.mc-editor { position: relative; flex: 1; min-height: 10em; border: 1px solid var(--border); border-radius: 2px; background: var(--bg); }
-.mc-shown, .mc-text-in { position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 6px 8px; border: 0;
-  font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; white-space: pre; tab-size: 2; overflow: auto; }
-.mc-shown { pointer-events: none; overflow: hidden; color: var(--fg); }
-.mc-text-in { background: transparent; color: transparent; caret-color: var(--fg); resize: none; outline: none; }
-.mc-text-in::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: transparent; }
-.mc-editor:focus-within { border-color: var(--accent); }
-.mc-comment { color: var(--fg-dim); font-style: italic; }
-.mc-text { color: color-mix(in srgb, #c0612b 75%, var(--fg)); }
-.mc-sys { color: color-mix(in srgb, #8b4fc6 75%, var(--fg)); }
-.mc-var { color: color-mix(in srgb, #1f8a70 75%, var(--fg)); }
-.mc-label { color: var(--accent); font-weight: 600; }
-.mc-number { color: color-mix(in srgb, #2f7fbf 75%, var(--fg)); }
-.mc-word { color: var(--accent); font-weight: 600; }
-.mc-function { color: color-mix(in srgb, #9a7b00 75%, var(--fg)); }
-.mc-field { color: color-mix(in srgb, #1f8a70 60%, var(--fg)); }
-.mc-problems { max-height: 7em; overflow: auto; font-size: 0.92em; }
-.mc-problem.error { color: var(--warning); }
-.mc-problem.warning { color: var(--fg-dim); }
-.mc-texthead { justify-content: space-between; }
-.mc-run { width: 640px; }
-.mc-run .find-row input:not([type=checkbox]) { flex: 1; }
+/* Imostra: removed macros, Manage filters and Find (docs/plans/executed/05-PLAN-frame-trim.md 3.2). */
 
-/* The temporary filter (filterspane.js): "(temp)" in italic, in the list and as its name's placeholder, until it is saved. */
-.fl-temprow .cs-name { font-style: italic; }
 .cs-setname { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.fl-name { width: 20em; font-weight: 600; }
-.fl-tempname::placeholder { font-style: italic; font-weight: 400; }
-.fl-key { color: var(--fg-dim); font-size: 0.9em; margin-left: auto; }
-.fl-marks { color: var(--accent); font-size: 0.85em; }
-.fl-note { color: var(--fg-dim); }
-.fl-problem { color: var(--warning); }
-.fl-problem[hidden] { display: none; }
-.fl-warn { color: var(--warning); }
-.fl-attrs { gap: 6px 14px; }
-.fl-attr { white-space: nowrap; }
-.fl-date { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.fl-date input[type=number] { width: 4.5em; }
-.fl-picker { position: relative; display: inline-block; }
-.fl-picker > input { width: 18em; }
-.fl-fieldlist { position: absolute; left: 0; top: 100%; z-index: 30; width: 22em; max-height: 18em; overflow: auto;
-  background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
-.fl-fieldlist[hidden] { display: none; }
-.fl-fieldrow { display: flex; align-items: center; gap: 4px; padding: 2px 6px; white-space: nowrap; cursor: default; }
-.fl-fieldrow.hot { background: var(--select); }
 /* The tortoise of a slow field: always its room, so the names after it start at the same place (empty: no mark). */
 .fl-slow { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--fg-dim); }
 .fl-slow svg { width: 14px; height: 14px; }
@@ -1607,8 +1241,8 @@ footer {
   overflow-y: auto;
 }
 
-/* The window's profile and project at the left (projectmenu.js; a click: the Profiles or Projects menu), then the
-   status text. */
+/* The window's project at the left (projectmenu.js; a click: the Projects menu), then the status text. Imostra: the
+   profile removed. */
 #statusline {
   position: relative;
   display: flex;
@@ -1616,7 +1250,7 @@ footer {
   gap: 10px;
 }
 
-#profile, #project, #hidden-panes, #log-button {
+#project, #hidden-panes, #log-button {
   flex: none;
   font: inherit;
   color: var(--fg);
@@ -1629,11 +1263,7 @@ footer {
 
 #hidden-panes[hidden] { display: none; }
 
-/* A profile with a password (projectmenu.js lockMark): a small lock after its name, in the bar and the menu. */
-.lock-mark { width: 11px; height: 11px; margin-left: 4px; vertical-align: -1px; flex: none; }
-.menu-item .lock-mark { margin-left: 6px; align-self: center; }
-
-#profile:hover, #project:hover, #hidden-panes:hover, #log-button:hover {
+#project:hover, #hidden-panes:hover, #log-button:hover {
   background: var(--hover);
   border-color: var(--border);
 }
@@ -1769,7 +1399,7 @@ dialog.ask form {
    places at the right, the light in the corner. */
 #statusline { gap: 0; align-items: center; }
 #statusline > * + * { border-left: 1px solid var(--border); }
-#profile, #project, #hidden-panes, #log-button { margin: 0 6px; }
+#project, #hidden-panes, #log-button { margin: 0 6px; }
 #status-area { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; padding: 0 8px; }
 #status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 #free { flex: none; width: 17ch; padding: 0 8px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -2587,9 +2217,4 @@ body[data-pane-inert-child] .pane:is(.tree, .list).child:not(.active) > .body * 
 /* Windows' preview as a picture of itself while a dialog or menu is over it (app.js previewCoverCheck). */
 .preview-cover { position: absolute; left: 0; top: var(--pv-bar-h); width: 100%; height: calc(100% - var(--pv-bar-h)); pointer-events: none; }
 
-/* A tree's folder while the host does not yet know whether something under it passes the filter (plan 36 3.7). */
-.row.filter-unknown { opacity: .5; }
 
-/* The Find dialog's rules: the chosen filter set's lines in short (find.js). */
-/* Three lines high whatever is chosen (more scroll), so the dialog's window, sized when it opens, keeps fitting. */
-.find-rules { padding-left: 88px; font-size: .9em; opacity: .8; height: 3.9em; overflow-y: auto; }

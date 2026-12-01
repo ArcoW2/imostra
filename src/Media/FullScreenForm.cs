@@ -343,6 +343,24 @@ static class MediaOps
                         post(answer);
                     }), TaskScheduler.Default);
                 return true;
+            // How many files each item's group has (a scrap's mark for a group held in part, docs/plans/executed/05-PLAN-frame-trim.md
+            // 3.4), off the window's thread: { counts: { id: n } }.
+            case "groupCounts":
+            {
+                var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
+                _ = Task.Run(() =>
+                {
+                    var counts = new JsonObject();
+                    foreach (var id in ids)
+                        try { counts[id] = Groups.Files(id).Count; }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+                    return counts;
+                }).ContinueWith(t => window.BeginInvoke(() => post(new JsonObject
+                {
+                    ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["counts"] = t.IsCompletedSuccessfully ? t.Result : new JsonObject(),
+                })), TaskScheduler.Default);
+                return true;
+            }
             // The bursts among a pane's pictures (docs/plans/executed/12-PLAN-accompanying-images.md 3.2), off the window's thread.
             case "bursts":
             {

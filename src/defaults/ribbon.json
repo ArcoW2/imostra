@@ -2,7 +2,7 @@
 // right-click the ribbon > Change the ribbon (drag actions from F1 onto it, buttons, groups and tabs around and off
 // it) or Customize...; Imostra then writes your own ribbon.json in %LOCALAPPDATA%\Imostra, which replaces this one whole.
 // Reset to the shipped ribbon removes yours.
-// Its tabs (docs/plans/executed/30-PLAN-ribbon-tabs.md), laid out as a media viewer's (docs/plans/05-PLAN-frame-trim.md
+// Its tabs (docs/plans/executed/30-PLAN-ribbon-tabs.md), laid out as a media viewer's (docs/plans/executed/05-PLAN-frame-trim.md
 // 3.1): Home the everyday picture work, View the panes and the projects, Customize the editing of what Imostra keeps, Tools Imostra itself. Every Manage window is in Tools > Manage; a
 // group with a list of its own has it in its corners too (the left one its Manage), not as a button of its own.
 //
@@ -66,6 +66,7 @@
       { "name": "Preview", "items": [
         { "action": "preview.toggle", "label": "Preview" }, { "action": "info.toggle", "label": "Info", "stack": true },
         { "action": "info.edit", "label": "Edit info", "stack": true },
+        { "action": "group.toggle", "label": "Group pane" },
         { "action": "preview.pane", "label": "Pane preview" }, { "action": "info.pane", "label": "Pane info", "stack": true } ] },
       { "name": "Projects", "corners": { "left": "projects.manage", "right": "projects.menu" }, "items": [
         { "action": "projects.menu", "size": "large", "label": "Projects" },

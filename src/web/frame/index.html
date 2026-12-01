@@ -25,36 +25,29 @@
   <script src="search.js" defer></script>
   <script src="scraps.js" defer></script>
   <script src="thumbs.js" defer></script>
-  <script src="find.js" defer></script>
+  <!-- Imostra: removed search (find.js). -->
   <script src="rename.js" defer></script>
   <script src="renamer.js" defer></script>
   <script src="renamedialog.js" defer></script>
   <script src="dates.js" defer></script>
   <script src="columns.js" defer></script>
   <script src="filters.js" defer></script>
-  <script src="macrolang.js" defer></script>
   <script src="bookmarktree.js" defer></script>
   <script src="bookmarks.js" defer></script>
   <script src="app.js" defer></script>
   <!-- Imostra: its own part of the page, after the frame's (src/web/media.js) -->
   <script src="media.js" defer></script>
   <script src="pagedviews.js" defer></script>
-  <script src="macros.js" defer></script>
+  <!-- Imostra: removed macros (macrolang.js, macros.js). -->
 </head>
 <body>
   <nav id="ribbon" hidden></nav>
-  <!-- The bars of plan 10 at each side of the panes; the panes of plan 03: the root (folders only, left) and its
-       followers. -->
-  <div id="bars-top" class="bars"></div>
+  <!-- Imostra: removed bars. The panes of plan 03: the root (folders only, left) and its followers. -->
   <div id="middle">
-    <div id="bars-left" class="bars"></div>
     <main id="panes"></main>
-    <div id="bars-right" class="bars"></div>
   </div>
-  <div id="bars-bottom" class="bars"></div>
   <footer>
     <div id="statusline">
-      <button id="profile" tabindex="-1"></button>
       <button id="project" tabindex="-1"></button>
       <button id="hidden-panes" tabindex="-1" hidden title="Panes hidden with Ctrl+O: click to show one again"></button>
       <button id="log-button" tabindex="-1" title="Log: the status line's messages and the file operations">Log</button>

@@ -39,10 +39,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Jint" Version="4.17.0" />
+    <!-- Imostra: Jint and System.Data.OleDb removed with filter sets and search (docs/plans/executed/05-PLAN-frame-trim.md 3.2). -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
-    <PackageReference Include="System.Data.OleDb" Version="10.0.0" />
   </ItemGroup>
 
   <!-- The build number is the git commit count, so each commit gets its own version: 1.0.1, 1.0.2, ...

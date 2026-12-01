@@ -45,11 +45,7 @@ function newScrapName(taken) {
   for (let n = 1; ; n++) if (!used.has(`scrap ${n}`)) return `Scrap ${n}`;
 }
 
-// The name of a search's new scrap: Find "text" in "named"; with only one of them that one (Find "text", Find "named");
-// with neither, Search.
-function searchScrapName(named, text) {
-  return text && named ? `Find "${text}" in "${named}"` : text || named ? `Find "${text || named}"` : 'Search';
-}
+// Imostra: removed search (searchScrapName).
 
 // The folder an item is in; for a drive, the drive.
 function folderOf(id) {
@@ -73,15 +69,6 @@ function scrapsAfterRestart(panes, areaOf) {
   };
 }
 
-// The Find dialog's fields as they start (3.3); Containing text and Sort when done: plan 20 3.1, 3.6 (startKB and
-// sortWhenDone start from the settings, find.js).
-const SearchDefaults = { lookIn: '', subfolders: true, followLinks: true, depthFirst: true, useIndex: true, files: true, folders: true,
-  regex: false, fuzzy: 100, named: '', text: '', textCase: false, textWord: false, textMode: 'normal', allFiles: false,
-  startOnly: true, startKB: 2048, sortWhenDone: true };
+// Imostra: removed search (SearchDefaults).
 
-// The regular expression a Containing text is searched with (plan 20 3.1), built here as LexPen's page builds its
-// FolderSearch's, so the search (.NET) and the preview's find bar (JavaScript) agree on what matches; null: no text.
-// `mode`: "normal" (a filter's wildcards: * any run, ? one character, ; between alternatives; within one line),
-// "verbatim" (every character itself) or "regex". `word`: whole words only.
-// (filters.js filterTextPattern: one builder for Find's text and a filter's Contents line.)
-const searchExpression = (text, mode = 'normal', word = false) => filterTextPattern(text, mode, word);
+// Imostra: removed search and filter sets (searchExpression).

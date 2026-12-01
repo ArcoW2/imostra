@@ -1,8 +1,9 @@
 # Plan 17: The Group pane
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-30: draft.
+- 2026-11-30: partly executed: everything but duplicate groups, which wait for plan 03.
 
 Builds on plan 12 (a picture's group: its RAW, sidecars and a burst's shots, as the `group:` and `burst:` locations; a
 list child of a media pane following its focused picture, the hook in `src/web/media.js` around `Layout.follow`) and on
@@ -32,17 +33,17 @@ It always follows the focus: there are no fixed copies of it.
 
 | Part | What | Reference |
 |---|---|---|
+| The pane | a list pane without a parent, showing the active media pane's focused group | 3.1; 3.2; 6.1 |
+| Following | which panes it follows, when it keeps what it shows | 3.2; 6.1 |
+| Opening | the ribbon's New child pane on a media pane, Ctrl+G, Show individual images | 3.3; 6.1 |
+| Coming back | docked or floating where it was closed, as the global preview | 3.4; 6.1 |
+| Tests | in the test copy | 3.6; 6.2 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The pane | a list pane without a parent, showing the active media pane's focused group | -- | 3.1; 3.2 |
-| Following | which panes it follows, when it keeps what it shows | -- | 3.2 |
-| Opening | the ribbon's New child pane on a media pane, Ctrl+G, Show individual images | -- | 3.3 |
 | Duplicate groups | the focused group of a grouped pane | plan 03 grouped panes | 3.2; plan 03 3.15 |
-| Coming back | docked or floating where it was closed, as the global preview | -- | 3.4 |
-| Tests | in the test copy | -- | 3.6 |
 
 ## 3. Details
 
@@ -113,3 +114,35 @@ It always follows the focus: there are no fixed copies of it.
 ## 4. Open questions
 
 None.
+
+## 6. As built
+
+### 6.1 The pane, following, opening, coming back
+
+- `src/web/media.js`, The Group pane: a list pane without a parent, marked `groupPane` (kept with the layout, so it comes
+  back after a restart); `groupPaneId`, `followGroupPane`, `toggleGroupPane`. It follows through the hook the global
+  preview has (`showGlobal`, wrapped in the window's page): the active pane a list showing a folder (`isFolderList`) and
+  not at a group's location; a focused picture or video: `group:` or, with the pane showing bursts as one stack,
+  `burst:`; a focused folder: that folder; anything else, or another pane active: it keeps what it shows. Pinned: it
+  stays (the frame's pin).
+- Its head shows the group's name as the host gives it ("PICT3807 (3 files)"); it has no pane name, as a named pane
+  without a parent hides its title.
+- Opening: the action `group.toggle` (frame `actions.js`, marked), Ctrl+G (`src/defaults/keys.json`), and View > Preview >
+  Group pane on the ribbon (an icon of its own in `ribbonicons.js`). The action `pane.newChild` (the ribbon's New child
+  pane, Ctrl+Alt+N) is wrapped in `media.js`: on a pane of pictures it opens the Group pane, or makes it active; on a
+  folders tree it makes a child as before. The pane menu's New child pane calls the frame directly and still makes a
+  child of that pane. Show individual images: a child that follows the pane as before, else the Group pane.
+- Coming back: `closePane` is wrapped to keep where it was in `paneHomes.groupPane`, floating or docked; the first time
+  it docks at the right of the active pane.
+- After a rename or move it follows as plan 12's child does (the `fileOp` hook walks every pane at a group's location).
+
+### 6.2 Tests
+
+- In the test copy (`grouptest.ps1` through CDP): the ribbon's New child pane on the pane of pictures opened the Group
+  pane, active, at `burst:...turntest\T2.jpg` (that pane shows bursts as one stack); another item focused in the
+  pane of pictures: the Group pane followed (a drive focused in a pane at This PC: that drive, then a picture:
+  `group:` of it); the folders tree made active: it kept its group; Ctrl+G closed it and opened it again at the same
+  group, the `groupPane` mark kept. Every page without errors.
+- Not checked in the test copy: two tabs of the pane of pictures one after the other, floating and closed then opened
+  again floating, and Show individual images with no child pane; their code paths are the ones above.
+- `dotnet test`: 368 passed, 2 failed (BurstTests and SidecarTests, which pass alone, as before).

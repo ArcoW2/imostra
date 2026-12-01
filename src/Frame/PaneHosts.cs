@@ -45,30 +45,9 @@ static class PaneHosts
             case "openSettingsFile":
                 OpenSettingsFile(app, window);
                 break;
-            // The lister plugins' row (docs/plans/executed/33-PLAN-preview-plugins.md 3.2): each one's name and detect string, read
-            // by the plugin helper the first time; Add... picks a file and adds it to previewListers.
-            case "listers":
-                reply(new JsonObject { ["event"] = "listers", ["list"] = await app.Listers.Info(Added()) });
-                break;
-            case "pickLister":
-            {
-                using var dialog = new OpenFileDialog { Title = "Add a lister plugin", Filter = "Lister plugins (*.wlx64)|*.wlx64|All files|*.*" };
-                if (dialog.ShowDialog(window) != DialogResult.OK) break;
-                var paths = Added();
-                if (!paths.Contains(dialog.FileName, StringComparer.OrdinalIgnoreCase)) paths.Add(dialog.FileName);
-                try { app.SetSetting("previewListers", new JsonArray([.. paths.Select(p => (JsonNode)p)])); }
-                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-                {
-                    AskForm.Tell(app, window, AskForm.Sign.Warning, ex.Message);
-                }
-                break;
-            }
+            // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the listers row, Add....
         }
     }
-
-    // The lister plugins added by path (the setting previewListers).
-    static List<string> Added() =>
-        SettingsFile.Load(AppHost.DataDir)["values"]?["previewListers"] is JsonArray a ? [.. a.Select(n => n?.GetValue<string>() ?? "").Where(p => p.Length > 0)] : [];
 
     // Your settings.json in the program Windows has for it (made first when there is none); else Notepad.
     static void OpenSettingsFile(AppHost app, MainForm window)
@@ -142,34 +121,5 @@ static class PaneHosts
         }
     }
 
-    /// <summary>The Manage profiles pane (docs/plans/executed/41-PLAN-profiles.md 3.5): as Manage projects, its requests
-    /// answered with { id, result } or { id, error }; the commands are the Profiles menu's (AppHost.ProfileCommand).</summary>
-    public static void Profiles(AppHost app, MainForm window, JsonObject msg, Action<JsonObject> reply)
-    {
-        var answer = new JsonObject { ["id"] = msg["id"]!.GetValue<int>() };
-        try
-        {
-            answer["result"] = (msg["op"]?.GetValue<string>() ?? "") switch
-            {
-                "init" => new JsonObject { ["look"] = AppHost.Look(), ["list"] = AppHost.ProfileList() },
-                "list" => AppHost.ProfileList(),
-                // Before a change: the password of a closed profile that has one; always for Copy (3.4).
-                "unlock" => app.ProfileUnlock(window, msg["profile"]!.GetValue<int>(), msg["always"]?.GetValue<bool>() == true),
-                "command" => Command(),
-                "confirm" => AskForm.Confirm(app, window, msg, msg["look"] as JsonObject),
-                var op => throw new InvalidOperationException($"Unknown request '{op}'."),
-            };
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
-        {
-            answer["error"] = ex.Message;
-        }
-        reply(answer);
-
-        JsonNode Command()
-        {
-            app.ProfileCommand(window, msg["kind"]!.GetValue<string>(), msg);
-            return true;
-        }
-    }
+    // Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the Manage profiles pane.
 }

@@ -95,12 +95,7 @@ function rbElements() {
 }
 
 // ---------- Drawing ----------
-// The shield of the elevated helper (plan 31 3.3; app.js showHelper): shown while it runs.
-const helperShown = () => typeof helperRunning !== 'undefined' && helperRunning;
-function drawHelperShield(on) {
-  const b = document.querySelector('#ribbon .rb-shield');
-  if (b) b.hidden = !on;
-}
+// Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the shield.
 
 function renderRibbon() {
   if (rbInPane) return;
@@ -118,9 +113,6 @@ function renderRibbon() {
   if (!tabs.some(t => t.name === rb.tab)) rb.tab = tabs.some(t => t.name === rbWin.tab) ? rbWin.tab : tabs[0]?.name ?? null;
   row.innerHTML = tabs.map((t, ti) => `<button class="rb-tab${t.name === rb.tab ? ' on' : ''}" data-tab="${ti}"${rb.changing ? ' draggable="true"' : ''} tabindex="-1">${rbEsc(t.name)}</button>`).join('') +
     (rb.changing ? '<button class="rb-tab rb-new" data-new-tab tabindex="-1">New...</button>' : '') +
-    // The elevated helper runs (plan 31 3.3): a shield in the warning colour; a click ends it.
-    `<button class="rb-shield" tabindex="-1"${helperShown() ? '' : ' hidden'} title="Administrator rights: the elevated helper runs (Windows asked once). A click ends it; the next task that needs it asks again.">` +
-    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 4.5v4.5M8 11.3h0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>' +
     // Light / dark (as LexPen's Day / night): a moon in light mode, a sun in dark mode (app.css shows the one); app.js toggleMode.
     '<button class="rb-mode" tabindex="-1" title="Light / dark: the other mode. The same as Windows has: following Windows again">' +
     '<svg class="rb-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 10.5A5.5 5.5 0 1 1 6 2.8a4.5 4.5 0 0 0 7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>' +
@@ -385,7 +377,6 @@ async function rbClick(e) {
     return rbSlide(true);
   }
   if (el.matches('.rb-collapse')) return runAction('ribbon.onDemand', [], { from: 'ribbon' });
-  if (el.matches('.rb-shield')) return runAction('helper.end', [], { from: 'ribbon' });
   if (el.matches('.rb-mode')) return runAction('theme.toggle', [], { from: 'ribbon' });
   if (el.matches('[data-new-tab]')) return rbNewTab();
   if (el.matches('.rb-done')) return rbChangeMode(false);

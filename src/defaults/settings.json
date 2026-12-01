@@ -89,7 +89,6 @@
   "treeLines": "dotted",          // a tree's lines: "dotted", "solid" or "none"
   "folderCacheMB": 256,            // MB the folder cache may keep (16 to 4096): folders read once, and read ahead
   "cacheNetwork": true,            // folders on network shares kept after shown and read ahead (off: only while shown)
-  "helperMinutes": 5,              // minutes the elevated helper stays after its last task (0 to 120; 0: ended after each)
   "hintOffsetX": 0,                // px, -100 to 100: a hint shows this far right of the mouse pointer (below 0: left)
   "hintOffsetY": 0,                // px, -100 to 100: and this far below it (below 0: above)
   "hintBorder": "flat",            // a hint's border, in the theme's accent: "flat", "raised" or "sunken"
@@ -101,15 +100,12 @@
   "treeLinesIntensity": 55,       // 1 to 100: how strong the tree lines are, the dim text colour at that %
   "followDelay": 150,              // ms the cursor rests in a pane before its children follow it, 0 to 1000
   "searchDelay": 600,              // ms after typing in a pane before it filters (more than 3 characters) or jumps, 100 to 2000
-  "searchStartKB": 2048,           // Find's Containing text: how much of each file is searched when Only the start is checked, in KB
-  "findSortWhenDone": true,        // Find's Sort when done as it starts: the scrap sorted by its sort when the search ends
   "sortColumnIntensity": 200,     // the text of the columns the pane is sorted on, 0 to 200 %: 100 the theme's dim text, 200 the full text
   "otherColumnsIntensity": 160,   // the text of every other column, the name too, the same way
   "foldersFirstByName": "first",  // sorted on name: folders before the files (first), or mixed with them (mixed); a pane can choose its own (its header's menu)
   "foldersFirst": "first",        // the same when sorted on any other column first
   "dateFormat": "",               // every date column: "" Windows' short date and time, else a pattern (yyyy MM dd HH mm ss, ...; dates.js)
   "sizeFormat": "short",         // the Size columns: short (1.9 MB) or bytes (1,966,080); sorted by the bytes either way
-  "folderSizesAuto": false,       // every folder a pane shows counted for its size by itself, as Ctrl+D (shares only when cacheNetwork)
   "ribbonRememberTab": false,       // a window opens on the ribbon tab it showed when it closed; false: always on Home
   "ribbonGroupNames": true,        // the ribbon's group names under their buttons; false: a group's name is its tooltip
   "ribbonLabelWidth": 24,          // characters a small button's label may take before it is cut off with ..., 8 to 40
@@ -124,8 +120,7 @@
   "thumbIcons": ["gps", "desc", "title", "sidecar", "raw", "video", "rating", "unread"],   // the icons on thumbnails: "gps" (a GPS location), "desc" (a description: its comments), "title" (a title), "sidecar" (a .xmp or other file of its name), "raw" (a camera RAW file, or a JPEG with its RAW), "video" (with its duration), "rating" (stars), "unread" (not read yet)
   "previewRemoteImages": true,     // images from the internet shown in a markdown or HTML preview; false: nothing fetched
   "previewTextKB": 256,           // how much of a text-like file a preview reads, in KB (Show all reads the rest)
-  "previewViewers": {},           // the viewer kept per extension ({ ".md": "lexpen", ".pdf": "windows", ".log": "lister:LogView" }); others: the first they have
-  "previewListers": [],           // lister plugins (.wlx64) added by path; the ones in plugins\wlx\ of the data folder are found by themselves
+  "previewViewers": {},           // the viewer kept per extension ({ ".md": "lexpen", ".pdf": "windows" }); others: the first they have
   "renameTokens": "dollar",       // the Rename dialog's tokens: "dollar" ($B, $1, ${Date taken}) or "bracket" ([N], [C], [=Date taken])
   "renameCompanions": true,       // renaming a file renames the files beside it with the same name and another extension; Shift+Enter: the other, F2 in the box: the other for this rename (again: back)
   "scrollbarsSlim": true,          // scrollbars drawn slim until the mouse is over their pane

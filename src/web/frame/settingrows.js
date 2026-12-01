@@ -9,10 +9,9 @@
 // The tabs of the settings window, each with its groups in order: the app itself, the panes, what is in them, and
 // searching and scraps.
 const SETTING_TABS = [
-  ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet', 'Administrator rights']],   // Imostra: Internet, Hints
+  ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
-  ['Search and scrap', ['Search bar', 'Find']],
   ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/13-PLAN-rotate.md 3.11
 ];
 
@@ -41,8 +40,7 @@ const SETTING_ROWS = [
     hint: 'What the Log pane shows. Errors and the messages Imostra gives are always in it; the status line shows everything as before.' },
   { tab: 'App', group: 'Memory', name: 'folderCacheMB', kind: 'range', range: [16, 4096, 16], unit: ' MB', title: 'Folder cache',
     hint: 'How much memory the folders read may keep, for all windows: a folder read once is shown again at once, and folders you use often are read ahead. When Windows runs short of memory, the cache lets go anyway.' },
-  { tab: 'App', group: 'Administrator rights', name: 'helperMinutes', kind: 'range', range: [0, 120, 1], unit: ' min', title: 'Keep the elevated helper',
-    hint: 'After its last task (List as administrator, Take ownership, a symbolic link without developer mode) the helper stays this long, so the next task does not ask Windows again; 0: ended after each task. While it runs, a shield shows at the right of the tabs of the ribbon; a click on it ends it at once.' },
+  // Imostra: removed elevation and the elevated helper (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Keep the elevated helper.
   { tab: 'App', group: 'Memory', name: 'cacheNetwork', kind: 'toggle', title: 'Cache network shares',
     hint: 'On: folders on network shares are kept after they are shown, read ahead, and checked again when shown again. Off: they are kept only while shown, and read anew when opened again. Either way their changes come in item by item, as on a local drive.' },
   { tab: 'App', group: 'Fonts', name: 'appFont', kind: 'font', title: 'Window font',
@@ -210,15 +208,11 @@ const SETTING_ROWS = [
   { tab: 'Contents', group: 'Preview', name: 'previewTextKB', kind: 'range', range: [16, 4096, 16], unit: ' KB', title: 'Text read for a preview',
     hint: 'How much of a text, code, markdown or CSV file the preview reads; a larger file shows its start, with Show all above it.' },
   { tab: 'Contents', group: 'Preview', name: 'previewViewers', kind: 'viewers', title: 'Viewer per type',
-    hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen, a lister plugin." },
-  { tab: 'Contents', group: 'Preview', name: 'previewListers', kind: 'listers', title: 'Lister plugins',
-    hint: 'Total Commander lister plugins (64-bit, .wlx64) the preview offers for the files they take. The ones in plugins\\wlx\\ of the data folder are found by themselves; others are added here by path. They run in a helper process: one that crashes does not take Imostra with it.' },
-  { tab: 'Search and scrap', group: 'Search bar', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
-    hint: 'How long after typing in a pane it acts: more than 3 characters filter the pane (in the search bar), fewer go to the first item starting with them.' },
-  { tab: 'Search and scrap', group: 'Find', name: 'searchStartKB', kind: 'range', range: [64, 65536, 64], unit: ' KB', title: 'Only the start of a file',
-    hint: "How much of each file Find's Containing text searches when Only the start of a file is checked; the dialog can change it for one search." },
-  { tab: 'Search and scrap', group: 'Find', name: 'findSortWhenDone', kind: 'toggle', title: 'Sort when done',
-    hint: "When a search ends, its scrap is sorted by its sort; off: it keeps the order the items were found in. Find's check starts this way." },
+    hint: "The viewer chosen in the preview's bar for a type (or stepped to with Next viewer). A type without one shows in the first it has: Imostra's own, Windows' preview handler, LexPen." },
+  // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the Lister plugins row.
+  // Imostra: Find removed (docs/plans/executed/05-PLAN-frame-trim.md 3.2): its rows gone; the typing delay under Panes > Behaviour.
+  { tab: 'Panes', group: 'Behaviour', name: 'searchDelay', kind: 'range', range: [100, 2000, 50], unit: 'ms', title: 'Typing delay',
+    hint: 'How long after the last key typed in a pane the typed text is forgotten; each key goes to the first item starting with what was typed.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnIntensity', kind: 'range', range: [0, 200, 5], unit: '%', title: 'Sort columns',
     hint: "The text of the columns the pane is sorted on: 100% the theme's grey, lower fainter, higher brighter (200% the theme's full text colour)." },
   { tab: 'Contents', group: 'Columns', name: 'otherColumnsIntensity', kind: 'range', range: [0, 200, 5], unit: '%', title: 'Columns',
@@ -234,8 +228,7 @@ const SETTING_ROWS = [
   { tab: 'Contents', group: 'Columns', name: 'sizeFormat', kind: 'choice', title: 'Sizes',
     options: [['short', 'Short (1.9 MB)'], ['bytes', 'In bytes (1,966,080)']],
     hint: 'How the Size columns show a size. Either way they sort by the number of bytes, and the tooltip of a size gives it in bytes, KB, MB, GB and TB as far as it reaches.' },
-  { tab: 'Contents', group: 'Columns', name: 'folderSizesAuto', kind: 'toggle', title: 'Count folder sizes automatically',
-    hint: "Every folder a pane shows gets its size in the Size column by itself, as Ctrl+D gives it: counted in the background, kept while Imostra runs and kept current. A folder can hold a whole drive, so this may read the disk for long. Network shares only when Cache network shares is on." },
+  // Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): Count folder sizes automatically.
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackground', kind: 'range', range: [0, 50, 1], unit: '%', title: 'Sort columns background',
     hint: 'The columns the pane is sorted on get their colour at this strength over what the row shows (its stripe, the selection, the focus), which still shows through; 0% none.' },
   { tab: 'Contents', group: 'Columns', name: 'sortColumnBackgroundColour', kind: 'colour', title: 'Sort columns background: own colour',

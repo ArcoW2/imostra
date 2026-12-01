@@ -133,16 +133,11 @@ function naturalCompare(a, b) {
   return x.length - y.length;
 }
 
-// Folder sizes (docs/plans/executed/37-PLAN-folder-sizes.md): what the host told, by path (sizeKey): { size, files, folders }, or
-// 'counting' while it is counted.
-const folderSizes = new Map();
-const sizeKey = p => (p.length > 3 ? p.replace(/\\+$/, '') : p).toLowerCase();
-// An entry keeps its key once worked out (`sizeK`): a sort on size asks for it in every comparison.
-const folderSizeOf = x => x.folder && !x.up && x.id ? folderSizes.get(x.sizeK ??= sizeKey(x.id)) : undefined;
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the sizes known.
 
 // The value of an item's column to sort by: a number (sizes, dates, numbers, a property's raw value), a text, or null.
 function sortValue(x, id, kind) {
-  if (id === 'size' && x.folder) return folderSizeOf(x)?.size ?? null;
+  if (id === 'size' && x.folder) return null;
   if (id.includes('.')) {
     const v = x.props?.[id];
     return v ? (v[1] ?? v[0]) : null;
@@ -296,10 +291,7 @@ function columnText(x, id) {
   if (id === 'git') return x.git ? GitWords[x.git] ?? x.git : '';
   if (id === 'gps') return hasGps(x) ? 'GPS' : '';
   if (id === 'gpsLocation') return gpsText(x);
-  if (id === 'size' && x.folder) {
-    const s = folderSizeOf(x);
-    return s === 'counting' ? '...' : s ? shownSize(s.size) : '';
-  }
+  if (id === 'size' && x.folder) return '';
   const v = x[id];
   if (v == null || v === '') return '';
   if (c.kind === 'size') return shownSize(v);
@@ -340,109 +332,13 @@ function columnCell(c, k, x, sorted) {
   return cell;
 }
 
-// A size cell's tooltip: its bytes and the larger units; a folder's with what it holds (plan 37).
+// A size cell's tooltip: its bytes and the larger units.
 function sizeTitle(c, x) {
-  const s = c.id === 'size' && folderSizeOf(x);
-  if (s === 'counting') return 'Being counted';
-  if (s) return `${sizeLines(s.size)}\n${s.files} ${s.files === 1 ? 'file' : 'files'}, ${s.folders} ${s.folders === 1 ? 'folder' : 'folders'}`;
   if (c.kind === 'size' && typeof x[c.id] === 'number' && !x.folder) return sizeLines(x[c.id]);
   return '';
 }
 
-// The Size cells of the rows drawn, their text and tooltip anew (sizes came): the rows stay, so their icons do not
-// blink as when every row is made again. Size as the first column, or as icons or thumbnails: drawn again whole.
-function sizeCellsAgain(v) {
-  const cols = shownColumns(v.cols), k = cols.findIndex(c => c.id === 'size');
-  if (k <= 0 || v.iconsView?.() || v.thumbsView?.()) return v.render();
-  const items = v instanceof TreeView ? v.flat : v.entries;
-  for (const row of v.rows.children) {
-    const x = items[+row.dataset.index], cell = row.querySelectorAll(':scope > .cell')[k];
-    if (!x || !cell) continue;
-    cell.textContent = columnText(x, 'size');
-    cell.title = sizeTitle(cols[k], x);
-  }
-}
-
-// ---------- Folder sizes (plan 37) ----------
-
-// The host told sizes known (null: let go), trees of them gone (F5, a folder deleted, changes lost) and folders it would
-// not count (`skipped`): kept here and the views of this page drawn again (sorted again when by size).
-function folderSizesCame(m) {
-  for (const g of m.gone ?? []) {
-    const k = sizeKey(g), under = k.endsWith('\\') ? k : k + '\\';
-    for (const key of [...folderSizes.keys()]) if (key === k || key.startsWith(under)) folderSizes.delete(key);
-    for (const key of [...sizesAsked]) if (key === k || key.startsWith(under)) sizesAsked.delete(key);
-  }
-  for (const [p, s] of Object.entries(m.sizes ?? {})) {
-    if (s) folderSizes.set(sizeKey(p), s);
-    else {
-      folderSizes.delete(sizeKey(p));
-      sizesAsked.delete(sizeKey(p));
-    }
-  }
-  for (const p of m.skipped ?? []) if (folderSizes.get(sizeKey(p)) === 'counting') folderSizes.delete(sizeKey(p));
-  sizesShown();
-  // An Info pane showing a folder whose size came: shown again, with it.
-  const came = new Set(Object.keys(m.sizes ?? {}).map(sizeKey));
-  for (const v of views.values()) if (v instanceof InfoView && v.path && came.has(sizeKey(v.path))) v.refresh();
-}
-
-// The folders a tree asked about (it asks for the rows it draws, once each).
-const sizesAsked = new Set();
-
-let sizesDrawing = false;
-function sizesShown() {
-  if (sizesDrawing) return;
-  sizesDrawing = true;
-  requestAnimationFrame(() => {
-    sizesDrawing = false;
-    for (const v of views.values()) {
-      if (isPaged(v) || !(v instanceof ListView || v instanceof TreeView)) continue;
-      // Only a pane that shows sizes (its Size column, or sorted on it) drawn again: a tree without it flickered with
-      // every size that came.
-      const sorted = !!v.cols?.sort.some(s => s.id === 'size');
-      const shows = !!v.cols && shownColumns(v.cols).some(c => c.id === 'size');   // Imostra: cards show the columns too (plan 10 3.2)
-      if (!sorted && !shows) {
-        if (v instanceof ListView && v.id === activePane) v.tellSelection();
-        continue;
-      }
-      if (v instanceof ListView && sorted) {
-        v.entries.sort(v.comparer());
-        v.render();
-      } else sizeCellsAgain(v);
-      if (v instanceof ListView && v.id === activePane) v.tellSelection();
-    }
-  });
-}
-
-// What the host knows of these folders (a list read, a tree's rows drawn); the ones it waits to count marked so.
-async function askFolderSizes(ids) {
-  const folders = ids.filter(isDiskPath);
-  if (!folders.length) return;
-  const m = await askHost({ op: 'folderSizes', folders });
-  // The answer by key once (not searched through per folder: a folder holding tens of thousands of folders took minutes).
-  const counting = new Set((m.counting ?? []).map(sizeKey));
-  const sizes = new Map(Object.entries(m.sizes ?? {}).map(([p, s]) => [sizeKey(p), s]));
-  for (const id of folders) {
-    const k = sizeKey(id), s = sizes.get(k);
-    if (s) folderSizes.set(k, s);
-    else if (counting.has(k)) folderSizes.set(k, 'counting');
-    else folderSizes.delete(k);   // not known (any more): a size kept here from before is not right
-  }
-  sizesShown();
-}
-
-// Folders counted by the host, in this order (Ctrl+D; `auto`: the setting, for the ones without a size yet).
-function countFolderSizes(ids, auto = false) {
-  const folders = [...new Set(ids.filter(isDiskPath))].filter(id => {
-    const s = folderSizes.get(sizeKey(id));
-    return !s || (!auto && s === 'counting');
-  });
-  if (!folders.length) return;
-  for (const id of folders) folderSizes.set(sizeKey(id), 'counting');
-  post({ op: 'sizeFolders', folders, auto });
-  sizesShown();
-}
+// Imostra: removed folder sizes (docs/plans/executed/05-PLAN-frame-trim.md 3.2): sizeCellsAgain, folderSizesCame, sizesShown, askFolderSizes, countFolderSizes.
 
 // A column's value in its cell; in the first, a part of its own after the item's marks.
 function columnValue(cell, k, text) {

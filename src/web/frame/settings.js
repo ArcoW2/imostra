@@ -15,7 +15,6 @@ let look = null;   // { settings: { values, user, defaults, problems }, themes: 
 const rows = [];   // { def, el, show }
 const SliderDelay = 200;   // ms a slider rests before the host gets its value
 let fonts = [];    // the installed font families (Fonts.cs), asked once
-let listersShown = () => { };   // the lister plugins' row: draws what the host tells of them (event listers)
 
 const post = msg => host.postMessage(msg);
 
@@ -78,31 +77,7 @@ function control(def) {
     };
     return { el: box, show: fill };
   }
-  // The lister plugins (previewListers; plan 33 3.2): the plugins folder's and the ones added by path, each with its
-  // name and what it takes (its detect string), or why it cannot be used; Add... picks a file (the host), Remove takes
-  // one added by path away.
-  if (def.kind === 'listers') {
-    const box = Object.assign(document.createElement('div'), { className: 'st-list-box' });
-    const list = Object.assign(document.createElement('div'));
-    const add = Object.assign(document.createElement('button'), { textContent: 'Add...', title: 'Add a lister plugin (.wlx64) by its file' });
-    add.addEventListener('click', () => post({ op: 'pickLister' }));
-    box.append(list, add);
-    let paths = [];
-    listersShown = info => list.replaceChildren(...info.map(p => {
-      const row = Object.assign(document.createElement('div'), { className: 'st-list-row' });
-      const text = Object.assign(document.createElement('span'), { textContent: p.name, title: p.path });
-      const what = Object.assign(document.createElement('span'), { className: 'st-hint',
-        textContent: p.error ? `: ${p.error}` : `: ${p.detect || 'every file'}${p.inFolder ? ' (in the plugins folder)' : ''}` });
-      row.append(text, what);
-      if (!p.inFolder) {
-        const remove = Object.assign(document.createElement('button'), { textContent: 'Remove' });
-        remove.addEventListener('click', () => set(def.name, paths.filter(x => x.toLowerCase() !== p.path.toLowerCase())));
-        row.append(remove);
-      }
-      return row;
-    }));
-    return { el: box, show: v => { paths = v ?? []; post({ op: 'listers' }); } };
-  }
+  // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the lister plugins row.
   // Imostra: full screen's information fields (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.6, 3.7): [{ id, show, name }]
   // in their order, each with Show, With its name, and Up / Down.
   if (def.kind === 'infoFields') {
@@ -378,7 +353,6 @@ host.addEventListener('message', e => {
     mediaStatusShown(e.data.media);   // Imostra
     return;
   }
-  if (e.data.event === 'listers') return listersShown(e.data.list ?? []);
   if (e.data.event === 'fonts') {
     fonts = e.data.fonts;
     if (look) show();
