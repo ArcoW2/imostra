@@ -562,6 +562,19 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
     followGroupPane(activePane, id);
     return frameShowGlobalForGroup(id);
   };
+  // A pane in a page of its own tells its new focus (showGlobal) before what it lists reaches its stand-in here (its
+  // sync): after Back or Forward a folder focused was not known as one and the Group pane stayed. Followed again on each
+  // sync of the active pane, which carries the focused item; nothing happens when the Group pane already shows it.
+  // (pagedviews.js comes after this file: hooked once all are loaded.)
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof pagedReceive !== 'function') return;
+    const framePagedReceive = pagedReceive;
+    pagedReceive = function (v, m) {
+      const r = framePagedReceive(v, m);
+      if (m.kind === 'sync' && v.id === activePane) followGroupPane(v.id, layout.state(v.id)?.focus);
+      return r;
+    };
+  });
   // Closed, where it was is kept for the next time (as paneHomes keeps the global preview's).
   const frameClosePaneForGroup = closePane;
   closePane = function (id) {
