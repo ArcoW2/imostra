@@ -27,6 +27,11 @@ folder or another one) and the new names (as the Rename dialog's tokens, `$N` by
 says what one picture becomes, live, before anything is written. Convert writes new files off the window's thread
 with progress and Cancel; the originals are never changed. The settings are kept for the next time.
 
+Imostra does not depend on the codecs a PC happens to have. It brings its own decoders and encoders for the formats it
+offers (JPEG, PNG, TIFF, WebP, HEIC, AVIF, JPEG XL, the RAW types), bundled as libjpeg-turbo already is, and uses
+Windows' codec only where Windows has one and does it as well. The same codecs show those pictures in the panes,
+the preview and full screen, so a picture Imostra can write it can also show, on every PC.
+
 ## Status
 
 ### Built
@@ -39,9 +44,11 @@ with progress and Cancel; the originals are never changed. The settings are kept
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | The dialog | the rows of 3.2, the live line, Convert and Cancel, its last settings kept | open questions 1, 4 | 3.1; 3.2 |
-| Formats | the formats offered and their settings, as far as Windows has encoders | open questions 2, 7 | 3.3 |
+| Own codecs | Imostra's own decoders and encoders, bundled; one place that picks Windows' or Imostra's per format | open question 9 | 3.11 |
+| Showing | thumbnails, preview and full screen through the same codecs, so a format without a Windows codec shows too | Own codecs | 3.11 |
+| Formats | the formats offered and their settings | Own codecs; open questions 2, 7 | 3.3 |
 | Size and cut | the size and cut rows worked out per picture, in the order cut, then size | open question 8 | 3.4 |
-| Reading | every picture read whole, turned upright by its own orientation or its sidecar's, a RAW developed by Windows | open question 5 | 3.5 |
+| Reading | every picture read whole, turned upright by its own orientation or its sidecar's, a RAW developed | Own codecs; open question 5 | 3.5 |
 | Information | the picture's information written along, as chosen; the orientation set to normal | -- | 3.6 |
 | Destination and names | the folder, the new names by tokens, a name already there | open question 3 | 3.7 |
 | Running | off the window's thread, progress and Cancel, errors per picture, the panes see the new files | -- | 3.8 |
@@ -62,9 +69,9 @@ with progress and Cancel; the originals are never changed. The settings are kept
 
 Top to bottom, in the order a conversion is thought out:
 
-1. **Format**: Same as the original, JPEG, PNG, TIFF, BMP, HEIC (3.3). Beside it the chosen format's own settings.
-   "Same as the original" for a format Imostra cannot write (a RAW, a WebP): said in the live line, and that picture
-   is written as JPEG (open question 2 decides the fallback).
+1. **Format**: Same as the original, JPEG, PNG, TIFF, WebP, HEIC, AVIF, JPEG XL, BMP, GIF (3.3). Beside it the chosen
+   format's own settings. "Same as the original" for a RAW (Imostra writes no RAW): said in the live line; open
+   question 2 decides what that picture becomes.
 2. **Cut**: None; Off each edge (top, right, bottom, left, in px or %); To a shape (1:1, 4:3, 3:2, 16:9, the other
    way round, or typed as `w:h`), centred. Before the size (3.4).
 3. **Size**: As it is; Percentage; Width; Height; Width and height (stretched or fitted, a choice); Long side;
@@ -89,21 +96,21 @@ The last settings are kept as the Rename dialog's are (plan 15), in the settings
 
 ### 3.3 Formats and their settings
 
-What Windows can write decides the list: Imostra writes through WIC encoders (`IWICImagingFactory.CreateEncoder`,
-already declared in `Wic.cs`). Checked on the development PC (2026-12-02, by creating each encoder): JPEG, PNG, TIFF,
-BMP, GIF, JPEG XR and HEIF can be made; WebP cannot (no encoder, `WINCODEC_ERR_COMPONENTNOTFOUND`). A JPEG XL encoder
-is registered there too (a Store extension). Whether HEIF really encodes (it needs the HEVC extension) and whether
-AVIF can be written: [not yet checked]. The dialog offers only the formats whose encoder can be made on the PC it runs
-on, checked when it opens.
+The formats are the same on every PC: each is written by Imostra's own encoder (3.11), or by Windows' where Windows has
+one that does it as well. What Windows has differs per PC: on the development PC (2026-12-02, by creating each WIC
+encoder) JPEG, PNG, TIFF, BMP, GIF, JPEG XR and HEIF could be made, WebP could not
+(`WINCODEC_ERR_COMPONENTNOTFOUND`), and a JPEG XL encoder was registered as a Store extension. A PC without the HEIF or
+JPEG XL extension has neither; that is why Imostra brings its own.
 
-Per format, the settings WIC takes (encoder options):
+Per format, its settings:
 
-- **JPEG**: quality (1 to 100), chroma subsampling (4:2:0, 4:2:2, 4:4:4), progressive [not yet checked: whether WIC's
-  JPEG encoder writes progressive].
-- **PNG**: interlaced or not; the filter left to WIC.
+- **JPEG**: quality (1 to 100), chroma subsampling (4:2:0, 4:2:2, 4:4:4), progressive.
+- **PNG**: compression level; interlaced or not.
 - **TIFF**: compression (none, LZW, ZIP).
-- **HEIC**: quality, as far as the encoder takes it [not yet checked].
+- **WebP**, **AVIF**, **HEIC**, **JPEG XL**: quality, or lossless where the format has it.
 - **BMP**, **GIF**: none. GIF: 256 colours, said in the live line.
+
+Which settings each codec really takes: [not yet checked] per codec, when the codecs are chosen (open question 9).
 
 A JPEG to JPEG with only a cut on whole blocks and no size change can be done without loss with libjpeg-turbo
 (`LosslessJpeg.Cropped`, plan 13). Whether Convert does that by itself in that case: open question 7.
@@ -121,12 +128,12 @@ A JPEG to JPEG with only a cut on whole blocks and no size change can be done wi
 
 ### 3.5 Reading the picture
 
-- A picture WIC decodes (JPEG, PNG, TIFF, BMP, GIF, HEIC, WebP, AVIF with its extension): read through WIC at full
-  size.
-- A RAW: WIC with the Raw Image Extension (the "Microsoft Raw Image Decoder", installed on the development PC)
-  develops it at full size; what that looks like against a RAW developer's: open question 5.
+- Every picture read whole at full size through the codecs of 3.11: Imostra's own decoder for its format, or Windows'
+  where that is the one chosen for it.
+- A RAW: developed by Imostra's own RAW decoder (3.11), so it does not need the Raw Image Extension; what that looks
+  like against a RAW developer's: open question 5.
 - Upright: by the sidecar's orientation when there is one, else the file's own (as `RawOrientation.Make` and
-  `Turn` do), through `IWICBitmapFlipRotator`.
+  `Turn` do).
 - Read at the lowest rank of the reading priorities (plan 06), after everything the window shows.
 
 ### 3.6 Information
@@ -172,18 +179,43 @@ the same picture twice. What is converted of a shot: open question 6.
 - The test copy (`D:\prive\_TestImg`): a HEIC, a RAW with a turned sidecar and a burst converted to JPEG at a long side
   of 2000 into another folder, checked by size, orientation and the information panel.
 
+### 3.11 Imostra's own codecs, for converting and showing
+
+- **Why**: what Windows decodes and encodes depends on the PC: the HEIF, WebP, AVIF, JPEG XL and RAW codecs are Store
+  extensions, installed or not; WebP has no encoder in Windows at all (3.3). Imostra shows and writes the same formats
+  on every PC.
+- **What**: native libraries bundled in `src/lib` as libjpeg-turbo is (plan 13): a decoder and an encoder per format
+  Imostra offers, and a RAW decoder. Candidates, each a library to check for its licence, its size, its build for
+  x64 Windows and what it really does: libjpeg-turbo (have it), libpng or the PNG of a general library, libtiff,
+  libwebp, libheif with its HEVC decoder and encoder, libavif with an AV1 codec, libjxl, LibRaw; or one library that
+  holds most of them (ImageMagick through Magick.NET, libvips). Which: open question 9. Licences, sizes and what each
+  writes: [not yet checked].
+- **One place that picks**: per format, which codec reads it and which writes it (Imostra's own, or Windows' where
+  it is installed and as good), in one class on the host, so the thumbnails, the preview, full screen, the turns and
+  Convert all go through it. A format without either is not shown, as now (`MediaTypes`).
+- **Showing**: the thumbnails (`Library.Thumb`, now Windows' thumbnail handlers), the preview's picture
+  (`RawOrientation.Picture`) and full screen's (`MediaServer.FileAnswer`, now `RawOrientation.Make`) take a picture
+  from the picking class when Windows has no codec for the file, so a HEIC, AVIF, JPEG XL or RAW shows on a PC without
+  the extensions. What the browser shows itself (JPEG, PNG, GIF, WebP, AVIF) stays the browser's.
+- **The media types**: `MediaTypes` (built from the codecs Windows has) adds the formats Imostra's own codecs read.
+- **About**: lists each bundled library with its version and licence, as it lists libjpeg-turbo.
+
 ## 4. Open questions
 
 1. Where is Convert offered: Home > Edit (beside the turns), a group of its own on Home, the item menu, and which key
    (Ctrl+Shift+C is Copy path's neighbour; [not yet checked] which keys are free)?
-2. "Same as the original" for a format Imostra cannot write (a RAW, WebP): JPEG, or skip that picture?
+2. "Same as the original" for a RAW (Imostra writes no RAW): JPEG, TIFF, or skip that picture?
 3. May Convert replace the original (the same folder, name and format: a JPEG made smaller in place)? If so, with
    the original to the Recycle Bin, and asked once?
 4. Kept settings: only the last ones, or named presets as well ("Web 2000 px", "Mail 1024 px")? And a third
    destination choice, a subfolder of each picture's own folder?
-5. A RAW developed by Windows' decoder: good enough, or only offer a RAW's embedded JPEG preview, or both?
+5. A RAW developed by Imostra's own RAW decoder: its full development, its embedded JPEG preview (the camera's own
+   rendering, smaller), or both as a choice?
 6. A shot (JPEG with its RAW, a stack): convert only its first file (the JPEG, else the RAW), every file, or ask?
 7. A JPEG to JPEG with only a cut on whole blocks: do it without loss by itself, or always re-encode as the quality
    says?
 8. A shape on a picture of the other orientation (16:9 on a portrait picture): turned with it (9:16), or cut as
    given (a 16:9 strip out of the portrait picture)?
+9. Which codecs: separate libraries per format (smaller, each its own licence and build), or one library that holds
+   most of them (Magick.NET, libvips: one dependency, larger)? And Windows' codec first where it is installed, or
+   Imostra's own always, so a picture looks the same on every PC?
