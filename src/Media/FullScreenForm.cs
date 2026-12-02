@@ -67,6 +67,22 @@ sealed class FullScreenForm : Form
         core.Navigate($"https://{WebFiles.Host}/fullscreen.html");
     }
 
+    /// <summary>Pictures whose sidecar changed (MediaOps.SidecarChanged): their new addresses, so the page shows the one
+    /// shown again and does not keep the others as they were.</summary>
+    internal void Changed(string[] ids)
+    {
+        var screen = Bounds.Size;
+        Send(new JsonObject
+        {
+            ["event"] = "sidecarChanged",
+            ["items"] = new JsonArray([.. ids.Select(id => (JsonNode)new JsonObject
+            {
+                ["id"] = id, ["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height),
+                ["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1]),
+            })]),
+        });
+    }
+
     /// <summary>Shows `items` ({ id, kind }) from `index`; `tell` answers the page that asked (its pane's own page).</summary>
     public async void Open(JsonArray items, int index, string pane, Action<JsonObject> tell, bool map = false)
     {
@@ -301,6 +317,13 @@ sealed class FullScreenForm : Form
 static class MediaOps
 {
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Form, FullScreenForm> screens = new();
+
+    /// <summary>Pictures whose sidecar changed (Library.SidecarChanged, any thread): every full screen shows them again.</summary>
+    public static void SidecarChanged(string[] ids)
+    {
+        foreach (var (_, screen) in screens)
+            if (screen.IsHandleCreated && !screen.IsDisposed) screen.BeginInvoke(() => screen.Changed(ids));
+    }
 
     /// <summary>True when the request was Imostra's (and is answered).</summary>
     public static bool Handle(AppHost app, Form window, JsonObject msg, Action<JsonObject> post, Action<JsonObject> tell)

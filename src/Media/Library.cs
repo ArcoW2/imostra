@@ -380,6 +380,8 @@ static class Library
             if (kind == WatcherChangeTypes.Renamed && old is not null) Renamed(old, path);
             else if (kind == WatcherChangeTypes.Deleted) Deleted(path);
             // Created and Changed: read when a pane shows it (its size or date changed: the entry no longer fits).
+            foreach (var p in old is null ? [path] : new[] { path, old })
+                if (Path.GetExtension(p).Equals(".xmp", StringComparison.OrdinalIgnoreCase)) SidecarChanged(p);
         };
         FolderCache.MediaListed = Listed;
         Writer.Log = message => System.Diagnostics.Trace.WriteLine(message);
@@ -405,6 +407,31 @@ static class Library
         Thumbs.RemoveWhere(k => k.StartsWith(key, StringComparison.Ordinal));   // a RAW turned by its sidecar keeps its size and date
         Preload.Forget(path);
         Writer.Do(StoresFor(path).Write, s => s.MarkGone(path));
+    }
+
+    /// <summary>A sidecar (.xmp) made, changed, renamed or removed, by Imostra or another program
+    /// (docs/plans/executed/13-PLAN-rotate.md 3.6): the pictures of its name may stand another way now. Their pictures in
+    /// memory go, their addresses change, and full screen shows them again. In the background (the folder watch).</summary>
+    static void SidecarChanged(string xmp)
+    {
+        var folder = Path.GetDirectoryName(xmp);
+        var stem = Path.GetFileNameWithoutExtension(xmp);
+        if (folder is null) return;
+        string[] pictures;
+        try
+        {
+            pictures = Directory.EnumerateFiles(folder, stem + ".*")
+                .Where(p => Path.GetFileNameWithoutExtension(p).Equals(stem, StringComparison.OrdinalIgnoreCase)
+                    && MediaTypes.Of(p) is MediaTypes.Kind.Image or MediaTypes.Kind.Raw)
+                .ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return; }
+        foreach (var p in pictures)
+        {
+            InfoWritten(p);
+            MediaServer.Bump(p);
+        }
+        if (pictures.Length > 0) MediaOps.SidecarChanged(pictures);
     }
 
     /// <summary>A file deleted: its entry marked gone, dropped after the grace time.</summary>

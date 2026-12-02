@@ -427,6 +427,22 @@ function turned(m) {
   if (shown?.item === item) show(index);
 }
 
+// Pictures whose .xmp sidecar was made, changed or removed (FullScreenForm.Changed): their new addresses; the one shown
+// is shown again (another way round, perhaps).
+function sidecarChanged(m) {
+  let again = false;
+  for (const c of m.items ?? []) {
+    const item = items.find(x => x.id.toLowerCase() === c.id.toLowerCase());
+    if (!item) continue;
+    ahead.delete(item.url);
+    Object.assign(item, { url: c.url, thumb: c.thumb });
+    kept.delete(item.id);
+    details.delete(item.id);
+    if (shown?.item === item) again = true;
+  }
+  if (again) show(index);
+}
+
 // Alt+Space: here, or from the host when the key went to the window (FullScreenForm).
 function toggleInfo() {
   infoOn = !infoOn;
@@ -579,6 +595,7 @@ window.chrome?.webview?.addEventListener('message', e => {
   }
   if (m.event === 'toggleInfo') return shown && toggleInfo();  if (m.event === 'locations') return mapLocations(m.found ?? {});
   if (m.event === 'turned') return turned(m);
+  if (m.event === 'sidecarChanged') return sidecarChanged(m);
   if (m.event === 'gone') {
     if (shown?.item.id === m.id) note(`${name(shown.item)} is not there any more: its drive or folder is gone`, true);
     return;
