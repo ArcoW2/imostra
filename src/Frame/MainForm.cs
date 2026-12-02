@@ -882,16 +882,20 @@ sealed class MainForm : Form
                     if (error is not null && reachable && File.Exists(path) && !plugged)
                     {
                         own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download, hex: false)));
+                        // Imostra: Windows' picture turned by the file's sidecar (a RAW), as the thumbnails (RawOrientation.Make).
                         if (own is null && !Shell.OwnPreview.Placeholder(path)
-                            && await StaWorker.Once("previewPicture", () => Shell.Thumbnails.Picture(path, PictureSize)) is string picture)
+                            && await StaWorker.Once("previewPicture", () => Imostra.Media.RawOrientation.Picture(path, PictureSize)) is { } picture)
                         {
-                            own = new JsonObject { ["kind"] = "image", ["url"] = picture };
+                            own = new JsonObject { ["kind"] = "image", ["url"] = picture.Url };
                             // Imostra: the picture's own size, so the preview's zoom is a true percentage (this one is smaller).
+                            // Stored as the file has it, not turned: swapped when the picture shown stands the other way.
                             var dims = await StaWorker.Once("previewSize", () => Shell.ShellProps.Values([path], ["System.Image.HorizontalSize", "System.Image.VerticalSize"])[path] as JsonObject);
-                            if (dims?["System.Image.HorizontalSize"]?[1] is JsonValue w && dims["System.Image.VerticalSize"]?[1] is JsonValue h)
+                            if (dims?["System.Image.HorizontalSize"]?[1] is JsonValue w && dims["System.Image.VerticalSize"]?[1] is JsonValue h
+                                && w.TryGetValue<double>(out var wd) && h.TryGetValue<double>(out var hd))
                             {
-                                own["width"] = w.DeepClone();
-                                own["height"] = h.DeepClone();
+                                var swap = wd != hd && picture.Width != picture.Height && wd > hd != picture.Width > picture.Height;
+                                own["width"] = swap ? hd : wd;
+                                own["height"] = swap ? wd : hd;
                             }
                         }
                         own ??= await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download)));

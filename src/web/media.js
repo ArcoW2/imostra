@@ -960,6 +960,10 @@ Object.assign(events, {
     for (const v of views.values()) if (v instanceof ListView && !isPaged(v))
       // Any picture's (plan 13 3.11: an orientation in a sidecar), not only a RAW's.
       for (const x of v.all) if (!x.folder && ['raw', 'image'].includes(mediaKind(x.name)) && stems.has(x.id.slice(0, x.id.lastIndexOf('.')).toLowerCase())) raws.push(x.id);
+    // A preview showing one, here while its list is in a page of its own (none of the lists above): shown again too.
+    for (const v of views.values())
+      if (v instanceof PreviewView && !(v instanceof PageView) && !isPaged(v) && v.path && ['raw', 'image'].includes(mediaKind(v.path))
+        && stems.has(v.path.slice(0, v.path.lastIndexOf('.')).toLowerCase())) raws.push(v.path);
     if (raws.length) events.mediaChanged({ ids: raws });
   },
   mediaTypes(m) {

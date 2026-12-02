@@ -154,6 +154,16 @@ static class RawOrientation
         return bitmap;
     }
 
+    /// <summary>The preview's picture of a file Windows has no preview for (a RAW): <see cref="Make"/> as a data URL, with
+    /// its size, so the preview turns with the sidecar as the thumbnails do. Null: Windows has no picture of it.</summary>
+    public static (string Url, int Width, int Height)? Picture(string path, int size)
+    {
+        using var bitmap = Make(path, size);
+        if (bitmap is null) return null;
+        var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+        return ($"data:image/{(ext == ".png" ? "png" : "jpeg")};base64,{Convert.ToBase64String(data)}", bitmap.Width, bitmap.Height);
+    }
+
     /// <summary>A picture the browser would show from its file, but which its sidecar turns: shown as Windows' picture of
     /// it, turned (<see cref="Make"/>), instead.</summary>
     public static bool TurnedBySidecar(string path) => !IsRaw(path) && FromSidecar(path) is { } o && o != OwnOrientation(path);
