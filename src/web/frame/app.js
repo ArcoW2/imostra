@@ -4662,6 +4662,7 @@ const events = {
     version = m.version + (m.commit ? ` (${m.commit})` : '');
     if (m.doubleClickTime > 0) activation.double = m.doubleClickTime;
     if (m.inFront) windowActiveCame({ active: true });   // started in front: not away
+    setBars(m.bars);
     setColumnSets(m.columnSets);
     post({ op: 'drives' });
     for (const o of m.ops) logOp(o);
@@ -4673,10 +4674,12 @@ const events = {
     clipboardLink = m.linkSource ?? null;   // plan 31
     start(m.paths, m.layout);
   },
-  // Imostra: removed bars; the drives there are now (3.2) below.
+  // Bars changed in a window (plan 10 3.3), and the drives there are now (3.2).
+  bars(m) { setBars(m.bars); },
   // In front or not (MainForm WM_ACTIVATE): whether a press only brings the window back.
   windowActive(m) { windowActiveCame(m); },
   flushLayout() { flushLayout(); },
+  barsFailed(m) { status(`The bars could not be written: ${m.error}`, true); },
   // The ribbon changed in a window (plan 19 3.5): this one draws it again (ribbon.js setRibbon).
   ribbon(m) { setRibbon(m.ribbon); },
   ribbonFailed(m) { status(`The ribbon could not be written: ${m.error}`, true); },

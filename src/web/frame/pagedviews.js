@@ -227,6 +227,7 @@ function keepForPages(m) {
   else if (m.event === 'bookmarks') pageHello.bookmarks = m;
   else if (m.event === 'renames') pageHello.renames = m.renames;
   else if (m.event === 'linkSource') pageHello.linkSource = m.kind ? { kind: m.kind, path: m.path } : null;
+  else if (m.event === 'bars') pageHello.bars = m.bars;
   else if (m.event === 'project') pageHello.project = m.project;
 }
 

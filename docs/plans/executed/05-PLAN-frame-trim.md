@@ -5,6 +5,8 @@ Status: executed; see Status.
 - 2026-11-27: draft.
 - 2026-11-30: partly executed: the ribbon laid out.
 - 2026-11-30: executed.
+- 2026-12-02: the path bar and the drives bar back, as Foldex has them, on the user's call: they are needed to
+  navigate (6.3). The search bar stays out.
 
 Taken out of plan 01 (3.3) while building it: the frame was copied from Foldex whole, and cutting out what Imostra
 does not take is too large, and has too many choices, to do as one step of that plan.
@@ -135,6 +137,10 @@ None.
   `Imostra: removed macros`.
 
 ### 6.3 Bars
+
+Reversed 2026-12-02: the bars are back as in Foldex (bars.json, their change mode, the Size window, Customize >
+Bars), the path and the drives only; a bar of kind "search" in a bars.json is left out as an unknown kind. What
+follows is what this part first took out.
 
 - Gone: the bars, their change mode, the Size window, `bars.json` and `BarsFile.cs`. `bars.js` stays, cut down to what the
   panes and the status line use of it: the drives (the ribbon's Drives list), the active pane's location, a path's

@@ -81,6 +81,11 @@
         { "action": "bookmarks.add", "label": "Add current folder" } ] },
       { "name": "Columns", "items": [
         { "action": "columns.manage", "label": "Column sets" } ] },
+      { "name": "Bars", "items": [
+        { "action": "bars.change", "label": "Change bars" },
+        { "action": "bars.reset", "label": "Reset bars", "stack": true },
+        { "action": "bars.add", "params": ["path"], "label": "Add path bar" },
+        { "action": "bars.add", "params": ["drives"], "label": "Add drives bar", "stack": true } ] },
       { "name": "Ribbon", "items": [
         { "action": "ribbon.change", "label": "Change the ribbon" },
         { "action": "ribbon.customize", "label": "Customize...", "stack": true },
