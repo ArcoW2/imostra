@@ -132,7 +132,7 @@ the virtual folder into a new folder: per item the content's file under the chos
   with it); a picture in no group copied as it is; an item taken out (3.1) not at all. The source is not changed.
 - With subfolders (3.1): the new folder has the virtual folder's subfolders, each item where 3.2 places it.
 - Runs in the background with progress and Stop, as a copy in the frame; the log lists every file written and from
-  where. Nothing to undo in the source; the destination can be deleted.
+  where. Nothing to undo in the source; the new folder can be deleted.
 
 ### 3.7 Differs from plan 03
 
