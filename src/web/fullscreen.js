@@ -224,7 +224,7 @@ function show(i) {
     thumb.onload = () => {
       if (shown !== s || img.dataset.full) return;
       img.src = thumb.src;
-      const own = realSize(item);
+      const own = realSize(item, thumb);
       if (own) return sized(own.w, own.h, true);
       const box = fitBox(thumb.naturalWidth, thumb.naturalHeight, sw(), sh(), 'fit');
       Object.assign(img.style, { transform: 'none', width: `${box.w}px`, height: `${box.h}px`, left: `${(sw() - box.w) / 2}px`, top: `${(sh() - box.h) / 2}px` });
@@ -236,7 +236,7 @@ function show(i) {
       s.loaded = full.naturalWidth;
       // A type the browser shows: its own size is what it decoded. Another: the host's picture is screen-sized, its
       // own size comes with its details.
-      const own = item.browser ? { w: full.naturalWidth, h: full.naturalHeight } : realSize(item) ?? { w: full.naturalWidth, h: full.naturalHeight };
+      const own = item.browser ? { w: full.naturalWidth, h: full.naturalHeight } : realSize(item, full) ?? { w: full.naturalWidth, h: full.naturalHeight };
       sized(own.w, own.h, !s.view || !s.width);
     };
     if (full.complete && full.naturalWidth) swap();
@@ -258,11 +258,16 @@ function show(i) {
   post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
 }
 
-// The picture's own pixels from its details (HEIC, RAW: the host's picture is smaller); null when not known.
-function realSize(item) {
+// The picture's own pixels from its details (HEIC, RAW: the host's picture is smaller); null when not known. Stored
+// as the file has them, not turned (a RAW turned by its sidecar): swapped when `pic`, the picture shown, stands the
+// other way.
+function realSize(item, pic) {
   const p = details.get(item.id)?.props;
   const w = p?.['System.Image.HorizontalSize']?.[1], h = p?.['System.Image.VerticalSize']?.[1];
-  return w && h ? { w, h } : null;
+  if (!w || !h) return null;
+  const swap = pic?.naturalWidth && pic.naturalHeight && w !== h && pic.naturalWidth !== pic.naturalHeight
+    && w > h !== pic.naturalWidth > pic.naturalHeight;
+  return swap ? { w: h, h: w } : { w, h };
 }
 
 // The pictures either side, read ahead (3.13: full screen never waits); the rest let go.
@@ -565,8 +570,8 @@ window.chrome?.webview?.addEventListener('message', e => {
     d.props = m.props ?? {};
     details.set(m.id, d);
     // HEIC, RAW: now its own size is known, the zoom is kept as it looks.
-    if (shown?.item.id === m.id && !shown.item.browser && shown.view && realSize(shown.item)) {
-      const own = realSize(shown.item);
+    if (shown?.item.id === m.id && !shown.item.browser && shown.view && realSize(shown.item, shown.el)) {
+      const own = realSize(shown.item, shown.el);
       if (own.w !== shown.width || own.h !== shown.height) sized(own.w, own.h, sameView(shown.view, shown.opened) || kept.has(m.id));
     }
     if (shown?.item.id === m.id) info();
