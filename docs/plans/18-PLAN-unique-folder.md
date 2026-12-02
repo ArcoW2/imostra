@@ -20,10 +20,11 @@ folder elsewhere while the source stays as it is.
 A virtual folder: a location of its own (`unique:<folder>`) that lists every picture of a source folder once. Each
 group of duplicates (plan 03) is one item, made of two choices: the best content (the quality score) and the best
 name (the name score, where a name that is part of a series wins over a single name); pictures without duplicates
-show as they are. The pane shows it with a dotted outline, so it is never taken for a real folder. The Group pane shows
-every occurrence of the focused item, the one giving the content and the one giving the name highlighted, each with
-its own icon; either choice can be changed there. Make real writes the virtual folder to a destination: per item the
-content's file under the chosen name. The source is not changed.
+show as they are; a series stays together in one folder. It works as a scrap with folders: Delete takes an item out,
+nothing on disk changes. A pane at any made location (this one, `group:`, `burst:`) has a dotted outline, so it is
+never taken for a real folder. The Group pane shows every occurrence of the focused item, the one giving the content
+and the one giving the name highlighted, each with its own icon; either choice can be changed there. Make real writes
+the virtual folder into a new folder: per item the content's file under the chosen name. The source is not changed.
 
 ## Status
 
@@ -36,12 +37,13 @@ content's file under the chosen name. The source is not changed.
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The location | `unique:<folder>`, listed in the background, one item per group | plan 03 grouping, quality score, best name | 3.1 |
-| Series names | a name that is part of a series wins over a single name | plan 03 best name | 3.2 |
-| The outline | a dotted outline on a pane at a virtual location | open question 1 | 3.3 |
+| The location | `unique:<folder>`, listed in the background, one item per group, its folders | plan 03 grouping, quality score, best name | 3.1 |
+| Series names | a name that is part of a series wins over a single name; a series kept together | plan 03 best name | 3.2 |
+| Taking out | Delete takes an item out, as in a scrap; kept with the choices | the location | 3.1; 3.5 |
+| The outline | a dotted outline on a pane at `unique:`, `group:` or `burst:` | -- | 3.3 |
 | The Group pane | every occurrence of the focused item, the two choices highlighted, icons | the location; plan 17 | 3.4 |
 | Changing a choice | another content or name for an item, kept | the Group pane | 3.5 |
-| Make real | the items written to a destination | the location; open questions 2, 3 | 3.6 |
+| Make real | the items written into a new folder | the location | 3.6 |
 | Tests | unit, in the test copy | all of the above | 3.8 |
 
 ## 3. Details
@@ -52,9 +54,13 @@ content's file under the chosen name. The source is not changed.
   so it opens in a pane or a tab, is kept with the layout, and goes into history and bookmarks like any folder.
 - Opened from a folder (a pane's menu and the ribbon: "Without duplicates"; [its key: not yet decided]) and from the
   address box by typing the location.
-- **Which pictures**: the source folder's, or with its subfolders (the flat view, plan 03 3.15) as a choice of the
-  pane, as there. Groups are made of the pictures the location covers only (plan 03 3.15, "What it works on"), at the
-  levels plan 03's scan settings give (Same bytes to Same picture by default; Similar never makes an item of its own).
+- **As a scrap with folders**: its items come from a list, not from a folder on disk, as a scrap pane's do (plan 05
+  3.4, `ScrapView`); the list is made by the grouping. Unlike a scrap it has folders: with subfolders (below), the
+  source's subfolders show as folders to browse into (`unique:<folder>\<sub>`), each item in the one 3.2 places it.
+- **Which pictures**: the source folder's, or with its subfolders, as a choice of the pane. Groups are made across
+  every picture the location covers, so copies in different subfolders are one item, and of those pictures only
+  (plan 03 3.15, "What it works on"), at the levels plan 03's scan settings give (Same bytes to Same picture by
+  default). Similar never folds pictures into one item: they may be different shots, and stay separate items.
 - **An item**: per group one entry, showing the content's picture (thumbnail, dimensions, size, date taken: the
   content's facts) under the chosen name with the content's extension (plan 03 3.7: `name.png` when a `.png` wins
   with the name of a `.jpg`). A picture in no group: one entry, as it is. A picture with its RAW or sidecars (plan 12)
@@ -65,8 +71,11 @@ content's file under the chosen name. The source is not changed.
 - Listing runs in the background: the items come in as the folder is read, grouped once the fingerprints are known
   (from the media store when the folder was seen before, plan 03 3.3), the pane showing progress as a flat view does.
 - **What works on it**: the views, columns, sort, preview, full screen and Info (on the content's file); Copy and
-  drag out copy the content's file. Delete, rename, cut and paste do not: the location is read-only, its items are
-  made, not stored (open question 4).
+  drag out copy the content's file.
+- **Delete takes an item out**, as in a scrap (`item.delete` in a scrap, Foldex plan 06 3.5): the item leaves the
+  virtual folder and Make real, nothing on disk changes. The taken-out items are kept with the choices (3.5); Reset on
+  the folder brings them back. Delete from disk and Delete permanently are off here: a copy is deleted from disk in
+  the Group pane, an ordinary pane. Rename, cut and paste are off too: a name is chosen in the Group pane (3.5).
 
 ### 3.2 Series names
 
@@ -77,13 +86,18 @@ content's file under the chosen name. The source is not changed.
   `beach.jpg` or `IMG_1234.jpg`; the content still comes from the best copy.
 - Between two series names: the longer series wins. [Whether that holds on real folders: not yet checked; the
   test copy decides.]
+- **Where an item lands** (with subfolders): a series stays together. Every item whose name is part of a series
+  goes to the folder that holds the most of that series' copies; an item with a name from no series goes to the
+  folder of the copy giving the name. So the virtual folder, and the folder Make real writes, has each series whole in
+  one place, even when its copies were spread over several folders.
 
 ### 3.3 The outline
 
-- A pane at a virtual location has a dotted outline (inside its edge, the accent colour when active, dim otherwise),
-  so it is never mistaken for a folder whose files can be changed. A CSS class on the pane, set where the pane's
-  location is set (a hook in `media.js`, as plan 12's address box for a group).
-- Which locations count as virtual: `unique:` at least; `group:` and `burst:` too, open question 1.
+- A pane at a made location has a dotted outline (inside its edge, the accent colour when active, dim otherwise),
+  so it is never mistaken for a folder on disk. A CSS class on the pane, set where the pane's location is set (a hook
+  in `media.js`, as plan 12's address box for a group).
+- The made locations: `unique:` (and the Group pane's location for it, 3.4), and plan 12's `group:` and `burst:`, so
+  the Group pane (plan 17) has the outline too.
 
 ### 3.4 The Group pane
 
@@ -111,13 +125,12 @@ content's file under the chosen name. The source is not changed.
 
 ### 3.6 Make real
 
-- On the pane at `unique:` (its menu and the ribbon: "Make real..."): a dialog with the destination folder (it must
-  not be inside the source), and a summary: items, size to write, clashes, files that changed since they were
-  listed.
-- Per item: the content's file copied to the destination under the chosen name (with its RAW and sidecars, renamed
-  with it); a picture in no group copied as it is. The source is not changed.
-- With subfolders (3.1): the destination keeps the subfolders; which one an item lands in: open question 2.
-- A file that already exists in the destination: open question 3.
+- On the pane at `unique:` (its menu and the ribbon: "Make real..."): a dialog with the new folder's place and name
+  (it must not exist yet, and must not be inside the source), and a summary: items, size to write, clashes, files that
+  changed since they were listed. Make real creates the folder, so nothing in it can clash with what was there.
+- Per item: the content's file copied into the new folder under the chosen name (with its RAW and sidecars, renamed
+  with it); a picture in no group copied as it is; an item taken out (3.1) not at all. The source is not changed.
+- With subfolders (3.1): the new folder has the virtual folder's subfolders, each item where 3.2 places it.
 - Runs in the background with progress and Stop, as a copy in the frame; the log lists every file written and from
   where. Nothing to undo in the source; the destination can be deleted.
 
@@ -131,24 +144,15 @@ content's file under the chosen name. The source is not changed.
 
 - Unit: an item per group with the content of the best score and the name of the best name; the series rule (a
   series name over a better-quality single name); a clash between two items; the listing of a folder with and without
-  subfolders; a choice changed, kept, and dropped when its file changes; Make real into an empty folder (names,
-  extensions, RAW and sidecars along), and into one with a file of the same name.
-- In the test copy (a folder made with duplicates in it: copies recompressed, scaled, renamed, one part of a
-  series): open `unique:` on it, the dotted outline, the Group pane showing every copy with the two icons, another
-  content and another name picked, Make real to a new folder, the source unchanged (sizes and dates compared).
+  subfolders; a series spread over subfolders placed whole in the folder with most of it; a choice changed, kept, and
+  dropped when its file changes; an item taken out and brought back by Reset; Make real into a new folder (names,
+  extensions, RAW and sidecars along, subfolders, taken-out items left out), refused for a folder that exists.
+- In the test copy (a folder with subfolders and duplicates in it: copies recompressed, scaled, renamed, a series
+  spread over two subfolders): open `unique:` on it, the dotted outline (also on the Group pane at `group:`), the
+  series together in one folder, the Group pane showing every copy with the two icons, another content and another
+  name picked, an item deleted (out of the folder, the files still on disk), Make real to a new folder, the source
+  unchanged (sizes and dates compared).
 
 ## 4. Open questions
 
-1. **Which panes get the dotted outline.** Only a pane at `unique:`, or every location that is no folder, so the
-   Group pane at `group:` and `burst:` (plan 12) has it too? Suggestion: every one of them; they are all made, not
-   stored, and Delete and Rename there act on real files elsewhere.
-2. **Folders when made real with subfolders.** When copies of one picture sit in several subfolders, which subfolder
-   does the item land in: the content's, the name's, or the one most of the copies are in? Suggestion: the name's,
-   as the name says where the picture belongs (`Holiday 014` beside its series).
-3. **A file already in the destination.** Skip it, overwrite it, or ask per run? Suggestion: ask once per run
-   (Skip / Overwrite / Keep both with a number), with Skip as the default.
-4. **Delete in the virtual folder.** Should Delete on an item do anything (all its copies to the Recycle Bin, or
-   leave it out of Make real only)? Suggestion: leave it out of Make real only (an exclude mark, kept with the
-   choices), so the location stays read-only.
-5. **Similar pictures.** Plan 03's Similar level makes groups that may be different shots. Should the virtual folder
-   ever fold them into one item? Suggestion: no; Similar copies stay separate items, as 3.1 has it.
+None.
