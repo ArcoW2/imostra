@@ -15,8 +15,8 @@ Read this when the user says "Continue". Saved 2026-12-04 (plan 19 partly built)
 
 - Plan 19 is being built; plan 20 (docs/plans/20-PLAN-duplicate-engine.md) comes after it, both without open questions.
 - Answered: the licences (credited in About, the notices shipped: enough, Imostra stays free); HEIC's information in a
-  sidecar (built). Raised, not answered yet: AVIF only near lossless (or require Quality); Subject has no sidecar
-  field (add one, or offer only Title and Comments for a sidecar).
+  sidecar (built); AVIF stays near lossless; a sidecar gets every field needed (Subject added) and the place's town
+  and country in fields of their own, the file only the description field (built).
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup

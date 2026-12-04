@@ -263,6 +263,16 @@ public class ConvertingTests : IDisposable
         Assert.True(done.Error is null && done.Note is null, done.Error ?? done.Note);
         var comment = Sidecar.Read(dest, anyFile: true)["System.Comment"]?.ToString();
         Assert.Equal(["Holiday", "Leiden, NL"], comment!.Split(["\r\n", "\n"], StringSplitOptions.None));
+        // Subject has a field of its own in a sidecar.
+        var subject = Path.Combine(dir, "side-subject.jpg");
+        var how2 = With(o => { o["where"] = "sidecar"; o["place"] = new JsonObject { ["field"] = "subject", ["mode"] = "replace" }; });
+        var done2 = await Sta(() => Write(new Job(path, subject, false), how2, _ => "Leiden, NL"));
+        Assert.True(done2.Error is null && done2.Note is null, done2.Error ?? done2.Note);
+        var side = Sidecar.Read(subject, anyFile: true);
+        Assert.Equal("Leiden, NL", side["System.Subject"]?.ToString());
+        // The place in fields of its own as well, in the sidecar only.
+        Assert.Equal(("Leiden", "NL"), (side[Sidecar.City]?.ToString(), side[Sidecar.Country]?.ToString()));
+        Assert.Equal(("Leiden", (string?)null), PlaceParts("Leiden"));
     }
 
     // ---------- Writing ----------

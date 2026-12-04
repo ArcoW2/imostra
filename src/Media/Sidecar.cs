@@ -15,6 +15,16 @@ static class Sidecar
     static readonly XNamespace X = "adobe:ns:meta/", Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
         Dc = "http://purl.org/dc/elements/1.1/", Xmp = "http://ns.adobe.com/xap/1.0/", Exif = "http://ns.adobe.com/exif/1.0/";
 
+    /// <summary>Imostra's own XMP names, for a field XMP has no standard one for (Subject: dc:subject holds the tags;
+    /// docs/plans/19-PLAN-convert.md 3.6).</summary>
+    public static readonly XNamespace Own = "http://ns.imostra.app/1.0/";
+
+    static readonly XNamespace Photoshop = "http://ns.adobe.com/photoshop/1.0/";
+
+    /// <summary>The place's town and country, written by Convert beside the place name in a description (plan 19 3.6);
+    /// no Windows property, so read back only by name.</summary>
+    public const string City = "Imostra.City", Country = "Imostra.Country";
+
     /// <summary>Whether a RAW's changes go into the RAW itself (the setting rawChanges, "raw"; plan 13's rawOrientation
     /// read when it is not set); else into its sidecar.</summary>
     public static bool InRaw(JsonNode? values) => (values?["rawChanges"] ?? values?["rawOrientation"])?.GetValue<string>() == "raw";
@@ -26,6 +36,9 @@ static class Sidecar
     [
         ("System.Title", Dc + "title", Form.Alt),
         ("System.Comment", Dc + "description", Form.Alt),
+        ("System.Subject", Own + "Subject", Form.Value),
+        (City, Photoshop + "City", Form.Value),
+        (Country, Photoshop + "Country", Form.Value),
         ("System.Keywords", Dc + "subject", Form.Bag),
         ("System.Author", Dc + "creator", Form.Seq),
         ("System.Copyright", Dc + "rights", Form.Alt),
@@ -147,7 +160,7 @@ static class Sidecar
     static void Declare(XElement d, XNamespace ns)
     {
         if (d.GetPrefixOfNamespace(ns) is not null) return;
-        var prefix = ns == Dc ? "dc" : ns == Xmp ? "xmp" : ns == Exif ? "exif" : "ns";
+        var prefix = ns == Dc ? "dc" : ns == Xmp ? "xmp" : ns == Exif ? "exif" : ns == Own ? "imostra" : ns == Photoshop ? "photoshop" : "ns";
         d.Add(new XAttribute(XNamespace.Xmlns + prefix, ns));
     }
 

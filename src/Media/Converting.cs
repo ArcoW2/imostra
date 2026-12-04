@@ -377,6 +377,7 @@ static class Converting
         static string? Xp(byte[]? b) => b is { Length: > 1 } ? System.Text.Encoding.Unicode.GetString(b).TrimEnd('\0') : null;
         PutAlt(Dc + "title", Xp(exif.GetValue(ExifTag.XPTitle)?.Value) ?? exif.GetValue(ExifTag.ImageDescription)?.Value, "dc");
         PutAlt(Dc + "description", Xp(exif.GetValue(ExifTag.XPComment)?.Value), "dc");
+        Put(Sidecar.Own + "Subject", Xp(exif.GetValue(ExifTag.XPSubject)?.Value), "imostra");
         if (Xp(exif.GetValue(ExifTag.XPKeywords)?.Value) is { } tags && !Has(Dc + "subject"))
         {
             var items = tags.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -549,9 +550,19 @@ static class Converting
         {
             if (!Sidecar.Names.Contains(field)) return $"a sidecar has no {place.Field} field";
             var now = Sidecar.Read(dest, anyFile: true).GetValueOrDefault(field)?.ToString();
-            error = Sidecar.Write(dest, [new(field, WithPlace(now, name, place.Mode))]);
+            // In a sidecar the place also in fields of its own (town and country); the file gets the description only.
+            var (city, country) = PlaceParts(name);
+            error = Sidecar.Write(dest, [new(field, WithPlace(now, name, place.Mode)), new(Sidecar.City, city), new(Sidecar.Country, country)]);
         }
         return error is null ? null : $"the place name: {error}";
+    }
+
+    /// <summary>A place name's town and country: "Leiden, Netherlands" -> ("Leiden", "Netherlands"); the country after the
+    /// last comma (Places.Name ends with it), a name without one a town only.</summary>
+    public static (string City, string? Country) PlaceParts(string name)
+    {
+        var at = name.LastIndexOf(',');
+        return at < 0 ? (name.Trim(), null) : (name[..at].Trim(), name[(at + 1)..].Trim());
     }
 
     /// <summary>A field's text as stored (InfoEdit.Read's value, its line breaks kept; Windows' shown text has them as

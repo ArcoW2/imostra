@@ -186,7 +186,7 @@ Per format, its settings:
 - **JPEG**: quality, chroma subsampling (4:2:0, 4:2:2, 4:4:4), progressive.
 - **PNG**: compression level; interlaced or not.
 - **TIFF**: compression (none, LZW, ZIP).
-- **WebP**, **AVIF**, **HEIC**, **JPEG XL**: quality, or lossless.
+- **WebP**, **AVIF**, **HEIC**, **JPEG XL**: quality, or lossless (AVIF: as near lossless as it gets, 6.2).
 - **BMP**, **GIF**: none. GIF: 256 colours, said under the list.
 
 Which settings Magick.NET really takes per format: [not yet checked].
@@ -201,7 +201,7 @@ Which settings Magick.NET really takes per format: [not yet checked].
     changed: done without loss by libjpeg-turbo (`LosslessJpeg.Cropped`, plan 13);
   - a JPEG that must be re-encoded (a size, a cut off the block borders): at its own quality, estimated from its
     quantization tables (an estimate plan 20 3.7 uses as well);
-  - WebP, AVIF, HEIC, JPEG XL: lossless;
+  - WebP, HEIC, JPEG XL: lossless; AVIF as near lossless as it gets (no channel more than one level in 255 off);
   - a picture that is no JPEG (a PNG, TIFF, HEIC or RAW, with no JPEG quality of its own) to JPEG: at the value.
 - The line under the list says which: "JPEG 90" or "JPEG 87 (its own)".
 
@@ -251,7 +251,10 @@ Which settings Magick.NET really takes per format: [not yet checked].
   - **Append** (the default): the place name on a new line after what the field holds.
   - A field that is empty gets the place name alone. One that already starts with it (Start with it) or ends with it
     (Append) is left as it is, so converting twice does not add it twice.
-  - It goes where Where says: into the file, the sidecar, or both.
+  - It goes where Where says: into the file, the sidecar, or both. A sidecar holds every field it can be written into
+    (Subject too, in Imostra's own XMP name, XMP having no standard one), and the place also in fields of its own:
+    its town and country (`photoshop:City`, `photoshop:Country`, split at the name's last comma). The file gets the
+    description field only, no other fields added to its EXIF.
   - With All but the GPS place, the coordinates are left out but the place name in the description stays: a picture
     can say where it was without its exact spot.
   - A picture without GPS, or whose place name cannot be found (offline and not kept): its field left as it is, the
@@ -411,8 +414,9 @@ None.
   appended in a sidecar keeps the text there.
 - The place name: written through `InfoEdit.Write` (the file) and `Sidecar.Write` (the sidecar), the field's text read
   as stored (`FieldText`, InfoEdit.Read's value: Windows' shown text has line breaks as spaces, which would have
-  flattened a field appended to). **A sidecar has no Subject field** (plan 14 keeps Title and Comments): Subject into
-  a sidecar gives a note instead. The GPS position: the sidecar's, else the file's EXIF.
+  flattened a field appended to). A sidecar has a Subject field (`imostra:Subject`, namespace
+  `http://ns.imostra.app/1.0/`; also filled from EXIF's XPSubject), and gets the place's town and country
+  (`photoshop:City`, `photoshop:Country`; `Converting.PlaceParts`). The GPS position: the sidecar's, else the file's EXIF.
 - Writing: to `~imostra-<guid>.tmp` in the destination folder, then moved to its name; a file there is replaced only
   when the job says so, sent to the Recycle Bin first; the sidecar, the place name, then the dates (the original's,
   unless Dates is on). A RAW with Both writes two files, the preview's name with the postfix.
@@ -421,7 +425,7 @@ None.
   own quality and a PNG at the value, a lossless block cut and an off-block cut, GPS left out and none, the sidecar
   only, WebP and JPEG XL lossless and AVIF within one level, HEIC through WIC, a HEIC's sidecar with the EXIF's values
   (no GPS without it, none with None), the dates kept or now, never over a file unasked, the place name rules, the
-  place name in Comments and appended on a new line, appended in a sidecar keeping its text, a RAW's developed picture,
+  place name in Comments and appended on a new line, appended in a sidecar keeping its text, into Subject in a sidecar with the town and country beside it, a RAW's developed picture,
   its preview and both). Replacing a file is not tested (it fills the Recycle Bin). The full suite: 405 passed.
 ### 6.3 The dialog, names and the run
 
