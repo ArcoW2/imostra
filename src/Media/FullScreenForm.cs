@@ -325,6 +325,14 @@ static class MediaOps
             if (screen.IsHandleCreated && !screen.IsDisposed) screen.BeginInvoke(() => screen.Changed(ids));
     }
 
+    // A request's answer: its values with the event and the request's number.
+    static JsonObject Answer(JsonObject msg, JsonObject value)
+    {
+        value["event"] = "answer";
+        value["req"] = msg["req"]?.DeepClone();
+        return value;
+    }
+
     /// <summary>True when the request was Imostra's (and is answered).</summary>
     public static bool Handle(AppHost app, Form window, JsonObject msg, Action<JsonObject> post, Action<JsonObject> tell)
     {
@@ -355,6 +363,24 @@ static class MediaOps
             case "infoRead":
             case "infoSave":
                 _ = InfoOps.Answer(app, msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
+                return true;
+            // Convert (docs/plans/19-PLAN-convert.md; ConvertOps): the types, the destination checked, the run and its
+            // progress, all off the window's thread.
+            case "convertTypes":
+                _ = ConvertOps.Types().ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
+                return true;
+            case "convertCheck":
+                _ = ConvertOps.Check(msg).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
+                return true;
+            case "convertRun":
+                post(Answer(msg, ConvertOps.Start(app, msg)));
+                return true;
+            case "convertProgress":
+                post(Answer(msg, ConvertOps.Progress(msg)));
+                return true;
+            case "convertStop":
+                ConvertOps.Stop(msg);
+                post(Answer(msg, new JsonObject()));
                 return true;
             // Turning and flipping the selected pictures (docs/plans/executed/13-PLAN-rotate.md 3.2), in the background.
             case "turn":

@@ -34,7 +34,8 @@
         { "action": "rotate.left", "label": "Rotate left" }, { "action": "rotate.right", "label": "Rotate right", "stack": true },
         { "action": "rotate.180", "label": "Rotate 180", "stack": true },
         { "action": "flip.horizontal", "label": "Flip horizontal" }, { "action": "flip.vertical", "label": "Flip vertical", "stack": true },
-        { "action": "orientation.correct", "label": "Correct orientation", "stack": true } ] },
+        { "action": "orientation.correct", "label": "Correct orientation", "stack": true },
+        { "action": "convert.open", "size": "large", "label": "Convert" } ] },
       { "name": "Scrap", "items": [
         { "action": "scrap.new", "label": "New scrap" }, { "action": "scrap.add", "label": "Add to scrap", "stack": true } ] },
       { "name": "Go", "corners": { "left": "bookmarks.manage", "right": "bookmarks.menu" }, "items": [

@@ -7,19 +7,22 @@ Read this when the user says "Continue". Saved 2026-12-04 (plan 19 partly built)
 - main (pushed) is at 168394e: everything merged, every other branch removed (local and on GitHub), 2026-12-04.
 - `build/plan-19` (local, from main, not pushed): plan 19 (docs/plans/19-PLAN-convert.md) partly built, a commit per
   part: own codecs and showing (Magick.NET, `src/Media/Codecs.cs`), the conversion on the host
-  (`src/Media/Converting.cs`, `Heic.cs`). Next: the dialog (3.1, 3.2), the list, destination, presets, running, Of a
-  group, the conversion preview; the Status section of plan 19 lists them.
+  (`src/Media/Converting.cs`, `Heic.cs`), a HEIC's information in a sidecar, the dialog with its list, destination,
+  settings, presets, names, the run and Of a group for stacks (`src/web/convert.js`, `convertdialog.js`,
+  `src/Media/ConvertOps.cs`). Next: the conversion preview (3.12); the Status section of plan 19 lists what is left.
 
 ## Where the conversation stands
 
 - Plan 19 is being built; plan 20 (docs/plans/20-PLAN-duplicate-engine.md) comes after it, both without open questions.
-- Raised with the user, not answered yet: the LGPL parts inside Magick.NET's native library (its Notice.txt ships in
-  licenses\Magick.NET); AVIF only near lossless; HEIC written without information; Subject has no sidecar field.
+- Answered: the licences (credited in About, the notices shipped: enough, Imostra stays free); HEIC's information in a
+  sidecar (built). Raised, not answered yet: AVIF only near lossless (or require Quality); Subject has no sidecar
+  field (add one, or offer only Title and Comments for a sidecar).
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup
 
-- Test copy (data9 copied from the previous session's scratchpad when missing): `dotnet build src -c Debug -o <scratch>\build4`, data folder `<scratch>\data9`, started with
+- Test copy (data9 copied from the previous session's scratchpad when missing; Convert tried on `<scratch>\cvtest`, a
+  copy of stacktest; `restart.ps1` and `open.js` there rebuild, restart and open the dialog): `dotnet build src -c Debug -o <scratch>\build4`, data folder `<scratch>\data9`, started with
   `$env:IMOSTRA_DATA="<scratch>\data9"; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9338'`.
   The page files are embedded in the exe: rebuild after any change to src/web. The test copy opens two windows
   (projects 12 and 25); panes live in their own pages (`view.html?pane=p2`), the window's page is index.html.

@@ -5,6 +5,8 @@ Status: partly executed; see Status.
 - 2026-12-02: draft.
 - 2026-12-04: partly executed: own codecs, showing.
 - 2026-12-04: partly executed: formats, quality, size and cut, reading, information (the conversion on the host).
+- 2026-12-04: partly executed: the dialog, the list, destination, how to convert, presets, names and clashes, running,
+  of a group (stacks).
 
 Builds on plan 13 (turning: lossless JPEG in `src/Media/LosslessJpeg.cs` with libjpeg-turbo, the files' dates kept),
 plan 14 (a RAW's .xmp sidecar, `src/Media/Sidecar.cs`, `RawOrientation.cs`), plan 15 (the Rename dialog: a resizable
@@ -57,21 +59,22 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 | Size and cut | the size and cut rows worked out per picture, cut then size, the shape following the orientation (`Converting.cs`) | 3.4; 6.2 |
 | Reading | every picture read whole and upright; a RAW developed, its embedded preview, or both (`Converting.cs`) | 3.5; 6.2 |
 | Information | the picture's information written along, as chosen; orientation normal; in the file, a sidecar or both; the place name in the description (`Converting.cs`) | 3.6; 6.2 |
+| The dialog | Home > Edit, Convert; the list and the settings with a splitter; Convert and Cancel (`convert.js`, `convertdialog.js`) | 3.1; 6.3 |
+| The list | each picture's original name and its destination, live; skipped and clashing ones marked | 3.1; 6.3 |
+| Destination | type, folder and file name, each with Same; the folder checked; the name's tokens and extension | 3.2; 3.7; 6.3 |
+| How to convert | the rows under the destination, each with a check, shown only when they can apply | 3.2; 6.3 |
+| Presets | the last settings kept; saved as a named preset, picked from a list, deleted | 3.2; 6.3 |
+| Names and clashes | the new names by tokens, a name already there, replacing an original (`ConvertOps.cs`) | 3.7; 6.3 |
+| Running | off the window's thread, progress and Stop in the dialog, errors per picture in the Log | 3.8; 6.3 |
+| Of a group (stacks) | the main picture, every file, or the files of one type, of a stack (plan 12) in the selection | 3.9; 6.3 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The dialog | Home > Edit; the list and the settings with a splitter; Convert and Cancel | -- | 3.1 |
-| The list | each picture's original name and its destination, live; skipped and clashing ones marked | the dialog | 3.1 |
-| Destination | type, folder and file name, each with Same; the folder checked; the name's tokens and extension | the dialog | 3.2; 3.7 |
-| How to convert | the rows under the destination | -- | 3.2 |
-| Presets | the last settings kept; saved as a named preset, picked from a list | the dialog | 3.2 |
-| Names and clashes | the new names by tokens, a name already there, replacing an original | destination | 3.7 |
-| Running | off the window's thread, progress and Cancel, errors per picture, the panes see the new files | -- | 3.8 |
-| Of a group | the main picture, every file, or the files of one type, of a group in the selection | -- (plan 12's stacks); plan 20 for groups by similarity | 3.9 |
-| Conversion preview | the clicked picture converted in memory, in a preview pane beside the settings and full screen | own codecs; the dialog | 3.12 |
-| Tests | unit, and the test copy | the parts above | 3.10 |
+| Of a group (similarity) | the same for a group of a grouped pane | plan 20 | 3.9 |
+| Conversion preview | the clicked picture converted in memory, in a preview pane beside the settings and full screen | -- | 3.12 |
+| Tests | the rest of 3.10: the preview, a HEIC and a RAW with a turned sidecar in the test copy, a PC without the HEIF extension | the conversion preview | 3.10 |
 
 ## 3. Details
 
@@ -420,3 +423,40 @@ None.
   (no GPS without it, none with None), the dates kept or now, never over a file unasked, the place name rules, the
   place name in Comments and appended on a new line, appended in a sidecar keeping its text, a RAW's developed picture,
   its preview and both). Replacing a file is not tested (it fills the Recycle Bin). The full suite: 405 passed.
+### 6.3 The dialog, names and the run
+
+- **Where the code is**: `src/web/convert.js` (the window's side: the pictures of the selection, a stack's files as Of
+  a group says, each destination by the Rename dialog's token engine, the check against the disk; the action, its
+  icon, and its run in a pane's own page through the frame's `PageActions`), `src/web/convertdialog.js` (the dialog in
+  the frame's modal floating window, hooked into `paneHandlers.args`), `src/Media/ConvertOps.cs` (the host: the types,
+  the folder checked, which destinations are there, the run). Frame files changed, each marked Imostra: `index.html`,
+  `view.html` and `dialog.html` (their script tags), `settingrows.js` (Media > Converting, JPEG quality).
+- **Kept**: the last settings, the presets, the window's size with the list's width, and the last folders (ten, the
+  last first) are settings (`convertLast`, `convertPresets`, `convertSize`, `convertFolders` in settings.json), not a
+  file of their own as the Rename dialog's renames.json.
+- **The list**: the destination's front cut off with `...` (CSS right to left, the path isolated), the whole in the
+  row's hint with the reason it is marked. The line under the list shows for the focused row its type and quality
+  ("JPEG (its own quality)"), not its dimensions: those are known only once the picture is read (the conversion
+  preview will have them).
+- **Filename Same** keeps the picture's own extension as written when it fits the type (`PICT3807.JPG` stays `.JPG`),
+  so the original is replaced under its own name.
+- **Names and clashes**: a name made twice by the tokens (a JPEG and its RAW, every file of a group) is always
+  numbered, `name (2)`, whatever If it is there says. Ask is one question for all the files there (Yes: replaced, No:
+  skipped), not one per name. Replacing originals is asked once, listing them. Folder's Browse is Windows' folder
+  dialog (the frame's `pickFolder`).
+- **Running**: the progress is in the dialog (a bar, the picture being written, Stop), not in the bottom bar: the
+  dialog stays open showing per row what it gave (written, skipped, the error), so a failure is seen where it
+  happened; the failures and notes go to the Log as well, the totals to the status line. After the run the dialog
+  offers only Close; a new run starts from the dialog opened again. The dialog asks the host for the progress (a few
+  times a second) instead of being told.
+- **A replaced original's sidecar**: its orientation is taken out, the new picture being upright (else the picture
+  would show turned twice). A file there and not to be replaced no longer leaves the temporary file behind.
+- **Key**: none yet (3.1).
+- Tested: `ConvertOpsTests` (the folder rules, a name numbered); the ribbon tests load `convert.js` beside the
+  frame's files. The test copy, on a copy of D:\prive\_TestImg\stacktest: the button at Home > Edit, enabled for a
+  pane with pictures selected; the dialog's rows following To, Folder (`small`), File (`$B_web`) and Of a group at
+  once; the settings shown only when they apply (the RAW box only with a RAW written, Of a group only with a stack,
+  the JPEG rows only for JPEG); 8 pictures written at a long side of 2000 with Never larger (the 400 x 300 ones kept
+  their size, unchanged JPEGs copied byte for byte), the RAW developed and numbered; opened again, the files there
+  asked about once and skipped on No; Of a group with only the RAWs, developed and its embedded preview both written;
+  a preset saved; the settings and size kept in settings.json. The full suite: 409 passed.

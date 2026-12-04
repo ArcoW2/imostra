@@ -60,6 +60,7 @@ public class RibbonTests
     {
         var engine = new Jint.Engine();
         engine.Execute(File.ReadAllText(Path.Combine(Web, "ribbonicons.js")));
+        engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "convert.js")));   // Imostra's own icons (Convert)
         var problems = new JsonArray();
         var ribbon = RibbonFile.Parse(File.ReadAllText(Shipped), problems, "shipped")!;
         var calls = ribbon["tabs"]!.AsArray().SelectMany(t => t!["groups"]!.AsArray()).SelectMany(g => g!["items"]!.AsArray())

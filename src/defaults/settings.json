@@ -71,6 +71,11 @@
   "mapCacheMB": 512,              // the disk for those tiles, in MB (64 to 65536); a starting value, not measured. The Netherlands' tiles down to level 12 are kept whatever the size
   "mapThumbPx": 56,               // a picture's size on the map, in px (24 to 160)
   "placesOnline": true,           // a GPS place name not kept asked of OpenStreetMap (Nominatim) online, when allowOnline is on too; off: only names kept are shown
+  "convertJpegQuality": 90,       // Convert: the JPEG quality shown, and used for a picture that is no JPEG written as one (1 to 100)
+  "convertLast": {},              // Convert: the dialog's settings when it last closed (Imostra writes it)
+  "convertPresets": {},           // Convert: the presets saved, by name (Imostra writes it)
+  "convertSize": [],              // Convert: the window's width and height and the list's width (Imostra writes it)
+  "convertFolders": [],           // Convert: the folders last typed or picked in Folder, the last first (Imostra writes it)
 
   // ---------- Fonts ----------
   "appFont": "",                  // the window: ribbon, pane heads, location, status line; "" is Segoe UI

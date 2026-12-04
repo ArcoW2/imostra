@@ -12,7 +12,7 @@ const SETTING_TABS = [
   ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
-  ['Media', ['Media store', 'Files', 'Rotating', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11
+  ['Media', ['Media store', 'Files', 'Rotating', 'Converting', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11; Converting: docs/plans/19-PLAN-convert.md 3.3
 ];
 
 const SETTING_ROWS = [
@@ -138,6 +138,9 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Rotating', name: 'turnHeic', kind: 'choice', title: 'HEIC, WebP, AVIF',
     options: [['orientation', 'Change the orientation only'], ['sidecar', 'In a sidecar (name.xmp beside it)'], ['ask', 'Ask every time']],
     hint: "HEIC and HEIF, WebP, AVIF (.heic .heif .webp .avif): their pixels are not touched (written again they lose quality). The orientation: their tag, where Windows writes it; else refused. A sidecar: name.xmp beside it." },
+  // Imostra: Convert's JPEG quality (docs/plans/19-PLAN-convert.md 3.3).
+  { tab: 'Media', group: 'Converting', name: 'convertJpegQuality', kind: 'range', range: [1, 100, 1], title: 'JPEG quality',
+    hint: "The quality Convert shows for writing a JPEG: used when Quality is checked, and for a picture that is no JPEG (a PNG, HEIC, RAW) written as one. A JPEG written again with Quality unchecked keeps its own quality." },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenSize', kind: 'choice', title: 'Size',
     options: [['enlarge', 'Enlarge: only a smaller picture grows'], ['shrink', 'Shrink: only a larger picture gets smaller'], ['fit', 'Fit: the whole picture on the screen'], ['stretch', "Stretch: to the screen's width and height"]],
     hint: 'How Enter shows a picture full screen. Z there switches it; Ctrl+Left and Ctrl+Right go through the folder (Left and Right too while the picture fits), Esc goes back to this size, then closes.' },

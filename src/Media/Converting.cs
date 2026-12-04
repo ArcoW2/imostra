@@ -480,13 +480,13 @@ static class Converting
             (created, modified) = (File.GetCreationTimeUtc(job.Source), File.GetLastWriteTimeUtc(job.Source));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex.Message; }
+        if (!job.Replace && File.Exists(dest)) return $"{Path.GetFileName(dest)} is there already";
         var temp = Path.Combine(folder, $"~imostra-{Guid.NewGuid():N}.tmp");
         try
         {
             File.WriteAllBytes(temp, made.Data);
             if (File.Exists(dest))
             {
-                if (!job.Replace) return $"{Path.GetFileName(dest)} is there already";
                 Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(dest, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                     Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             }
@@ -499,6 +499,14 @@ static class Converting
         }
         if (made.Sidecar is { } xmp)
             try { File.WriteAllBytes(RawOrientation.SidecarOf(dest), xmp); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { notes.Add($"its sidecar: {ex.Message}"); }
+        // A sidecar there already (the replaced original's): its orientation taken out, the new picture being upright.
+        else if (File.Exists(RawOrientation.SidecarOf(dest)))
+            try
+            {
+                var side = RawOrientation.SidecarOf(dest);
+                File.WriteAllBytes(side, WithoutOrientation(File.ReadAllBytes(side)));
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { notes.Add($"its sidecar: {ex.Message}"); }
         if (how.Place is { } place && how.Information != "none")
             if (PlaceInto(job.Source, dest, how, place, placeName) is { } note) notes.Add(note);
