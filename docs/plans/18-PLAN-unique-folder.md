@@ -4,7 +4,8 @@ Status: not started; see Status.
 
 - 2026-12-02: draft.
 
-Builds on plan 03 (fingerprints 3.3, grouping 3.4, the quality score 3.5, the best name 3.7, the flat view 3.15), on
+Builds on plan 20 (what counts as a duplicate, the groups, the result a group stands for), plan 03 (the flat view
+3.15, the choices shared with its window), on
 plan 12 (a location that is no folder, as `group:` and `burst:`, `src/Media/Groups.cs`) and on plan 17 (the Group
 pane, following the active pane's focus).
 
@@ -18,7 +19,7 @@ folder elsewhere while the source stays as it is.
 ## 2. The solution, in brief
 
 A virtual folder: a location of its own (`unique:<folder>`) that lists every picture of a source folder once. Each
-group of duplicates (plan 03) is one item, made of two choices: the best content (the quality score) and the best
+group of duplicates (plan 20) is one item, made of two choices: the best content (the quality score) and the best
 name (the name score, where a name that is part of a series wins over a single name); pictures without duplicates
 show as they are; a series stays together in one folder. It works as a scrap with folders: Delete takes an item out,
 nothing on disk changes. A pane at any made location (this one, `group:`, `burst:`) has a dotted outline, so it is
@@ -37,8 +38,8 @@ the virtual folder into a new folder: per item the content's file under the chos
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The location | `unique:<folder>`, listed in the background, one item per group, its folders | plan 03 grouping, quality score, best name | 3.1 |
-| Series names | a name that is part of a series wins over a single name; a series kept together | plan 03 best name | 3.2 |
+| The location | `unique:<folder>`, listed in the background, one item per group, its folders | plan 20 grouping, result | 3.1 |
+| Series together | a series kept together in one folder | plan 20 name score | 3.2 |
 | Taking out | Delete takes an item out, as in a scrap; kept with the choices | the location | 3.1; 3.5 |
 | The outline | a dotted outline on a pane at `unique:`, `group:` or `burst:` | -- | 3.3 |
 | The Group pane | every occurrence of the focused item, the two choices highlighted, icons | the location; plan 17 | 3.4 |
@@ -59,17 +60,19 @@ the virtual folder into a new folder: per item the content's file under the chos
   source's subfolders show as folders to browse into (`unique:<folder>\<sub>`), each item in the one 3.2 places it.
 - **Which pictures**: the source folder's, or with its subfolders, as a choice of the pane. Groups are made across
   every picture the location covers, so copies in different subfolders are one item, and of those pictures only
-  (plan 03 3.15, "What it works on"), at the levels plan 03's scan settings give (Same bytes to Same picture by
-  default). Similar never folds pictures into one item: they may be different shots, and stay separate items.
-- **An item**: per group one entry, showing the content's picture (thumbnail, dimensions, size, date taken: the
-  content's facts) under the chosen name with the content's extension (plan 03 3.7: `name.png` when a `.png` wins
-  with the name of a `.jpg`). A picture in no group: one entry, as it is. A picture with its RAW or sidecars (plan 12)
-  is one item, and stays one: they go with the content (plan 03 3.12).
+  (plan 03 3.15, "What it works on"), at the folder's similarity level (plan 20 3.15, the Home ribbon), listed
+  again when it changes. Similar never folds pictures into one item: they may be different shots, and
+  stay separate items.
+- **An item**: per group one entry, the group's result (plan 20 3.6): the content's picture (thumbnail, dimensions,
+  size) with the merged information (the date taken the oldest real one, plan 20 3.9), under the chosen name with the
+  content's extension (`name.png` when a `.png` wins with the name of a `.jpg`). A picture in no group: one entry, as
+  it is. A shot (a RAW with its JPEG, plan 12) is one item with the files its folder says (both, the RAW, the JPEG;
+  plan 20 3.10); sidecars go with their picture.
 - **Two items with the same name** (two different groups whose best names are the same): both shown, the second
   marked with the clash; Make real stops on a clash until it is solved (3.5). [How a clash is shown: not yet
   decided; the first build marks the name in red with a hint.]
 - Listing runs in the background: the items come in as the folder is read, grouped once the fingerprints are known
-  (from the media store when the folder was seen before, plan 03 3.3), the pane showing progress as a flat view does.
+  (from the media store when the folder was seen before, plan 20 3.3), the pane showing progress as a flat view does.
 - **What works on it**: the views, columns, sort, preview, full screen and Info (on the content's file); Copy and
   drag out copy the content's file.
 - **Delete takes an item out**, as in a scrap (`item.delete` in a scrap, Foldex plan 06 3.5): the item leaves the
@@ -77,15 +80,11 @@ the virtual folder into a new folder: per item the content's file under the chos
   the folder brings them back. Delete from disk and Delete permanently are off here: a copy is deleted from disk in
   the Group pane, an ordinary pane. Rename, cut and paste are off too: a name is chosen in the Group pane (3.5).
 
-### 3.2 Series names
+### 3.2 Series together
 
-- Plan 03 3.7's name score, with one rule above the others: a name that is part of a series wins over a name that
-  stands alone. A series: files in the same folder sharing a stem with a running number (`Holiday 001.jpg`,
-  `Holiday 002.jpg`, ...), [the patterns: a first set, as plan 03 3.7's, in the same settings file].
-- So a copy named `Holiday 014.jpg` beside its series gives the item its name, over a better-quality copy named
-  `beach.jpg` or `IMG_1234.jpg`; the content still comes from the best copy.
-- Between two series names: the longer series wins. [Whether that holds on real folders: not yet checked; the
-  test copy decides.]
+- The item's name is the engine's (plan 20 3.8), where a name that is part of a series wins: a copy named
+  `Holiday 014.jpg` beside its series gives the item its name, over a better-quality copy named `beach.jpg`; the
+  content still comes from the best copy.
 - **Where an item lands** (with subfolders): a series stays together. Every item whose name is part of a series
   goes to the folder that holds the most of that series' copies; an item with a name from no series goes to the
   folder of the copy giving the name. So the virtual folder, and the folder Make real writes, has each series whole in
@@ -108,8 +107,8 @@ the virtual folder into a new folder: per item the content's file under the chos
 - **The two choices** are highlighted, each with its own icon in the item's corner and in a column (Chosen):
   - the content (the quality score's winner, or the one picked by hand): a quality icon;
   - the name: a name icon.
-  One file that is both shows both icons. The hint names why (the score's reasons, plan 03 3.5; the name's rule,
-  3.2). The order is best to worst (plan 03 3.15).
+  One file that is both shows both icons. The hint names why (the score's reasons, plan 20 3.7; the name's rule,
+  plan 20 3.8). The order is best to worst (plan 03 3.15).
 - A picture in no group: the Group pane shows that picture alone, both icons on it.
 
 ### 3.5 Changing a choice
@@ -128,8 +127,10 @@ the virtual folder into a new folder: per item the content's file under the chos
 - On the pane at `unique:` (its menu and the ribbon: "Make real..."): a dialog with the new folder's place and name
   (it must not exist yet, and must not be inside the source), and a summary: items, size to write, clashes, files that
   changed since they were listed. Make real creates the folder, so nothing in it can clash with what was there.
-- Per item: the content's file copied into the new folder under the chosen name (with its RAW and sidecars, renamed
-  with it); a picture in no group copied as it is; an item taken out (3.1) not at all. The source is not changed.
+- Per item: the content's files copied into the new folder under the chosen name (with sidecars, renamed with it),
+  and the merged information (plan 20 3.9) written into the copy where it differs, through the information panel's
+  writer (plan 11) or, for a RAW, its sidecar (plan 14); a picture in no group copied as it is; an item taken out
+  (3.1) not at all. The source is not changed.
 - With subfolders (3.1): the new folder has the virtual folder's subfolders, each item where 3.2 places it.
 - Runs in the background with progress and Stop, as a copy in the frame; the log lists every file written and from
   where. Nothing to undo in the source; the new folder can be deleted.
@@ -146,7 +147,8 @@ the virtual folder into a new folder: per item the content's file under the chos
   series name over a better-quality single name); a clash between two items; the listing of a folder with and without
   subfolders; a series spread over subfolders placed whole in the folder with most of it; a choice changed, kept, and
   dropped when its file changes; an item taken out and brought back by Reset; Make real into a new folder (names,
-  extensions, RAW and sidecars along, subfolders, taken-out items left out), refused for a folder that exists.
+  extensions, the shot's files its folder says and sidecars along, the merged information written, subfolders,
+  taken-out items left out), refused for a folder that exists.
 - In the test copy (a folder with subfolders and duplicates in it: copies recompressed, scaled, renamed, a series
   spread over two subfolders): open `unique:` on it, the dotted outline (also on the Group pane at `group:`), the
   series together in one folder, the Group pane showing every copy with the two icons, another content and another

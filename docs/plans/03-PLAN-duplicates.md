@@ -4,8 +4,8 @@ Status: not started; see Status.
 
 - 2026-11-27: draft.
 
-Builds on plan 01 (the media store, plan 01 3.7) and plan 02 (the panes, the compare). Plan 02's compare by picture
-(plan 02 3.8) uses this plan's fingerprints.
+Builds on plan 20 (what counts as a duplicate: the levels, fingerprints, groups, the scores and the merged
+information), plan 01 (the media store, plan 01 3.7) and plan 02 (the panes, the compare).
 
 ## 1. What this is about
 
@@ -17,15 +17,15 @@ no way to find these, to decide which to keep, or to remove the rest safely.
 
 ## 2. The solution, in brief
 
-A scan over one folder, two panes, or either with subfolders, groups pictures that are the same at one of several
-levels: the same bytes, the same pixels, the same picture in another size or compression, or (optionally) merely
-similar. Each picture gets a quality score from its resolution, format, compression and metadata; the best is
-proposed to keep, the others to remove. Separately, the best name among the group is proposed for the kept picture.
+A scan over one folder, two panes, or either with subfolders, groups pictures through plan 20's engine, which says
+which are duplicates (or, optionally, merely similar), which copy is best and which name is best. The best is
+proposed to keep, the others to remove, and the best name for the kept picture, which also gets the information
+merged from the others.
 A duplicates window shows one row per group: the kept pictures in the first column, those to remove to the right.
 The user drags pictures between keep and remove, skips or resets groups, marks pictures or groups to ignore, picks
 another name, and compares any two side by side. Executing can stop at a marker the user sets; the rest of the
 session is saved and restored later from a menu. Removed files go to the Recycle Bin, the kept one is renamed
-afterwards, and every step is logged so it can be undone.
+afterwards and gets the merged information, and every step is logged so it can be undone.
 
 Duplicates can also be worked on in the ordinary panes, for one folder, or one folder with its subfolders shown flat
 (as one list). In a files pane switched to Grouped, each group shows once,
@@ -45,21 +45,22 @@ pictures by the quality score.
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Starting a scan | scope (folder, two panes, subfolders), levels, filters | plan 02 window shape | 3.1 |
-| Fingerprints | byte hash, pixel hash, perceptual hashes, kept in the media store | plan 01 media store | 3.2; 3.3 |
-| Grouping | candidates by fingerprint, groups without chaining, a level per group | fingerprints | 3.4 |
-| Quality score | per picture, with the reasons shown | fingerprints | 3.5 |
+| What a level does | the proposal per level; a group with a shot | plan 20 | 3.2 |
 | Side-by-side view | two pictures zoomed and panned together, their facts | -- | 3.6 |
-| Best name | the name (and folder) proposed for the kept picture | grouping | 3.7 |
-| Duplicates window | groups in rows, keep / remove columns, drag, keys | grouping; quality score | 3.8 |
+| Best name | the proposed name shown, another picked or typed; the folder | plan 20 name score | 3.7 |
+| Duplicates window | groups in rows, keep / remove columns, drag, keys | plan 20 | 3.8 |
 | Ignore and reset | per picture and per group, remembered across scans | duplicates window | 3.9 |
 | Execute up to here, save, restore | a marker, the session saved, restored from a menu, checked for changes | duplicates window | 3.10 |
-| Executing | Recycle Bin, renames, order, log, undo | duplicates window; open question 2 | 3.11 |
-| Exclusions | RAW with JPEG, bursts, edits | grouping | 3.12 |
+| Executing | Recycle Bin, renames, the merged information written, order, log, undo | duplicates window; open question 2 | 3.11 |
+| Sidecars | removed and renamed with their picture | executing | 3.12 |
 | Flat view | a files pane showing a folder with all its subfolders' files as one list | -- | 3.15 |
-| Grouped panes | a files pane showing each group once, as a stack with its best picture on top | grouping; quality score; open question 8 | 3.15 |
+| Grouped panes | a files pane showing each group once, as a stack with its best picture on top | plan 20; open question 5 | 3.15 |
 | The group's child pane | the focused group's pictures in the Group pane | grouped panes; plan 17 | 3.15; plan 17 3.2 |
-| Best to worst | a sort by the quality score; the main picture of a group | quality score | 3.15 |
-| Tests | unit, a test set of real duplicates, in the test copy | open question 7 | 3.14 |
+| Best to worst | a sort by the quality score; the main picture of a group | plan 20 quality score | 3.15 |
+| Tests | unit, in the test copy | plan 20 test set | 3.14 |
+
+Moved out: fingerprints, grouping, the quality score, the name score and the exclusions (RAW with JPEG, bursts,
+edits), to plan 20.
 
 ## 3. Details
 
@@ -68,75 +69,38 @@ pictures by the quality score.
 - From the ribbon (Tools > Find duplicates) and F1, with a dialog for:
   - **Scope**: the active pane's folder; both panes of a compare (plan 02 3.5), duplicates within each side and
     across; With subfolders. The same features whatever the scope: a single folder is a scope like any other.
-  - **Levels** to look for (3.2), Same bytes to Same picture on by default, Similar off.
+  - **Similarity**: the similarity level and its narrowing checks (plan 20 3.14), starting from the level of the
+    scope's folder (plan 20 3.15); a level below Same picture's adds Similar groups.
   - **Filters**: file types (images; videos: open question 1), a minimum size, folders to leave out.
 - The scan runs in the background with progress (files read, groups found so far) and Stop. Pictures whose
   fingerprints are in the media store are not opened (plan 01 3.7).
 - Its result opens the duplicates window (3.8). A scan with no groups says so and opens nothing.
 
-### 3.2 Levels of sameness
+### 3.2 What a level does
 
-Each group has one level, the loosest pair in it, shown in its row:
+The levels, the groups and the scores are plan 20's (3.1 to 3.8 there). This plan decides what happens to them:
 
-| Level | Means | Found by |
-|---|---|---|
-| Same bytes | identical files | size, then byte hash |
-| Same pixels | the same image, other file: metadata changed, or a lossless re-save | hash of the decoded pixels |
-| Same picture | another size, compression or format of the same image | perceptual hashes very close, same aspect ratio |
-| Similar | close, but maybe a different shot, an edit or a crop | perceptual hashes close; off by default |
-
-The level matters for what is proposed: Same bytes to Same picture get a proposal to keep one and remove the rest;
-Similar groups get a proposed best picture but nothing marked to remove until the user moves it there (open
-question 4).
+- Each group shows its level, the loosest pair in it (plan 20 3.1), in its row.
+- Same bytes, Same pixels, Same picture and Same shot: the result's content (plan 20 3.6) is proposed to keep, the
+  other copies to remove.
+- A group with a shot: what remains of the shot (both, the RAW, the JPEG) is what its folder says (plan 20
+  3.10); the files not wanted are proposed to remove like any other copy.
+- Similar: a proposed best picture, but nothing marked to remove until the user moves it there (open question 4).
 
 ### 3.3 Fingerprints
 
-- **Byte hash**: a fast non-cryptographic hash (xxHash3 128) of the whole file, read only for files of a size that
-  occurs more than once. Plan 01's fingerprint (size plus first and last 64 KB) narrows it first.
-- **Pixel hash**: the same hash over the decoded pixels after orientation is applied (EXIF rotation), at full
-  size. Read only where needed: two files of the same dimensions whose byte hashes differ.
-- **Perceptual hashes**: computed from a small grey version of the picture, oriented: a DCT hash (pHash, 64 bits)
-  and a gradient hash (dHash, 64 bits). Two pictures are close when both hashes are within a Hamming distance;
-  [the distances for Same picture and Similar: not yet calculated; set from the test set, 3.14, and a setting].
-  Mirror and 90 degree rotations: open question 5.
-- **Decoding**: Windows Imaging Component, so every type Windows has a codec for (JPEG, PNG, TIFF, HEIC, WebP, RAW
-  with the codecs installed) goes through one path, as plan 01 reads them.
-- **Kept** in the media store, per file, with the hash version: computed once, recomputed when the file changes or a
-  new version of the hashing comes. The store's thumbnail (384 px) is not used for the perceptual hash, so a change
-  of thumbnail size never changes the fingerprints.
+Plan 20 3.3: made once and kept in the media store, so a repeated scan opens no files.
 
 ### 3.4 Grouping
 
-- **Same bytes / Same pixels**: equal hashes, exact groups.
-- **Same picture / Similar**: candidates found by the perceptual hash through an index (a BK-tree, or the hash split
-  in parts so a close pair shares at least one part exactly), not by comparing every pair. [Time for a library of
-  tens of thousands: not yet calculated; measured in the tests.]
-- **No chaining**: A close to B and B close to C does not put A and C together unless A and C are close too. A group
-  is built around its best picture (3.5): each other picture must be close to it. A picture close to two groups goes
-  to the closest; the window shows it may belong to the other (a mark, hover names the group).
-- Aspect ratio must match within a margin for Same picture (a crop is Similar at most).
+- Plan 20 3.5, over the scan's scope. A picture close to two groups goes to the closest; the window shows it may
+  belong to the other (a mark, hover names the group).
 - Groups sorted by level (Same bytes first), then by the space they would free; another sort in the window.
 
 ### 3.5 Quality score
 
-- A score per picture inside its group only: the pictures are compared with each other, not with a fixed scale.
-- Rules, in order of weight, each shown in the picture's tooltip and the side-by-side view so the proposal can be
-  checked:
-  1. **Resolution**: more pixels (after orientation) beats fewer. A picture detected as upscaled (a larger image
-     whose detail matches a smaller one in the group) does not win on resolution. [How to detect upscaling reliably:
-     not yet checked; the first build compares high-frequency energy at the smaller size.]
-  2. **Format and compression**: lossless (PNG, TIFF, RAW) over lossy at the same resolution; for JPEG the estimated
-     quality from its quantization tables (higher wins); a JPEG saved more than once (double quantization, a lower
-     quality than its file size suggests) loses. HEIC and WebP: by bits per pixel, [their quality estimate: not yet
-     checked].
-  3. **Bit depth and colour**: 16 bits over 8, colour over a grey copy of a colour picture, an embedded colour
-     profile over none.
-  4. **Metadata**: the original date taken, camera, GPS present over stripped.
-  5. **File size** at equal everything else: larger wins, as the last tie breaker only (a larger file is not a
-     better picture by itself).
-- The highest score is proposed to keep. Equal scores (Same bytes): the one with the best name and folder (3.7)
-  is kept, so nothing needs renaming.
-- The weights are fixed in the first build; making them settings: only if the test set shows a need.
+- Plan 20 3.7. Each rule's reason is shown in the picture's tooltip and the side-by-side view, so the proposal can
+  be checked. The highest score is proposed to keep.
 
 ### 3.6 Side-by-side view
 
@@ -149,15 +113,8 @@ question 4).
 
 ### 3.7 Best name
 
-- The picture kept and the name it ends with are chosen apart: the kept picture can take the name of one that is
-  removed.
-- **Name score**, worse names being:
-  - copy marks: `(1)`, `- Copy`, `kopie`, `copy of`, `_1` after an otherwise equal name;
-  - generated names: camera and phone patterns (`IMG_`, `DSC_`, `PXL_`, `WhatsApp Image ...`), hashes, GUIDs, long
-    digit runs, `image`, `download`, `untitled`;
-  - better names: words, a description, a date in a readable form someone typed.
-  [The list of patterns: a first set in the build, a settings file of its own so it can grow.]
-- The extension stays the kept file's own (`.png` kept with the name of a `.jpg`: `name.png`).
+- The name proposed is the result's (plan 20 3.6, 3.8): chosen apart from the picture kept, so the kept picture can
+  take the name of one that is removed, with its own extension.
 - **The folder**: whether the kept file also moves to the folder of the better-named or better-placed one (the
   archive rather than Downloads): open question 3. The proposal below assumes name only.
 - Shown under the kept picture in the window: "Named: <name>" with where it came from; a click lists every name in
@@ -220,45 +177,38 @@ question 4).
 ### 3.11 Executing
 
 - A summary first: groups, files to remove, renames, space freed, clashes or changed files that block a group.
-- Per group, in order: the files to remove go to the Recycle Bin; then the kept files are renamed. Removing first
-  frees a name that the kept file takes.
+- Per group, in order: the files to remove go to the Recycle Bin; then the kept files are renamed; then the merged
+  information (plan 20 3.9) is written into the kept files where it differs, through the information panel's
+  writer (plan 11) or, for a RAW, its sidecar (plan 14), the files' own dates kept. Removing first frees a name that
+  the kept file takes.
 - Before each group, its files' identities are checked again; a group whose files changed is left out and marked.
 - A file that cannot be removed or renamed (in use, no rights): that group stops, the files already moved are put
   back, the group is marked with the error; the other groups go on.
 - Folders without a Recycle Bin (network shares, some removable drives): open question 2.
-- **The log**: every step (removed from, renamed from and to) written to `State\Duplicates\log\`, and **Undo the
-  last run** restores the files from the Recycle Bin and undoes the renames, as long as they are still there.
+- **The log**: every step (removed from, renamed from and to, the information written with its values before)
+  written to `State\Duplicates\log\`, and **Undo the last run** restores the files from the Recycle Bin, undoes the
+  renames and puts the information back, as long as they are still there.
 - The media store follows: removed entries dropped, renamed ones moved (plan 01 3.7.1), the groups' ignore marks
   kept.
 
-### 3.12 Exclusions
+### 3.12 Sidecars
 
-- **RAW with its JPEG or PNG** (the pair plan 01 3.5 shows once): one item, never a duplicate of itself; the RAW goes
-  with its JPEG when that is kept or removed. A setting treats the two as separate
-  files instead.
-- **Bursts and series**: pictures taken within seconds by the same camera are often Similar but different shots;
-  they are never proposed for removal on Similar alone. [Whether bursts reach Same picture in practice: not yet
-  checked; the test set decides.]
-- **Edits**: a crop or a colour correction lands in Similar at most (3.4), so it is never removed without the user.
+- RAW with JPEG, bursts and edits are plan 20's (3.1, 3.2 there); bursts and edits are Similar at most, so they are
+  never removed without the user (3.2).
 - **Sidecars** (`.xmp`, `.aae`) belong to their picture: removed with it, renamed with it.
 
 ### 3.13 Performance
 
-- Hashing reads files once and keeps the result (3.3); a repeated scan of a library that did not change opens no
-  files. [Scan time for a large library, first and repeated: not yet calculated.]
-- Decoding for the pixel and perceptual hashes is the costly part; done in parallel with a limit, network folders one
-  at a time (the folder cache's network guard, plan 01).
+- Fingerprints are plan 20's (3.3 there), made once and kept; a repeated scan of a library that did not change opens
+  no files. [Scan time for a large library, first and repeated: not yet calculated.]
 - The window shows thumbnails from the media store; thousands of groups scroll as a virtual list.
 
 ### 3.14 Tests
 
-- **A test set** of real duplicates: originals with copies sent through chat apps, re-saved at other qualities,
-  scaled, converted to PNG and HEIC, metadata stripped, renamed; plus near misses (bursts, crops, edits, RAW with
-  JPEG). Each with the expected group and the expected kept picture. It sets the distances in 3.3 and checks the
-  score in 3.5. Open question 7.
-- Unit: each hash on known images (and stable across runs); grouping without chaining; the score's rules one by one;
-  the name score on a list of names; ignore remembered and reset; the session saved and restored with a changed file;
-  executing with a clash, with a file in use (rolled back), and Undo.
+- What counts as a duplicate, the scores and the merge are tested in plan 20 (3.12, 3.13 there), on its test set.
+- Unit: the proposal per level and for a group with a shot; ignore remembered and reset; the session saved and
+  restored with a changed file; executing with a clash, with a file in use (rolled back), the merged information
+  written (a JPEG and a RAW's sidecar, the files' dates kept), and Undo putting files, names and information back.
 - In the test copy: a scan over a folder and over two panes with subfolders, the window (screenshots), drag between
   columns, skip, ignore, the marker, execute up to it, close, restore from the menu, execute the rest, undo.
 
@@ -279,9 +229,9 @@ through a folder and dealing with its groups one by one with the ordinary tools.
   it comes with this plan, and is of use without Grouped too. Listing the subfolders runs in the background through
   the folder cache, files coming in as they are read (plan 01 3.13). [How deep, and a limit for a folder with very
   many subfolders: not yet decided; the first build lists every level, with Stop.]
-- **Which groups**: the groups of the levels the scan settings say (3.2: Same bytes to Same picture by default), found
-  in the background when the pane is switched to Grouped (the fingerprints come from the media store, 3.3, so a
-  folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
+- **Which groups**: the groups at the folder's similarity level (plan 20 3.15, the Home ribbon), found in the
+  background when the pane is switched to Grouped, and again when the level changes (the fingerprints come from the
+  media store, 3.3, so a folder seen before groups at once); a JPEG with its RAW is a group of its own kind as now.
 - **The main picture** of a group is its best (3.5), or the one chosen by hand: "Main picture" on a picture in the
   group's child pane (below). It is also the picture proposed to keep (3.8).
 - **The group's child pane**: the Group pane (plan 17), which follows the active pane, shows the pictures of the
@@ -290,9 +240,9 @@ through a folder and dealing with its groups one by one with the ordinary tools.
   3.11), copy and move. A picture deleted or moved out leaves the group; a group left with one picture is no group
   and shows as a single picture again. A focused item that is no group: the Group pane shows that picture alone.
 - **Best to worst**: a sort order, also as a column (Rank: 1 the best of its group, with the score's reasons in its
-  hint, 3.5): in a group's child pane the best first. In the grouped pane itself: open question 8.
+  hint, 3.5): in a group's child pane the best first. In the grouped pane itself: open question 5.
 - **Acting on a stack** in the grouped pane: copy, move, delete act on the main picture only, or on the whole group
-  [with open question 8].
+  [with open question 5].
 - The duplicates window and a grouped pane share the groups and their choices (the main picture is the picture to
   keep; a picture ignored, 3.9, leaves its group in both).
 
@@ -310,19 +260,11 @@ through a folder and dealing with its groups one by one with the ordinary tools.
 4. **Dragging across groups, and Similar groups.** May a picture be dragged to another group, or out into a group of
    its own (a picture grouped wrongly)? And should Similar groups propose pictures to remove, or only show them, as
    3.2 has it? Suggestion: across groups yes, Similar shows only.
-5. **Mirror and rotation.** Should a mirrored or 90 degree rotated copy count as the same picture? It costs a hash
-   per orientation. Suggestion: no in this plan.
-6. **Metadata from removed copies.** When the kept picture lacks what a removed one has (date taken, GPS, keywords,
-   rating), copy it over before removing? That writes into the kept file. Suggestion: not in this plan; the side by
-   side view shows what would be lost.
-7. **The test set.** Do you have a folder of real duplicates (and near misses) to build the test set from, or should
-   it be made from a few originals by a script (chat-app style recompression, scaling, converting, renaming)?
-   Suggestion: both; your real ones decide the distances.
-8. **Best to worst in the grouped pane, and acting on a stack.** The score compares pictures within a group (3.5), so
+5. **Best to worst in the grouped pane, and acting on a stack.** The score compares pictures within a group (3.5), so
    "best to worst" means something inside a group (its child pane). In the grouped pane, should that sort order the
    stacks by their main picture's score against the others (which says little between unrelated pictures), or is it
    for the child pane only? And Delete, Copy, Move on a stack: the main picture only, or the whole group?
    Suggestion: the sort in the child pane only; on a stack the whole group, with the number in the question.
-9. **The duplicates window beside grouped panes.** Keep the window (keep / remove columns, the marker, saved
+6. **The duplicates window beside grouped panes.** Keep the window (keep / remove columns, the marker, saved
    sessions, one execution) for working through many groups at once, with grouped panes for one by one; or do the
    grouped panes replace it? Suggestion: keep both, sharing the groups.

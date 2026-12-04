@@ -27,7 +27,7 @@ extension), keeping the distance they had, so one pane can be shifted alone and 
 there. The same place starts a compare of the two panes (and their subfolders when asked, flattened), marking every
 picture as LexPen does: equal, different, to check, on one side only; first by size and date, then by contents in
 the background. Preview is per window: each pane its own, or one showing the focused item of the active pane. A later
-part adds the marks for the same or a similar picture under another name, from plan 03's picture fingerprints.
+part adds the marks for the same or a similar picture under another name, from plan 20's comparing of pictures.
 
 ## Status
 
@@ -48,7 +48,7 @@ part adds the marks for the same or a similar picture under another name, from p
 | Compare | two bound panes, optionally with subfolders: marks, second pass by contents, Stop | binding | 3.5 |
 | Compare view | marks on the thumbnails, subfolders flattened, Differences only, next / previous difference | compare | 3.6 |
 | A pair side by side | Enter on a marked picture: both in the side-by-side view | compare; plan 03 side-by-side view | 3.7 |
-| Compare by picture | the same or a similar picture under another name | plan 03 fingerprints | 3.8 |
+| Compare by picture | the same or a similar picture under another name | plan 20 comparing | 3.8 |
 | Tests | unit and in the test copy | -- | 3.9 |
 
 ## 3. Details
@@ -167,11 +167,11 @@ part adds the marks for the same or a similar picture under another name, from p
 
 ### 3.8 Compare by picture (later)
 
-- Waits for plan 03's picture fingerprints (plan 03 3.3).
+- Waits for plan 20's comparing of pictures (plan 20 3.4).
 - A third pass, optional: the pictures left over on one side only (`<`, `>`) and those marked `~` are matched by
-  fingerprint across both sides, regardless of name. New marks: `same picture` (the same pixels, other bytes or other
-  name) and `similar` (close fingerprints), each pointing at its counterpart (hover shows its name; Enter opens the
-  pair, 3.7).
+  plan 20's levels across both sides, regardless of name. New marks: `same picture` (a duplicate, plan 20 3.1: other
+  bytes or another name) and `similar` (a relative at the folder's similarity level, plan 20 3.14), each pointing
+  at its counterpart (hover shows its name; Enter opens the pair, 3.7).
 - From there plan 03's duplicates window can be started on the result, both panes as its scope.
 
 ### 3.9 Tests
