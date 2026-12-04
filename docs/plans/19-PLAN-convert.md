@@ -175,7 +175,8 @@ registered as a Store extension; that is why Convert does not use Windows' encod
 
 **HEIC** is the exception: Magick.NET reads it but cannot write it (it bundles no HEVC encoder: "no encode delegate
 for HEIC", Magick.NET 15.1.1 on 2026-12-04). HEIC is written through Windows' HEIF encoder (WIC) where it is
-installed, and is in the Type list only on a PC that has it.
+installed, and is in the Type list only on a PC that has it. That encoder writes the pixels only, so a HEIC's
+information always goes into a sidecar (.xmp) beside it, whatever Where says (3.6).
 
 Per format, its settings:
 
@@ -234,8 +235,11 @@ Which settings Magick.NET really takes per format: [not yet checked].
 - None: nothing but what the format needs.
 - The colour profile (ICC) copied when the target holds one; no conversion between colour spaces.
 - **Where**: In the file (as above); In a sidecar, a `.xmp` beside each new file holding the information, the file
-  itself then carrying only what its format needs; Both. A type that holds no information (BMP) gets it in a sidecar
-  only, said under the list.
+  itself then carrying only what its format needs; Both. A type that holds no information (BMP, HEIC as Windows
+  writes it) gets it in a sidecar only, said under the list.
+- **A sidecar** holds the picture's XMP with the EXIF's main values added where the XMP has none of its own (date
+  taken, camera, exposure, GPS position, author, copyright, title, comments, tags), so the information a file cannot
+  keep is not lost.
 - **The place name in the description**: the name `Places.Find` gives for the picture's GPS position (plan 08 3.6:
   "Town, Country", a name kept in the media store first, asked of OpenStreetMap only when going online is allowed,
   App > Internet), written into the field chosen (Title, Subject or Comments; Comments by default), as chosen:
@@ -330,7 +334,8 @@ and each file is converted as it is.
   (JPEG, PNG, GIF, WebP, AVIF) stays the browser's.
 - **The media types**: `MediaTypes` (built from the codecs Windows has) adds the formats Magick.NET reads.
 - **About**: lists Magick.NET and ImageMagick (and the libraries they hold) with version and licence, as it lists
-  libjpeg-turbo.
+  libjpeg-turbo. Imostra stays free to give away: the libraries are credited in About and their notices ship with it
+  (`licenses\Magick.NET`).
 
 ### 3.12 The conversion preview
 
@@ -396,7 +401,11 @@ None.
   pixel dimensions set to the new size), all but GPS (EXIF's GPS tags and XMP's exif:GPS values out), none (every
   profile but the colour profile out). A RAW's sidecar becomes the new file's XMP, its orientation taken out. Where:
   the sidecar is the XMP beside the new file (`name.xmp`, as Imostra's sidecars); sidecar only strips the file.
-- **HEIC gets no information yet**: WIC encodes the pixels of the temporary PNG, which holds none.
+- HEIC: WIC encodes the pixels of the temporary PNG, which holds no information; the information goes into a sidecar
+  always (unless None). Every sidecar is the XMP with the EXIF's main values put in (`WithExif`: date taken, camera,
+  exposure, GPS, author, copyright, and the XP fields Windows writes Title, Comments and Tags into).
+- A sidecar beside a new picture that is no RAW is read back (`Sidecar.Read(path, anyFile: true)`), so a place name
+  appended in a sidecar keeps the text there.
 - The place name: written through `InfoEdit.Write` (the file) and `Sidecar.Write` (the sidecar), the field's text read
   as stored (`FieldText`, InfoEdit.Read's value: Windows' shown text has line breaks as spaces, which would have
   flattened a field appended to). **A sidecar has no Subject field** (plan 14 keeps Title and Comments): Subject into
@@ -407,6 +416,7 @@ None.
 - Tested: `ConvertingTests` (cuts in px and %, shapes on landscape and portrait, every size kind and Never larger, the
   quality rules, a RAW with To Same refused, a picture with orientation 6 written upright, a JPEG made smaller at its
   own quality and a PNG at the value, a lossless block cut and an off-block cut, GPS left out and none, the sidecar
-  only, WebP and JPEG XL lossless and AVIF within one level, HEIC through WIC, the dates kept or now, never over a file
-  unasked, the place name rules, the place name in Comments and appended on a new line, a RAW's developed picture, its
-  preview and both). Replacing a file is not tested (it fills the Recycle Bin). The full suite: 405 passed.
+  only, WebP and JPEG XL lossless and AVIF within one level, HEIC through WIC, a HEIC's sidecar with the EXIF's values
+  (no GPS without it, none with None), the dates kept or now, never over a file unasked, the place name rules, the
+  place name in Comments and appended on a new line, appended in a sidecar keeping its text, a RAW's developed picture,
+  its preview and both). Replacing a file is not tested (it fills the Recycle Bin). The full suite: 405 passed.

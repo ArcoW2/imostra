@@ -217,6 +217,54 @@ public class ConvertingTests : IDisposable
         Assert.Equal((128u, 96u), (back.Width, back.Height));
     }
 
+    [Fact]
+    public void AHeicGetsItsInformationInASidecarWithTheExifsValues()
+    {
+        if (!Codecs.WriteTypes.Any(t => t.Name == "HEIC")) return;
+        var jpg = Picture("h.jpg", 128, 96, MagickFormat.Jpeg, gps: true);
+        using (var image = new MagickImage(jpg))
+        {
+            var exif = image.GetExifProfile()!;
+            exif.SetValue(ExifTag.DateTimeOriginal, "2024:05:01 10:11:12");
+            exif.SetValue(ExifTag.Model, "TestCam");
+            image.SetProfile(exif);
+            image.Write(jpg);
+        }
+        // Where: in the file. HEIC cannot hold it, so a sidecar all the same.
+        var (made, why) = Make(jpg, With(o => o["type"] = "HEIC"));
+        Assert.True(made is not null, why);
+        Assert.NotNull(made!.Sidecar);
+        var xmp = System.Text.Encoding.UTF8.GetString(made.Sidecar!);
+        Assert.Contains("2024-05-01T10:11:12", xmp);
+        Assert.Contains("TestCam", xmp);
+        Assert.Contains("GPSLatitude", xmp);
+        // Without the GPS place: none in the sidecar either. None: no sidecar.
+        var (noGps, _) = Make(jpg, With(o => { o["type"] = "HEIC"; o["information"] = "noGps"; }));
+        Assert.DoesNotContain("GPSLatitude", System.Text.Encoding.UTF8.GetString(noGps!.Sidecar!));
+        var (none, _) = Make(jpg, With(o => { o["type"] = "HEIC"; o["information"] = "none"; }));
+        Assert.Null(none!.Sidecar);
+    }
+
+    [Fact]
+    public async Task ThePlaceNameAppendedInASidecarKeepsItsText()
+    {
+        var path = Picture("side.jpg", 200, 100, MagickFormat.Jpeg, gps: true);
+        // Comments as Windows writes them: EXIF's XPComment.
+        using (var image = new MagickImage(path))
+        {
+            var exif = image.GetExifProfile()!;
+            exif.SetValue(ExifTag.XPComment, System.Text.Encoding.Unicode.GetBytes("Holiday\0"));
+            image.SetProfile(exif);
+            image.Write(path);
+        }
+        var dest = Path.Combine(dir, "side-out.jpg");
+        var how = With(o => { o["where"] = "sidecar"; o["place"] = new JsonObject { ["field"] = "comment", ["mode"] = "append" }; });
+        var done = await Sta(() => Write(new Job(path, dest, false), how, _ => "Leiden, NL"));
+        Assert.True(done.Error is null && done.Note is null, done.Error ?? done.Note);
+        var comment = Sidecar.Read(dest, anyFile: true)["System.Comment"]?.ToString();
+        Assert.Equal(["Holiday", "Leiden, NL"], comment!.Split(["\r\n", "\n"], StringSplitOptions.None));
+    }
+
     // ---------- Writing ----------
 
     [Fact]

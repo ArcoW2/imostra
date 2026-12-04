@@ -40,11 +40,12 @@ static class Sidecar
     public static bool Has(string path) => RawOrientation.IsRaw(path) && File.Exists(RawOrientation.SidecarOf(path));
 
     /// <summary>The fields the RAW's sidecar has, as InfoEdit's values (text, a list of text, Rating 0 to 99, the decimal
-    /// latitude or longitude); none when there is no sidecar or it cannot be read.</summary>
-    public static Dictionary<string, JsonNode?> Read(string path)
+    /// latitude or longitude); none when there is no sidecar or it cannot be read. `anyFile`: the sidecar of a file that is
+    /// no RAW too (one Convert wrote beside a new picture, docs/plans/19-PLAN-convert.md 3.6).</summary>
+    public static Dictionary<string, JsonNode?> Read(string path, bool anyFile = false)
     {
         var values = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
-        if (!Has(path)) return values;
+        if (!(anyFile ? File.Exists(RawOrientation.SidecarOf(path)) : Has(path))) return values;
         XDocument doc;
         try { doc = XDocument.Load(RawOrientation.SidecarOf(path)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException) { return values; }

@@ -186,7 +186,7 @@ static class Converting
                 image.Resize(new MagickGeometry((uint)nw, (uint)nh) { IgnoreAspectRatio = true });
             }
             image.Orientation = ImageMagick.Orientation.TopLeft;
-            var sidecar = Information(image, source, how);
+            var sidecar = Information(image, source, how, type);
             var (quality, own) = QualityFor(type, how, ownQuality);
             var data = Encode(image, type, how, quality);
             return (new Made(nw, nh, type, quality, own, false, data, sidecar), null);
@@ -259,7 +259,7 @@ static class Converting
     // The information as chosen (3.6): all, all but GPS, or none; the colour profile always kept; to a sidecar
     // instead of (or as well as) the file. A RAW's sidecar values go into the new file's XMP. Returns the sidecar's
     // content when one is asked for.
-    static byte[]? Information(MagickImage image, string source, How how)
+    static byte[]? Information(MagickImage image, string source, How how, string type)
     {
         if (RawOrientation.IsRaw(source) && File.Exists(RawOrientation.SidecarOf(source)))
             image.SetProfile(new XmpProfile(WithoutOrientation(File.ReadAllBytes(RawOrientation.SidecarOf(source)))));
@@ -278,9 +278,11 @@ static class Converting
             e.SetValue(ExifTag.PixelYDimension, new Number(image.Height));
             image.SetProfile(e);
         }
+        // A sidecar holds the XMP with the EXIF's main values put in (the file may keep nothing). HEIC always gets one:
+        // Windows' encoder writes the pixels only.
         byte[]? sidecar = null;
-        if (how.Information != "none" && how.Where is "sidecar" or "both")
-            sidecar = image.GetXmpProfile()?.ToByteArray() ?? EmptyXmp();
+        if (how.Information != "none" && (how.Where is "sidecar" or "both" || type == "HEIC"))
+            sidecar = WithExif(image.GetXmpProfile()?.ToByteArray() ?? EmptyXmp(), image.GetExifProfile());
         if (how.Information == "none" || how.Where == "sidecar")
             foreach (var name in image.ProfileNames.Where(n => n is not "icc" and not "icm").ToList()) image.RemoveProfile(name);
         return sidecar;
@@ -307,6 +309,84 @@ static class Converting
             return System.Text.Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting));
         }
         catch (System.Xml.XmlException) { return xmp; }
+    }
+
+    static readonly XNamespace TiffNs = Tiff, XmpNs = "http://ns.adobe.com/xap/1.0/", Dc = "http://purl.org/dc/elements/1.1/";
+
+    /// <summary>An XMP packet with the EXIF's main values added where it has none of its own (the standard exif: and tiff:
+    /// names): date taken, camera, exposure, GPS position, author and copyright. For a sidecar, so a file whose own
+    /// information cannot be kept (HEIC, or Where: sidecar) loses none of it.</summary>
+    internal static byte[] WithExif(byte[] xmp, IExifProfile? exif)
+    {
+        if (exif is null) return xmp;
+        XDocument doc;
+        try { doc = XDocument.Parse(System.Text.Encoding.UTF8.GetString(xmp).TrimEnd('\0')); }
+        catch (System.Xml.XmlException) { return xmp; }
+        var rdf = doc.Descendants(Rdf + "RDF").FirstOrDefault();
+        if (rdf is null) return xmp;
+        var d = rdf.Elements(Rdf + "Description").FirstOrDefault();
+        if (d is null) rdf.Add(d = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", "")));
+        bool Has(XName n) => rdf.Elements(Rdf + "Description").Any(e => e.Attribute(n) is not null || e.Element(n) is not null);
+        void Declare(XNamespace ns, string prefix)
+        {
+            if (d.GetPrefixOfNamespace(ns) is null && d.Attribute(XNamespace.Xmlns + prefix) is null) d.Add(new XAttribute(XNamespace.Xmlns + prefix, ns));
+        }
+        void Put(XName n, string? value, string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(value) || Has(n)) return;
+            Declare(n.Namespace, prefix);
+            d.SetAttributeValue(n, value.Trim());
+        }
+        void PutAlt(XName n, string? value, string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(value) || Has(n)) return;
+            Declare(n.Namespace, prefix);
+            d.Add(new XElement(n, new XElement(Rdf + "Alt", new XElement(Rdf + "li", new XAttribute(XNamespace.Xml + "lang", "x-default"), value.Trim()))));
+        }
+        void PutSeq(XName n, string? value, string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(value) || Has(n)) return;
+            Declare(n.Namespace, prefix);
+            d.Add(new XElement(n, new XElement(Rdf + "Seq", new XElement(Rdf + "li", value.Trim()))));
+        }
+        // EXIF's "2024:05:01 10:00:00" as XMP's "2024-05-01T10:00:00".
+        static string? Date(string? t) => t is { Length: >= 19 } && DateTime.TryParseExact(t[..19], "yyyy:MM:dd HH:mm:ss",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var when) ? when.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : null;
+        static string? R(Rational? r) => r is { } x && x.Denominator != 0 ? $"{x.Numerator}/{x.Denominator}" : null;
+        static double? Deg(Rational[]? r) => r is { Length: 3 } ? r[0].ToDouble() + r[1].ToDouble() / 60 + r[2].ToDouble() / 3600 : null;
+
+        Put(ExifNs + "DateTimeOriginal", Date(exif.GetValue(ExifTag.DateTimeOriginal)?.Value), "exif");
+        Put(XmpNs + "CreateDate", Date(exif.GetValue(ExifTag.DateTimeDigitized)?.Value), "xmp");
+        Put(TiffNs + "Make", exif.GetValue(ExifTag.Make)?.Value, "tiff");
+        Put(TiffNs + "Model", exif.GetValue(ExifTag.Model)?.Value, "tiff");
+        Put(ExifNs + "ExposureTime", R(exif.GetValue(ExifTag.ExposureTime)?.Value), "exif");
+        Put(ExifNs + "FNumber", R(exif.GetValue(ExifTag.FNumber)?.Value), "exif");
+        Put(ExifNs + "FocalLength", R(exif.GetValue(ExifTag.FocalLength)?.Value), "exif");
+        if (exif.GetValue(ExifTag.ISOSpeedRatings)?.Value is { Length: > 0 } iso)
+            PutSeq(ExifNs + "ISOSpeedRatings", iso[0].ToString(CultureInfo.InvariantCulture), "exif");
+        if (Deg(exif.GetValue(ExifTag.GPSLatitude)?.Value) is { } lat && Deg(exif.GetValue(ExifTag.GPSLongitude)?.Value) is { } lon)
+        {
+            if (exif.GetValue(ExifTag.GPSLatitudeRef)?.Value is "S") lat = -lat;
+            if (exif.GetValue(ExifTag.GPSLongitudeRef)?.Value is "W") lon = -lon;
+            Put(ExifNs + "GPSLatitude", Sidecar.GpsText(lat, "N", "S"), "exif");
+            Put(ExifNs + "GPSLongitude", Sidecar.GpsText(lon, "E", "W"), "exif");
+        }
+        PutSeq(Dc + "creator", exif.GetValue(ExifTag.Artist)?.Value, "dc");
+        PutAlt(Dc + "rights", exif.GetValue(ExifTag.Copyright)?.Value, "dc");
+        // Windows writes Title, Comments and Tags into EXIF's XP fields (UCS-2, ending in a zero).
+        static string? Xp(byte[]? b) => b is { Length: > 1 } ? System.Text.Encoding.Unicode.GetString(b).TrimEnd('\0') : null;
+        PutAlt(Dc + "title", Xp(exif.GetValue(ExifTag.XPTitle)?.Value) ?? exif.GetValue(ExifTag.ImageDescription)?.Value, "dc");
+        PutAlt(Dc + "description", Xp(exif.GetValue(ExifTag.XPComment)?.Value), "dc");
+        if (Xp(exif.GetValue(ExifTag.XPKeywords)?.Value) is { } tags && !Has(Dc + "subject"))
+        {
+            var items = tags.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (items.Length > 0)
+            {
+                Declare(Dc, "dc");
+                d.Add(new XElement(Dc + "subject", new XElement(Rdf + "Bag", items.Select(i => new XElement(Rdf + "li", i)))));
+            }
+        }
+        return System.Text.Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting));
     }
 
     static byte[] WithoutOrientation(byte[] xmp) => Without(xmp, n => n == Tiff + "Orientation");
@@ -460,7 +540,7 @@ static class Converting
         if (error is null && how.Where is "sidecar" or "both")
         {
             if (!Sidecar.Names.Contains(field)) return $"a sidecar has no {place.Field} field";
-            var now = Sidecar.Read(dest).GetValueOrDefault(field)?.ToString();
+            var now = Sidecar.Read(dest, anyFile: true).GetValueOrDefault(field)?.ToString();
             error = Sidecar.Write(dest, [new(field, WithPlace(now, name, place.Mode))]);
         }
         return error is null ? null : $"the place name: {error}";
