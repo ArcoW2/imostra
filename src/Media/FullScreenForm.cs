@@ -378,6 +378,25 @@ static class MediaOps
             case "convertProgress":
                 post(Answer(msg, ConvertOps.Progress(msg)));
                 return true;
+            case "convertPreview":
+                _ = ConvertOps.Preview(msg).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result
+                    : new JsonObject { ["why"] = t.Exception?.InnerException?.Message ?? "the preview failed" }))), TaskScheduler.Default);
+                return true;
+            // The preview full screen: the converted picture as a file in a temporary folder, shown as full screen shows
+            // a file (Esc back to the dialog).
+            case "convertFullScreen":
+            {
+                string? file;
+                try { file = ConvertOps.PreviewFile(msg["key"]?.GetValue<string>() ?? "", msg["name"]?.GetValue<string>() ?? "preview"); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { file = null; }
+                if (file is not null)
+                {
+                    var screen = screens.GetValue(window, w => new FullScreenForm(app, w, tell));
+                    screen.Open(new JsonArray(new JsonObject { ["id"] = file, ["kind"] = "image" }), 0, "", post);
+                }
+                post(Answer(msg, new JsonObject { ["shown"] = file is not null }));
+                return true;
+            }
             case "convertStop":
                 ConvertOps.Stop(msg);
                 post(Answer(msg, new JsonObject()));

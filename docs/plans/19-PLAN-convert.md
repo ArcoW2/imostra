@@ -7,6 +7,7 @@ Status: partly executed; see Status.
 - 2026-12-04: partly executed: formats, quality, size and cut, reading, information (the conversion on the host).
 - 2026-12-04: partly executed: the dialog, the list, destination, how to convert, presets, names and clashes, running,
   of a group (stacks).
+- 2026-12-04: partly executed: the conversion preview.
 
 Builds on plan 13 (turning: lossless JPEG in `src/Media/LosslessJpeg.cs` with libjpeg-turbo, the files' dates kept),
 plan 14 (a RAW's .xmp sidecar, `src/Media/Sidecar.cs`, `RawOrientation.cs`), plan 15 (the Rename dialog: a resizable
@@ -67,14 +68,14 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 | Names and clashes | the new names by tokens, a name already there, replacing an original (`ConvertOps.cs`) | 3.7; 6.3 |
 | Running | off the window's thread, progress and Stop in the dialog, errors per picture in the Log | 3.8; 6.3 |
 | Of a group (stacks) | the main picture, every file, or the files of one type, of a stack (plan 12) in the selection | 3.9; 6.3 |
+| Conversion preview | the focused row converted in memory, in a pane right of the settings (Preview), at 100 % on a click, and full screen | 3.12; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Of a group (similarity) | the same for a group of a grouped pane | plan 20 | 3.9 |
-| Conversion preview | the clicked picture converted in memory, in a preview pane beside the settings and full screen | -- | 3.12 |
-| Tests | the rest of 3.10: the preview, a HEIC and a RAW with a turned sidecar in the test copy, a PC without the HEIF extension | the conversion preview | 3.10 |
+| Tests | the rest of 3.10: a HEIC and a RAW with a turned sidecar converted in the test copy, the place name in the preview, a PC without the HEIF extension | -- | 3.10 |
 
 ## 3. Details
 
@@ -201,7 +202,8 @@ Which settings Magick.NET really takes per format: [not yet checked].
     changed: done without loss by libjpeg-turbo (`LosslessJpeg.Cropped`, plan 13);
   - a JPEG that must be re-encoded (a size, a cut off the block borders): at its own quality, estimated from its
     quantization tables (an estimate plan 20 3.7 uses as well);
-  - WebP, HEIC, JPEG XL: lossless; AVIF as near lossless as it gets (no channel more than one level in 255 off);
+  - WebP, JPEG XL: lossless; AVIF as near lossless as it gets (no channel more than one level in 255 off); HEIC at
+    the highest quality Windows' encoder has (its ImageQuality 1.0, not bit for bit);
   - a picture that is no JPEG (a PNG, TIFF, HEIC or RAW, with no JPEG quality of its own) to JPEG: at the value.
 - The line under the list says which: "JPEG 90" or "JPEG 87 (its own)".
 
@@ -464,3 +466,26 @@ None.
   their size, unchanged JPEGs copied byte for byte), the RAW developed and numbered; opened again, the files there
   asked about once and skipped on No; Of a group with only the RAWs, developed and its embedded preview both written;
   a preset saved; the settings and size kept in settings.json. The full suite: 409 passed.
+
+### 6.4 The conversion preview
+
+- **Host**: `ConvertOps.Preview` makes the focused row's picture with `Converting.Make` (the same code as the run) on an
+  STA thread, one at a time; a preview asked while one is being made waits, and only the newest is made (the others
+  answer stale). It is not run at plan 06's lowest reading priority but beside it, one at a time. The result is kept in
+  memory (the last six) and served at `~media/converted?k=`: as it is when the browser shows the type (JPEG, PNG, GIF,
+  WebP, AVIF, BMP), else decoded again and served as a PNG (TIFF, HEIC, JPEG XL). Under the picture: its size, type,
+  quality, and the bytes it will take.
+- **The description**: with a place name asked, the field as it will be written, from a place name already kept
+  (the preview does not go online; a name not kept yet is said to be looked up on Convert).
+- **Full screen**: full screen shows files, so the result is written to a temporary folder of its own
+  (`%TEMP%\imostra-convert-preview`, emptied each time) and shown there, Esc back to the dialog; the only file the
+  preview writes, never beside the pictures.
+- **The pane**: the Preview button above the settings; the window grows or shrinks by the pane's width (a marked
+  change in the frame's `PaneForm`: a resizable dialog may ask to grow, `grow` in its size message). The pane has a
+  fixed width, no splitter of its own. Shown or not is kept with the last settings (not in a preset). A click shows
+  100 % at the place clicked and back; dragged, it moves; no wheel zoom. For a RAW with Both, a button switches
+  between its developed picture and its embedded preview. Enter in the list opens full screen.
+- Tested: `ConvertOpsTests` (a TIFF preview at its new size, served as PNG, its file for full screen the TIFF itself and
+  nothing beside the picture, a file that cannot be read giving why). The test copy: the pane shown and hidden (the
+  window 900 and 1288 px wide), a JPEG without loss, the RAW developed (3272 x 2456) and its embedded preview
+  (640 x 480), full screen of the result, a HEIC preview. Not yet tried: the description with a place name.

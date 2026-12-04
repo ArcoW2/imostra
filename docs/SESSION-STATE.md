@@ -9,7 +9,8 @@ Read this when the user says "Continue". Saved 2026-12-04 (plan 19 partly built)
   part: own codecs and showing (Magick.NET, `src/Media/Codecs.cs`), the conversion on the host
   (`src/Media/Converting.cs`, `Heic.cs`), a HEIC's information in a sidecar, the dialog with its list, destination,
   settings, presets, names, the run and Of a group for stacks (`src/web/convert.js`, `convertdialog.js`,
-  `src/Media/ConvertOps.cs`). Next: the conversion preview (3.12); the Status section of plan 19 lists what is left.
+  `src/Media/ConvertOps.cs`), the conversion preview. Left: Of a group for similarity groups (waits for plan 20) and
+  the rest of the test copy checks; the Status section of plan 19 lists them.
 
 ## Where the conversation stands
 

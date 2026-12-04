@@ -16,7 +16,9 @@ const ConvertDefaults = {
   size: { on: false, kind: 'long', w: 2000, h: 2000, percent: 50, fit: 'fit', neverLarger: true },
   info: { on: false, what: 'all', where: 'file', place: { on: false, field: 'comment', mode: 'append' } },
   dates: { on: false },
+  preview: false,   // the preview pane shown (not a conversion setting: a preset picked leaves it)
 };
+const ConvertPreviewWidth = 380;   // the preview pane's width, px [chosen, not measured]
 const ConvertLossy = new Set(['JPEG', 'WebP', 'AVIF', 'HEIC', 'JPEG XL']);
 const ConvertShapes = ['1:1', '4:3', '3:2', '16:9'];
 
@@ -117,6 +119,17 @@ function convertHere(a) {
     .cv-progress { display: flex; gap: 8px; align-items: center; }
     .cv-progress progress { flex: 1; }
     dialog.convert .ask-buttons select { flex: none; width: 12em; }
+    .cv-top { display: flex; justify-content: space-between; align-items: center; }
+    .cv-toggle[aria-pressed=true] { background: var(--bg-select, rgba(127,127,200,.35)); }
+    .cv-preview { flex: none; display: flex; flex-direction: column; gap: 4px; margin-left: 8px; min-width: 0; }
+    .cv-pic { flex: 1; min-height: 8em; overflow: hidden; border: 1px solid var(--border, #8884); display: flex;
+      align-items: center; justify-content: center; cursor: zoom-in; background: var(--bg-bar); }
+    .cv-pic img { max-width: 100%; max-height: 100%; object-fit: contain; transition: opacity .15s; }
+    .cv-pic.full { display: block; overflow: auto; cursor: grab; }
+    .cv-pic.full img { max-width: none; max-height: none; }
+    .cv-pic.old img { opacity: .45; }
+    .cv-pic .cv-why { color: var(--fg-dim); padding: 1em; text-align: center; }
+    .cv-desc { white-space: pre-wrap; color: var(--fg-dim); font-size: 90%; max-height: 5em; overflow: auto; }
   ` });
   document.head.append(style);
 
@@ -213,6 +226,16 @@ function convertHere(a) {
   const [infoOn, infoBox] = box('Information', st.info.on, line(el('label', { textContent: 'What' }), infoWhat), placeBox, whereLine);
   const [datesOn, datesLabel] = check('Dates: now (off: the original\'s)', st.dates.on);
 
+  // The conversion preview (3.12): the focused row as it will be written, right of the settings.
+  const previewToggle = el('button', { type: 'button', className: 'cv-toggle', textContent: 'Preview', title: 'Show or hide the focused picture as it will be written' });
+  const pic = el('div', { className: 'cv-pic', title: 'Click: 100 % and back; drag to move it' });
+  const picInfo = el('div', { className: 'cv-count' });
+  const picDesc = el('div', { className: 'cv-desc' });
+  const partButton = el('button', { type: 'button', textContent: 'Show the embedded preview', hidden: true });
+  const fullButton = el('button', { type: 'button', textContent: 'Full screen', disabled: true, title: 'The picture as it will be written, full screen (Enter in the list); Esc back here' });
+  const previewPane = el('div', { className: 'cv-preview', hidden: true }, pic, picInfo, picDesc, el('div', { className: 'cv-line' }, partButton, fullButton));
+  previewPane.style.width = `${ConvertPreviewWidth}px`;
+
   // The list, its counts, the preset row and the buttons.
   const list = el('div', { className: 'cv-list', tabIndex: 0 });
   const count = el('div', { className: 'cv-count' });
@@ -240,7 +263,7 @@ function convertHere(a) {
   const left = el('div', { className: 'cv-left' }, list, count, focusInfo, progressRow);
   const split = el('div', { className: 'cv-split', title: 'Drag to make the list wider or narrower' });
   const right = el('div', { className: 'cv-right' },
-    el('div', { className: 'cv-section', textContent: 'Where to' }),
+    el('div', { className: 'cv-top' }, el('div', { className: 'cv-section', textContent: 'Where to' }), previewToggle),
     line(el('label', { textContent: 'To' }), toSameLabel), typeLine, rawNote,
     line(el('label', { textContent: 'Folder' }), folderSameLabel), folderLine, folderNote, folders,
     line(el('label', { textContent: 'Filename' }), fileSameLabel), fileLine, fileNote,
@@ -248,7 +271,7 @@ function convertHere(a) {
     el('div', { className: 'cv-section', textContent: 'How to convert' }),
     qualityLine, subLine, progLine, pngLine, pngIntLine, tiffLine, rawBox, groupBox, cutBox, sizeBox, infoBox, line(datesLabel), shapes);
   const form = el('form', { method: 'dialog' },
-    el('div', { className: 'cv-main' }, left, split, right),
+    el('div', { className: 'cv-main' }, left, split, right, previewPane),
     el('div', { className: 'ask-buttons' }, preset, savePreset, deletePreset, el('span', { className: 'find-gap' }), ok, cancel));
   const others = a.others ? el('div', { className: 'cv-count', textContent: `${a.others} other item${a.others > 1 ? 's' : ''} left out: no pictures.` }) : null;
   const dialog = el('dialog', { className: 'find convert resizable' }, el('div', { className: 'find-title', textContent: 'Convert' }), form);
@@ -275,6 +298,7 @@ function convertHere(a) {
     info: { on: infoOn.checked, what: infoWhat.value, where: infoWhere.value,
       place: { on: placeOn.checked, field: placeField.value, mode: placeMode.value } },
     dates: { on: datesOn.checked },
+    preview: !previewPane.hidden,
   });
   const fill = s => {
     toSame.checked = s.toSame; type.value = types.some(t => t.name === s.type) ? s.type : type.value;
@@ -320,14 +344,102 @@ function convertHere(a) {
     const r = rows[focusRow];
     const q = r?.type && ConvertLossy.has(r.type) ? convertQualityText(r) : '';
     focusInfo.textContent = r ? (r.skip ? `${r.name}: skipped, ${r.skip}` : `${r.name} -> ${r.type}${q}${why(r) ? `; ${why(r)}` : ''}`) : '';
+    previewLater();
   };
+
+  // ---------- The preview: made by the host in memory, the newest asked only; the last one dimmed meanwhile ----------
+  let previewTimer = 0, previewAsked = 0, previewKey = null, part = 'developed', previewFor = '';
+  const previewLater = () => { clearTimeout(previewTimer); previewTimer = setTimeout(makePreview, 250); };
+  const makePreview = async () => {
+    if (previewPane.hidden || running) return;
+    const r = rows[focusRow];
+    const s = stateNow();
+    const how = convertHow(s, applies);
+    const both = !!r?.raw && how.raw === 'both';
+    partButton.hidden = !both;
+    if (!both) part = 'developed';
+    partButton.textContent = part === 'preview' ? 'Show the developed picture' : 'Show the embedded preview';
+    const key = JSON.stringify([r?.source, how, part]);
+    if (key === previewFor) return;
+    previewFor = key;
+    if (!r || r.skip || r.problem) {
+      previewKey = null;
+      fullButton.disabled = true;
+      pic.replaceChildren(el('div', { className: 'cv-why', textContent: r ? `Not written: ${r.skip ?? r.problem}` : '' }));
+      picInfo.textContent = picDesc.textContent = '';
+      return;
+    }
+    const n = ++previewAsked;
+    pic.classList.add('old');
+    picInfo.textContent = 'Making the preview...';
+    const got = await askHost({ op: 'convertPreview', source: r.source, how, part });
+    if (n !== previewAsked || got.stale) return;
+    pic.classList.remove('old');
+    if (!got.url) {
+      previewKey = null;
+      fullButton.disabled = true;
+      pic.replaceChildren(el('div', { className: 'cv-why', textContent: `Cannot be converted: ${got.why ?? 'unknown'}` }));
+      picInfo.textContent = picDesc.textContent = '';
+      return;
+    }
+    previewKey = got.key;
+    fullButton.disabled = false;
+    const img = el('img', { src: got.url, alt: r.name, draggable: false });
+    pic.replaceChildren(img);
+    const kb = got.bytes >= 1048576 ? `${(got.bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(got.bytes / 1024))} KB`;
+    const q = got.lossless ? 'without loss' : got.quality != null ? `quality ${got.quality}${got.own ? ' (its own)' : ''}` : got.type === 'HEIC' ? 'at its highest quality' : 'lossless';
+    picInfo.textContent = `${got.width} x ${got.height}, ${got.type} ${q}, ${kb}`;
+    picDesc.textContent = got.description != null ? `Description: ${got.description}` : got.descriptionNote ? `Place name: ${got.descriptionNote}` : '';
+  };
+  // Click: 100 % and back; dragged at 100 %: moved.
+  let drag = null;
+  pic.addEventListener('pointerdown', e => {
+    if (!pic.querySelector('img')) return;
+    drag = { x: e.clientX, y: e.clientY, l: pic.scrollLeft, t: pic.scrollTop, moved: false };
+    pic.setPointerCapture(e.pointerId);
+  });
+  pic.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) drag.moved = true;
+    if (drag.moved && pic.classList.contains('full')) {
+      pic.scrollLeft = drag.l - (e.clientX - drag.x);
+      pic.scrollTop = drag.t - (e.clientY - drag.y);
+    }
+  });
+  pic.addEventListener('pointerup', e => {
+    const d = drag;
+    drag = null;
+    if (!d || d.moved) return;
+    const img = pic.querySelector('img');
+    const rect = pic.getBoundingClientRect();
+    const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+    pic.classList.toggle('full');
+    if (pic.classList.contains('full') && img) {
+      pic.scrollLeft = fx * img.naturalWidth - pic.clientWidth / 2;
+      pic.scrollTop = fy * img.naturalHeight - pic.clientHeight / 2;
+    }
+  });
+  const fullScreen = () => {
+    if (previewKey) askHost({ op: 'convertFullScreen', key: previewKey, name: rows[focusRow]?.name ?? 'preview' });
+  };
+  fullButton.addEventListener('click', fullScreen);
+  partButton.addEventListener('click', () => { part = part === 'preview' ? 'developed' : 'preview'; makePreview(); });
+  const showPreview = (on, grow) => {
+    previewPane.hidden = !on;
+    previewToggle.setAttribute('aria-pressed', String(on));
+    if (grow) toWindow({ kind: 'size', grow: on ? ConvertPreviewWidth + 8 : -(ConvertPreviewWidth + 8) });
+    previewFor = '';
+    if (on) makePreview();
+  };
+  previewToggle.addEventListener('click', () => showPreview(previewPane.hidden, true));
   const convertQualityText = r => {
     const s = stateNow();
     if (s.quality.on) return ` ${s.quality.value}`;
     if (r.type === 'JPEG') return /\.(jpe?g|jpe|jfif)$/i.test(r.name) ? ' (its own quality)' : ` ${s.quality.value}`;
-    return r.type === 'AVIF' ? ' (as near lossless as AVIF gets)' : ' (lossless)';
+    return r.type === 'AVIF' ? ' (as near lossless as AVIF gets)' : r.type === 'HEIC' ? ' (its highest quality)' : ' (lossless)';
   };
   list.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); return fullScreen(); }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
     focusRow = Math.max(0, Math.min(rows.length - 1, e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : focusRow + (e.key === 'ArrowDown' ? 1 : -1)));
@@ -408,7 +520,7 @@ function convertHere(a) {
     showApplying();
   };
   let timer = 0;
-  const later = () => { showApplying(); clearTimeout(timer); timer = setTimeout(update, 120); };
+  const later = () => { showApplying(); previewLater(); clearTimeout(timer); timer = setTimeout(update, 120); };
   form.addEventListener('input', later);
   form.addEventListener('change', later);
 
@@ -557,6 +669,8 @@ function convertHere(a) {
 
   ok.disabled = true;
   showApplying();
+  // The preview pane as it was when the dialog last closed (the kept size has its width in it).
+  showPreview(!!st.preview, false);
   update().finally(() => {
     dialog.showModal();
     list.focus();

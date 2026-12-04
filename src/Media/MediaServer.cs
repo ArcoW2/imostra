@@ -75,6 +75,9 @@ static partial class MediaServer
                     "thumb" => await ThumbAnswer(path, int.TryParse(query.GetValueOrDefault("s"), out var px) ? px : 192),
                     "file" => await FileAnswer(path, range, Int(query, "w"), Int(query, "h")),
                     "tile" => await TileAnswer(Int(query, "z"), Int(query, "x"), Int(query, "y")),
+                    // Convert's preview, from memory (docs/plans/19-PLAN-convert.md 3.12).
+                    "converted" => ConvertOps.Served(query.GetValueOrDefault("k") ?? "") is { } c
+                        ? new Answer(new MemoryStream(c.Data, false), 200, "OK", $"Content-Type: {c.Type}") : Answer.NotFound,
                     _ => Answer.NotFound,
                 };
             }

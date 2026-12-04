@@ -31,6 +31,26 @@ public class ConvertOpsTests : IDisposable
     }
 
     [Fact]
+    public async Task APreviewIsMadeInMemoryAndServedByItsKey()
+    {
+        var png = Path.Combine(dir, "p.png");
+        using (var image = new ImageMagick.MagickImage("plasma:fractal", 160, 120)) image.Write(png, ImageMagick.MagickFormat.Png);
+        var how = new System.Text.Json.Nodes.JsonObject { ["type"] = "TIFF", ["size"] = new System.Text.Json.Nodes.JsonObject { ["kind"] = "width", ["w"] = 80 } };
+        var got = await ConvertOps.Preview(new System.Text.Json.Nodes.JsonObject { ["source"] = png, ["how"] = how });
+        Assert.Equal((80, 60, "TIFF"), (got["width"]!.GetValue<int>(), got["height"]!.GetValue<int>(), got["type"]!.GetValue<string>()));
+        // The browser shows no TIFF: served as a PNG; full screen gets the TIFF itself as a file.
+        var served = ConvertOps.Served(got["key"]!.GetValue<string>());
+        Assert.Equal("image/png", served!.Value.Type);
+        var file = ConvertOps.PreviewFile(got["key"]!.GetValue<string>(), "p.png");
+        Assert.Equal(".tif", Path.GetExtension(file));
+        Assert.Equal(got["bytes"]!.GetValue<int>(), (int)new FileInfo(file!).Length);
+        Assert.Empty(Directory.GetFiles(dir, "*.tif"));   // nothing written beside the picture
+        // A picture that cannot be read: why.
+        var bad = await ConvertOps.Preview(new System.Text.Json.Nodes.JsonObject { ["source"] = Path.Combine(dir, "none.jpg"), ["how"] = how.DeepClone() });
+        Assert.NotNull(bad["why"]);
+    }
+
+    [Fact]
     public void ANameThereIsNumbered()
     {
         var a = Path.Combine(dir, "IMG.jpg");

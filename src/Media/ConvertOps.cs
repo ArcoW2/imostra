@@ -210,4 +210,98 @@ static class ConvertOps
     {
         if (runs.TryGetValue(msg["run"]?.GetValue<string>() ?? "", out var run)) run.Cancel.Cancel();
     }
+
+    // ---------- The conversion preview (3.12) ----------
+
+    // A preview made: what the browser shows (the bytes themselves when it shows the type, else a PNG of them) and the
+    // bytes as they would be written, for full screen. The last few kept, by key.
+    sealed record Shown(byte[] Show, string ShowType, byte[] Data, string Ext);
+    static readonly ConcurrentDictionary<string, Shown> shown = new();
+    static readonly ConcurrentQueue<string> shownOrder = new();
+    const int ShownKept = 6;   // previews kept for the page to load [chosen, not measured]
+    static readonly SemaphoreSlim previewOne = new(1, 1);
+    static int previewAsked;
+
+    static readonly Dictionary<string, string> BrowserShows = new()
+    {
+        ["JPEG"] = "image/jpeg", ["PNG"] = "image/png", ["GIF"] = "image/gif", ["WebP"] = "image/webp", ["AVIF"] = "image/avif", ["BMP"] = "image/bmp",
+    };
+
+    /// <summary>{ source, how, part: developed | preview } -> { url, key, width, height, type, quality, own, lossless, bytes,
+    /// description?, descriptionNote? } or { why }; { stale } when a newer preview was asked meanwhile (only the newest is
+    /// made). Made off the window's thread, one at a time, in memory: nothing written.</summary>
+    public static async Task<JsonObject> Preview(JsonObject msg)
+    {
+        var asked = Interlocked.Increment(ref previewAsked);
+        await previewOne.WaitAsync();
+        try
+        {
+            if (asked != Volatile.Read(ref previewAsked)) return new JsonObject { ["stale"] = true };
+            var source = msg["source"]?.GetValue<string>() ?? "";
+            var how = Converting.How.From(msg["how"] as JsonObject ?? new JsonObject());
+            var preview = RawOrientation.IsRaw(source) && (how.Raw == "preview" || how.Raw == "both" && msg["part"]?.GetValue<string>() == "preview");
+            return await StaWorker.Once("convert preview", () =>
+            {
+                var (made, why) = Converting.Make(source, how, preview);
+                if (made is null) return new JsonObject { ["why"] = why ?? "it cannot be converted" };
+                var ext = Converting.ExtOf(made.Type);
+                byte[] show;
+                string showType;
+                if (BrowserShows.TryGetValue(made.Type, out var t)) (show, showType) = (made.Data, t);
+                else
+                {
+                    using var back = new ImageMagick.MagickImage(made.Data);
+                    (show, showType) = (back.ToByteArray(ImageMagick.MagickFormat.Png), "image/png");
+                }
+                var key = Guid.NewGuid().ToString("N");
+                shown[key] = new Shown(show, showType, made.Data, ext);
+                shownOrder.Enqueue(key);
+                while (shownOrder.Count > ShownKept && shownOrder.TryDequeue(out var old)) shown.TryRemove(old, out _);
+                var answer = new JsonObject
+                {
+                    ["key"] = key, ["url"] = $"https://{WebFiles.Host}{MediaServer.Prefix}converted?k={key}",
+                    ["width"] = made.Width, ["height"] = made.Height, ["type"] = made.Type, ["quality"] = made.Quality,
+                    ["own"] = made.OwnQuality, ["lossless"] = made.Lossless, ["bytes"] = made.Data.Length,
+                };
+                // The description as it will be written with the place name (a name kept only: the preview goes online
+                // for nothing).
+                if (how.Place is { } place && how.Information != "none")
+                {
+                    var name = Converting.Position(source) is { } p ? Places.Find(p.Lat, p.Lon, online: false).GetAwaiter().GetResult() : null;
+                    if (name is null) answer["descriptionNote"] = "no place name known for it yet (looked up on Convert when going online is allowed)";
+                    else
+                    {
+                        var field = place.Field switch { "title" => "System.Title", "subject" => "System.Subject", _ => "System.Comment" };
+                        var now = how.Where == "sidecar" && File.Exists(RawOrientation.SidecarOf(source))
+                            ? Sidecar.Read(source, anyFile: true).GetValueOrDefault(field)?.ToString() : Converting.FieldText(source, field);
+                        answer["description"] = Converting.WithPlace(now, name, place.Mode);
+                    }
+                }
+                return answer;
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ImageMagick.MagickException or InvalidOperationException)
+        {
+            return new JsonObject { ["why"] = ex.Message };
+        }
+        finally { previewOne.Release(); }
+    }
+
+    /// <summary>A preview for the browser (MediaServer, `converted?k=`): its bytes and type, or null.</summary>
+    public static (byte[] Data, string Type)? Served(string key) => shown.TryGetValue(key, out var s) ? (s.Show, s.ShowType) : null;
+
+    /// <summary>A preview as the file it would be, in a temporary folder of its own (for full screen, which shows files):
+    /// its path, or null when it is gone.</summary>
+    public static string? PreviewFile(string key, string name)
+    {
+        if (!shown.TryGetValue(key, out var s)) return null;
+        var folder = Path.Combine(Path.GetTempPath(), "imostra-convert-preview");
+        Directory.CreateDirectory(folder);
+        foreach (var old in Directory.GetFiles(folder))
+            try { File.Delete(old); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var safe = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var path = Path.Combine(folder, Path.GetFileNameWithoutExtension(safe) + s.Ext);
+        File.WriteAllBytes(path, s.Data);
+        return path;
+    }
 }

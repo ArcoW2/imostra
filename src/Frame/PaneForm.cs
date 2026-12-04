@@ -200,6 +200,16 @@ sealed class PaneForm : Form
             case "size":
                 // A dialog you can resize (Select columns, docs/plans/executed/28-PLAN-column-sets-window.md 3.7): its
                 // first size the page's, then a sizable window that the page fills.
+                // Imostra: a resizable dialog's page may grow or shrink it by a width (Convert's preview pane,
+                // docs/plans/19-PLAN-convert.md 3.1): { kind: size, grow: px }, kept on the screen.
+                if (FormBorderStyle == FormBorderStyle.Sizable && msg["grow"] is JsonNode grow)
+                {
+                    var by = (int)Math.Round(grow.GetValue<double>() * DeviceDpi / 96.0);
+                    var wide = Math.Max(MinimumSize.Width, Width + by);
+                    var work = Screen.FromControl(this).WorkingArea;
+                    Bounds = new Rectangle(Math.Max(work.X, Math.Min(Left, work.Right - wide)), Top, Math.Min(wide, work.Width), Height);
+                    return true;
+                }
                 if (FormBorderStyle == FormBorderStyle.Sizable) return true;
                 if (msg["resizable"]?.GetValue<bool>() == true)
                 {
