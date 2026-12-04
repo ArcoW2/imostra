@@ -1,23 +1,20 @@
 # Session state (where the last session stopped)
 
-Read this when the user says "Continue". Saved 2026-11-30 (after plans 05 and 17). Update or delete it when the work below moves on.
+Read this when the user says "Continue". Saved 2026-12-04 (plan 19 partly built). Update or delete it when the work below moves on.
 
 ## Branches
 
-- main (pushed) is at a5a4b34: build/rename-last merged (the Rename dialog's last settings; plan 17 drafted).
-- `build/plan-05b` (local, not pushed): plan 05 executed (docs/plans/executed/05-PLAN-frame-trim.md): macros, bars,
-  search, filter sets, preview plugins, folder sizes, elevation, profiles taken out; the scrap pane as a pane of
-  pictures with its group mark. A commit per part.
-- `build/plan-17` (local, from build/plan-05b, not pushed): plan 17 built but for duplicate groups (waits for plan 03):
-  the Group pane (docs/plans/17-PLAN-group-pane.md).
-- Pushing was refused by the permission check in this session: push and merge wait for the user.
+- main (pushed) is at 168394e: everything merged, every other branch removed (local and on GitHub), 2026-12-04.
+- `build/plan-19` (local, from main, not pushed): plan 19 (docs/plans/19-PLAN-convert.md) partly built, a commit per
+  part: own codecs and showing (Magick.NET, `src/Media/Codecs.cs`), the conversion on the host
+  (`src/Media/Converting.cs`, `Heic.cs`). Next: the dialog (3.1, 3.2), the list, destination, presets, running, Of a
+  group, the conversion preview; the Status section of plan 19 lists them.
 
 ## Where the conversation stands
 
-- Plan 13: only Drop the edge is left; it needs libjpeg-turbo (a native library downloaded and bundled): asked of the
-  user, not answered yet.
-- Plan 16 (docs/plans/16-PLAN-change-date-taken.md): drafted, waiting on its open questions 1-5, not to be built
-  before a go.
+- Plan 19 is being built; plan 20 (docs/plans/20-PLAN-duplicate-engine.md) comes after it, both without open questions.
+- Raised with the user, not answered yet: the LGPL parts inside Magick.NET's native library (its Notice.txt ships in
+  licenses\Magick.NET); AVIF only near lossless; HEIC written without information; Subject has no sidecar field.
 - The user's own instruction for the flow: after each plan, push, then continue on a branch derived from the latest.
 
 ## Test setup
