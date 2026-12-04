@@ -52,6 +52,11 @@ static class LosslessJpeg
     public static (byte[]? Jpeg, string? Error) Cropped(byte[] jpeg, int w, int h) =>
         Transform(jpeg, new TjTransform { W = w, H = h, Options = OptCrop });
 
+    /// <summary>The JPEG cut to w x h from (x, y), without loss: x and y on whole blocks (Convert's cut,
+    /// docs/plans/19-PLAN-convert.md 3.3), checked by the library (perfect, or nothing).</summary>
+    public static (byte[]? Jpeg, string? Error) Region(byte[] jpeg, int x, int y, int w, int h) =>
+        Transform(jpeg, new TjTransform { X = x, Y = y, W = w, H = h, Options = OptCrop | OptPerfect });
+
     static (byte[]? Jpeg, string? Error) Transform(byte[] jpeg, TjTransform t)
     {
         IntPtr handle;

@@ -366,7 +366,7 @@ static class Turn
     }
 
     // A JPEG's size and block size, from its frame header (SOF).
-    static (int W, int H, int BlockW, int BlockH)? Frame(Stream f)
+    internal static (int W, int H, int BlockW, int BlockH)? Frame(Stream f)
     {
         using var r = new BinaryReader(f, System.Text.Encoding.ASCII, leaveOpen: true);
         if (r.ReadByte() != 0xFF || r.ReadByte() != 0xD8) return null;

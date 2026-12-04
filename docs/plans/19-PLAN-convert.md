@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-12-02: draft.
 - 2026-12-04: partly executed: own codecs, showing.
+- 2026-12-04: partly executed: formats, quality, size and cut, reading, information (the conversion on the host).
 
 Builds on plan 13 (turning: lossless JPEG in `src/Media/LosslessJpeg.cs` with libjpeg-turbo, the files' dates kept),
 plan 14 (a RAW's .xmp sidecar, `src/Media/Sidecar.cs`, `RawOrientation.cs`), plan 15 (the Rename dialog: a resizable
@@ -51,6 +52,11 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 |---|---|---|
 | Own codecs | Magick.NET bundled; one place that picks the codec per format and use (`Codecs.cs`) | 3.11; 6.1 |
 | Showing | thumbnails, preview and full screen through Magick.NET where Windows has no codec | 3.11; 6.1 |
+| Formats | the formats offered and their settings; a RAW skipped for "Same as the original" (`Converting.cs`) | 3.3; 6.2 |
+| Quality | checked: re-encoded to it; unchecked: without loss, a JPEG's own quality, or the quality shown for other pictures; the settings' default (`Converting.cs`) | 3.3; 6.2 |
+| Size and cut | the size and cut rows worked out per picture, cut then size, the shape following the orientation (`Converting.cs`) | 3.4; 6.2 |
+| Reading | every picture read whole and upright; a RAW developed, its embedded preview, or both (`Converting.cs`) | 3.5; 6.2 |
+| Information | the picture's information written along, as chosen; orientation normal; in the file, a sidecar or both; the place name in the description (`Converting.cs`) | 3.6; 6.2 |
 
 ### Not yet built
 
@@ -61,11 +67,6 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 | Destination | type, folder and file name, each with Same; the folder checked; the name's tokens and extension | the dialog | 3.2; 3.7 |
 | How to convert | the rows under the destination | -- | 3.2 |
 | Presets | the last settings kept; saved as a named preset, picked from a list | the dialog | 3.2 |
-| Formats | the formats offered and their settings; a RAW skipped for "Same as the original" | own codecs | 3.3 |
-| Quality | checked: re-encoded to it; unchecked: without loss, a JPEG's own quality, or the quality shown for other pictures; the settings' default | own codecs | 3.3 |
-| Size and cut | the size and cut rows worked out per picture, cut then size, the shape following the orientation | -- | 3.4 |
-| Reading | every picture read whole and upright; a RAW developed, its embedded preview, or both | own codecs | 3.5 |
-| Information | the picture's information written along, as chosen; orientation normal; in the file, a sidecar or both; the place name in the description | -- | 3.6 |
 | Names and clashes | the new names by tokens, a name already there, replacing an original | destination | 3.7 |
 | Running | off the window's thread, progress and Cancel, errors per picture, the panes see the new files | -- | 3.8 |
 | Of a group | the main picture, every file, or the files of one type, of a group in the selection | -- (plan 12's stacks); plan 20 for groups by similarity | 3.9 |
@@ -375,3 +376,37 @@ None.
 - Tested: `CodecsTests` (the formats read, the write types, a picture with orientation 6 read upright and made small,
   a RAW from its preview and developed, what cannot be read giving nothing); `RawOrientationTests` and the full suite
   as before (one known flaky test, `SidecarTests.EveryField...`, failed in the parallel run and passed alone).
+
+### 6.2 The conversion on the host
+
+- `src/Media/Converting.cs` does one picture: `How.From` reads the dialog's settings (JSON, a setting that is off left
+  out); `CutRect` and `SizeOf` work out the cut and the size (pure, tested on their own); `Make` gives the new picture
+  in memory (for the conversion preview); `Write` puts it on disk. HEIC goes through `src/Media/Heic.cs` (the picture
+  as a lossless PNG in a temporary file, WIC's HEIF encoder, its ImageQuality option).
+- Reading: upright by the sidecar's orientation when it differs from the file's own (the turn worked out as
+  `RawOrientation.Make` does), else by the file's own; a RAW developed or from its embedded preview.
+- Without loss: a JPEG kept a JPEG with quality unchecked, nothing sized, no turn needed, its information all in the
+  file, and no cut or one whose top and left lie on whole blocks: the file's own bytes, or libjpeg-turbo's lossless
+  crop (`LosslessJpeg.Region`, new: perfect or nothing). Otherwise a JPEG is encoded at its own quality (ImageMagick's
+  estimate from the quantization tables).
+- Quality unchecked for the other lossy types: WebP and JPEG XL lossless (checked bit for bit). **AVIF cannot be made
+  lossless here**: quality 100 with full colour detail (`heic:chroma=444`) leaves a channel at most one level in 255
+  off, from its YCbCr; that is what AVIF gets (measured on 2026-12-04).
+- Information: all (Magick.NET keeps EXIF, XMP, IPTC and the colour profile; the orientation written normal; EXIF's
+  pixel dimensions set to the new size), all but GPS (EXIF's GPS tags and XMP's exif:GPS values out), none (every
+  profile but the colour profile out). A RAW's sidecar becomes the new file's XMP, its orientation taken out. Where:
+  the sidecar is the XMP beside the new file (`name.xmp`, as Imostra's sidecars); sidecar only strips the file.
+- **HEIC gets no information yet**: WIC encodes the pixels of the temporary PNG, which holds none.
+- The place name: written through `InfoEdit.Write` (the file) and `Sidecar.Write` (the sidecar), the field's text read
+  as stored (`FieldText`, InfoEdit.Read's value: Windows' shown text has line breaks as spaces, which would have
+  flattened a field appended to). **A sidecar has no Subject field** (plan 14 keeps Title and Comments): Subject into
+  a sidecar gives a note instead. The GPS position: the sidecar's, else the file's EXIF.
+- Writing: to `~imostra-<guid>.tmp` in the destination folder, then moved to its name; a file there is replaced only
+  when the job says so, sent to the Recycle Bin first; the sidecar, the place name, then the dates (the original's,
+  unless Dates is on). A RAW with Both writes two files, the preview's name with the postfix.
+- Tested: `ConvertingTests` (cuts in px and %, shapes on landscape and portrait, every size kind and Never larger, the
+  quality rules, a RAW with To Same refused, a picture with orientation 6 written upright, a JPEG made smaller at its
+  own quality and a PNG at the value, a lossless block cut and an off-block cut, GPS left out and none, the sidecar
+  only, WebP and JPEG XL lossless and AVIF within one level, HEIC through WIC, the dates kept or now, never over a file
+  unasked, the place name rules, the place name in Comments and appended on a new line, a RAW's developed picture, its
+  preview and both). Replacing a file is not tested (it fills the Recycle Bin). The full suite: 405 passed.
