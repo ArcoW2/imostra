@@ -93,8 +93,11 @@ function convertHere(a) {
     .cv-split:hover, .cv-split.dragging { background: var(--bg-hover, rgba(127,127,127,.2)); }
     .cv-right { flex: 1; min-width: 18em; overflow: auto; padding-right: 4px; }
     .cv-list { flex: 1; min-height: 6em; overflow: auto; border: 1px solid var(--border, #8884); }
-    .cv-head, .cv-row { display: grid; grid-template-columns: minmax(6em, 2fr) minmax(6em, 3fr); gap: 8px; padding: 1px 6px; }
-    .cv-head { position: sticky; top: 0; background: var(--bg-bar); color: var(--fg-dim); }
+    .cv-head, .cv-row { display: grid; grid-template-columns: var(--cv-first, minmax(6em, 2fr)) minmax(6em, 3fr); gap: 8px; padding: 1px 6px; }
+    .cv-head { position: sticky; top: 0; background: var(--bg-bar); color: var(--fg-dim); z-index: 1; }
+    .cv-head > span:first-child { position: relative; }
+    .cv-col-size { position: absolute; top: 0; bottom: 0; right: -7px; width: 7px; cursor: col-resize; }
+    .cv-col-size:hover, .cv-col-size.dragging { background: var(--bg-hover, rgba(127,127,127,.35)); }
     .cv-row { cursor: default; }
     .cv-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .cv-row .cv-dest { direction: rtl; text-align: left; }
@@ -279,6 +282,12 @@ function convertHere(a) {
   const kept = Array.isArray(a.size) ? a.size : null;
   dialog.dataset.size = kept ? kept.slice(0, 2).join(',') : '';
   let listWidth = kept?.[2] || 0;   // the splitter's place, kept (read after the dialog closed it would be 0)
+  let firstColumn = kept?.[3] || 0;  // the Original column's width, dragged at its header's edge; 0: shared out
+  const setFirstColumn = w => {
+    firstColumn = w;
+    if (w) list.style.setProperty('--cv-first', `${w}px`); else list.style.removeProperty('--cv-first');
+  };
+  setFirstColumn(firstColumn);
   if (listWidth) left.style.width = `${listWidth}px`;
   document.body.append(dialog);
 
@@ -329,8 +338,31 @@ function convertHere(a) {
   const shownDest = r => r.dest ? (r.own ? r.dest.split('\\').pop() : r.dest) + (r.dest2 ? ` + ${r.dest2.split('\\').pop()}` : '') : '';
   const why = r => r.skip ?? r.problem ?? (r.twice ? 'the same name as another: numbered' : r.original ? 'replaces its original (asked once, the original to the Recycle Bin)'
     : r.there ? 'a file of that name is there: as If it is there says' : '');
+  // The handle between the columns: dragged, the Original column that wide (at least 4em, the Destination column keeping
+  // 6em); a double click shares the width out again.
+  const columnSizer = () => {
+    const h = el('div', { className: 'cv-col-size', title: 'Drag to make the columns wider or narrower; double-click: as they were' });
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('dragging');
+      const x0 = e.clientX, w0 = h.parentElement.offsetWidth;
+      const em = parseFloat(getComputedStyle(list).fontSize) || 13;
+      const move = m => setFirstColumn(Math.round(Math.max(4 * em, Math.min(w0 + m.clientX - x0, list.clientWidth - 6 * em - 20))));
+      const up = () => {
+        h.classList.remove('dragging');
+        h.removeEventListener('pointermove', move);
+        h.removeEventListener('pointerup', up);
+      };
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+    });
+    h.addEventListener('dblclick', () => setFirstColumn(0));
+    return h;
+  };
   const drawRows = () => {
-    list.replaceChildren(el('div', { className: 'cv-head' }, text('Original'), text('Destination')),
+    list.replaceChildren(el('div', { className: 'cv-head' }, el('span', { textContent: 'Original' }, columnSizer()), text('Destination')),
       ...rows.map((r, k) => {
         const reason = r.result?.error ?? r.result?.skipped ?? r.result?.note ?? why(r);
         const row = el('div', {
@@ -677,7 +709,7 @@ function convertHere(a) {
   });
   return new Promise(resolve => dialog.addEventListener('close', () => {
     // The window's size, the splitter's place and the settings kept for the next time, also on Cancel (3.1).
-    askWindow({ save: { convertSize: [innerWidth, innerHeight, listWidth], convertLast: stateNow() } });
+    askWindow({ save: { convertSize: [innerWidth, innerHeight, listWidth, firstColumn], convertLast: stateNow() } });
     dialog.remove();
     style.remove();
     resolve(null);

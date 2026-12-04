@@ -440,7 +440,8 @@ None.
 - **Kept**: the last settings, the presets, the window's size with the list's width, and the last folders (ten, the
   last first) are settings (`convertLast`, `convertPresets`, `convertSize`, `convertFolders` in settings.json), not a
   file of their own as the Rename dialog's renames.json.
-- **The list**: the destination's front cut off with `...` (CSS right to left, the path isolated), the whole in the
+- **The list**: its two columns sized by dragging the handle at the Original header's right edge (a double click shares
+  the width out again), the width kept with the window's size. The destination's front cut off with `...` (CSS right to left, the path isolated), the whole in the
   row's hint with the reason it is marked. The line under the list shows for the focused row its type and quality
   ("JPEG (its own quality)"), not its dimensions: those are known only once the picture is read (the conversion
   preview will have them).
@@ -488,4 +489,5 @@ None.
 - Tested: `ConvertOpsTests` (a TIFF preview at its new size, served as PNG, its file for full screen the TIFF itself and
   nothing beside the picture, a file that cannot be read giving why). The test copy: the pane shown and hidden (the
   window 900 and 1288 px wide), a JPEG without loss, the RAW developed (3272 x 2456) and its embedded preview
-  (640 x 480), full screen of the result, a HEIC preview. Not yet tried: the description with a place name.
+  (640 x 480), full screen of the result, a HEIC preview; the list's columns dragged narrower (stopping at the
+  Original column's least width) and wider, the width there again after the dialog was opened again. Not yet tried: the description with a place name.
