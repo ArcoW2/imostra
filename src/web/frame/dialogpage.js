@@ -133,9 +133,12 @@ function aboutHere(info) {
   section('Needed to run (installed)', [['Windows 10 or 11, x64', info.os], ['.NET 10 Desktop Runtime', info.dotnet],
     ['Microsoft Edge WebView2 Runtime', info.webView2]]);
   // Imostra: libjpeg-turbo, for lossless JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4); its licenses ask for the IJG line.
-  section('Included', [['WebView2 SDK', info.webView2Sdk], ['libjpeg-turbo (lossless JPEG turns)', info.libjpegTurbo]]);
+  // Imostra: Magick.NET (ImageMagick), every picture format read and written (docs/plans/19-PLAN-convert.md 3.11).
+  section('Included', [['WebView2 SDK', info.webView2Sdk], ['libjpeg-turbo (lossless JPEG turns)', info.libjpegTurbo],
+    ['Magick.NET (picture formats)', info.magick]]);
   const credits = text('p', 'about-credits', 'This software is based in part on the work of the Independent JPEG Group. '
-    + "libjpeg-turbo's licenses are in the folder licenses, next to Imostra.exe.");
+    + 'It uses Magick.NET (Apache License 2.0) and ImageMagick (ImageMagick License) with the libraries they hold. '
+    + 'Their licenses are in the folder licenses, next to Imostra.exe.');
   const form = Object.assign(document.createElement('form'), { method: 'dialog' });
   const buttons = Object.assign(document.createElement('div'), { className: 'ask-buttons' });
   buttons.append(Object.assign(document.createElement('button'), { value: 'ok', textContent: 'OK' }));

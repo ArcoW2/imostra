@@ -1,8 +1,9 @@
 # Plan 19: Converting pictures (format, size, cut, quality)
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-12-02: draft.
+- 2026-12-04: partly executed: own codecs, showing.
 
 Builds on plan 13 (turning: lossless JPEG in `src/Media/LosslessJpeg.cs` with libjpeg-turbo, the files' dates kept),
 plan 14 (a RAW's .xmp sidecar, `src/Media/Sidecar.cs`, `RawOrientation.cs`), plan 15 (the Rename dialog: a resizable
@@ -48,6 +49,8 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 
 | Part | What | Reference |
 |---|---|---|
+| Own codecs | Magick.NET bundled; one place that picks the codec per format and use (`Codecs.cs`) | 3.11; 6.1 |
+| Showing | thumbnails, preview and full screen through Magick.NET where Windows has no codec | 3.11; 6.1 |
 
 ### Not yet built
 
@@ -58,8 +61,6 @@ preview and full screen use it where Windows has no codec, so a picture Imostra 
 | Destination | type, folder and file name, each with Same; the folder checked; the name's tokens and extension | the dialog | 3.2; 3.7 |
 | How to convert | the rows under the destination | -- | 3.2 |
 | Presets | the last settings kept; saved as a named preset, picked from a list | the dialog | 3.2 |
-| Own codecs | Magick.NET bundled; one place that picks the codec per format and use | -- | 3.11 |
-| Showing | thumbnails, preview and full screen through Magick.NET where Windows has no codec | own codecs | 3.11 |
 | Formats | the formats offered and their settings; a RAW skipped for "Same as the original" | own codecs | 3.3 |
 | Quality | checked: re-encoded to it; unchecked: without loss, a JPEG's own quality, or the quality shown for other pictures; the settings' default | own codecs | 3.3 |
 | Size and cut | the size and cut rows worked out per picture, cut then size, the shape following the orientation | -- | 3.4 |
@@ -166,10 +167,14 @@ Every setting here has a check, so it is on or off:
 
 ### 3.3 Formats, their settings and the quality
 
-Every format is decoded and written by Magick.NET (3.11), so the formats are the same on every PC. What Windows has
-differs per PC: on the development PC (2026-12-02, by creating each WIC encoder) JPEG, PNG, TIFF, BMP, GIF, JPEG XR and
-HEIF could be made, WebP could not (`WINCODEC_ERR_COMPONENTNOTFOUND`), and a JPEG XL encoder was registered as a Store
-extension; that is why Convert does not use Windows' encoders.
+Every format is decoded by Magick.NET (3.11), and written by it but for HEIC, so the formats are the same on every
+PC. What Windows has differs per PC: on the development PC (2026-12-02, by creating each WIC encoder) JPEG, PNG, TIFF,
+BMP, GIF, JPEG XR and HEIF could be made, WebP could not (`WINCODEC_ERR_COMPONENTNOTFOUND`), and a JPEG XL encoder was
+registered as a Store extension; that is why Convert does not use Windows' encoders for the others.
+
+**HEIC** is the exception: Magick.NET reads it but cannot write it (it bundles no HEVC encoder: "no encode delegate
+for HEIC", Magick.NET 15.1.1 on 2026-12-04). HEIC is written through Windows' HEIF encoder (WIC) where it is
+installed, and is in the Type list only on a PC that has it.
 
 Per format, its settings:
 
@@ -211,8 +216,8 @@ Which settings Magick.NET really takes per format: [not yet checked].
 - Every picture read whole at full size through Magick.NET (3.11).
 - **A RAW**, as the RAW row says: **developed** by Magick.NET's RAW decoder (LibRaw), so it does not need the Raw
   Image Extension; its **embedded preview**, the camera's own JPEG kept in the RAW, written as it is when no cut or
-  size asks for more (no loss); or **both**, two files. [Whether Magick.NET reads the embedded preview, or LibRaw's
-  thumbnail call is needed for it: not yet checked.]
+  size asks for more (no loss); or **both**, two files. Magick.NET gives the embedded preview as the profile
+  `dng:thumbnail` when read with the define `dng:read-thumbnail` (checked on 2026-12-04 on an MRW).
 - **Upright, always**: turned by the sidecar's orientation when there is one, else the file's own (as
   `RawOrientation.Make` and `Turn` do), and written that way.
 - Read at the lowest rank of the reading priorities (plan 06), after everything the window shows.
@@ -310,10 +315,12 @@ and each file is converted as it is.
   on every PC.
 - **What**: Magick.NET (ImageMagick for .NET, the Q16 build so 16-bit pictures keep their depth), bundled with
   Imostra, holding the decoders and encoders of every format offered and LibRaw for the RAWs; libjpeg-turbo stays for
-  the lossless JPEG transforms (plan 13). [Its size in the build, and which formats its Windows build reads and writes
-  (HEIC and AVIF encoding in particular): not yet checked.]
+  the lossless JPEG transforms (plan 13). Measured on 2026-12-04 with Magick.NET 15.1.1 (ImageMagick 7.1.2-36): it
+  reads JPEG, PNG, TIFF, WebP, HEIC, AVIF, JPEG XL, BMP, GIF and the RAW types (ARW, CR2, CR3, DNG, MRW, NEF, ORF, RAF,
+  RW2); it writes all of these but HEIC and the RAWs; its native library (`Magick.Native-Q16-x64.dll`) is 24 MB.
 - **One place that picks**: per format and use, which codec reads it and which writes it, in one class on the host:
-  - Convert and plan 20's fingerprints: Magick.NET always, so the result is the same on every PC;
+  - Convert and plan 20's fingerprints: Magick.NET always, so the result is the same on every PC; writing HEIC:
+    Windows' HEIF encoder (3.3);
   - lossless JPEG transforms: libjpeg-turbo;
   - showing: Windows' codecs and thumbnail handlers where Windows has them (as now), Magick.NET where it has none.
 - **Showing**: the thumbnails (`Library.Thumb`), the preview's picture (`RawOrientation.Picture`) and full screen's
@@ -344,3 +351,27 @@ and each file is converted as it is.
 ## 4. Open questions
 
 None.
+
+## 5. (not used)
+
+## 6. As built
+
+### 6.1 Own codecs and showing
+
+- `src/Media/Codecs.cs` is the one place that picks: `Read` (the whole picture upright, for Convert and plan 20),
+  `RawPreview` (a RAW's embedded JPEG, the profile `dng:thumbnail` read with the define `dng:read-thumbnail`),
+  `RawOwnOrientation` (tag 274 from the RAW's TIFF header, through `RawOrientation.OrientationOffset`), `Picture` (for
+  showing) and `WriteTypes` (HEIC only when WIC can make its HEIF encoder, `GUID_ContainerFormatHeif`).
+- Showing: `RawOrientation.Make`, which every thumbnail, preload, preview and full screen picture passes through, asks
+  `Codecs.Picture` when Windows gives nothing (`Thumbnails.Make` asks Windows with ThumbnailOnly, so a type without a
+  codec gives null). Magick.NET's picture comes back with the own orientation it was turned by, so a sidecar's turn is
+  put on top of the right one (Windows' own reading would say 1 for a RAW it cannot read).
+- A RAW is shown from its embedded preview when that is at least the size asked, turned by the RAW's own orientation;
+  else developed by LibRaw, which turns it itself. A JPEG is decoded smaller through the define `jpeg:size`.
+- `MediaTypes` adds `Codecs.ReadExtensions` to Windows' decoders, so a type Magick.NET reads shows on every PC.
+- About lists Magick.NET with its ImageMagick version; the package's `Notice.txt` (the licenses of Magick.NET,
+  ImageMagick and every library they hold) is copied to `licenses\Magick.NET`.
+- Package: `Magick.NET-Q16-x64` 15.1.1.
+- Tested: `CodecsTests` (the formats read, the write types, a picture with orientation 6 read upright and made small,
+  a RAW from its preview and developed, what cannot be read giving nothing); `RawOrientationTests` and the full suite
+  as before (one known flaky test, `SidecarTests.EveryField...`, failed in the parallel run and passed alone).

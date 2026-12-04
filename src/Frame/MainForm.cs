@@ -361,6 +361,8 @@ sealed class MainForm : Form
                     ["webView2Sdk"] = typeof(Microsoft.Web.WebView2.Core.CoreWebView2).Assembly.GetName().Version!.ToString(),
                     // Imostra: libjpeg-turbo, for lossless JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4).
                     ["libjpegTurbo"] = Imostra.Media.LosslessJpeg.Version,
+                    // Imostra: Magick.NET, every format read and written the same on every PC (docs/plans/19-PLAN-convert.md 3.11).
+                    ["magick"] = Imostra.Media.Codecs.Version,
                 });
                 break;
             }

@@ -141,12 +141,15 @@ static class RawOrientation
     static long BigEndian(byte[] b) => (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]);
 
     /// <summary>Windows' picture of a file at `size`, turned by its sidecar's orientation (Windows turns it by the file's
-    /// own only): a RAW's, and any picture's whose orientation was put in a sidecar (docs/plans/executed/13-PLAN-rotate.md 3.11).</summary>
+    /// own only): a RAW's, and any picture's whose orientation was put in a sidecar (docs/plans/executed/13-PLAN-rotate.md 3.11).
+    /// Where Windows has no codec for it, Magick.NET's picture (docs/plans/19-PLAN-convert.md 3.11).</summary>
     public static Bitmap? Make(string path, int size)
     {
         var bitmap = Frame.Shell.Thumbnails.Make(path, size);
+        int? turned = null;   // the own orientation Magick.NET turned it by; Windows' is read below
+        if (bitmap is null && Codecs.Picture(path, size) is { } made) (bitmap, turned) = made;
         if (bitmap is null || FromSidecar(path) is not { } side) return bitmap;
-        var own = OwnOrientation(path);
+        var own = turned ?? OwnOrientation(path);
         var m = Turn.Upright(side) * Turn.Inverse(Turn.Upright(own));
         if (m == Turn.M.I) return bitmap;
         var o = Turn.WicOptions(m);

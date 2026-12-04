@@ -38,6 +38,9 @@
          in licenses\libjpeg-turbo. -->
     <Content Include="lib\libjpeg-turbo\turbojpeg.dll" Link="turbojpeg.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="lib\libjpeg-turbo\LICENSE.md;lib\libjpeg-turbo\README.ijg" Link="licenses\libjpeg-turbo\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- Magick.NET's notice (docs/plans/19-PLAN-convert.md 3.11): the licenses of Magick.NET, ImageMagick and every library
+         they hold, from the package, in licenses\Magick.NET next to the exe. -->
+    <Content Include="$(NuGetPackageRoot)magick.net-q16-x64\15.1.1\Notice.txt" Link="licenses\Magick.NET\Notice.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="Imostra.Tests" />
     <InternalsVisibleTo Include="measure-reading" />
     <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />
@@ -45,6 +48,7 @@
 
   <ItemGroup>
     <!-- Imostra: Jint and System.Data.OleDb removed with filter sets and search (docs/plans/executed/05-PLAN-frame-trim.md 3.2). -->
+    <PackageReference Include="Magick.NET-Q16-x64" Version="15.1.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
   </ItemGroup>

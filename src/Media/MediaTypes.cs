@@ -51,7 +51,8 @@ static class MediaTypes
         return ext.StartsWith('.') ? ext : "." + ext;
     }
 
-    static Dictionary<string, Kind> Build() => From(DecoderExtensions(), VideoExtensions());
+    // Windows' decoders and Magick.NET's (docs/plans/19-PLAN-convert.md 3.11): a type shows on every PC.
+    static Dictionary<string, Kind> Build() => From(DecoderExtensions().Concat(Codecs.ReadExtensions), VideoExtensions());
 
     // WIC's decoders, as WIC itself lists them (its built-in ones are not in the registry, and some come as packages:
     // HEIF, WebP): IWICImagingFactory.CreateComponentEnumerator(WICDecoder), each one's GetFileExtensions.
