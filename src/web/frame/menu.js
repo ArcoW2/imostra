@@ -310,6 +310,7 @@ function hintHide() {
 }
 function hintShow() {
   if (!hint.text) return;   // its element may have been drawn again meanwhile: the hint is the same
+  if (document.documentElement.dataset.hints === 'off') return;   // the setting hintsShown (look.js)
   const css = getComputedStyle(document.documentElement);
   const dx = parseFloat(css.getPropertyValue('--hint-dx')) || 0, dy = parseFloat(css.getPropertyValue('--hint-dy')) || 0;
   const el = hint.el = document.createElement('div');
@@ -323,7 +324,7 @@ function hintShow() {
   const y = Math.max(0, hint.y + dy + h <= innerHeight ? hint.y + dy : hint.y - h);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
-  if (dx > 0 || dy > 0) hint.tail = hintTail(el.getBoundingClientRect(), hint.x, hint.y);
+  if ((dx > 0 || dy > 0) && document.documentElement.dataset.hintTail !== 'off') hint.tail = hintTail(el.getBoundingClientRect(), hint.x, hint.y);
 }
 
 // The mark from the hint to the pointer, as a comic's balloon: a point 3 px short of (px, py), its base on the hint's side nearest

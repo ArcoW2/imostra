@@ -33,6 +33,9 @@ function applyLook(settings, themes) {
   const hintOffset = v => `${Math.min(100, Math.max(-100, Number(v) || 0))}px`;
   root.style.setProperty('--hint-dx', hintOffset(settings.hintOffsetX));
   root.style.setProperty('--hint-dy', hintOffset(settings.hintOffsetY));
+  // Imostra: hints at all, and the triangle to the pointer (menu.js hintShow).
+  root.dataset.hints = settings.hintsShown === false ? 'off' : 'on';
+  root.dataset.hintTail = settings.hintTail === false ? 'off' : 'on';
   // Imostra: the hint's border: flat in the accent, or raised / sunken: the sides facing the light (hintLight: where it
   // comes from, degrees clockwise from the top) lighter and the others darker, or the other way round.
   const bevel = ['raised', 'sunken'].includes(settings.hintBorder) ? settings.hintBorder : 'flat';

@@ -341,7 +341,7 @@ function convertHere(a) {
   // The handle between the columns: dragged, the Original column that wide (at least 4em, the Destination column keeping
   // 6em); a double click shares the width out again.
   const columnSizer = () => {
-    const h = el('div', { className: 'cv-col-size', title: 'Drag to make the columns wider or narrower; double-click: as they were' });
+    const h = el('div', { className: 'cv-col-size' });
     h.addEventListener('pointerdown', e => {
       e.preventDefault();
       e.stopPropagation();

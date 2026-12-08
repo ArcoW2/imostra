@@ -52,6 +52,10 @@ const SETTING_ROWS = [
   { tab: 'App', group: 'Mouse', name: 'ignoreChildPaneActivationClick', kind: 'toggle', title: 'Ignore the first click on a child pane that is not active',
     hint: 'A child pane: one following another, normally the files and folders of the folder chosen in a tree (a tab too). On: a click in it while it is not the active pane only makes it the active pane, as above. Off: that click also acts.' },
   // Imostra: hints drawn by the page (menu.js), moved from the pointer.
+  { tab: 'App', group: 'Hints', name: 'hintsShown', kind: 'toggle', title: 'Show hints',
+    hint: 'A hint shows when the mouse rests on a button, a field or an item; off: none at all.' },
+  { tab: 'App', group: 'Hints', name: 'hintTail', kind: 'toggle', title: 'Hint points to the mouse pointer',
+    hint: 'With an offset right or down, a small triangle joins the hint to the pointer; off: the hint alone.' },
   { tab: 'App', group: 'Hints', name: 'hintOffsetX', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset to the right',
     hint: 'How far right of the mouse pointer a hint shows, so the pointer does not cover it; below 0: to the left.' },
   { tab: 'App', group: 'Hints', name: 'hintOffsetY', kind: 'range', range: [-100, 100, 1], unit: 'px', title: 'Hint offset down',
