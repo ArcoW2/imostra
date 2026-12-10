@@ -12,7 +12,7 @@ const SETTING_TABS = [
   ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet']],   // Imostra: Internet, Hints
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
-  ['Media', ['Media store', 'Files', 'Rotating', 'Converting', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11; Converting: docs/plans/19-PLAN-convert.md 3.3
+  ['Media', ['Media store', 'Files', 'Rotating', 'Converting', 'Duplicates', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11; Converting: docs/plans/19-PLAN-convert.md 3.3; Duplicates: docs/plans/20-PLAN-duplicate-engine.md 3.10, 3.15
 ];
 
 const SETTING_ROWS = [
@@ -108,6 +108,18 @@ const SETTING_ROWS = [
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
   { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
     hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
+  // Imostra: the duplicate engine's defaults (docs/plans/20-PLAN-duplicate-engine.md 3.14, 3.15, 3.10).
+  { tab: 'Media', group: 'Duplicates', name: 'dupeLevel', kind: 'range', range: [0, 100, 1], unit: '%', title: 'Similarity level',
+    hint: 'How alike pictures must be to be grouped: 100% only identical files, lower also the same picture at another size, quality or turn, lower still pictures that are only alike (a burst, an edit). It never changes what a duplicate is. A folder can have its own (Home, Similarity).' },
+  { tab: 'Media', group: 'Duplicates', name: 'dupeSimilarName', kind: 'toggle', title: 'Only with a similar name',
+    hint: 'Pictures are grouped only when their names are the same once copy marks and counters are left out.' },
+  { tab: 'Media', group: 'Duplicates', name: 'dupeCloseSeconds', kind: 'range', range: [0, 60, 0.5], unit: ' s', title: 'Only taken this close together',
+    hint: 'Pictures are grouped only when taken at most this long apart (0: not checked). A picture without a date taken is then never grouped.' },
+  { tab: 'Media', group: 'Duplicates', name: 'dupeSameCamera', kind: 'toggle', title: 'Only by the same camera',
+    hint: 'Pictures are grouped only when taken by the same camera make and model. A picture without a camera is then never grouped.' },
+  { tab: 'Media', group: 'Duplicates', name: 'rawKeep', kind: 'choice', title: 'Of a RAW with its JPEG, keep',
+    options: [['both', 'Both'], ['raw', 'The RAW'], ['picture', 'The JPEG (or PNG, HEIC)']],
+    hint: 'What remains of a shot when duplicates are removed or folded, unless a folder says otherwise (its menu, RAW and JPEG). Where a folder keeps its RAWs is found by looking: a subfolder named as in rawSubfolders, a pair of base folders in rawBases (settings file), else beside the JPEGs.' },
   // Imostra: bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2).
   { tab: 'Media', group: 'Files', name: 'burstSeconds', kind: 'range', range: [0.05, 2, 0.05], unit: ' s', title: 'Time between the shots of a burst',
     hint: 'A shot taken at most this long after the one before, by the same camera, is in its burst; a longer gap starts a new one. For pictures that keep the fraction of a second they were taken.' },

@@ -36,6 +36,14 @@
   "turnHeic": "orientation",
   "burstSeconds": 0.2,            // bursts (plan 12 3.2): at most this long (s) between two shots of one burst
   "burstSameSecond": true,        // pictures with whole seconds only: the same second is one burst
+  // The duplicate engine (docs/plans/20-PLAN-duplicate-engine.md 3.10, 3.14, 3.15)
+  "dupeLevel": 85,                // how alike pictures must be to be grouped, 0 to 100 (%); a folder can have its own
+  "dupeSimilarName": false,       // group only pictures with a similar name
+  "dupeCloseSeconds": 0,          // group only pictures taken at most this long apart (s); 0: not checked
+  "dupeSameCamera": false,        // group only pictures of the same camera
+  "rawKeep": "both",              // of a RAW with its JPEG keep "both", "raw" or "picture"
+  "rawSubfolders": ".RAW; RAW",   // the names of a folder's subfolder of RAWs, tried in order ("; " between)
+  "rawBases": "",                 // parallel trees: "D:\\Photos>E:\\Raw" (pictures under the first, their RAWs at the same path under the second; "|" between pairs)
   "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
   "fullScreenSize": "fit",        // full screen: "enlarge" (only a smaller picture grows), "shrink" (only a larger one), "fit" (both) or "stretch" (to the screen's width and height)
   // Full screen's zoom and information (docs/plans/executed/08-PLAN-fullscreen-zoom-info.md 3.7); the numbers are starting values, not measured
