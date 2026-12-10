@@ -1,8 +1,11 @@
 # Plan 20: What counts as a duplicate: one engine that compares, groups and names the best of a group
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-12-04: draft.
+- 2026-12-10: partly executed: the engine (levels, fingerprints, comparing, grouping, the similarity level, the best
+  of a group, a folder's shots and level kept per folder), the test set's script, truth table and report, the
+  distances set from it, Settings > Media > Duplicates.
 
 Built after plan 19 (Imostra's own codecs, 3.11 there), so every fingerprint is decoded the same on every PC, and
 before the plans that use it: plan 02 (compare by picture, 3.8), plan 03 (the duplicates window, grouped panes), plan
@@ -40,24 +43,28 @@ copies made by a script, with a table of what each pair and group must give, tes
 
 | Part | What | Reference |
 |---|---|---|
+| Levels and rules | the levels, which make a duplicate, the rules every answer keeps (`DupeLevels.cs`) | 3.1; 3.2; 6.1 |
+| Fingerprints | byte hash, pixel hash, perceptual hashes in eight turns, aspect, colour, kept in the media store (`DupePrints.cs`) | 3.3; 6.2 |
+| Comparing | the level of two pictures, with the distances and the turn measured (`DupeCompare.cs`) | 3.4; 6.3 |
+| Grouping | the files received into groups without chaining, at a similarity level; ignored pairs (`DupeGroups.cs`) | 3.5; 6.4 |
+| Similarity level | the percentage of a pair; the percentage converted into the range of each measure; the narrowing checks (`DupeScale`, `DupeChecks`) | 3.14; 6.3 |
+| Level per folder | the settings' default, per folder and its subfolders, per session, kept in the media store (`DupeFolders.cs`); Settings > Media > Duplicates | 3.15; 6.5 |
+| A folder's shots | the layouts, what remains, per folder and inherited, the default from the settings by looking; Same shot (`DupeShots.cs`) | 3.10; 6.5 |
+| Content | the quality score; an upscaled copy found; a shot's files as the folder says (`DupeBest.cs`) | 3.7; 6.6 |
+| Name | the name score, series names first; the patterns in `defaults\dupenames.json` (`DupeNames.cs`) | 3.8; 6.6 |
+| Information merged | per field, from which copy; the date taken's rule (`DupeBest.cs`) | 3.9; 6.6 |
+| The best of a group | content, name, information and where each came from; a caller's own choice (`DupeBest.cs`) | 3.6; 6.6 |
+| Test set: copies | the copies made by `tools\dupe-set`, the truth table (`tests\Imostra.Tests\dupeset\truth.tsv`), the report | 3.12; 6.7 |
+| Tests | unit (`DupeEngineTests`, `DupeStoreTests`), the truth table (`DupeSetTests`), the distances measured | 3.13; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Levels and rules | the levels, which make a duplicate, the rules every answer keeps | -- | 3.1; 3.2 |
-| Fingerprints | byte hash, pixel hash, perceptual hashes in eight turns, aspect, colour, kept in the media store | plan 19 own codecs | 3.3 |
-| Comparing | the level of two pictures, with the distances and the turn measured | fingerprints | 3.4 |
-| Grouping | the files received into groups without chaining, at a similarity level; ignored pairs | comparing; similarity level | 3.5 |
-| Similarity level | the percentage of a pair; the percentage converted into the range of each measure; the narrowing checks | comparing | 3.14 |
-| Where the level is set | the settings' default, per folder and its subfolders, per session; the Home ribbon's slider and number | similarity level | 3.15 |
-| A folder's shots | where a folder's RAWs are and which of a shot's files remain; per folder, default from the settings | -- | 3.10 |
-| Content | the quality score: which file gives the pixels; a shot's files as the folder says | fingerprints; a folder's shots | 3.7 |
-| Name | the name score, series names first | -- | 3.8 |
-| Information merged | per field, from which copy; the date taken's rule | -- | 3.9 |
-| The best of a group | content, name, information and where each came from; on request, again on a change | content; name; information merged | 3.6 |
-| Test set | your folder structure with real duplicates, copies made by a script, the truth table | your folder structure | 3.12 |
-| Tests | unit, the truth table, the distances measured | test set | 3.13 |
+| The Home ribbon's level | the button with the active pane's level, its drop-down (slider, number, checks, Keep for this folder, Back to default), live regrouping | a pane that groups (plan 03 3.15, plan 17, plan 18) | 3.15 |
+| A folder's shots: its menu | the layout and what remains set from the folder's menu | -- | 3.10 |
+| Test set: your folders | your folder structure with real duplicates, its rows in the truth table; the distances checked again on it | your folder structure | 3.12 |
+| Double compression | a JPEG saved more than once loses (rule 2 of the quality score) | -- | 3.7 |
 
 ## 3. Details
 
@@ -121,7 +128,8 @@ Every pair of pictures has one level, the strictest that holds:
 - **Perceptual hashes**: of a small grey version, upright: a DCT hash (pHash, 64 bits) and a gradient hash (dHash, 64
   bits), each kept for the picture as it is and for its seven other turns and mirrors, so a pair is compared on the
   closest of the eight. The index (3.5) holds the picture as it is; a search looks with all eight. The distances for
-  Same picture: [not yet calculated; measured on the test set, 3.13]. They are part of the engine's version, not a
+  Same picture: at most 8 (DCT) and 10 (gradient) of 64 bits, set between what the test set's copies measured (6.7).
+  They are part of the engine's version, not a
   setting: a changed distance changes what the truth table must give. How far Similar reaches is the similarity
   level's (3.14).
 - **Colour fingerprint**: the mean colour of each cell of a small grid, turned with the picture, so a grey or
@@ -186,8 +194,9 @@ Every pair of pictures has one level, the strictest that holds:
 - A score per picture within its group only: the files are compared with each other, not with a fixed scale.
 - Rules, in order of weight, each kept as a reason that a window shows:
   1. **Resolution**: more pixels (upright) beats fewer. A picture detected as upscaled (a larger one whose detail
-     matches a smaller one in the group) does not win on resolution. [How to detect upscaling reliably: not yet
-     checked; the first build compares high-frequency energy at the smaller size.]
+     matches a smaller one in the group) does not win on resolution. Told by the detail the larger has beyond the
+     smaller's size (what it loses when made that size and bigger again) as a share of the detail the smaller has
+     over the same step down from its own size: upscaled at 0.46 or less, between what the test set measured (6.7).
   2. **Format and compression**: lossless (PNG, TIFF, RAW) over lossy at the same resolution; for JPEG the quality
      estimated from its quantization tables (plan 19 3.3), higher wins; a JPEG saved more than once (double
      quantization) loses. HEIC and WebP: by bits per pixel, [their quality estimate: not yet checked].
@@ -205,8 +214,9 @@ Every pair of pictures has one level, the strictest that holds:
 - The content and the name are chosen apart: the best can take the name of another file in the group.
 - **Series names first**: a name that is part of a series wins over a name that stands alone. A series: files in the
   same folder sharing a stem with a running number (`Holiday 001.jpg`, `Holiday 002.jpg`, ...), told from the files
-  the engine received. So `Holiday 014.jpg` beside its series names the best, over a better copy named `beach.jpg`
-  or `IMG_1234.jpg`. Between two series names the longer series wins. [Whether that holds on real folders: not yet
+  the engine received. The number runs: two numbers more than 10 apart start a new series, so `rot90.jpg` and
+  `rot180.jpg` are no series. So `Holiday 014.jpg` beside its series names the best, over a better copy named
+  `beach.jpg` or `IMG_1234.jpg`. Between two series names the longer series wins. [Whether that holds on real folders: not yet
   checked; the test set decides.]
 - Then, worse names: copy marks (`(1)`, `- Copy`, `kopie`, `copy of`, `_1` after an otherwise equal name); generated
   names (camera and phone patterns as `IMG_`, `DSC_`, `PXL_`, `WhatsApp Image ...`, hashes, GUIDs, long digit runs,
@@ -319,8 +329,10 @@ a file runs off the window's thread (plan 01 3.13); the calls take a cancellatio
 ### 3.14 The similarity level
 
 - **One scale for a pair**: from 100% (completely equal: Same bytes) down to 0% (barely alike). The fixed levels have
-  fixed places on it: Same bytes at 100%, Same pixels and the edge of Same picture below it [their places: not yet
-  calculated; set from the test set's report]. Below Same picture's edge lies Similar.
+  fixed places on it: Same bytes at 100%, Same pixels at 99%, Same picture from 98% down to its edge at 90%. Below
+  Same picture's edge lies Similar. Each hash distance is scaled so its Same picture limit lands on the edge and half
+  the bits (two pictures not related) on 0%; the pair's percentage is the lower of the two. A colour or shape beyond
+  Same picture's limit keeps a pair just under the edge (89%): an edit or a crop, Similar at most.
 - **The engine converts the percentage into a range**: a level given by a caller becomes, per measure, the range a
   pair must fall in: the largest pHash and dHash distances, the largest colour distance, the aspect margin. The
   conversion is the engine's, part of its version, set from the test set's report (3.13); a caller only ever gives a
@@ -328,10 +340,10 @@ a file runs off the window's thread (plan 01 3.13); the calls take a cancellatio
 - **The duplicates stay what they are**: the level decides what is grouped, not what is a duplicate. A pair grouped
   at a low level is still reported as Similar, and the callers act on the level of 3.1 (plan 03 never proposes a
   relative for removal; plan 18 never folds one).
-- **The lowest level offered and the default**: [not yet calculated]. The test set's report gives a first value to
-  start with, written into the settings' defaults, and changed after use on real folders. Below some level the index
-  returns very many candidates; the lowest level offered also keeps grouping within reach [where that is: not yet
-  calculated].
+- **The lowest level offered and the default**: the lowest level is 35%, between the test set's Similar copies and
+  its unrelated pictures (6.7); a pair below it is not related. The default, 85% in the settings' defaults, is a first
+  value to start with, not measured, changed after use on real folders. Below some level the index returns very many
+  candidates; [where that is: not yet calculated].
 - **Narrowing checks**, each off by default, each only ever taking pairs out, never adding one:
   - **Similar name**: the same stem once copy marks and counters are left out (3.8's patterns);
   - **Taken close together**: the dates taken (with the fraction of a second) within a number of seconds given
@@ -361,3 +373,87 @@ Not the engine's, but its input, shared by every caller (as a folder's shots, 3.
 ## 4. Open questions
 
 None.
+
+## 6. As built
+
+### 6.1 Levels and rules
+
+- `DupeLevel` (Same bytes, Same pixels, Same picture, Same shot, Similar, None); a group's level its loosest pair.
+- The eight ways a picture lies are `Lie` (mirrored, then turned clockwise, as Magick.NET's Flop then Rotate). A
+  pair's turn is the turn of the second file that matches the first. `Turn` was taken: the existing `Turn.cs` turns
+  files.
+- **Both ways** by construction: `Compare` puts the pair in one order (by path) before measuring, and gives the turn
+  the other way round when asked the other way. Tested over every pair of made pictures.
+
+### 6.2 Fingerprints
+
+- One read per file: the bytes read once, hashed (xxHash3 128, `System.IO.Hashing`) and decoded from memory. So the
+  byte hash is taken for every picture fingerprinted, not only for sizes that occur twice.
+- A RAW is fingerprinted from its embedded preview, turned by its sidecar's orientation or its own, its size the
+  RAW's; developed only when it has no preview. Developing every RAW would cost far more than its preview, and the
+  preview is the camera's JPEG of the shot, which is what a RAW is compared by.
+- The pixel hash is taken only when a pair needs it; the upright one is kept with the fingerprint, a turned one is
+  not kept.
+- With the fingerprint, what the quality score needs: the type, lossless or not, a JPEG's quality (Magick.NET's
+  estimate from its quantization tables), a colour profile, and the time zone offset of the date taken (Windows'
+  properties do not give it).
+- Kept in the media store in a table `prints` (a blob with the engine's version first), dropped with the file's
+  other data when it changes; in memory too. Read in parallel through the reading pools (one per drive or share),
+  decoded at most one per core.
+
+### 6.3 Comparing and the scale
+
+- `DupeCompare.Compare` in the order of 3.4. Same shot is found before the hashes are measured, so a shot is a shot
+  even when its pictures differ.
+- Distances, measured on the test set and set between its levels (6.7): DCT hash 8, gradient hash 10 (Same picture
+  measured at most 2 and 0, unrelated pictures at least 22 and 21); colour 3 (Same picture at most 0.9, grey and
+  recoloured copies at least 7.3); lowest level 35% (Similar copies at least 37.5%, unrelated at most 30%).
+- Not measured yet, first values in the code until the test set has such pictures: the aspect margin (0.02; no copy
+  in the set changes the shape slightly), the distances for a JPEG developed later from a RAW (16 and 18; no such
+  pair in the set), the default level (85%).
+
+### 6.4 Grouping
+
+- A shot's files are one unit, compared by its best picture that is not a RAW. Units close to each other by a byte
+  hash, or by the DCT hash through a BK-tree searched with all eight turns within the level's range, are measured.
+- No chaining: units in order of the quality score; one not close to a centre before it becomes a centre; every
+  other goes to the closest centre and is a possible one of the others it is close to. A centre without members
+  makes no group (and so carries no possible ones).
+- Duplicate groups first; relatives among the duplicate groups' best pictures and the units left.
+
+### 6.5 Per folder
+
+- `DupeFolders`: a folder's level and checks, and its shots, kept in the central media store (table `folders`), each
+  inherited by subfolders. A session level also holds for the folder's subfolders. A folder's shots without a choice
+  of its own: a subfolder by one of the settings' names (`rawSubfolders`), a parallel tree by a base pair of the
+  settings (`rawBases`, `pictures>raws`, `|` between pairs), else mixed.
+- Settings > Media > Duplicates: the default level, the three checks, what remains of a shot. The subfolder names
+  and base pairs are in the settings file only: the settings window has no text row.
+
+### 6.6 The best of a group
+
+- The quality score's rules in order, each giving the reason shown. An upscaled copy found by the ratio of 3.7 is
+  ranked at the size of the copy it was made from. HEIC, WebP and other lossy pictures without a JPEG quality are
+  compared by bits per pixel. A JPEG saved more than once is not told yet (Status: Double compression).
+- Information merged per 3.9; the time zone offset as `Imostra.OffsetTaken`, from the copy that gives the date.
+- The name patterns in `defaults\dupenames.json`: copy marks, copy marks only beside the name without them (`_1`),
+  generated names.
+
+### 6.7 The test set and tests
+
+- `tools\dupe-set make <originals> <set>`: per original JPEG a folder with its copies (re-saved, scaled down and up,
+  PNG, TIFF, WebP, stripped, changed, turned by the flag and in the pixels, mirrored, 16-bit, grey, cropped,
+  recoloured, a chat copy, a reset date, a series around a copy). No HEIC copy: Magick.NET cannot write HEIC.
+  `report <set> <truth.tsv>`: every row checked, the distances per expected level, the upscale ratios. It uses a
+  media store of its own, never the user's.
+- The truth table: `tests\Imostra.Tests\dupeset\truth.tsv`; `{o}` stands for each original's folder.
+- Measured on 2026-12-10 on a set from six JPEGs of `D:\prive\_TestImg` (the top folder and `turntest`), by
+  `dupe-set report`: Same picture DCT 0 - 2, gradient 0 - 0, colour 0.0 - 0.9; Similar colour 7.3 - 43.7, 37.5 - 89%;
+  unrelated DCT 22 - 36, gradient 21 - 40, 0 - 30%; upscale ratio of the 2x copies 0.22 - 0.41, of genuine larger
+  pictures 0.52 - 0.96. Every row as the truth table says.
+- The report found what was then changed: the colour limit (12 let grey copies of pale old photos be Same picture),
+  the running number of a series (`q95`, `q75`, `q50` were a series), the upscale check (an absolute measure
+  flagged soft genuine pictures), a 70% crop (beyond what perceptual hashes see; the set's crop is 90%).
+- `DupeEngineTests` (made pictures and made-up fingerprints: every rule of 3.13 without the test set),
+  `DupeStoreTests` (kept fingerprints, level and shots per folder), `DupeSetTests` (the truth table; the set's folder
+  in `IMOSTRA_DUPESET`, nothing checked without it).
