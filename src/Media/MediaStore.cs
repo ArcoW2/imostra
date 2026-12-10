@@ -113,6 +113,9 @@ sealed class MediaStore : IDisposable
               shown TEXT, raw REAL, date INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (file, name));
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
             CREATE TABLE IF NOT EXISTS places (key TEXT PRIMARY KEY, name TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS prints (
+              file INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE, data BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS folders (path TEXT PRIMARY KEY COLLATE NOCASE, level TEXT, shots TEXT);
             INSERT OR IGNORE INTO meta VALUES ('schema', '1');
             PRAGMA foreign_keys=ON;
             """);
@@ -179,6 +182,43 @@ sealed class MediaStore : IDisposable
         }
     }
 
+    /// <summary>A file's fingerprint for the duplicate engine (DupePrints, docs/plans/20-PLAN-duplicate-engine.md 3.3),
+    /// with the engine's version in it; null when none is kept.</summary>
+    public byte[]? GetPrint(long file)
+    {
+        lock (gate)
+        {
+            using var cmd = Command("SELECT data FROM prints WHERE file = $f", ("$f", file));
+            return cmd.ExecuteScalar() as byte[];
+        }
+    }
+
+    public void PutPrint(long file, byte[] data) =>
+        Run("INSERT OR REPLACE INTO prints (file, data) VALUES ($f, $d)", ("$f", file), ("$d", data));
+
+    /// <summary>A folder's own setting for the duplicate engine (DupeFolders, docs/plans/20-PLAN-duplicate-engine.md
+    /// 3.10, 3.15): `what` "level" or "shots", as JSON; null when it has none.</summary>
+    public string? GetFolder(string folder, string what)
+    {
+        lock (gate)
+        {
+            using var cmd = Command($"SELECT {Column(what)} FROM folders WHERE path = $p", ("$p", folder));
+            return cmd.ExecuteScalar() as string;
+        }
+    }
+
+    /// <summary>A folder's own setting kept, or dropped (null).</summary>
+    public void PutFolder(string folder, string what, string? json)
+    {
+        if (ReadOnly) return;
+        var column = Column(what);
+        Run($"INSERT INTO folders (path, {column}) VALUES ($p, $v) ON CONFLICT(path) DO UPDATE SET {column} = $v",
+            ("$p", folder), ("$v", (object?)json ?? DBNull.Value));
+        Run("DELETE FROM folders WHERE path = $p AND level IS NULL AND shots IS NULL", ("$p", folder));
+    }
+
+    static string Column(string what) => what switch { "level" => "level", "shots" => "shots", _ => throw new ArgumentException(what) };
+
     /// <summary>A place name kept for rounded coordinates (plan 08 3.6, the central store); null when none.</summary>
     public string? GetPlace(string key)
     {
@@ -230,6 +270,7 @@ sealed class MediaStore : IDisposable
                 {
                     Run("DELETE FROM thumbs WHERE file = $f", ("$f", id));
                     Run("DELETE FROM props WHERE file = $f", ("$f", id));
+                    Run("DELETE FROM prints WHERE file = $f", ("$f", id));
                 }
                 Run("UPDATE files SET size = $s, changed = $c, print = coalesce($pr, print), reader = $v, used = $u, gone = NULL WHERE id = $f",
                     ("$s", size), ("$c", changed), ("$pr", (object?)print ?? DBNull.Value), ("$v", ReaderVersion), ("$u", now), ("$f", id));

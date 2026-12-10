@@ -51,6 +51,7 @@
     <PackageReference Include="Magick.NET-Q16-x64" Version="15.1.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
   </ItemGroup>
 
   <!-- The build number is the git commit count, so each commit gets its own version: 1.0.1, 1.0.2, ...

@@ -37,6 +37,7 @@ static class Library
         Infos.Budget = (long)(Math.Clamp(values?["mediaInfoMemoryMB"]?.GetValue<double>() ?? 32, 4, 1024) * 1024 * 1024);
         Preload.Configure(values);
         MapTiles.Configure(values);
+        DupeFolders.Configure(values);
     }
 
     // ---------- The stores ----------

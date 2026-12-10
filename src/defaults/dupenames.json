@@ -1,0 +1,25 @@
+// The duplicate engine's name patterns (docs/plans/20-PLAN-duplicate-engine.md 3.8): regular expressions (.NET, case
+// ignored) matched against a file's name without its extension. A file of its own so the lists can grow.
+{
+  // Copy marks: a name with one is a copy's name. Left out of a name for the Similar name check (3.14).
+  "copyMarks": [
+    "\\s*\\(\\d+\\)$",
+    "\\s*-\\s*(copy|kopie|kopia|copie|kopi)(\\s*\\(\\d+\\))?$",
+    "^(copy of|kopie van|copie de)\\s+"
+  ],
+  // Copy marks only when a file in the same folder has the name without it ("beach_1" beside "beach").
+  "copyMarksBeside": [
+    "_\\d{1,2}$"
+  ],
+  // Generated names: a camera's, a phone's, an app's, a hash or a number; worse than a name someone typed.
+  "generated": [
+    "^(img|dsc|dscn|dscf|dsc_|_dsc|pict|p\\d{3}|pxl|mvimg|cimg|imgp|sam|gopr|dji)[_-]?\\d",
+    "^(img|vid|pxl|signal|screenshot|scan|photo)[_-]\\d{8}",
+    "^whatsapp image ",
+    "^(image|download|untitled|unnamed|photo|picture|img)(\\s*\\(\\d+\\)|\\s*\\d*)$",
+    "^[0-9a-f]{16,}$",
+    "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    "^[\\d_\\-\\s]{6,}$",
+    "\\d{9,}"
+  ]
+}
