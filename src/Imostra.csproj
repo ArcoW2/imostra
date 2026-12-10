@@ -43,6 +43,7 @@
     <Content Include="$(NuGetPackageRoot)magick.net-q16-x64\15.1.1\Notice.txt" Link="licenses\Magick.NET\Notice.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="Imostra.Tests" />
     <InternalsVisibleTo Include="measure-reading" />
+    <InternalsVisibleTo Include="dupe-set" />
     <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />
   </ItemGroup>
 

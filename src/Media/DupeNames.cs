@@ -37,8 +37,12 @@ sealed partial class DupeNames
     [GeneratedRegex(@"[\s_\-.]*\d+$")]
     private static partial Regex Counter();
 
-    // Series: (folder, stem before the number) -> how many files share it.
-    readonly Dictionary<(string Folder, string Prefix), int> series = [];
+    /// <summary>The largest gap between two running numbers of one series: "Holiday 012" and "Holiday 014" are one,
+    /// "rot90" and "rot180" are not.</summary>
+    public const int RunningGap = 10;
+
+    // Series: a stem in a series (folder\stem, lower case) -> the length of its series.
+    readonly Dictionary<string, int> series = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A scorer for the files the engine received: the series are told among them.</summary>
@@ -48,13 +52,26 @@ sealed partial class DupeNames
         {
             names.Add(Path.Combine(Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(path)));
         }
-        // A shot's files (one stem, several extensions) count once.
+        // A shot's files (one stem, several extensions) count once. Per folder and stem before the number, the numbers
+        // in order, cut into runs where two are more than RunningGap apart; a run of two or more is a series.
+        var numbered = new Dictionary<(string, string), List<(long Number, string StemPath)>>();
         foreach (var stemPath in names)
         {
             var stem = Path.GetFileName(stemPath);
-            if (Marked(stemPath) || Numbered().Match(stem) is not { Success: true } m) continue;
+            if (Marked(stemPath) || Numbered().Match(stem) is not { Success: true } m || m.Groups[2].Value.Length > 18) continue;
             var key = ((Path.GetDirectoryName(stemPath) ?? "").ToLowerInvariant(), m.Groups[1].Value.ToLowerInvariant());
-            series[key] = series.GetValueOrDefault(key) + 1;
+            if (!numbered.TryGetValue(key, out var list)) numbered[key] = list = [];
+            list.Add((long.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), stemPath));
+        }
+        foreach (var list in numbered.Values)
+        {
+            list.Sort((a, b) => a.Number.CompareTo(b.Number));
+            for (int start = 0, i = 1; i <= list.Count; i++)
+            {
+                if (i < list.Count && list[i].Number - list[i - 1].Number <= RunningGap) continue;
+                if (i - start > 1) for (var k = start; k < i; k++) series[list[k].StemPath] = i - start;
+                start = i;
+            }
         }
     }
 
@@ -74,8 +91,7 @@ sealed partial class DupeNames
         var stemPath = Path.Combine(Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(path));
         var stem = Path.GetFileName(stemPath);
         if (Marked(stemPath)) return (Kind.CopyMark, 0, "a copy's name");
-        if (Numbered().Match(stem) is { Success: true } m
-            && series.GetValueOrDefault(((Path.GetDirectoryName(stemPath) ?? "").ToLowerInvariant(), m.Groups[1].Value.ToLowerInvariant())) is > 1 and var n)
+        if (series.GetValueOrDefault(stemPath) is > 1 and var n)
             return (Kind.Series, n, $"part of a series of {n}");
         if (patterns.Value.Generated.Any(r => r.IsMatch(stem))) return (Kind.Generated, 0, "a generated name");
         return (Kind.Given, 0, "a name someone gave");

@@ -405,9 +405,11 @@ public class DupeEngineTests : IDisposable
     {
         var folder = @"C:\pics";
         string P(string n) => Path.Combine(folder, n);
-        var names = new DupeNames([P("Holiday 001.jpg"), P("Holiday 002.jpg"), P("Holiday 014.jpg"), P("beach.jpg"), P("IMG_1234.jpg"),
+        var names = new DupeNames([P("Holiday 001.jpg"), P("Holiday 012.jpg"), P("Holiday 014.jpg"), P("rot90.jpg"), P("rot180.jpg"), P("beach.jpg"), P("IMG_1234.jpg"),
             P("beach (1).jpg"), P("WhatsApp Image 2024-05-01 at 12.00.00.jpeg"), P("sunset.jpg"), P("sunset_1.jpg"), P("Trip_3.jpg")]);
-        Assert.Equal(DupeNames.Kind.Series, names.Score(P("Holiday 014.jpg")).Kind);
+        Assert.Equal((DupeNames.Kind.Series, 2), (names.Score(P("Holiday 014.jpg")).Kind, names.Score(P("Holiday 014.jpg")).Series));
+        Assert.NotEqual(DupeNames.Kind.Series, names.Score(P("Holiday 001.jpg")).Kind);   // more than RunningGap from the others
+        Assert.NotEqual(DupeNames.Kind.Series, names.Score(P("rot90.jpg")).Kind);
         Assert.True(names.Compare(P("Holiday 014.jpg"), P("beach.jpg")) > 0);            // a series name over a better single name
         Assert.True(names.Compare(P("beach.jpg"), P("IMG_1234.jpg")) > 0);                // given over generated
         Assert.Equal(DupeNames.Kind.Generated, names.Score(P("WhatsApp Image 2024-05-01 at 12.00.00.jpeg")).Kind);

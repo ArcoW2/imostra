@@ -28,7 +28,7 @@ static class DupeBest
     /// name. `upscaled` tells whether the larger of two is the smaller made bigger (<see cref="Upscaled"/> when null).</summary>
     public static List<DupeFile> Ranked(IReadOnlyList<DupeFile> files, DupeNames names, Func<DupeFile, DupeFile, bool>? upscaled = null)
     {
-        upscaled ??= (large, small) => Upscaled(large.Path, small.Print);
+        upscaled ??= (large, small) => Upscaled(large.Path, small.Path);
         // The resolution each competes with: an upscaled one counts as the one it was made from.
         var res = files.ToDictionary(f => f.Path, f => (long)f.Print.Width * f.Print.Height, StringComparer.OrdinalIgnoreCase);
         var checkedUp = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -82,21 +82,52 @@ static class DupeBest
         return "the best name";
     }
 
-    /// <summary>The largest residual (mean, 0 to 255 grey) a picture may lose when made smaller and bigger again and
-    /// still be found upscaled: one made bigger has no detail beyond the smaller size. Part of the engine's version.</summary>
-    public const double UpscaleResidual = 1.5;
+    /// <summary>The largest share of the smaller picture's own detail a larger one may hold beyond the smaller size and
+    /// still be found upscaled (<see cref="UpscaleRatio"/>). Part of the engine's version.</summary>
+    public const double UpscaleLimit = 0.46;
 
-    /// <summary>Whether the picture at `large` is a smaller one made bigger: scaled down to `small`'s size and up again,
-    /// it loses (almost) nothing. Decodes the picture: only asked for the first of a group by resolution.</summary>
-    public static bool Upscaled(string large, DupePrint small)
+    /// <summary>Whether the picture at `large` is the one at `small` made bigger (<see cref="UpscaleRatio"/> at most
+    /// <see cref="UpscaleLimit"/>). Decodes both: only asked for the first of a group by resolution.</summary>
+    public static bool Upscaled(string large, string small) => UpscaleRatio(large, small) <= UpscaleLimit;
+
+    /// <summary>The detail the larger picture has beyond the smaller one's size (what it loses when made that size and
+    /// bigger again), as a share of the detail the smaller one has beyond half its own size. A picture made bigger has
+    /// almost nothing beyond the size it came from; a real larger picture about as much as the smaller one has. Null
+    /// when it cannot be told.</summary>
+    public static double? UpscaleRatio(string large, string small)
     {
         try
         {
-            using var image = Codecs.Read(large);
+            // The same step down for both: the large one to the small one's size, the small one by that ratio again.
+            var (sw, sh) = Size(small);
+            var (lw, lh) = Size(large);
+            if (lw > lh != sw > sh) (sw, sh) = (sh, sw);
+            if (sw >= lw || sh >= lh) return null;
+            double rw = (double)sw / lw, rh = (double)sh / lh;
+            if (Residual(large, sw, sh) is not { } beyond || Residual(small, (int)Math.Round(sw * rw), (int)Math.Round(sh * rh)) is not { } own || own <= 0)
+                return null;
+            return beyond / own;
+        }
+        catch (Exception ex) when (ex is MagickException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    static (int W, int H) Size(string path)
+    {
+        using var image = Codecs.Read(path);
+        return ((int)image.Width, (int)image.Height);
+    }
+
+    /// <summary>What the picture at `path` loses when made `sw` x `sh` (its sides in either order, as it lies) and
+    /// bigger again: the mean difference of the grey values (0 to 255); null when that is not smaller or it cannot be read.</summary>
+    public static double? Residual(string path, int sw, int sh)
+    {
+        try
+        {
+            using var image = Codecs.Read(path);
             image.ColorSpace = ColorSpace.Gray;
             var (w, h) = (image.Width, image.Height);
-            var (sw, sh) = w > h == small.Width > small.Height ? (small.Width, small.Height) : (small.Height, small.Width);
-            if (sw >= w || sh >= h) return false;
+            if (w > h != sw > sh) (sw, sh) = (sh, sw);
+            if (sw >= w || sh >= h || sw < 1 || sh < 1) return null;
             using var round = (MagickImage)image.Clone();
             round.Resize(new MagickGeometry((uint)sw, (uint)sh) { IgnoreAspectRatio = true });
             round.Resize(new MagickGeometry(w, h) { IgnoreAspectRatio = true });
@@ -106,9 +137,9 @@ static class DupeBest
             var b = round.ToByteArray(MagickFormat.Gray);
             double sum = 0;
             for (var i = 0; i < a.Length; i++) sum += Math.Abs(a[i] - b[i]);
-            return sum / a.Length <= UpscaleResidual;
+            return sum / a.Length;
         }
-        catch (Exception ex) when (ex is MagickException or IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception ex) when (ex is MagickException or IOException or UnauthorizedAccessException) { return null; }
     }
 
     // ---------- Information merged (3.9) ----------

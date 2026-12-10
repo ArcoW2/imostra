@@ -1,0 +1,35 @@
+# The truth table of the duplicate engine's test set (docs/plans/20-PLAN-duplicate-engine.md 3.12). Written by hand;
+# changed only on purpose. Tab separated. {o}: every original's folder, made by tools\dupe-set (make).
+#
+# pair	A	B	level	[turn of B that matches A]
+pair	{o}/original.jpg	{o}/original - Copy.jpg	SameBytes
+pair	{o}/original.jpg	{o}/Holiday 002.jpg	SameBytes
+pair	{o}/lossless.png	{o}/lossless.tif	SamePixels	0
+pair	{o}/lossless.png	{o}/rot90.png	SamePixels	270
+pair	{o}/lossless.png	{o}/rot180.png	SamePixels	180
+pair	{o}/lossless.png	{o}/rot270.png	SamePixels	90
+pair	{o}/lossless.png	{o}/mirror.png	SamePixels	m0
+pair	{o}/original.jpg	{o}/lossless.png	SamePixels
+pair	{o}/original.jpg	{o}/q95.jpg	SamePicture
+pair	{o}/original.jpg	{o}/q75.jpg	SamePicture
+pair	{o}/original.jpg	{o}/q50.jpg	SamePicture
+pair	{o}/original.jpg	{o}/half.jpg	SamePicture
+pair	{o}/original.jpg	{o}/quarter.jpg	SamePicture
+pair	{o}/original.jpg	{o}/up2x.jpg	SamePicture
+pair	{o}/original.jpg	{o}/webp.webp	SamePicture
+pair	{o}/original.jpg	{o}/stripped.jpg	SamePicture
+pair	{o}/original.jpg	{o}/changed.jpg	SamePicture
+pair	{o}/original.jpg	{o}/reset.jpg	SamePicture
+pair	{o}/original.jpg	{o}/flag6.jpg	SamePicture	270
+pair	{o}/original.jpg	{o}/WhatsApp Image 2024-05-01 at 12.00.00.jpeg	SamePicture
+pair	{o}/lossless.png	{o}/deep16.png	SamePicture
+pair	{o}/original.jpg	{o}/grey.jpg	Similar
+pair	{o}/original.jpg	{o}/colour.jpg	Similar
+pair	{o}/original.jpg	{o}/crop.jpg	Similar
+pair	{o}/original.jpg	{o}/Holiday 001.jpg	None
+pair	{o}/original.jpg	{o}/Holiday 003.jpg	None
+#
+# group	level	files	content	name	[date taken from]
+# The duplicates of one original at the edge of Same picture: the 16-bit lossless copy gives the content (the
+# upscaled one does not win on resolution), the series name the name, the original its date taken (not the reset one).
+group	90	{o}/original.jpg;{o}/original - Copy.jpg;{o}/Holiday 002.jpg;{o}/lossless.png;{o}/lossless.tif;{o}/rot90.png;{o}/rot180.png;{o}/rot270.png;{o}/mirror.png;{o}/q95.jpg;{o}/q75.jpg;{o}/q50.jpg;{o}/half.jpg;{o}/quarter.jpg;{o}/up2x.jpg;{o}/webp.webp;{o}/stripped.jpg;{o}/reset.jpg;{o}/flag6.jpg;{o}/WhatsApp Image 2024-05-01 at 12.00.00.jpeg;{o}/deep16.png	{o}/deep16.png	Holiday 002.png	{o}/original.jpg

@@ -22,6 +22,10 @@ sealed record DupePrint(int Width, int Height, int Depth, UInt128 Bytes, ulong[]
 
     /// <summary>Width over height, upright.</summary>
     public double Aspect => Height == 0 ? 0 : (double)Width / Height;
+
+    // One print is one file's: equal only to itself (its pixel hash is filled in later, so a value's hash would change).
+    public bool Equals(DupePrint? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
 }
 
 static class DupePrints

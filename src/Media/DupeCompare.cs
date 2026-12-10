@@ -52,6 +52,10 @@ sealed class DupeInfo(IReadOnlyDictionary<string, (string? Shown, double? Raw)> 
 /// <summary>A file as the engine receives it: its path, size, fingerprint and information.</summary>
 sealed record DupeFile(string Path, long Size, DupePrint Print, DupeInfo Info)
 {
+    // Equal only to itself: the engine keys its units and pairs by the file.
+    public bool Equals(DupeFile? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+
     public bool IsRaw => RawOrientation.IsRaw(Path);
 
     public string Folder => System.IO.Path.GetDirectoryName(Path) ?? "";
@@ -110,7 +114,7 @@ static class DupeScale
     public const int PictureP = 8, PictureD = 10, Unrelated = 32;
 
     /// <summary>The largest colour distance (mean of the cells' distances in red, green and blue, 0 to 441) for Same picture.</summary>
-    public const double PictureColour = 12;
+    public const double PictureColour = 3;
 
     /// <summary>The aspect margin for Same picture: the largest difference of the logarithms of the two shapes.</summary>
     public const double PictureAspect = 0.02;
@@ -119,7 +123,7 @@ static class DupeScale
     public const int ShotP = 16, ShotD = 18;
 
     /// <summary>The lowest level offered (3.14): below it the index would return too many candidates.</summary>
-    public const double Lowest = 40;
+    public const double Lowest = 35;
 
     /// <summary>The level used when the settings give none.</summary>
     public const double Default = 85;
