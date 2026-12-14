@@ -43,12 +43,13 @@ what it had when it last closed.
 | Where offered | context menu of pictures and videos, the ribbon's group for items beside Rename | -- | 3.1 |
 | The dialog | kind, part, fixed value or base with new value or shift, from a file or the oldest file; the checkmarks; the list Name, Old, New; Change and Cancel | -- | 3.1 |
 | Fixed date and time | `date:` and `time:` in `shiftDate`, so the Rename dialog's token has them too | -- | 3.2 |
-| Other dates in the file | the file's other dates moved with the date taken, by a checkmark; the GPS date and time never | -- | 3.3 |
+| In-place writer | EXIF dates in JPEG, TIFF and TIFF-based RAWs; XMP dates of the same length; MP4/MOV header times; all in place (`DateWriter.cs`) | -- | 3.7 |
+| Other dates in the file | the file's other dates moved with the date taken, by a checkmark; the GPS date and time never | In-place writer | 3.3 |
 | Saved changes | Predefined and Save as the Rename dialog's; the last settings kept and used at the next open | The dialog | 3.1 |
 | Writing | the new date taken per picture and video, off the window's thread; the files' dates by the checkmarks; errors shown | -- | 3.3 |
 | GoPro companions | a video's `.THM` and `.LRV` moved with it when grouped with it | `.THM` and `.LRV` as a shot's files (plan 12) | 3.3 |
 | RAW and sidecars | a RAW's date taken in its .xmp sidecar (RAW changes setting); a sidecar's own date kept in step | -- | 3.4 |
-| Into the originals | the dialog's checkmark: this change into the RAWs themselves, not their sidecars | a writer for RAWs | 3.1; 3.4 |
+| Into the originals | the dialog's checkmark: this change into the RAWs themselves, not their sidecars | In-place writer | 3.1; 3.4 |
 | After | the media store, the columns, bursts and stacks see the new date | Writing | 3.5 |
 | Tests | unit, and the test copy | the parts above | 3.6 |
 
@@ -132,8 +133,10 @@ what it had when it last closed.
   - a picture: EXIF `DateTimeDigitized` and `DateTime` (the last edit), XMP `xmp:CreateDate`, `xmp:ModifyDate`,
     `photoshop:DateCreated`;
   - a video (MP4, MOV): the QuickTime `CreateDate` and `ModifyDate` of the file, and of each track and its media.
-  All of them are moved. [not yet checked: which of them Windows' property store can write; one it cannot is listed
-  after as not written, as a file Windows cannot write.]
+  All of them are moved. Windows' property store shows none of them (a JPEG's only writable date is
+  `System.Photo.DateTaken`, an MP4's `System.Media.DateEncoded`; measured on copies on 2026-12-14), so Imostra writes
+  them itself, in place (3.7). A file of a kind the in-place writer does not know: its other dates listed after as
+  not written; its date taken is still changed.
 - The GPS date and time is never changed, by any kind or checkmark: a picture's EXIF `GPSDateStamp` and
   `GPSTimeStamp`, a video's GPS times in its telemetry (a GoPro's GPMF track). It comes from the satellites, not from
   the camera's clock, so it is about right whatever the clock said (off only by the time between the GPS fix and the
@@ -154,9 +157,9 @@ what it had when it last closed.
   agree) [which of these the RAW editors read first: not yet checked], and read back from there wherever Imostra shows
   a RAW's date taken (`Sidecar.Fields` gets the date; `Sidecar.Overlay` then shows it). In the RAW itself: when the
   setting says so, or for this change when the dialog's "Write in the original files, not in a sidecar" is checked
-  (the setting itself unchanged); then only where Windows can write it there, else listed as not written. Windows
-  writes into no RAW now (the setting's own text in `src/defaults/settings.json`), so until a writer for RAWs exists
-  every RAW is listed as not written and its sidecar is left as it was.
+  (the setting itself unchanged). Windows writes into no RAW (the setting's own text in
+  `src/defaults/settings.json`), so the in-place writer (3.7) writes the RAW's EXIF dates; a RAW it does not know is
+  listed as not written and its sidecar is left as it was.
 - A sidecar of its own (B1.xmp beside B1.jpg) has no date taken of its own (plan 15 3.5) and needs no change.
 
 ### 3.5 After
@@ -184,6 +187,9 @@ what it had when it last closed.
   date taken last, the sort back at the next open; a new setting re-sorting by the New date/time when that is the
   sort.
 - Other dates in the file: each one moved and read back; with the checkmark off, all unchanged.
+- The in-place writer: on copies of a JPEG, a TIFF, a RAW (`D:\prive\_TestImg\stacktest` PICT3807.MRW and others at
+  hand), an MP4 (`GX010450.MP4`): each date moved, read back, the file's size unchanged, its pixels or its video
+  playing as before; both byte orders; an MP4 with a version 1 `mvhd`; a file it cannot parse left untouched.
 - The GPS date and time: unchanged after every kind of change, with every checkmark on. Needs pictures with a GPS
   date and time: none in D:\prive\_TestImg (a scan of their EXIF on 2026-12-14 found no GPS position).
 - Videos: an MP4's date taken written and read back, also on a copy of a GoPro file
@@ -193,6 +199,26 @@ what it had when it last closed.
   the sidecar left alone and each RAW written or listed as not written; the setting unchanged after.
 - Saved changes: saved, picked, edited and run, the base and "Write in the original files" with them; the dialog
   reopened shows the last settings, after Change and after Cancel.
+
+### 3.7 The in-place writer
+
+`src/Media/DateWriter.cs`: the dates Windows does not write, overwritten where they stand, so the file keeps its
+size and layout and nothing is encoded again. Run after the property store's write (which may move the metadata).
+Every value is read before anything is written and then set to that old value moved by the file's change (its new
+date taken minus its old one, on the clock), so a field the property store already wrote (an MP4's `mvhd` creation
+time is its `System.Media.DateEncoded`) is not moved twice.
+
+- EXIF (JPEG's APP1, TIFF, TIFF-based RAWs such as NEF, CR2, ARW, DNG, ORF, PEF): the IFDs walked, both byte
+  orders; `DateTime` (0x0132), `DateTimeOriginal` (0x9003), `DateTimeDigitized` (0x9004) are 20 bytes of ASCII
+  (`yyyy:MM:dd HH:mm:ss` and a NUL) and are overwritten with the new value of the same length. `SubSecTime*` and
+  `OffsetTime*` left as they are; the GPS IFD never touched.
+- XMP (a JPEG's XMP packet, a sidecar): `xmp:CreateDate`, `xmp:ModifyDate`, `photoshop:DateCreated`,
+  `exif:DateTimeOriginal`, `exif:DateTimeDigitized`, written in the form they had (with or without seconds, fraction
+  and zone), so the length stays the same; a value whose new form would differ in length: listed as not written.
+- MP4 and MOV: the `moov` box's `mvhd`, each `trak`'s `tkhd` and `mdhd`: creation and modification time (version 0:
+  32 bits, version 1: 64 bits, seconds since 1904-01-01 UTC), moved by the same amount as the date taken.
+- A file the writer does not know or cannot parse: nothing written, listed as not written. Every write is read back;
+  the file's own created and modified dates kept as 3.3 says.
 
 ## 4. Open questions
 

@@ -51,8 +51,9 @@ never changed.
 | Full screen's links | full screen's video from the server | Stream server | 3.4 |
 | Old path removed | the whole-file and open-range answers for videos removed from `OwnPreview.Open` and `MediaServer.Ranged` | Preview's links; Full screen's links | 3.4 |
 | Control line | the bottom line for a video, one component for the preview and full screen | -- | 3.6 |
-| Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | Control line; open question 1 | 3.6 |
-| Control line in full screen | the line in full screen, its keys beside full screen's own | Control line; open question 2 | 3.6 |
+| Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | Control line | 3.6 |
+| Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | Control line | 3.6 |
+| Control line in full screen | the line in full screen, the cursor keys left to full screen | Control line | 3.6 |
 | Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | Control line | 3.7 |
 | Video test tool | the measuring app of 3.1 moved into `tools/video-test` | -- | 3.8 |
 | Tests | unit tests of the server, the crash retest, the measurements again | Stream server; Preview's links | 3.8 |
@@ -140,19 +141,23 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 (`src/web`), used by full screen and by the preview's page; the preview's use of it is a frame change marked
 `// Imostra:`. Left to right:
 
-| Control | Does | Key in the preview | Key in full screen |
-|---|---|---|---|
-| Play / pause | toggles | Space (as now, also from a pane) | Space |
-| Back / forward | paused: one frame; playing: 5 s, presses adding up | Left / Right | open question 2 |
-| Position | a slider over the whole video, with `0:00 / 12:41` | -- | -- |
-| Speed | menu: 0.25x, 0.5x, 1x, 1.5x, 2x; pitch kept | -- | -- |
-| Turn left / turn right | 90 degrees | -- | -- |
-| Mirror | left-right | -- | -- |
-| Brightness and contrast | menu: two sliders and Back to normal | -- | -- |
-| Sound | mute button; volume slider in its menu | M | M |
+| Control | Does | Key (preview and full screen) |
+|---|---|---|
+| Play / pause | toggles | Space (in the preview as now, also from a pane) |
+| Back / forward | paused: one frame; playing: 5 s, presses adding up | `,` / `.` |
+| Position | a slider over the whole video, with `0:00 / 12:41` | -- |
+| Speed | menu: 0.25x, 0.5x, 1x, 1.5x, 2x; pitch kept | -- |
+| Turn left / turn right | 90 degrees | -- |
+| Mirror | left-right | -- |
+| Brightness and contrast | menu: two sliders and Back to normal | -- |
+| Sound | mute button; volume slider in its menu | M |
 
+- The keys are actions in `keys.json` (`src/defaults/keys.json`, the user's copy in the data folder), so the user can
+  change them as any other key. The cursor keys stay as they are: in full screen Left and Right still step to the
+  previous and next item, also on a video (`fullscreen.js` `stepKeys`). [not yet checked: whether full screen's page
+  reads `keys.json` now; its keys are written in `fullscreen.js`.]
 - Back and forward while playing: each press moves 5 s on from where the previous press aimed, not from where the
-  player has got to, so quick presses add up (three presses: 15 s) and the player seeks to the sum (open question 1).
+  player has got to, so quick presses add up (three presses: 15 s) and the player seeks to the sum.
 - Back and forward while paused: one frame. A `<video>` has no frame step, so the step is the length of a frame: from
   the video's frame rate as the media store holds it [not yet checked: whether it holds one], else from the media
   times of two frames shown in turn (`requestVideoFrameCallback`).
@@ -181,17 +186,15 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 - The measurements of 3.1 again on the built Imostra, through CDP: first frame, skips, jumps, dropped frames; plus a
   cold share (first read after the share's cache is gone) and a share pulled during playing.
 - The control line: each control and key, in the preview docked and floating, in full screen, in a narrow pane.
+- The keys: changed in `keys.json`, the new key works in the preview and full screen; Left and Right in full screen
+  still step items on a video.
 - Back and forward: paused, one press moves exactly one frame (the frame shown changes, `currentTime` by one frame's
   length); playing, three quick presses land 15 s on.
 - The test app of 3.1 kept in `tools/video-test` with its run script.
 
 ## 4. Open questions
 
-1. "5 seconds, incremental" while playing: read here as presses adding up (three quick presses: one jump of 15 s).
-   Or is it meant as a step that grows while the key is held or pressed again (5 s, then 10 s, then 15 s, ...)?
-2. Full screen's keys: Left and Right now step to the previous and next item, also on a video (`fullscreen.js`
-   `stepKeys`). On a video, should Left and Right do back and forward, leaving Page Up and Page Down and Ctrl+Left and
-   Ctrl+Right to step items? Or should back and forward get other keys there (for example `,` and `.`)?
+None.
 
 ## 6. As built
 
