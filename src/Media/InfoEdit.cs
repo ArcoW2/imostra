@@ -168,7 +168,8 @@ static class InfoEdit
                 f = new JsonObject
                 {
                     ["name"] = name, ["title"] = gps ? (name == GpsLat ? "Latitude (decimal)" : "Longitude (decimal)") : Title(name) ?? name,
-                    ["kind"] = name switch { "System.Rating" => "rating", "System.Keywords" or "System.Author" => "list", GpsLat or GpsLon => "number", _ => "text" },
+                    ["kind"] = name switch { "System.Rating" => "rating", "System.Keywords" or "System.Author" => "list", GpsLat or GpsLon => "number",
+                        Sidecar.Taken => "date", _ => "text" },
                 };
                 GroupOf(gps ? "GPS" : "Description").Add(f);
             }
@@ -178,7 +179,9 @@ static class InfoEdit
             if (side.TryGetValue(name, out var v))
             {
                 f["value"] = v?.DeepClone();
-                f["shown"] = v is JsonArray a ? string.Join("; ", a.Select(n => n?.ToString())) : v?.ToString();
+                f["shown"] = v is JsonArray a ? string.Join("; ", a.Select(n => n?.ToString()))
+                    : name == Sidecar.Taken && v is not null ? DateTimeOffset.FromUnixTimeMilliseconds((long)v.GetValue<double>()).ToLocalTime().DateTime.ToString("g", System.Globalization.CultureInfo.CurrentCulture)
+                    : v?.ToString();
             }
         }
         read["groups"] = groups;

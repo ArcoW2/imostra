@@ -154,6 +154,23 @@ public class RenamerTests
         Assert.Equal("""["20260601_0805.jpg","20260501_0935.jpg","20260503_142000.jpg","20260601_0705.jpg","20200201_0805.jpg"]""", r.GetRawText());
     }
 
+    // Imostra: a fixed date or time (docs/plans/16-PLAN-change-date-taken.md 3.2), alone, both, with a shift after
+    // them, and the ones not understood (a day the month lacks, 25.00) left out.
+    [Fact]
+    public void AFixedDateOrTime()
+    {
+        // The date taken 2020-02-01 08:05:00.
+        var r = Run("""
+            [one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;date:2026-05-01}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;time:09.30}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;time:23:59:15}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;date:2026-05-01;time:09.30.15}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;date:2026-05-01;hour:-9}' }),
+             one('a.jpg', { template: '${Date taken:yyyyMMdd_HHmmss;date:2026-02-30;time:25.00}' })]
+            """);
+        Assert.Equal("""["20260501_080500.jpg","20200201_093000.jpg","20200201_235915.jpg","20260501_093015.jpg","20260430_230500.jpg","20200201_080500.jpg"]""", r.GetRawText());
+    }
+
     [Fact]
     public void ARenameOfTheOldFormGivesTheSameNames()
     {

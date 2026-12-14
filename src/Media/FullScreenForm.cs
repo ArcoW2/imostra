@@ -364,6 +364,12 @@ static class MediaOps
             case "infoSave":
                 _ = InfoOps.Answer(app, msg).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
+            // Change date taken (docs/plans/16-PLAN-change-date-taken.md; DateChange): the new dates written, off the
+            // window's thread.
+            case "datesChange":
+                _ = DateChange.Run(app, msg).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result
+                    : new JsonObject { ["error"] = t.Exception?.InnerException?.Message ?? "the change failed" }))), TaskScheduler.Default);
+                return true;
             // Convert (docs/plans/19-PLAN-convert.md; ConvertOps): the types, the destination checked, the run and its
             // progress, all off the window's thread.
             case "convertTypes":

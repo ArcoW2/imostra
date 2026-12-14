@@ -45,7 +45,22 @@ static class Sidecar
         ("System.Rating", Xmp + "Rating", Form.Value),
         (InfoEdit.GpsLat, Exif + "GPSLatitude", Form.Value),
         (InfoEdit.GpsLon, Exif + "GPSLongitude", Form.Value),
+        // The date taken (docs/plans/16-PLAN-change-date-taken.md 3.4), as ms since 1970 like InfoEdit's dates.
+        (Taken, Exif + "DateTimeOriginal", Form.Value),
     ];
+
+    /// <summary>The date taken, kept as exif:DateTimeOriginal; written, the sidecar's xmp:CreateDate and
+    /// photoshop:DateCreated follow when it has them (<see cref="TakenAlso"/>).</summary>
+    public const string Taken = "System.Photo.DateTaken";
+    static readonly XName[] TakenAlso = [Xmp + "CreateDate", Photoshop + "DateCreated"];
+
+    /// <summary>An XMP date (2026-02-18T12:00:41, a fraction or a zone allowed; no zone: local time) as ms since 1970.</summary>
+    internal static double? DateOf(string text) =>
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var d) ? d.ToUnixTimeMilliseconds() : null;
+
+    /// <summary>Ms since 1970 as an XMP date in local time, to the second.</summary>
+    internal static string DateText(double ms) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
 
     /// <summary>The names of the fields a sidecar keeps.</summary>
     public static readonly IReadOnlySet<string> Names = Fields.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
@@ -82,6 +97,7 @@ static class Sidecar
                     {
                         "System.Rating" => int.TryParse(text, out var stars) ? RatingOf(stars) : null,
                         InfoEdit.GpsLat or InfoEdit.GpsLon => GpsOf(text),
+                        Taken => DateOf(text),
                         _ => text,
                     };
                 }
@@ -139,9 +155,18 @@ static class Sidecar
                             "System.Rating" => StarsOf(Num(value)).ToString(CultureInfo.InvariantCulture),
                             InfoEdit.GpsLat => GpsText(Num(value), "N", "S"),
                             InfoEdit.GpsLon => GpsText(Num(value), "E", "W"),
+                            Taken => DateText(Num(value)),
                             _ => value.ToString(),
                         };
                         d.SetAttributeValue(xmp, text);
+                        // The date taken's other names in the sidecar, where it has them, kept in step.
+                        if (name == Taken)
+                            foreach (var also in TakenAlso)
+                                foreach (var e in rdf.Elements(Rdf + "Description"))
+                                {
+                                    if (e.Attribute(also) is { } attr) attr.Value = text;
+                                    if (e.Element(also) is { } el) el.Value = text;
+                                }
                         break;
                 }
             }
@@ -218,6 +243,10 @@ static class Sidecar
                             values[name] = new JsonArray(Math.Abs(v).ToString("0.######", CultureInfo.CurrentCulture), Math.Abs(v));
                             values[lat ? "System.GPS.LatitudeRef" : "System.GPS.LongitudeRef"] = new JsonArray(lat ? (v < 0 ? "S" : "N") : (v < 0 ? "W" : "E"), null);
                         }
+                        break;
+                    case Taken when side.TryGetValue(name, out var ms) && ms is not null:
+                        var local = DateTimeOffset.FromUnixTimeMilliseconds((long)Num(ms)).ToLocalTime().DateTime;
+                        values[name] = new JsonArray(local.ToString("g", CultureInfo.CurrentCulture), Num(ms));
                         break;
                     default:
                         if (Names.Contains(name) && side.TryGetValue(name, out var t)) values[name] = new JsonArray(t?.ToString(), null);

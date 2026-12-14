@@ -41,7 +41,7 @@ function formatDate(ms, format) {
 // Imostra: a date shifted (3.10), the parts after the format each after a `;`, in their order: `day:1`, `hour:-1`,
 // any of year, month, day, hour, minute, second; or `base:1900-01-01=2026-05-01` (a time allowed on both sides,
 // 1900-01-01 00.00=2026-05-01 09.30), moved by what lies between the two, as the clock reads (a summer time change
-// in between does not move it an hour). A part not understood is left out.
+// in between does not move it an hour); `date:` and `time:` set a part (below). A part not understood is left out.
 function shiftDate(ms, parts) {
   const d = new Date(ms);
   // A local date and time as if it were UTC: the clock's reading as a number, free of summer time.
@@ -53,6 +53,22 @@ function shiftDate(ms, parts) {
       if (!from || !to) continue;
       const w = new Date(wall(d) + wall(new Date(to.ms)) - wall(new Date(from.ms)));
       d.setTime(new Date(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), w.getUTCHours(), w.getUTCMinutes(), w.getUTCSeconds(), w.getUTCMilliseconds()).getTime());
+      continue;
+    }
+    // Imostra: a fixed date or time (docs/plans/16-PLAN-change-date-taken.md 3.2): `date:2026-05-01` sets the date and
+    // keeps the time, `time:09.30` (or 09.30.15, 09:30) sets the time and keeps the date; the milliseconds kept.
+    const fixed = /^\s*(date|time)\s*:\s*(.+?)\s*$/i.exec(part);
+    if (fixed) {
+      if (fixed[1].toLowerCase() === 'date') {
+        const t = /^(\d{4})[-:.](\d{1,2})[-:.](\d{1,2})$/.exec(fixed[2]);
+        const [y, mo, day] = t ? [Number(t[1]), Number(t[2]) - 1, Number(t[3])] : [];
+        // A day the month does not have (2026-02-30) is not understood.
+        if (t && new Date(y, mo, day).getMonth() === mo && day >= 1) d.setFullYear(y, mo, day);
+      } else {
+        const t = /^(\d{1,2})[.:](\d{2})(?:[.:](\d{2}))?$/.exec(fixed[2]);
+        if (t && Number(t[1]) < 24 && Number(t[2]) < 60 && Number(t[3] ?? 0) < 60)
+          d.setHours(Number(t[1]), Number(t[2]), Number(t[3] ?? 0), d.getMilliseconds());
+      }
       continue;
     }
     const m = /^\s*(year|month|day|hour|minute|second)s?\s*:\s*([-+]?\d+)\s*$/i.exec(part);
