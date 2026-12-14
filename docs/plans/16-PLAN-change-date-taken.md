@@ -1,4 +1,4 @@
-# Plan 16: Changing the date taken of one or more pictures
+# Plan 16: Changing the date taken of one or more pictures and videos
 
 Status: not started; see Status.
 
@@ -19,12 +19,15 @@ pictures at once.
 
 ## 2. The solution, in brief
 
-A dialog, **Change date taken**, for the selected pictures: one line says how the date changes, written as the date
-token's shift in the Rename dialog (`hour:-1`, `day:1;hour:-1`, `base:1900-01-01=2026-05-01`, a time allowed), and a
-list shows every picture with its date taken now and after, live, before anything is written. Change writes the new
-date taken in each file through Windows' property store, for a RAW in its .xmp sidecar as the setting RAW changes
-says, off the window's thread, the files' own dates kept as the information panel keeps them. The pictures of one shot
-(a JPEG and its RAW, a stack) move together, as every file moves by the same change.
+A dialog, **Change date taken**, for the selected pictures and videos alike, from their context menu and the ribbon's
+group for items. It asks step by step: the kind of change (a fixed value or a shift), which part (the date, the time or both), then the fixed date and time, or for a shift a base date and time (typed, taken from one of the files, or the oldest of them)
+and either the new date and time it should become (the shift worked out) or the shift itself (the result worked
+out). Checkmarks also set the files' created and modified dates, and other dates in the files, to the new date
+taken. Under the settings a list with the columns Name, Old date/time and New date/time shows every file, live,
+before anything is written. Change writes the new date taken in each file through Windows' property store, for a RAW in its .xmp sidecar as the setting
+RAW changes says, off the window's thread. The files of one shot (a JPEG and its RAW, a stack) move together, as every
+file moves by the same change. Changes can be saved under a name, picked again, edited and run; the dialog opens with
+what it had when it last closed.
 
 ## Status
 
@@ -37,9 +40,15 @@ says, off the window's thread, the files' own dates kept as the information pane
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| The dialog | the change in one line, the list of dates now and after, Change and Cancel | open questions 1, 4, 5 | 3.1; 3.2 |
-| Writing | the new date taken per file, off the window's thread, the files' dates kept; errors shown | open questions 2, 3 | 3.3 |
+| Where offered | context menu of pictures and videos, the ribbon's group for items beside Rename | -- | 3.1 |
+| The dialog | kind, part, fixed value or base with new value or shift, from a file or the oldest file; the checkmarks; the list Name, Old, New; Change and Cancel | -- | 3.1 |
+| Fixed date and time | `date:` and `time:` in `shiftDate`, so the Rename dialog's token has them too | -- | 3.2 |
+| Other dates in the file | the file's other dates moved with the date taken, by a checkmark; the GPS date and time never | -- | 3.3 |
+| Saved changes | Predefined and Save as the Rename dialog's; the last settings kept and used at the next open | The dialog | 3.1 |
+| Writing | the new date taken per picture and video, off the window's thread; the files' dates by the checkmarks; errors shown | -- | 3.3 |
+| GoPro companions | a video's `.THM` and `.LRV` moved with it when grouped with it | `.THM` and `.LRV` as a shot's files (plan 12) | 3.3 |
 | RAW and sidecars | a RAW's date taken in its .xmp sidecar (RAW changes setting); a sidecar's own date kept in step | -- | 3.4 |
+| Into the originals | the dialog's checkmark: this change into the RAWs themselves, not their sidecars | a writer for RAWs | 3.1; 3.4 |
 | After | the media store, the columns, bursts and stacks see the new date | Writing | 3.5 |
 | Tests | unit, and the test copy | the parts above | 3.6 |
 
@@ -47,47 +56,107 @@ says, off the window's thread, the files' own dates kept as the information pane
 
 ### 3.1 The dialog
 
-- Opened for the selected items (the *selected* ones, not the focused one alone) that are pictures; with one picture
-  selected, for that one. Where it is offered: open question 1.
+- Opened for the selected items (the *selected* ones, not the focused one alone) that are pictures or videos; with
+  one selected, for that one. Pictures and videos are handled alike, also mixed in one selection.
+- Offered as "Change date taken..." in the context menu of pictures and videos and in the ribbon's group for items,
+  beside Rename (the ribbon's layout is plan 05's). No key.
 - A modal floating window of its own, as the Rename dialog (plan 14 3.7 of Foldex, `dialogWindow`): floating only, not
   a docked pane, as every dialog. Resizable, its first size its smallest, its size kept, as the Rename dialog (plan 15
   3.1).
-- Rows, top to bottom:
-  1. **Change**: the change in one line, the parts after a `;` as in a date token (plan 15 3.10): `hour:-1`,
-     `day:1;hour:-1`, `base:1900-01-01=2026-05-01`, `base:1900-01-01 00.00=2026-05-01 09.30`. Beside it a list of
-     examples that fills it in (the same as the Rename dialog's tokens list offers for a date).
-  2. **The list**: every picture, its date taken now and after, its columns as wide as their content (as the Rename
-     dialog's). A picture without a date taken: marked, left as it is. A part of Change that is not understood: said
-     under the line, nothing changes until it is.
-  3. **Change** and **Cancel**.
-- Saved changes, as the Rename dialog's Predefined: open question 5.
+- Rows, top to bottom; a row shows only when the choices above it call for it:
+  1. **Predefined** and **Save**, as the Rename dialog's (`renamedialog.js`): picking a saved change fills in every
+     setting below; they can then be edited and run with Change; Save stores the settings under a name (an existing
+     name is overwritten).
+  2. **Kind**: Fixed date/time, or Shift date/time.
+  3. **Part**: Date, Time (checkmarks; at least one).
+  4. Fixed: **New date** and/or **New time**, as Part says. The file's other part stays: a fixed date keeps each
+     file's time, a fixed time keeps each file's date.
+  5. Shift: **Base date** and/or **Base time**, as Part says, then one button, **Take from**, with a drop-down menu
+     (the frame's menu: a second click on the button closes it; one menu open in the window):
+     - **Focused file**: the date taken of the row focused in the list (row 8) fills them in;
+     - **Oldest file**: the oldest date taken of the files to be changed fills them in (files without a date taken
+       left out; none has one: the item is off). The base filled in can still be edited. When the dialog opens, it
+     holds the base it had when it last closed; only at the very first open, with nothing kept, the focused item's
+     date taken (the one the cursor was on in the pane, if it is among the selected), else the first file's.
+  6. Shift: **How**, one of two:
+     - **To**: a **New date** and/or **New time** for the base; the shift is worked out and shown beside it
+       (`+1 day 2 h 13 min 5 s`, or back).
+     - **By**: the shift itself, as Part says: years, months, days for the date; hours, minutes, seconds for the
+       time; each forward or back. The base's result is worked out and shown beside it.
+     A time shift that passes midnight moves the date with it, as the clock does (23.30 an hour on is 00.30 the next
+     day), also with Part Time alone.
+  7. **Checkmarks**: "Also set the created date", "Also set the modified date", each setting that date of the file to
+     its new date taken; "Also change the other dates in the file", moving them by the same change (3.3). Off by
+     default. With them, only when the setting RAW changes says a sidecar and the files hold a RAW: "Write in the
+     original files, not in a sidecar" (3.4). Off by default.
+  8. **The list**, under the settings: the columns **Name**, **Old date/time**, **New date/time**, every file, live
+     with each setting changed, its columns as wide as their content (as the Rename dialog's).
+     Sortable by any of the three columns: a click on a column's head sorts by it, a second click turns the order
+     (ascending, descending), an arrow in the head shows which. By Name, ascending, at the first open; names in the
+     panes' natural order (the dialog's `collator`, numbers as numbers); a file without a date taken last in either
+     order of a date. The sort is kept with the last settings. A file without a date
+     taken: changed by a fixed date and time (Part both), else marked and left as it is. A setting not filled in or not
+     valid: said beside it, nothing changes until it is.
+  9. **Change** and **Cancel**.
+- The last settings (every row's, the size) are kept when the dialog closes, by Change or Cancel, and it opens with
+  them the next time, the base and "Write in the original files" included, as the Rename dialog (plan 15 3.11). A
+  saved change (Predefined, row 1) holds them too. Kept with the saved changes in a file of their own in the data
+  folder, `datechanges.json`, as the Rename dialog's `renames.json`.
 
 ### 3.2 One calculation
 
-- The new date is `shiftDate` of `renamer.js`, the same function the Rename dialog uses for `${Date taken;...}`, so a
-  name and a date taken changed with the same line agree to the second. It moves the date as the clock reads (a summer
-  time change in between does not move it an hour).
+- The dialog's settings become the parts of a date token's shift (plan 15 3.10): Fixed gives `date:` and/or
+  `time:`; Shift To gives `base:<base>=<new>`; Shift By gives `year:`, `month:`, `day:`, `hour:`, `minute:`,
+  `second:`. The new date is then `shiftDate` of `renamer.js`, the same function the Rename dialog uses for
+  `${Date taken;...}`, so a name and a date taken changed alike agree to the second. It moves the date as the clock
+  reads (a summer time change in between does not move it an hour).
 - The page works out every new date (it has the dates already, read with the other values the panes ask for) and
   sends the host the new value per file; the host writes values, it does not calculate.
-- Sub-seconds (`src/Media/SubSec.cs`): kept as they were, so the order of a burst's shots stays.
+- A fixed date or time: `date:2026-05-01` sets the date and keeps the time; `time:09.30` (`09.30.15` with seconds)
+  sets the time and keeps the date; both set both. Added to `shiftDate` (a frame file, marked `// Imostra:` as the
+  shift is), so the Rename dialog's date token understands them too. Parts are applied in their order, so
+  `date:2026-05-01;hour:-1` sets the date, then moves an hour back.
+- Sub-seconds (`src/Media/SubSec.cs`): kept as they were, so the order of a burst's shots stays; a fixed time keeps
+  them too.
 
 ### 3.3 Writing
 
-- `InfoEdit.SaveMany` with `System.Photo.DateTaken` per file, one file at a time, off the window's thread (nothing waits
-  on the disk, plan 01 3.13). The files' created and modified dates kept as the setting "Keep the files' dates when
-  saving information" says (plan 11 3.7).
+- `InfoEdit.SaveMany` per file, one file at a time, off the window's thread (nothing waits on the disk, plan 01 3.13):
+  a picture's `System.Photo.DateTaken`, a video's `System.Media.DateEncoded` [not yet checked: whether that is
+  what Imostra reads as a video's date taken; whether Windows' MP4 property handler writes `System.Media.DateEncoded`; whether it
+  reads and writes it as UTC, as MP4 keeps it, or as local time; GoPro and other cameras write local time there.]
+- The files' created and modified dates: a checked checkmark sets that date to the file's new date taken; an
+  unchecked one leaves it as the setting "Keep the files' dates when saving information" says (plan 11 3.7).
+- Other dates in the file, by their checkmark, each moved by the same change as the date taken (a fixed value: set
+  to the new date taken). Which dates a file can have:
+  - a picture: EXIF `DateTimeDigitized` and `DateTime` (the last edit), XMP `xmp:CreateDate`, `xmp:ModifyDate`,
+    `photoshop:DateCreated`;
+  - a video (MP4, MOV): the QuickTime `CreateDate` and `ModifyDate` of the file, and of each track and its media.
+  All of them are moved. [not yet checked: which of them Windows' property store can write; one it cannot is listed
+  after as not written, as a file Windows cannot write.]
+- The GPS date and time is never changed, by any kind or checkmark: a picture's EXIF `GPSDateStamp` and
+  `GPSTimeStamp`, a video's GPS times in its telemetry (a GoPro's GPMF track). It comes from the satellites, not from
+  the camera's clock, so it is about right whatever the clock said (off only by the time between the GPS fix and the
+  shot).
 - A file Windows cannot write (read-only, a type without a writable date taken, locked): left as it is and listed
   after, with Windows' message, as the information panel's Save does.
-- Whether the file's own modified date is also set to the new date taken: open question 2.
-- Videos: open question 3.
+- A video's companions: a GoPro video comes with a `.THM` (a small JPEG) and an `.LRV` (a low-resolution MP4) of the
+  same name. When the pane groups them with their video as one shot's files (plan 12), they move with it, as a JPEG
+  with its RAW: their date taken and, by the checkmarks, their file dates. One that cannot be written (a `.THM`
+  without a writable date taken) is listed after, as any file Windows cannot write; its video is still changed.
+  Imostra does not know them yet (no code names `.thm` or `.lrv`): plan 12's shot gets them first. [not yet checked:
+  whether Windows writes a date taken into a GoPro `.THM`, and `System.Media.DateEncoded` into an `.LRV`.]
 
 ### 3.4 RAW and sidecars
 
 - A RAW: as the setting RAW changes says (plan 14 3.1). In the sidecar (default): the date taken written in its .xmp
   as `exif:DateTimeOriginal` (and `xmp:CreateDate`, `photoshop:DateCreated` when the sidecar has them, so other programs
   agree) [which of these the RAW editors read first: not yet checked], and read back from there wherever Imostra shows
-  a RAW's date taken (`Sidecar.Fields` gets the date; `Sidecar.Overlay` then shows it). In the RAW itself: only when
-  Windows can write it there; else listed as not written.
+  a RAW's date taken (`Sidecar.Fields` gets the date; `Sidecar.Overlay` then shows it). In the RAW itself: when the
+  setting says so, or for this change when the dialog's "Write in the original files, not in a sidecar" is checked
+  (the setting itself unchanged); then only where Windows can write it there, else listed as not written. Windows
+  writes into no RAW now (the setting's own text in `src/defaults/settings.json`), so until a writer for RAWs exists
+  every RAW is listed as not written and its sidecar is left as it was.
 - A sidecar of its own (B1.xmp beside B1.jpg) has no date taken of its own (plan 15 3.5) and needs no change.
 
 ### 3.5 After
@@ -98,22 +167,35 @@ says, off the window's thread, the files' own dates kept as the information pane
 
 ### 3.6 Tests
 
-- Unit: the line read (each unit, several parts, a base with and without a time, a part not understood) is plan 15's
+- Unit: the shift's parts read (each unit, several parts, a base with and without a time, a part not understood) is plan 15's
   `RenamerTests` already; here the writing: a JPEG's date taken written and read back, its file dates kept; a RAW's in
   its sidecar and read back through the overlay; a read-only file reported, nothing else stopped.
 - In the test copy (D:\prive\_TestImg, copies only): turntest's pictures an hour back, the list before and after,
   the columns and the sort after Change; withRaw's RAW and JPEG a day on, both moved alike, the RAW's in its .xmp;
   a camera at 2000 moved to 2026 by a base.
+- Unit: `date:`, `time:` and both, alone and with a shift after them; the Rename dialog's token with them.
+- Unit: the dialog's settings turned into a shift's parts and back (3.2): Fixed with Date, Time, both; Shift To and
+  By with Date, Time, both; a time shift over midnight moving the date; the shift shown for To, the result shown for
+  By.
+- The dialog: each row shown only when its choices call for it; Take from's menu: Focused file with a focused row, Oldest file with
+  files with and without a date taken and off when none has one, the menu closed by a second click on its button; the base
+  filled in then edited; the base at the next open as it was left, at the very first open from the focused item,
+  else the first file; the list's three columns live with every change; sorted by each column both ways, files without a
+  date taken last, the sort back at the next open; a new setting re-sorting by the New date/time when that is the
+  sort.
+- Other dates in the file: each one moved and read back; with the checkmark off, all unchanged.
+- The GPS date and time: unchanged after every kind of change, with every checkmark on. Needs pictures with a GPS
+  date and time: none in D:\prive\_TestImg (a scan of their EXIF on 2026-12-14 found no GPS position).
+- Videos: an MP4's date taken written and read back, also on a copy of a GoPro file
+  (`GX010450.MP4`); compared with Windows Explorer's Media created, so local time and UTC agree.
+- The checkmarks: created and modified set to the new date taken; unchecked, kept as the setting says.
+- Into the originals: shown only with RAW changes on a sidecar and a RAW among the files; off at the very first open, then as it was left and as a saved change holds it; checked,
+  the sidecar left alone and each RAW written or listed as not written; the setting unchanged after.
+- Saved changes: saved, picked, edited and run, the base and "Write in the original files" with them; the dialog
+  reopened shows the last settings, after Change and after Cancel.
 
 ## 4. Open questions
 
-1. **Where it is offered.** In the context menu of pictures and in the ribbon's group for items (beside Rename), as
-   "Change date taken..."; also a key? (The ribbon's layout is plan 05's.)
-2. **The file's modified date.** Leave it as the keep-dates setting says (as now for any information written), or set
-   it to the new date taken (some programs do, so a folder sorted by date modified follows)?
-3. **Videos.** Pictures only, or also a video's media created date (`System.Media.DateEncoded`), with the same line?
-4. **A fixed date.** Besides a shift and a base, also "set to" one date and time for all selected (a scan, a picture
-   without any date taken), or a base is enough?
-5. **Saved changes.** A Predefined list as the Rename dialog's (a camera that is always an hour off), or not needed?
+None.
 
 ## 5. (not used)

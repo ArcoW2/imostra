@@ -1,0 +1,197 @@
+# Plan 21: Videos stream from a local server, and the preview gets one line of video controls
+
+Status: not started; see Status.
+
+- 2026-12-13: draft.
+
+Builds on the own preview (`src/Frame/Shell/OwnPreview.cs`, `src/web/frame/previewpane.js`, from Foldex
+`src/Shell/OwnPreview.cs` and `src/web/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
+`src/Media/FullScreenForm.cs`, `src/web/fullscreen.js`), `NetworkGuard` and the frame's menus (`src/web/frame/menu.js`).
+
+## 1. What the plan is about
+
+Imostra crashes when a large video is previewed. The process ends with `0xE0000008` (Chromium's out of memory) in
+WebView2's in-process `EmbeddedBrowserWebView.dll`; nothing can catch it. Seen on 2026-12-13 on
+`\\opslag\arco\Film\Regulier\2026\100GOPRO\2026-02-14 - 2026-02-21 Wintersport La Plagne` (GoPro MP4s up to 3 GB) with
+Info, Preview, grouping and the group's child pane open; it crashes always, also after the preview is closed; a
+start without the preview keeps working. A dump taken with procdump shows the crashing thread entirely inside
+`EmbeddedBrowserWebView`.
+
+The cause: a video is handed to WebView2 through `WebResourceRequested` as a stream. WebView2 takes a response stream
+in whole, and Chromium's first ask for a video is the open range `bytes=0-`, so the answer is the rest of the file.
+Full screen does the same (`MediaServer.Ranged`). Foldex has the same code.
+
+Next to that, the preview's video has the browser's own controls only: no skip, no speed, no turning, mirroring or
+brightness.
+
+## 2. The solution, in brief
+
+Videos and sounds no longer go through `WebResourceRequested`. A small HTTP server in Imostra's process, on
+`localhost` only, on a free port, serves them with byte ranges, reading each range as the player takes it; it serves
+only the files Imostra handed out a link for, behind a random token per session, and answers at once when a share
+does not. The preview and full screen get their video and sound links from it; pictures, PDFs and text stay as they
+are. The preview's and full screen's video get one line of controls at their bottom, the same in both, replacing the
+browser's: play and pause, back and forward (a frame while paused, 5 seconds while playing), the position, speed,
+turn left and right, mirror, brightness and contrast, sound. Turning and the like are for viewing only: the file is
+never changed.
+
+## Status
+
+### Built
+
+| Part | What | Reference |
+|---|---|---|
+
+### Not yet built
+
+| Part | What | Waits for | Reference |
+|---|---|---|---|
+| Stream server | `localhost` server, token, the files handed out, ranges, `NetworkGuard` | -- | 3.2; 3.3 |
+| Preview's links | the own preview's video and sound from the server (frame change) | Stream server | 3.4 |
+| Full screen's links | full screen's video from the server | Stream server | 3.4 |
+| Old path removed | the whole-file and open-range answers for videos removed from `OwnPreview.Open` and `MediaServer.Ranged` | Preview's links; Full screen's links | 3.4 |
+| Control line | the bottom line for a video, one component for the preview and full screen | -- | 3.6 |
+| Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | Control line; open question 1 | 3.6 |
+| Control line in full screen | the line in full screen, its keys beside full screen's own | Control line; open question 2 | 3.6 |
+| Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | Control line | 3.7 |
+| Video test tool | the measuring app of 3.1 moved into `tools/video-test` | -- | 3.8 |
+| Tests | unit tests of the server, the crash retest, the measurements again | Stream server; Preview's links | 3.8 |
+
+## 3. Details
+
+### 3.1 What was measured
+
+On 2026-12-13, with a standalone WebView2 app (WinForms, WebView2 package 1.0.4258.31 as Imostra), playing
+`GX010450.MP4` (3036617780 bytes, 3840x2160, 761.7 s) from local disk and from the share. The page plays, plays plain
+for 4 s, skips 10 s forward three times and back three times, jumps to 50% and 90%, then plays 4 s with a CSS filter
+and turn, and 4 s with a filter, turn and mirror. Three ways of serving:
+
+- **A, as Imostra now** (`WebResourceRequested`, a file stream per range): crashed with `0xE0000008` on both, within
+  about 2 s of the first `bytes=0-`; never a frame.
+- **B, a virtual host mapped to the folder** (`SetVirtualHostNameToFolderMapping`): ran on both.
+- **C, a loopback server** (`HttpListener` on `localhost`, ranges copied as the socket takes them): ran on both.
+
+| | B local | B share | C local | C share |
+|---|---|---|---|---|
+| First frame | 405 ms | 426 ms | 524 ms | 398 ms |
+| 10 s skip, first new frame | 33-216 ms | 33-217 ms | 63-234 ms | 33-205 ms |
+| Jump to 50% / 90%, first new frame | 217 / 133 ms | 216 / 149 ms | 234 / 133 ms | 250 / 134 ms |
+| 4 s plain: frames / dropped | 402 / 0 | 402 / 0 | 400 / 0 | 398 / 0 |
+| 4 s filter, turn 90: frames / dropped | 399 / 1 | 399 / 1 | 400 / 1 | 399 / 1 |
+| 4 s filter, turn 270, mirror: frames / dropped | 400 / 1 | 400 / 0 | 400 / 1 | 400 / 0 |
+| Host process, peak | 21 MB | 21 MB | 24 MB | 25 MB |
+| WebView2 processes, peak | 911 MB | 910 MB | 931 MB | 913 MB |
+| Read of the 3 GB file | -- | -- | 248 MB | 248 MB |
+
+The rows are from the last two runs (the skips and jumps from the one before the filter and mirror run). The share
+was warm: the file had been copied from it shortly before; a cold share is not measured. The WebView2 peak holds the
+4K decoder, not the file. A first run of the test had a bug that answered any other request (the page's favicon) with
+the whole file: B and C then crashed too, which repeats the defect by itself.
+
+Outside sources say the same of `WebResourceRequested`: the response's stream must hold all its content when the
+deferral completes (Microsoft's `CoreWebView2WebResourceResponse` docs); large responses crash WebView2
+(WebView2Feedback issue 418).
+
+### 3.2 Why a local server (C), not the folder mapping (B), not a cap
+
+B and C stream alike (3.1). C is chosen because Imostra keeps the reading: `NetworkGuard` answers at once for a share
+that does not answer, where B leaves the browser process to Windows' timeout; C serves one file per link, where B
+opens the whole mapped folder and its subfolders to the page; C is one server for every folder, pane and full
+screen, where B needs a mapping per folder in each pane's WebView2, changed with each folder. C costs a server and an
+open port on `localhost`.
+
+Answering the open range with a part only (a cap) keeps `WebResourceRequested` but still hands WebView2 whole
+streams: not taken.
+
+### 3.3 The stream server
+
+- In `src/Media` (Imostra's own code), started with the first link asked, stopped when the process ends.
+- `HttpListener` on `http://localhost:<port>/`: the port is a free one in the dynamic range, tried until one starts.
+  `localhost` works without administrator rights (3.1). [not yet checked: a PC where `http.sys` refuses it; then the
+  video falls back to the still and a message.]
+- A link: `http://localhost:<port>/<token>/<id>/<name>`. The token is random per session; the id stands for a path in
+  a table of the files handed out, filled when the preview or full screen asks a link. Any other request: 404.
+- A request: `NetworkGuard.Reachable` first (a share down: 503 at once); then the file opened off the window's
+  thread, `Range: bytes=a-b`, `bytes=a-`, `bytes=-n` as now (206 with `Content-Range`, 416 when outside the file, 200
+  without a range), copied in blocks as the socket takes them. A player dropping a request (it does so all the time
+  while seeking) ends the copy without a message.
+- `Access-Control-Allow-Origin` for Imostra's own page origin, so a page may draw a frame into a canvas (3.7).
+- Reads are not queued through `Reading`: a video read is a long run of small reads the player paces, as the ranged
+  path is now; queuing each would put the thumbnails' ranks between the blocks of a playing video.
+
+### 3.4 Who asks for links
+
+- The own preview (`OwnPreview`, kinds `video` and `audio`): `UrlOf` gives the server's link for these; frame change
+  marked `// Imostra:`. Pictures, PDFs and text stay on `imostra-files.example`.
+- Full screen (`MediaServer.FileUrl` for a video, `fullscreen.js`): the server's link.
+- Once both ask the server, the video branches of `OwnPreview.Open` and `MediaServer.Ranged` go.
+- The page's `<video>` gets `crossOrigin = 'anonymous'`, so drawing a frame stays allowed (3.1: without it a canvas
+  read throws).
+
+### 3.5 Foldex
+
+Foldex's `src/Shell/OwnPreview.cs` has the same defect. The server (3.3) is generic; carrying it over is a separate
+step, by hand, when the user says so. `tools/frame-diff.ps1` will list the frame change.
+
+### 3.6 The control line
+
+One line at the bottom of the video, the same in the preview (docked and floating alike: the preview pane is both)
+and in full screen; it replaces the browser's controls (`controls` off). One component in Imostra's own code
+(`src/web`), used by full screen and by the preview's page; the preview's use of it is a frame change marked
+`// Imostra:`. Left to right:
+
+| Control | Does | Key in the preview | Key in full screen |
+|---|---|---|---|
+| Play / pause | toggles | Space (as now, also from a pane) | Space |
+| Back / forward | paused: one frame; playing: 5 s, presses adding up | Left / Right | open question 2 |
+| Position | a slider over the whole video, with `0:00 / 12:41` | -- | -- |
+| Speed | menu: 0.25x, 0.5x, 1x, 1.5x, 2x; pitch kept | -- | -- |
+| Turn left / turn right | 90 degrees | -- | -- |
+| Mirror | left-right | -- | -- |
+| Brightness and contrast | menu: two sliders and Back to normal | -- | -- |
+| Sound | mute button; volume slider in its menu | M | M |
+
+- Back and forward while playing: each press moves 5 s on from where the previous press aimed, not from where the
+  player has got to, so quick presses add up (three presses: 15 s) and the player seeks to the sum (open question 1).
+- Back and forward while paused: one frame. A `<video>` has no frame step, so the step is the length of a frame: from
+  the video's frame rate as the media store holds it [not yet checked: whether it holds one], else from the media
+  times of two frames shown in turn (`requestVideoFrameCallback`).
+- Menus follow the frame's rule: their button closes them on a second click; one menu open in the window.
+- Too narrow for the line: the time text goes first, then the speed's and turn's buttons move into a More menu; play,
+  skip, position and sound stay.
+- The line shows while the mouse is over the video or the line, and for a moment after; it stays while paused.
+- Looks and icons as the frame's other bars (`app.css`), so a theme colours it.
+- Where Imostra differs from Foldex: Foldex keeps the browser's controls; Imostra needs turning, mirroring,
+  brightness and frame steps, which those controls lack.
+
+### 3.7 Turning, mirroring, brightness, contrast
+
+- For viewing only: on the shown `<video>`, by CSS (`transform: rotate() scaleX(-1)`, `filter: brightness()
+  contrast()`). The file is never changed; turning an MP4 for good is the rotation tools' work, not the preview's.
+  Measured cost: at most one dropped frame in 4 s at 4K (3.1).
+- Turned 90 or 270 degrees, the video is fitted on its turned size.
+- Reset when another file is shown.
+
+### 3.8 Tests
+
+- Unit: the server's ranges (206, 416, 200, `bytes=-n`), a wrong token and a path not handed out (404), a share down
+  (503 at once), a dropped request (no exception).
+- The crash: the test copy under procdump (`-e -ma`) on the GoPro folder above with Info, Preview, grouping and the
+  child pane, each MP4 previewed, the preview closed and reopened: no dump, the host's memory flat.
+- The measurements of 3.1 again on the built Imostra, through CDP: first frame, skips, jumps, dropped frames; plus a
+  cold share (first read after the share's cache is gone) and a share pulled during playing.
+- The control line: each control and key, in the preview docked and floating, in full screen, in a narrow pane.
+- Back and forward: paused, one press moves exactly one frame (the frame shown changes, `currentTime` by one frame's
+  length); playing, three quick presses land 15 s on.
+- The test app of 3.1 kept in `tools/video-test` with its run script.
+
+## 4. Open questions
+
+1. "5 seconds, incremental" while playing: read here as presses adding up (three quick presses: one jump of 15 s).
+   Or is it meant as a step that grows while the key is held or pressed again (5 s, then 10 s, then 15 s, ...)?
+2. Full screen's keys: Left and Right now step to the previous and next item, also on a video (`fullscreen.js`
+   `stepKeys`). On a video, should Left and Right do back and forward, leaving Page Up and Page Down and Ctrl+Left and
+   Ctrl+Right to step items? Or should back and forward get other keys there (for example `,` and `.`)?
+
+## 6. As built
+
