@@ -84,6 +84,9 @@
   "convertPresets": {},           // Convert: the presets saved, by name (Imostra writes it)
   "convertSize": [],              // Convert: the window's width and height and the list's width (Imostra writes it)
   "convertFolders": [],           // Convert: the folders last typed or picked in Folder, the last first (Imostra writes it)
+  "dateChangeLast": {},           // Change date taken: the dialog's settings when it last closed (Imostra writes it)
+  "dateChangePresets": {},        // Change date taken: the changes saved, by name (Imostra writes it)
+  "dateChangeSize": [],           // Change date taken: the window's width and height (Imostra writes it)
 
   // ---------- Fonts ----------
   "appFont": "",                  // the window: ribbon, pane heads, location, status line; "" is Segoe UI

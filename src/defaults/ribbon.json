@@ -29,7 +29,8 @@
       { "name": "Organize", "items": [
         { "action": "item.delete", "size": "large", "label": "Delete" },
         { "action": "folder.new", "label": "New\nfolder" },
-        { "action": "item.rename", "label": "Rename", "stack": true } ] },
+        { "action": "item.rename", "label": "Rename", "stack": true },
+        { "action": "dates.change", "label": "Date\ntaken" } ] },
       { "name": "Edit", "items": [
         { "action": "rotate.left", "label": "Rotate left" }, { "action": "rotate.right", "label": "Rotate right", "stack": true },
         { "action": "rotate.180", "label": "Rotate 180", "stack": true },

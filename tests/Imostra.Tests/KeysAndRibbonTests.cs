@@ -49,6 +49,7 @@ public class KeysAndRibbonTests
         engine.Execute(File.ReadAllText(Path.Combine(Web, "panes.js")));   // before actions.js, as index.html has it
         engine.Execute(File.ReadAllText(Path.Combine(Web, "actions.js")));
         engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "convert.js")));   // Imostra's own actions (Convert)
+        engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "datechange.js")));   // and Change date taken
         var known = engine.Evaluate("JSON.stringify([...actions.keys()])").ToString();
         var names = JsonNode.Parse(known)!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
 

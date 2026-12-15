@@ -489,7 +489,7 @@ addEventListener('DOMContentLoaded', () => {
   itemMenu = msg => {
     const v = views.get(typeof PanePage !== 'undefined' && PanePage ? PanePage : msg?.pane ?? activePane), id = msg?.ids?.length === 1 ? msg.ids[0] : null;
     if (id && v instanceof ListView && !isGroupLocation(v.location) && (v.mediaStacks?.has(id) || v.mediaSidecars?.has(id)))
-      msg = { ...msg, imostraOwn: [{ label: 'Show individual images', action: 'stack.individual' }] };
+      msg = { ...msg, imostraOwn: [{ label: 'Show individual images', action: 'stack.individual' }, ...msg.imostraOwn ?? []] };
     return frameItemMenu(msg);
   };
 });
