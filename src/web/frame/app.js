@@ -201,6 +201,10 @@ function list(channel, location, foldersOnly, onPart, onDone, tree = false, fres
 const ProgressAfter = 400;
 // Imostra: how long a pane's folder may take to read before the pane says so (ListView.watchSlow); chosen, not measured.
 const SlowFolderAfter = 3000;
+// Imostra: how often and how far apart the tree reads a place again whose next step on a reveal's path is not there yet
+// (a media server Windows has not found yet at the start; TreeView.revealOnce): chosen, not measured.
+const RevealTries = 10;
+const RevealRetryMs = 1500;
 const progressRun = { listings: new Set(), shown: 0 };   // the listings of this run of the bar (done ones count as full)
 function showProgress() {
   const now = performance.now();
@@ -941,14 +945,15 @@ class TreeView {
   // A folder changed on disk (3.8): its items read again beside the ones shown, put in only when the names differ (a
   // folder's own date changing, as a watcher also reports, changes nothing); the focused row stays where it is on
   // screen. `n` null: a child tree's own folder.
+  // Imostra: resolves when read (revealOnce waits on it).
   reread(n, fresh = false) {
     const kids = [];
     const at = n ? n.id : this.root;
-    if (!at) return;
-    list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
-      if (m.error) return;
-      this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
-    }, true, fresh);
+    if (!at) return Promise.resolve();
+    return new Promise(done => list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
+      if (!m.error) this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
+      done();
+    }, true, fresh));
   }
 
   // Some items of a folder open in the tree changed on disk, and the host says which (by name): only those asked
@@ -1340,6 +1345,28 @@ class TreeView {
         }
         if (here) return this.select(path, quiet, here);
       }
+    } else if (!home && !this.folder && (path.startsWith(ThisPC + '\\') || path.startsWith(Network + '\\'))) {
+      // Imostra: a place under This PC or Network that is no folder on disk (a media server's folder: "::{20D04FE0-...}
+      // \uuid:...\33\33$4696"): down from This PC or Network, each step in the place just opened, so the tree shows
+      // where a pane of it is, also at the start. Not in Foldex.
+      // Windows lists a media server under This PC only once it has found it on the network, which at the start can be
+      // after the tree read This PC: a step not there is read again, a few times, a while apart.
+      const parts = path.replace(/\\+$/, '').split('\\');
+      let here = this.node(parts[0]);
+      for (let k = 1; here && k < parts.length; k++) {
+        await this.expand(here);
+        if (stale()) return;
+        const id = parts.slice(0, k + 1).join('\\'), parent = here;
+        here = parent.children?.find(c => same(c.id, id));
+        for (let tries = 0; !here && tries < RevealTries; tries++) {
+          await new Promise(r => setTimeout(r, RevealRetryMs));
+          if (stale()) return;
+          await this.reread(parent, true);
+          if (stale()) return;
+          here = parent.children?.find(c => same(c.id, id));
+        }
+      }
+      if (here) return this.select(path, quiet, here);
     } else if ((home ?? known)?.parent) {
       for (let p = (home ?? known).parent; p; p = p.parent) p.expanded = true;
       this.flatten();
