@@ -13,14 +13,17 @@ readonly record struct Sample(long Time, int Duration, byte[] Data, bool Key, in
 /// </summary>
 static class Fmp4
 {
-    public static byte[] Header(byte[] sps, byte[] pps, int width, int height, Flac? sound, int minBlock, int maxBlock)
+    /// <summary>`pixelWidth`:`pixelHeight` the shape of a pixel (`pasp`); the track is shown that much wider.</summary>
+    public static byte[] Header(byte[] sps, byte[] pps, int width, int height, int pixelWidth, int pixelHeight, Flac? sound,
+        int minBlock, int maxBlock)
     {
         var avcc = Box("avcC", [1, sps[1], sps[2], sps[3], 0xFF, 0xE1], U16(sps.Length), sps, [1], U16(pps.Length), pps);
+        var pasp = Box("pasp", U32((uint)pixelWidth), U32((uint)pixelHeight));
         var avc1 = Box("avc1", new byte[6], U16(1), new byte[16], U16(width), U16(height), U32(0x480000), U32(0x480000),
-            new byte[4], U16(1), new byte[32], U16(0x18), U16(0xFFFF), avcc);
+            new byte[4], U16(1), new byte[32], U16(0x18), U16(0xFFFF), avcc, pasp);
         var tracks = new List<byte[]>
         {
-            Trak(1, MpegTs.Ticks, "vide", Full("vmhd", 0, 1, new byte[8]), avc1, width, height, 0),
+            Trak(1, MpegTs.Ticks, "vide", Full("vmhd", 0, 1, new byte[8]), avc1, width * pixelWidth / pixelHeight, height, 0),
         };
         var trex = new List<byte[]> { Trex(1) };
         if (sound is not null)

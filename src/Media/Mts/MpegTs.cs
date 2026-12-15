@@ -155,8 +155,9 @@ sealed class MpegTs
     }
 }
 
-/// <summary>H.264 in an MPEG-TS (Annex B, start codes) made into MP4's form: each unit length-prefixed, the parameter
-/// sets (SPS, PPS) kept apart for the header, access unit delimiters and filler left out.</summary>
+/// <summary>H.264 in an MPEG-TS (Annex B, start codes) made into MP4's form: each unit length-prefixed, access unit
+/// delimiters and filler left out. The first parameter sets (SPS, PPS) go to the header too, and all of them stay in
+/// the frames: a camera can use several PPS by id (AVCHD of 2012: five), and a frame names the one it needs.</summary>
 static class H264
 {
     public sealed record Frame(byte[] Data, bool Key);
@@ -171,8 +172,8 @@ static class H264
             if (nal.Length == 0) continue;
             switch (nal[0] & 0x1f)
             {
-                case 7: sps ??= nal.ToArray(); continue;
-                case 8: pps ??= nal.ToArray(); continue;
+                case 7: sps ??= nal.ToArray(); break;
+                case 8: pps ??= nal.ToArray(); break;
                 case 9 or 12: continue;
                 case 5: key = true; sliced = true; break;
                 // AVCHD starts on an IDR frame only; its later key frames are I frames (with a recovery point).
@@ -217,8 +218,9 @@ static class H264
         return units;
     }
 
-    /// <summary>The picture size an SPS gives (cropping applied); (0, 0) when it cannot be read.</summary>
-    public static (int Width, int Height) Size(byte[] sps)
+    /// <summary>The picture size an SPS gives (cropping applied) and the shape of its pixels (1:1 when it says none);
+    /// (0, 0) when it cannot be read. AVCHD of 1440x1080 has pixels of 4:3, shown 1920 wide.</summary>
+    public static (int Width, int Height, int PixelWidth, int PixelHeight) Size(byte[] sps)
     {
         try
         {
@@ -268,10 +270,26 @@ static class H264
             if (r.Bits(1) == 1) { left = r.Ue(); right = r.Ue(); top = r.Ue(); bottom = r.Ue(); }
             var cropX = chroma == 0 ? 1 : chroma == 3 ? 1 : 2;
             var cropY = (chroma == 1 ? 2 : 1) * (2 - frames);
-            return (wide * 16 - cropX * (left + right), (2 - frames) * high * 16 - cropY * (top + bottom));
+            var (pw, ph) = (1, 1);
+            try
+            {
+                if (r.Bits(1) == 1 && r.Bits(1) == 1)
+                {
+                    var idc = r.Bits(8);
+                    (pw, ph) = idc == 255 ? (r.Bits(16), r.Bits(16)) : idc is > 0 and < 17 ? Aspects[idc - 1] : (1, 1);
+                    if (pw == 0 || ph == 0) (pw, ph) = (1, 1);
+                }
+            }
+            catch (IndexOutOfRangeException) { }
+            return (wide * 16 - cropX * (left + right), (2 - frames) * high * 16 - cropY * (top + bottom), pw, ph);
         }
-        catch (IndexOutOfRangeException) { return (0, 0); }
+        catch (IndexOutOfRangeException) { return (0, 0, 1, 1); }
     }
+
+    // aspect_ratio_idc 1 to 16 (H.264 Table E-1).
+    static readonly (int, int)[] Aspects =
+        [(1, 1), (12, 11), (10, 11), (16, 11), (40, 33), (24, 11), (20, 11), (32, 11), (80, 33), (18, 11), (15, 11),
+         (64, 33), (160, 99), (4, 3), (3, 2), (2, 1)];
 
     static byte[] Unescape(byte[] nal)
     {

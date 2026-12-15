@@ -194,17 +194,34 @@ public class MtsTests
         return o.ToArray();
     }
 
-    // A baseline SPS for 1920x1080 (1088 coded, cropped by 8).
-    static byte[] Sps()
+    [Fact]
+    public void AnSpsGivesThePicturesSizeAndThePixelsShape()
+    {
+        Assert.Equal((1920, 1080, 1, 1), H264.Size(Sps()));
+        // AVCHD 1440x1080: pixels of 4:3 (aspect_ratio_idc 14), shown 1920 wide.
+        Assert.Equal((1440, 1080, 4, 3), H264.Size(Sps(90, 14)));
+        // A shape given as numbers (idc 255).
+        Assert.Equal((1440, 1080, 4, 3), H264.Size(Sps(90, 255)));
+    }
+
+    // A baseline SPS for 1920x1080 (1088 coded, cropped by 8), or `macroblocks` wide; with `aspect`, a VUI giving the
+    // pixels' shape by that aspect_ratio_idc (255: as 4:3 in numbers).
+    static byte[] Sps(int macroblocks = 120, int aspect = 0)
     {
         var bits = new List<int>();
         void U(int v, int n) { for (var i = n - 1; i >= 0; i--) bits.Add((v >> i) & 1); }
         void Ue(int v) { var x = v + 1; var len = 32 - System.Numerics.BitOperations.LeadingZeroCount((uint)x); U(0, len - 1); U(x, len); }
         U(66, 8); U(0, 8); U(40, 8);
         Ue(0); Ue(0); Ue(0); Ue(0); Ue(1); U(0, 1);
-        Ue(119); Ue(67); U(1, 1); U(1, 1);
+        Ue(macroblocks - 1); Ue(67); U(1, 1); U(1, 1);
         U(1, 1); Ue(0); Ue(0); Ue(0); Ue(4);
-        U(0, 1);
+        if (aspect == 0) U(0, 1);
+        else
+        {
+            U(1, 1); U(1, 1); U(aspect, 8);
+            if (aspect == 255) { U(4, 16); U(3, 16); }
+            U(0, 8);   // the rest of the VUI's flags: none set
+        }
         U(1, 1);
         while (bits.Count % 8 != 0) bits.Add(0);
         var b = new byte[1 + bits.Count / 8];

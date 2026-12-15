@@ -31,7 +31,9 @@ sealed class MtsFile
     int packetSize, videoPid, audioPid, audioType;
     long origin, length, end;
     byte[] sps = [], pps = [];
-    int width, height;
+    int width, height, pixelWidth = 1, pixelHeight = 1;
+    // The width shown: wider than the stored one when the pixels are wider than high.
+    int Shown => width * pixelWidth / pixelHeight;
     Flac? sound;
     Lpcm.Format? lpcm;
     byte[] header = [];
@@ -59,7 +61,7 @@ sealed class MtsFile
                 {
                     ["duration"] = (double)file.end / MpegTs.Ticks,
                     ["mime"] = file.Mime,
-                    ["width"] = file.width,
+                    ["width"] = file.Shown,
                     ["height"] = file.height,
                 }.ToJsonString());
                 break;
@@ -84,7 +86,7 @@ sealed class MtsFile
 
     // For the tests: the file's length in ticks, its codecs, its picture size.
     internal long Length => end;
-    internal (int Width, int Height) Size => (width, height);
+    internal (int Width, int Height) Size => (Shown, height);
 
     internal string Mime => $"video/mp4; codecs=\"avc1.{sps[1]:x2}{sps[2]:x2}{sps[3]:x2}{(sound is null ? "" : ",flac")}\"";
 
@@ -114,7 +116,7 @@ sealed class MtsFile
         }
         if (sps is null || pps is null || !firstSet) throw new InvalidDataException("no H.264 parameter sets");
         (f.sps, f.pps) = (sps, pps);
-        (f.width, f.height) = H264.Size(sps);
+        (f.width, f.height, f.pixelWidth, f.pixelHeight) = H264.Size(sps);
         // The length: the last picture's time, from the end of the file.
         var tailAt = Math.Max(0, f.length - 2 * Chunk) / f.packetSize * f.packetSize;
         var tail = await source.Read(tailAt, (int)(f.length - tailAt));
@@ -125,7 +127,7 @@ sealed class MtsFile
         f.end = tailUnits.Where(u => u.Pid == f.videoPid && u.Pts >= 0).Select(u => MpegTs.Since(u.Pts, f.origin)).DefaultIfEmpty(0).Max()
             + MpegTs.Ticks / 25;
         var block = f.lpcm is null ? 1536 : 16;
-        f.header = Fmp4.Header(sps, pps, f.width, f.height, f.sound, block, f.lpcm is null ? 1536 : 4608);
+        f.header = Fmp4.Header(sps, pps, f.width, f.height, f.pixelWidth, f.pixelHeight, f.sound, block, f.lpcm is null ? 1536 : 4608);
         return f;
     }
 
