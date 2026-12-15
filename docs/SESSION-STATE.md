@@ -1,21 +1,23 @@
 # Session state (where the last session stopped)
 
-Read this when the user says "Continue". Saved 2026-12-15 (plan 16 partly built, plan 21 next). Update or delete it when
+Read this when the user says "Continue". Saved 2026-12-15 (plan 21 control line built). Update or delete it when
 the work below moves on.
 
 ## Branches
 
-- main (pushed): plan 20, plans 16 and 21 worked out, plan 16 partly built, the video test tool; `build/plan-16`
-  merged into it (fast-forward). No other branch has work of its own (`build/plan-19c`, `build/plan-20` are behind
-  main).
+- main (pushed, f68dd4c): plan 21's stream server (`build/plan-21`) and the media server listing fix
+  (`build/dlna-names`: `Native.IdOf` skips the re-parse of a URL parsing name; a list pane's head named by the tree
+  while it reads) merged. Foldex got the same listing fix (pushed on `plan01-foundation` and `main`, e1f7113).
+- `build/plan-21` (not pushed): main plus the control line (plan 21 6.4).
 - `CLAUDE.md` has an uncommitted change by the user (compressed wording). Leave it out of commits.
 
 ## Where the conversation stands
 
-- **Plan 21 in progress** on `build/plan-21` (not pushed): the stream server is built and the preview and full screen
-  use it (commit 071d329); the crash is gone in the test copy on the GoPro folder. Next: the control line (3.6, 3.7:
-  preview and full screen; `,` and `.` for back and forward, keys in keys.json), then the measurements again under
-  procdump (plan 21 Status).
+- **Plan 21 in progress** on `build/plan-21`: the control line, frame and 5 s steps, turning, mirroring, brightness
+  and contrast are built in the preview and full screen. Waiting for the user: open questions 1 and 2 (where the
+  video keys are read; M in full screen is the map). Then the measurements again under procdump (plan 21 Status).
+- **Open, asked, not answered**: `\\opslag\homes` missing in the tree under `\\opslag` while the host lists it
+  (ShellListing.List gives it); asked where in the tree the user looks and whether F5 brings it back.
 - **Plan 16, what is left** (its Status): try it in the running app (ribbon Home > Organize > Date taken, the items'
   menu Imostra > Change date taken...), and the writer on copies of real files (a camera JPEG, the GoPro MP4, an MRW
   from D:\prive\_TestImg\stacktest). GoPro companions wait for plan 12 to know `.THM` and `.LRV`.

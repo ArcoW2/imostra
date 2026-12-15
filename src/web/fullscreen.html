@@ -42,6 +42,9 @@
     #info.shadow { text-shadow: 0 0 3px #000, 0 0 6px #000, 1px 1px 2px #000; }
     #info.across { left: 0; right: var(--panel-w, 0px); flex-flow: row wrap; row-gap: 2px; }
     #info.top { top: 0; } #info.bottom { bottom: 0; }
+    /* A video's control line (videoline.js) at the bottom: the information at the bottom above it. */
+    body:has(#stage .vl-line) #info.bottom { bottom: 32px; }
+    body:has(#stage .vl-line) #info.down.end { bottom: 32px; }
     #info.across.start { justify-content: flex-start; } #info.across.center { justify-content: center; } #info.across.end { justify-content: flex-end; }
     #info.across .field + .field { border-left: 1px solid currentColor; }
     #info.across .field { padding: 0 12px; } #info.across .field:first-child { padding-left: 0; }
@@ -73,6 +76,7 @@
   </style>
   <!-- The map (docs/plans/executed/09-PLAN-map.md): Leaflet and its cluster add-on, Imostra's own copies (web/vendor/leaflet). -->
   <link rel="stylesheet" href="infopanel.css">
+  <link rel="stylesheet" href="videoline.css">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
   <script src="vendor/leaflet/leaflet.js" defer></script>
@@ -80,6 +84,7 @@
   <script src="fullscreenzoom.js" defer></script>
   <script src="fullscreenmap.js" defer></script>
   <script src="infopanel.js" defer></script>
+  <script src="videoline.js" defer></script>
   <script src="fullscreen.js" defer></script>
 </head>
 <body>

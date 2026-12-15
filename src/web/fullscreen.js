@@ -43,10 +43,13 @@ function note(text, keep = false) {
 
 // ---------- The picture on the screen ----------
 
-// A video: in its box, as before; it does not zoom.
+// A video: in its box, as before; it does not zoom. Turned a quarter by its control line (videoline.js), fitted on its
+// turned size: the element as large as the turned box the other way round, turned about its middle.
 function placeVideo(el, w, h) {
-  const box = fitBox(w, h, sw(), sh(), mode, devicePixelRatio);
-  Object.assign(el.style, { width: `${box.w}px`, height: `${box.h}px`, left: `${(sw() - box.w) / 2}px`, top: `${(sh() - box.h) / 2}px` });
+  const turned = shown?.line?.turned();
+  const box = turned ? fitBox(h, w, sw(), sh(), mode, devicePixelRatio) : fitBox(w, h, sw(), sh(), mode, devicePixelRatio);
+  const ew = turned ? box.h : box.w, eh = turned ? box.w : box.h;
+  Object.assign(el.style, { width: `${ew}px`, height: `${eh}px`, left: `${(sw() - ew) / 2}px`, top: `${(sh() - eh) / 2}px` });
 }
 
 // The picture drawn as its view says: laid out at its own size, scaled by a transform (3.1).
@@ -200,10 +203,10 @@ function show(i) {
   if (note.kept) { note.kept = false; $('note').classList.remove('on'); }
   $('paused').style.display = 'none';
   $('zoom').classList.remove('on');
+  shown?.line?.dispose();   // the control line of the video shown before
   if (item.kind === 'video') {
     const v = document.createElement('video');
     v.autoplay = true;
-    v.controls = true;
     v.poster = item.thumb;
     v.crossOrigin = 'anonymous';   // the stream server's link; a frame may be drawn (docs/plans/21-PLAN-video-streaming.md 3.4)
     v.src = item.url;
@@ -212,6 +215,8 @@ function show(i) {
     shown = { item, el: v, width: 16, height: 9 };
     placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
+    // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
+    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900) });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();
@@ -294,6 +299,7 @@ function close() {
   document.body.classList.remove('map-mode');
   hoverHide?.();
   stage.querySelector('video')?.pause();
+  shown?.line?.dispose();
   stage.replaceChildren();
   shown = null;
   ahead.clear();
@@ -490,7 +496,7 @@ addEventListener('pointerup', e => {
   if (v) setView(v, true);
 });
 addEventListener('contextmenu', e => { if (!e.target.closest?.('#panel input, #panel textarea')) e.preventDefault(); });   // full screen has no menu
-addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel')) closeAsked(); });
+addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel, .vl-line, .vl-pop')) closeAsked(); });
 addEventListener('resize', () => {
   if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, true);

@@ -1,0 +1,37 @@
+/* The control line of a video (videoline.js; docs/plans/21-PLAN-video-streaming.md 3.6): over the video's bottom, in
+   the colours of the frame's bars (app.css: --bg-bar, --fg, --border, --accent), so a theme colours it; full screen
+   has no theme and gets the dark one's. */
+.vl-line { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 2px;
+  padding: 3px 6px; box-sizing: border-box; overflow: hidden; white-space: nowrap;
+  background: color-mix(in srgb, var(--bg-bar, #2b2d31) 88%, transparent); color: var(--fg, #d7dae0);
+  border-top: 1px solid var(--border, #3a3d44); font: 12px "Segoe UI", system-ui, sans-serif;
+  opacity: 0; transition: opacity .2s; pointer-events: none; }
+.vl-line.on { opacity: 1; pointer-events: auto; }
+.vl-button { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px;
+  padding: 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: default; }
+.vl-button:hover { background: var(--hover, rgba(255, 255, 255, .07)); border-color: var(--border, #3a3d44); }
+.vl-button.on { color: var(--accent, #58a6ff); }
+.vl-button.vl-small { min-width: 16px; padding: 0; }
+.vl-speed { min-width: 36px; }
+.vl-slider { margin: 0 4px; accent-color: var(--accent, #58a6ff); }
+.vl-position { flex: 1; min-width: 60px; }
+.vl-time { flex: none; padding: 0 4px; color: var(--fg-dim, #8b929c); font-variant-numeric: tabular-nums; }
+.vl-more { display: none; }
+.vl-line.no-time .vl-time { display: none; }
+.vl-line.narrow .vl-extra { display: none; }
+.vl-line.narrow .vl-more { display: inline-flex; }
+
+/* Its menus: as the frame's (app.css .menu), inside the video's box above the line. */
+.menu.vl-pop, .vl-pop { position: absolute; z-index: 6; min-width: 0; padding: 3px 0; box-sizing: border-box;
+  background: var(--bg, #1e1f22); color: var(--fg, #d7dae0); border: 1px solid var(--border, #3a3d44);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3); font: 12px "Segoe UI", system-ui, sans-serif; }
+.vl-item { padding: 3px 14px 3px 24px; position: relative; white-space: nowrap; }
+.vl-item:hover { background: var(--hover, rgba(255, 255, 255, .07)); }
+.vl-item.on::before { content: ''; position: absolute; left: 9px; top: 50%; width: 4px; height: 8px; margin-top: -6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.vl-row { display: flex; align-items: center; gap: 6px; padding: 3px 10px; }
+.vl-label { width: 64px; }
+.vl-row .vl-slider { width: 140px; }
+
+/* The preview's box of a video (previewpane.js own): the line and a turned video lie in it. */
+.pv-content.pv-video { position: relative; }

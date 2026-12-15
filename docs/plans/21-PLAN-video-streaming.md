@@ -5,6 +5,8 @@ Status: partly executed; see Status.
 - 2026-12-13: draft.
 - 2026-12-15: partly executed: the video test tool.
 - 2026-12-15: partly executed: the stream server; the preview and full screen get their videos from it.
+- 2026-12-15: partly executed: the control line in the preview and full screen, frame and 5 s steps, turning,
+  mirroring, brightness and contrast.
 
 Builds on the own preview (`src/Frame/Shell/OwnPreview.cs`, `src/web/frame/previewpane.js`, from Foldex
 `src/Shell/OwnPreview.cs` and `src/web/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -49,16 +51,16 @@ never changed.
 | Full screen's links | full screen's video from the server | 3.4; 6.2 |
 | Old path removed | videos and sounds refused by `OwnPreview.Serve`; `MediaServer.Ranged` gone | 3.4; 6.2 |
 | Server tests and crash retest | unit tests of the server; the GoPro folder previewed in the test copy | 3.8; 6.3 |
+| Control line | the bottom line for a video, one component for the preview and full screen (`src/web/videoline.js`) | 3.6; 6.4 |
+| Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | 3.6; 6.4 |
+| Control line in full screen | the line in full screen, the cursor keys left to full screen | 3.6; 6.4 |
+| Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | 3.7; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Control line | the bottom line for a video, one component for the preview and full screen | -- | 3.6 |
-| Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | Control line | 3.6 |
-| Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | Control line | 3.6 |
-| Control line in full screen | the line in full screen, the cursor keys left to full screen | Control line | 3.6 |
-| Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | Control line | 3.7 |
+| Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | open questions 1, 2 | 3.6 |
 | Measurements again | 3.1's measurements on the built Imostra, a cold share, a share pulled during playing; the crash retest under procdump with Info, grouping and the child pane open | -- | 3.8; 6.3 |
 
 ## 3. Details
@@ -197,7 +199,14 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 
 ## 4. Open questions
 
-None.
+1. Where the video keys are read. `keys.json` is the main window's key set (`keys.js`): neither the preview's page
+   (`preview.html` loads no `keys.js`) nor full screen (`fullscreen.js` has its keys written in) reads it. And a plain
+   `,`, `.` or M in `keys.json` would run in the panes as well, where a typed key goes to the first item starting
+   with it (`search.js`). Either the keys stay fixed in the preview's page and full screen (as full screen's other
+   keys), or `keys.json` gets them as actions that only the preview's page and full screen read (sent to them by the
+   host), never the panes.
+2. M in full screen. It opens the map now (or goes back to it, `fullscreen.js` `mapBack`), on a video too. Mute needs
+   another key there, or M mutes on a video and the map keeps Ctrl+M only.
 
 ## 6. As built
 
@@ -231,4 +240,44 @@ None.
   throughout; the preview closed and reopened. One played for 3 s and was sought four times (50-183 ms to the new
   frame); drawing its frame into a canvas was allowed. Full screen on the same files: plays, a seek 103 ms. The
   process stayed up throughout. Not yet done: under procdump with Info, grouping and the child pane open, as in 1.
+
+### 6.4 The control line
+
+- `src/web/videoline.js` and `videoline.css`: `videoLine(video, host, { layout })` puts the line in `host`, over the
+  video's bottom. The preview (`previewpane.js` `media`, frame change marked `// Imostra:`; `preview.html` loads both
+  files) and full screen (`fullscreen.js` `show`) use it; the browser's controls are off for a video. A sound, and a
+  video whose picture cannot be played (the still with its sound), keep the browser's controls.
+- The menus (speed; brightness and contrast; volume; More) are the line's own elements, not `menu.js` menus: those
+  cannot hold sliders, and a docked pane's menus are drawn by the window's page. In the preview each registers with
+  `menu.js` (in `openMenus`, as its opener), so the frame's rules hold: its button closes it, a press elsewhere, Esc,
+  another menu or the window closes it, and it closes the other pages' menus when it opens. Full screen has no
+  `menu.js`: the line closes its menu on a press outside and on Esc itself.
+- Sound: a mute button, the volume slider in the menu of the small arrow beside it.
+- Narrow: the time goes when the line overflows, then speed, turn, mirror, brightness and contrast move into More.
+- The line shows while the mouse moves over the video and for 2 s after [chosen, not measured]; always while paused
+  or a menu is open. Its buttons take no focus, so Space and the cursor keys stay with the page.
+- Frame steps: one frame's length is learned from two frames shown in turn while playing
+  (`requestVideoFrameCallback`; not across a seek, at most 0.2 s); not known yet, two frames are played without sound
+  and the position put back. Frames are taken to lie one length apart from 0 (a constant frame rate); a step seeks
+  to the middle of the next or previous frame. The media store holds no frame rate (checked: no frame rate is read
+  anywhere in `src`).
+- Turned a quarter, the preview fits the video on its turned size in its box; full screen's `placeVideo` fits it in
+  its size mode on the turned size.
+- Full screen: its information at the bottom moves up above the line (`fullscreen.html`); a double click on the line
+  does not close full screen.
+- Keys: none added yet (open questions 1, 2). Space plays and pauses as before (in a pane, and in full screen).
+
+Tested through CDP in the test copy on the GoPro folder (50 frames a second, as learned):
+- Preview, paused: three steps forward, three back: each step showed another frame (mean pixel difference to the one
+  before 2-3 of 255), the steps back showed the same frames as on the way forward (difference 0) except the last,
+  2.08 [not yet checked why]. Playing: three quick presses forward went 15.5 s on, two back 10 s back.
+- Preview: More (the line in a pane 280 px wide is narrow), its button closing it again; turn right, the 280 x 778 box
+  giving a 778 x 280 element turned; speed 2x; mute on and off; volume; the volume menu closed by a press elsewhere
+  and by Esc, the preview staying open.
+- Full screen: turn left, mirror, brightness 150 and contrast 120 (the CSS on the video), the menu closed by its
+  button; speed menu (1x checked) closed by Esc, full screen staying open; Space paused and played; two presses
+  forward while playing went 10.5 s on; Left went to the previous item, its video turned and adjusted as none; the
+  information band's bottom at the line's top.
+- Not done: the floating preview; the line in the light theme; a real mouse (the events were sent by script).
+- Full suite on 2026-12-15 after this part: 473 passed.
 
