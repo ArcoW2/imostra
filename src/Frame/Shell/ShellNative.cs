@@ -321,7 +321,10 @@ static class Native
         // (docs/plans/executed/07-PLAN-preload.md 3.8). Foldex has the same.
         if (name.Length == 3 && char.IsAsciiLetter(name[0]) && name[1] == ':' && name[2] == '\\') return name;
         SHGetIDListFromObject(item, out var pidl);
-        if (SHParseDisplayName(name, IntPtr.Zero, out var parsed, 0, out _) >= 0)
+        // Imostra: a parsing name that is a URL (a media server's item, "dlna-playsingle://uuid:...") gets a token at
+        // once: parsing it again asked the server each time (640-730 ms an item) and never led back to the item.
+        // Foldex has the same.
+        if (!name.Contains("://", StringComparison.Ordinal) && SHParseDisplayName(name, IntPtr.Zero, out var parsed, 0, out _) >= 0)
         {
             var same = ILIsEqual(pidl, parsed);
             CoTaskMemFree(parsed);

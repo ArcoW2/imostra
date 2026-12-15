@@ -899,7 +899,7 @@ class TreeView {
     this.clear();
     this.top = [];
     this.flatten();
-    headTitle(this.el, location ?? '', location);
+    headTitle(this.el, location ? nameOf(location) : '', location);   // Imostra: a place's name, as the tree has it, until read
     if (activePane === this.id) showLocation(this.locationText());
     if (!location) return Promise.resolve();
     return new Promise(done => {
@@ -1706,7 +1706,9 @@ class ListView {
     this.body.scrollTop = 0;
     this.gitAsked = false;
     this.chooseColumns();
-    headTitle(this.el, location ?? '', location);
+    // Imostra: a place not on disk is named as the tree or another pane has it while it is read, not by its parsing
+    // name ("::{20D04FE0-...}\uuid:...\32\32$12099"). Foldex has the same.
+    headTitle(this.el, location ? nameOf(location) : '', location);
     if (activePane === this.id) showLocation(location ?? '');
     this.render();
     tellWatched();
