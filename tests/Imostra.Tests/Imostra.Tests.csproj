@@ -23,6 +23,8 @@
     <ProjectReference Include="..\..\src\Imostra.csproj" />
     <!-- The duplicate engine's truth table (docs/plans/20-PLAN-duplicate-engine.md 3.12). -->
     <None Include="dupeset\truth.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <!-- AC-3 frames and Windows' decoding of them (tools/ac3-reference/README.md). -->
+    <None Include="ac3\*.ac3;ac3\*.pcm" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- As in Imostra.csproj: the WebView2 package also references its WPF control, which is not used. -->

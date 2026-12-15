@@ -1,0 +1,3 @@
+# AC-3 frames and raw PCM: bytes, never line ends.
+*.ac3 binary
+*.pcm binary
