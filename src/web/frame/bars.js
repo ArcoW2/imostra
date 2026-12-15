@@ -262,6 +262,9 @@ function shownLocation(id) {
 function typedLocation(text) {
   if (text === shownLocation(barLocation)) return barLocation;
   const known = Object.entries(ShellNames()).find(([, name]) => name.toLowerCase() === text.toLowerCase());
+  // Imostra: a path typed with forward slashes ("//opslag/homes", "D:/foto") as Windows writes it: the panes and the
+  // tree know a place by that (the tree found no way to "//opslag/homes", the list did).
+  if (!known && /^(\/\/|\\\\|[A-Za-z]:[\\/])/.test(text)) return text.replace(/\//g, '\\');
   return known ? known[0] : text;
 }
 
