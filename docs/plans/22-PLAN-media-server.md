@@ -26,7 +26,8 @@ ContentDirectory Browse) what each item is and where it serves it; the server is
 setting names servers the search does not find. Pictures, videos and music then show, preview and play from that
 address, passed on by Imostra's own stream server (a page may not load http from another machine); the server serves
 ranges, so a video or song can be wound. Music, of a media server and on disk, plays in the preview and full screen
-with the control line, without the picture parts.
+with the control line, without the picture parts. An `.mts` video, which WebView2 cannot play, is made into an MP4
+by Windows itself (Media Foundation) the first time it is played, and kept for the session.
 
 ## Status
 
@@ -48,6 +49,7 @@ with the control line, without the picture parts.
 |---|---|---|---|
 | Actions kept off | Rotate, move, delete, date taken, convert not offered for a media server's items | -- | 3.4 |
 | Video thumbnails | A server video's thumbnail | -- | 3.3 |
+| MTS played | An `.mts`/`.m2ts` video, of a server or on disk, made into an MP4 by Windows and played | Open question 1 | 3.6 |
 
 ## 3. Details
 
@@ -99,8 +101,7 @@ with the control line, without the picture parts.
   https, and Chromium does not load http from another machine in them (mixed content; localhost is allowed).
 - The preview takes an id `pidl:n` (what the shell gives a media server's item) to the host, which knows its address;
   the preview's title is the item's title from the server.
-- What a page cannot play stays unplayable: Opslag's home videos are MPEG-TS (`.mts`, `video/mpeg`), which WebView2
-  does not play.
+- Opslag's home videos are MPEG-TS (`.mts`, `video/mpeg`), which WebView2 does not play; 3.6 makes them playable.
 - What does not work as for a local file: rotating, moving, deleting, date taken, convert. Those actions should not
   be offered for a media server's items; not built (Not yet built, Actions kept off).
 
@@ -115,7 +116,27 @@ with the control line, without the picture parts.
   play, back and forward 5 s (also while paused: music has no frames), position, time, speed, sound. Turning,
   mirroring and the picture menu are left out; the line stays shown.
 
-### 3.6 Tests
+### 3.6 MTS played
+
+- What is in them: Opslag's `.mts` (AVCHD, 192-byte packets) holds H.264 video (stream type 0x1b), AC-3 sound (0x81)
+  and PGS subtitles (0x90); read from the program table of `2026.MTS`. WebView2 plays H.264 in MP4, but neither
+  MPEG-TS nor AC-3.
+- Windows has what it takes, from Microsoft, no download: on this PC Media Foundation lists a Dolby Digital Plus
+  decoder (AC-3 too), an AAC encoder, an H.264 decoder and an MPEG-TS to MP4 remux. Windows N editions lack them
+  without the Media Feature Pack; there the video stays unplayable, as now.
+- Checked with Windows' `MediaTranscoder` (a script, profile MP4 1080p, hardware on): `2026.MTS` (4 s, 9412608 bytes)
+  in 320 ms; `2023.MTS` (61 s, 131727360 bytes) fetched in 1311 ms and made in 2478 ms. The result has H.264 video
+  and AAC sound.
+- So: the first time an `.mts` or `.m2ts` is played (preview or full screen), the host fetches it (a server's item)
+  and has Windows make an MP4 of it, off the window thread; the page shows that it is being made, then plays the MP4
+  through the stream server. The MP4 is kept in a folder under the temporary folder for the rest of the session, so a
+  second play starts at once; the folder is emptied when Imostra closes. The same for an `.mts` on disk.
+- Converting while playing (MP4 in pieces) would start at once, but winding past what is made is hard; with the
+  times above, a home clip waits a few seconds at most. A long `.mts` waits longer: `[not yet checked]`.
+- Not chosen: CSVideoPlayer (MicronCode) and the like: a native video window, not a page element, so the control line
+  does not work on it; FFmpeg DLLs to ship; a paid license for commercial use.
+
+### 3.7 Tests
 
 - Unit: an item's and a container's address read; a folder's shell path to its container; a Browse answer read into
   addresses, kinds and music details (containers and other types left out); a device description read; the kind from
@@ -123,10 +144,15 @@ with the control line, without the picture parts.
 - In the test copy via CDP: Photo > a folder shows its pictures with thumbnails; preview and full screen show one;
   Music > a song plays in the preview and winds.
 - In the test copy: a local folder with `.wav` files shows them; one plays in the preview and full screen.
+- In the test copy: an `.mts` of Opslag plays in the preview and full screen, with sound, and winds; a second play
+  starts without making it again; an `.mts` on disk plays too.
 
 ## 4. Open questions
 
-None.
+1. How Imostra calls Windows for the MP4 (3.6). (a) Windows' `MediaTranscoder`, as tested: the project's target
+   framework becomes `net10.0-windows10.0.19041.0`, which adds the Windows API projection (a NuGet download; its size
+   in the output `[not yet checked]`). (b) Media Foundation directly through COM: no project change, more code, and
+   the video can be copied instead of encoded again (lighter); not yet tried.
 
 ## 6. As built
 
