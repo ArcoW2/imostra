@@ -1,8 +1,10 @@
 # Plan 16: Changing the date taken of one or more pictures and videos
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-11-30: draft.
+- 2026-12-15: partly executed: the in-place writer, the host's writing, the dialog, the ribbon button and menu item,
+  saved changes, the unit tests; not yet tried in the running app.
 
 Builds on plan 15 (the Rename dialog's date shift and base, `shiftDate` in `src/web/frame/renamer.js`; 3.10 there),
 plan 11 (writing a picture's information through Windows' property store, `src/Media/InfoEdit.cs`, the files' dates
@@ -35,23 +37,24 @@ what it had when it last closed.
 
 | Part | What | Reference |
 |---|---|---|
+| Fixed date and time | `date:` and `time:` in `shiftDate` (`renamer.js`), so the Rename dialog's token has them too | 3.2; 6.1 |
+| In-place writer | EXIF dates in JPEG, TIFF, TIFF-based RAWs and MRW; XMP dates in their form; MP4/MOV header times; all in place (`DateWriter.cs`) | 3.7; 6.1 |
+| Writing | per file the date taken, the other dates, the files' dates by the checkmarks, off the window's thread (`DateChange.cs`, op `datesChange`) | 3.3; 6.1 |
+| RAW and sidecars | a RAW's date taken in its sidecar as `exif:DateTimeOriginal`, `xmp:CreateDate` and `photoshop:DateCreated` in step (`Sidecar.cs`) | 3.4; 6.1 |
+| Into the originals | the dialog's checkmark: the RAW's EXIF date taken written in place | 3.4; 6.1 |
+| After | each file read again by the media store, every window told (`mediaChanged`) | 3.5 |
+| The dialog | kind, part, values, Take from's menu, How To and By, the checkmarks, the sortable list, Change (`datechangedialog.js`) | 3.1; 6.1 |
+| Where offered | Home > Organize beside Rename (`ribbon.json`), the items' menu (`datechange.js`) | 3.1 |
+| Saved changes | Predefined, Save, Delete; the last settings kept (settings `dateChangeLast`, `dateChangePresets`, `dateChangeSize`) | 3.1; 6.1 |
+| Unit tests | `DateWriterTests`, `DateChangeTests`, `RenamerTests.AFixedDateOrTime` | 3.6; 6.2 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Where offered | context menu of pictures and videos, the ribbon's group for items beside Rename | -- | 3.1 |
-| The dialog | kind, part, fixed value or base with new value or shift, from a file or the oldest file; the checkmarks; the list Name, Old, New; Change and Cancel | -- | 3.1 |
-| Fixed date and time | `date:` and `time:` in `shiftDate`, so the Rename dialog's token has them too | -- | 3.2 |
-| In-place writer | EXIF dates in JPEG, TIFF and TIFF-based RAWs; XMP dates of the same length; MP4/MOV header times; all in place (`DateWriter.cs`) | -- | 3.7 |
-| Other dates in the file | the file's other dates moved with the date taken, by a checkmark; the GPS date and time never | In-place writer | 3.3 |
-| Saved changes | Predefined and Save as the Rename dialog's; the last settings kept and used at the next open | The dialog | 3.1 |
-| Writing | the new date taken per picture and video, off the window's thread; the files' dates by the checkmarks; errors shown | -- | 3.3 |
+| Tried in the app | the dialog opened from the ribbon and the menu, docked and paged panes, a change written and seen in the panes | -- | 3.6 |
+| Real files | the writer on copies of real files: a camera JPEG, the GoPro MP4, a RAW (MRW, NEF), read back by Windows and another program | -- | 3.6 |
 | GoPro companions | a video's `.THM` and `.LRV` moved with it when grouped with it | `.THM` and `.LRV` as a shot's files (plan 12) | 3.3 |
-| RAW and sidecars | a RAW's date taken in its .xmp sidecar (RAW changes setting); a sidecar's own date kept in step | -- | 3.4 |
-| Into the originals | the dialog's checkmark: this change into the RAWs themselves, not their sidecars | In-place writer | 3.1; 3.4 |
-| After | the media store, the columns, bursts and stacks see the new date | Writing | 3.5 |
-| Tests | unit, and the test copy | the parts above | 3.6 |
 
 ## 3. Details
 
@@ -225,3 +228,32 @@ time is its `System.Media.DateEncoded`) is not moved twice.
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 What differs from the plan
+
+- The last settings and the saved changes are settings (`dateChangeLast`, `dateChangePresets`, `dateChangeSize` in
+  `settings.json`), as Convert keeps its own (plan 19), not a file `datechanges.json`. Saved changes can be deleted too.
+- Shift To becomes one part, `second:<n>`: the base's new value minus the base, on the clock; shiftDate moves each
+  file by it as the clock reads. The shift is shown read out (`+1 day 2 h 13 min 5 s`).
+- The other dates are moved by each file's own change (its new date taken minus its old one), for a fixed value too,
+  not set to the new date taken: a last-edit date stays that far from the shot.
+- A file with no date taken gets one only from a fixed date and time (both parts); else it is left and its row says why.
+- The in-place writer also reads a Minolta MRW (its TIFF block), and the XMP packet inside a TIFF (tag 700).
+- Measured on copies on 2026-12-14 (before building): Windows writes `System.Media.DateEncoded` into the 3 GB GoPro MP4
+  in 81 ms, the file's size unchanged, read back; it holds UTC (11:00:41Z shown as 12:00 local, as the file's own
+  times). A JPEG's `System.Photo.DateTaken` written in 87 ms; Windows rewrites its metadata block (672522 to 667216
+  bytes). Windows shows no other EXIF, XMP or MP4 date of either file.
+
+### 6.2 Tests
+
+- `DateWriterTests` (13): a TIFF in both byte orders (the GPS IFD's date unchanged), a JPEG's EXIF and XMP dates in
+  their forms (UTC by the instant, the rest by the clock), an MP4's version 0 and 1 boxes (an unset time stays 0), a
+  file it does not know left alone, a value not moved twice, the sidecar's date taken, a RAW written in itself, a RAW
+  with the setting on a sidecar, the checkmarks' file dates.
+- `DateChangeTests` (4, Jint): the settings as a shift's parts, the shift read out, each file's new date (a time
+  shift over midnight moving the date, a file without a date), the list sorted both ways with dateless files last.
+- `RenamerTests.AFixedDateOrTime`: `date:`, `time:`, both, a shift after them, ones not understood.
+- Full run on 2026-12-15: 454 of 455 passed; `BurstTests.TheBurstsOfAFolderFromItsFiles` failed in the parallel run
+  and passed alone (13 of 13 BurstTests).

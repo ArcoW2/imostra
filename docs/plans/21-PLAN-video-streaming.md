@@ -1,8 +1,9 @@
 # Plan 21: Videos stream from a local server, and the preview gets one line of video controls
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-12-13: draft.
+- 2026-12-15: partly executed: the video test tool.
 
 Builds on the own preview (`src/Frame/Shell/OwnPreview.cs`, `src/web/frame/previewpane.js`, from Foldex
 `src/Shell/OwnPreview.cs` and `src/web/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -41,6 +42,7 @@ never changed.
 
 | Part | What | Reference |
 |---|---|---|
+| Video test tool | the measuring app of 3.1 in `tools/video-test` (`run.ps1 -Local <file> -Network <file> -Out <folder>`) | 3.1; 3.8 |
 
 ### Not yet built
 
@@ -55,7 +57,6 @@ never changed.
 | Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | Control line | 3.6 |
 | Control line in full screen | the line in full screen, the cursor keys left to full screen | Control line | 3.6 |
 | Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | Control line | 3.7 |
-| Video test tool | the measuring app of 3.1 moved into `tools/video-test` | -- | 3.8 |
 | Tests | unit tests of the server, the crash retest, the measurements again | Stream server; Preview's links | 3.8 |
 
 ## 3. Details
