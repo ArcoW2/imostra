@@ -249,6 +249,7 @@ None.
   another menu or the window closes it, and it closes the other pages' menus when it opens. Full screen has no
   `menu.js`: the line closes its menu on a press outside and on Esc itself.
 - Sound: a mute button, the volume slider in the menu of the small arrow beside it.
+- Brightness and contrast: a double click on a slider or its name sets that one back to normal (100), the other kept.
 - Narrow: the time goes when the line overflows, then speed, turn, mirror, brightness and contrast move into More.
 - The line shows while the mouse moves over the video and for 2 s after [chosen, not measured]; always while paused
   or a menu is open. Its buttons take no focus, so Space and the cursor keys stay with the page.

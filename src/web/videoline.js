@@ -261,7 +261,12 @@ function videoLine(video, host, { layout, id } = {}) {
     const bright = slider(20, 300, 1, look.brightness, x => { look.brightness = x; applyLook(); });
     const contrast = slider(20, 300, 1, look.contrast, x => { look.contrast = x; applyLook(); });
     const reset = item('Back to normal', false, () => { look.brightness = look.contrast = 100; applyLook(); });
-    box.append(labelled('Brightness', bright), labelled('Contrast', contrast), reset);
+    // A double click on a slider (or its name) sets it back to normal, the other kept (as the Settings' sliders).
+    const normal = (row, s, key) => {
+      row.addEventListener('dblclick', e => { e.stopPropagation(); look[key] = 100; s.value = 100; applyLook(); }, opt);
+      return row;
+    };
+    box.append(normal(labelled('Brightness', bright), bright, 'brightness'), normal(labelled('Contrast', contrast), contrast, 'contrast'), reset);
   }
   function volumeMenu(box) {
     box.append(labelled('Volume', slider(0, 1, 0.01, v.volume, x => { v.volume = x; if (x > 0) v.muted = false; })));
