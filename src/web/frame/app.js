@@ -1717,6 +1717,7 @@ class ListView {
     if (activePane === this.id) showLocation(location ?? '');
     this.render();
     tellWatched();
+    this.waiting(false);   // Imostra: no wait animation left from the folder before (watchSlow)
     if (!location) return;
     let first = true;
     list(this.id, location, this.content() === 'folders', part => this.take(part, first && !(first = false)), m => this.done(m, first), false, fresh);
@@ -1727,11 +1728,30 @@ class ListView {
   // note goes when the folder is read (done) or the pane goes elsewhere (load). Not in Foldex.
   watchSlow() {
     this.slowNote(false);
+    this.waiting(false);
     const req = listeners.get(this.id)?.req;
     if (!req) return;
+    this.waitTimer = setTimeout(() => {
+      if (listeners.get(this.id)?.req === req && !this.all.some(x => !x.up)) this.waiting(true);
+    }, ProgressAfter);
     this.slowTimer = setTimeout(() => {
       if (listeners.get(this.id)?.req === req) this.slowNote(true);
     }, SlowFolderAfter);
+  }
+
+  // Imostra: the wait animation (rotating balls) over the pane while it has nothing to show yet, from ProgressAfter
+  // ms on: a network place or a media server that is slow to answer. Gone with the first items, when read, or when
+  // the pane goes elsewhere. Not in Foldex.
+  waiting(on) {
+    clearTimeout(this.waitTimer);
+    this.waitTimer = null;
+    this.el.querySelector(':scope > .pane-wait')?.remove();
+    if (!on) return;
+    const wait = document.createElement('div');
+    wait.className = 'pane-wait';
+    wait.title = 'Waiting for the folder to be read';
+    wait.innerHTML = '<span></span>'.repeat(8);
+    this.el.append(wait);
   }
 
   slowNote(on) {
@@ -2012,6 +2032,7 @@ class ListView {
   }
 
   take(entries, reset) {
+    if (entries.length) this.waiting(false);   // Imostra: something to show (watchSlow)
     if (reset) this.entries = this.all = this.upRows();
     this.all = this.all.concat(entries);
     this.entries = this.entries.concat(entries.filter(this.passes())).sort(this.comparer());
@@ -2049,6 +2070,7 @@ class ListView {
 
   done(m, first) {
     this.slowNote(false);   // Imostra: read (watchSlow)
+    this.waiting(false);   // Imostra: read (watchSlow)
     // Imostra: not readable, or read again while found not there: whether it and the folders above it are there.
     if (isDiskPath(this.location) && (m.error || isUnavailable(this.location))) checkAvailable();
     this.take(m.entries, first);
