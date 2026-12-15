@@ -59,6 +59,8 @@ static partial class MediaServer
         [".bmp"] = "image/bmp", [".ico"] = "image/x-icon", [".svg"] = "image/svg+xml",
         [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".mov"] = "video/mp4", [".webm"] = "video/webm",
         [".ogv"] = "video/ogg", [".mkv"] = "video/webm",
+        // Repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        [".mts"] = "video/mp2t", [".m2ts"] = "video/mp2t",
     };
 
     /// <summary>Answers a request under <see cref="Prefix"/>; false when it is not one.</summary>

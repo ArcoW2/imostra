@@ -213,7 +213,7 @@ function show(i) {
     v.autoplay = true;
     v.poster = item.thumb;
     v.crossOrigin = 'anonymous';   // the stream server's link; a frame may be drawn (docs/plans/21-PLAN-video-streaming.md 3.4)
-    v.src = item.url;
+    playSource(v, item.url);   // an .mts through Media Source (mtsplayer.js)
     v.addEventListener('loadedmetadata', () => { if (shown?.el === v && v.videoWidth) { shown.width = v.videoWidth; shown.height = v.videoHeight; placeVideo(v, v.videoWidth, v.videoHeight); } });
     v.addEventListener('error', () => note(`${name(item)}: cannot be played here`));
     for (const ev of ['play', 'pause']) v.addEventListener(ev, () => { if (shown?.el === v) $('paused').style.display = v.paused ? 'block' : 'none'; });

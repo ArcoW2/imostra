@@ -133,6 +133,13 @@ static class StreamServer
             response.AddHeader("Access-Control-Allow-Origin", origin);
             response.AddHeader("Vary", "Origin");
         }
+        // An .mts or .m2ts repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        if (request.QueryString["mts"] is { } op)
+        {
+            if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
+            await Mts.MtsFile.Serve(file.Path, op, request, response);
+            return;
+        }
         if (file.Path.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
         {
             try { await Pass(request, response, file); }
