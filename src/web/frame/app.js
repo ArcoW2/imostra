@@ -2710,7 +2710,9 @@ class PreviewView {
     this.viewer = null;
     const x = path && itemShown(path, views.get(layout.pane(this.id).source));
     // A folder on disk: its summary (plan 04 3.1); a place that is no folder on disk (This PC): nothing.
-    if (!path || !isDiskPath(path)) {
+    // Imostra: a media server's item (an id `pidl:n`, docs/plans/22-PLAN-media-server.md 3.4): the host knows where the
+    // server serves it.
+    if (!path || !isDiskPath(path) && !x?.server && !/^pidl:/.test(path)) {
       this.path = null;
       post({ op: 'previewClose', pane: this.id });
       this.message(path ? x?.folder ? 'A folder.' : '' : 'Select a file to preview it.');
@@ -2728,6 +2730,11 @@ class PreviewView {
   // Imostra's own preview, when Windows has none for the file (Shell/OwnPreview.cs): drawn by its page.
   // `find`: F3 from a scrap searched for a text (plan 20 3.5): the page opens its find bar on it.
   showOwn(own) {
+    // Imostra: a media server's item, not in this page's lists: its name from the host (plan 22 3.4).
+    if (own?.server && own.name) {
+      frontCutTitle(this.el.querySelector('.title'), own.name);
+      this.channel.retitle(own.name);
+    }
     // Imostra: the file's path with it (a video's turn kept per file, videoline.js).
     this.showing({ what: 'own', own: { ...own, path: this.path }, remoteImages: settings.previewRemoteImages !== false && settings.allowOnline === true /* Imostra: the master switch */, find: this.find ?? null, viewers: this.viewers, viewer: this.viewer });
   }

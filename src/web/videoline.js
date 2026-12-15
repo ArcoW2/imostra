@@ -45,7 +45,9 @@ function videoTime(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-function videoLine(video, host, { layout, id } = {}) {
+// `audio`: music (docs/plans/22-PLAN-media-server.md 3.5): no turning, mirroring or picture menu; back and forward
+// 5 s also while paused (no frames).
+function videoLine(video, host, { layout, id, audio = false } = {}) {
   const v = video;
   const off = new AbortController(), opt = { signal: off.signal };
   const look = { turn: 0, mirror: false, brightness: 100, contrast: 100 };
@@ -72,8 +74,8 @@ function videoLine(video, host, { layout, id } = {}) {
 
   const el = node('div', 'vl-line');
   const play = button('play', 'Play', () => playPause());
-  const back = button('back', 'Back: a frame while paused, 5 s while playing', () => step(-1));
-  const fwd = button('forward', 'Forward: a frame while paused, 5 s while playing', () => step(1));
+  const back = button('back', audio ? `Back ${VideoSkip} s` : 'Back: a frame while paused, 5 s while playing', () => step(-1));
+  const fwd = button('forward', audio ? `Forward ${VideoSkip} s` : 'Forward: a frame while paused, 5 s while playing', () => step(1));
   const pos = slider(0, 0, 'any', 0, t => { aim = null; v.currentTime = t; });
   pos.classList.add('vl-position');
   let dragging = false;
@@ -93,7 +95,7 @@ function videoLine(video, host, { layout, id } = {}) {
   const more = button('more', 'More', b => popup(b, moreMenu), 'vl-more');
   const sound = button('sound', 'Sound off', () => mute());
   const volume = button('down', 'Volume', b => popup(b, volumeMenu), 'vl-small');
-  el.append(play, back, fwd, pos, time, speed, left, right, mirror, picture, more, sound, volume);
+  el.append(play, back, fwd, pos, time, speed, ...(audio ? [] : [left, right, mirror, picture]), more, sound, volume);
   host.append(el);
 
   // ---------- Playing ----------
@@ -107,7 +109,7 @@ function videoLine(video, host, { layout, id } = {}) {
   // presses add up.
   function step(dir) {
     if (!v.duration) return;
-    if (!v.paused) {
+    if (!v.paused || audio) {
       aim = Math.max(0, Math.min(v.duration, (aim ?? v.currentTime) + dir * VideoSkip));
       clearTimeout(aimTimer);
       aimTimer = setTimeout(() => { aim = null; }, VideoAimKept);
@@ -273,8 +275,9 @@ function videoLine(video, host, { layout, id } = {}) {
   }
   // Too narrow: speed, turn, mirror, brightness and contrast as items of More.
   function moreMenu(box) {
-    box.append(item(`Speed: ${v.playbackRate}x`, false, () => setTimeout(() => popup(more, speedMenu))),
-      item('Turn left', look.turn === 270 || look.turn === 180, () => turn(-90)), item('Turn right', look.turn === 90 || look.turn === 180, () => turn(90)),
+    box.append(item(`Speed: ${v.playbackRate}x`, false, () => setTimeout(() => popup(more, speedMenu))));
+    if (audio) return;
+    box.append(item('Turn left', look.turn === 270 || look.turn === 180, () => turn(-90)), item('Turn right', look.turn === 90 || look.turn === 180, () => turn(90)),
       item('Mirror', look.mirror, () => { look.mirror = !look.mirror; applyLook(); }),
       item('Brightness and contrast...', false, () => setTimeout(() => popup(more, pictureMenu))));
   }
@@ -307,16 +310,18 @@ function videoLine(video, host, { layout, id } = {}) {
   sizes.observe(el);
 
   // Shown while the mouse is over the video or the line, and for a moment after; always while paused or a menu is open.
+  // Music: always (nothing else to see).
   let hideTimer = 0;
   function shown() {
     el.classList.add('on');
     clearTimeout(hideTimer);
+    if (audio) return;
     hideTimer = setTimeout(() => {
       if (!v.paused && !v.ended && !pop && !el.matches(':hover')) el.classList.remove('on');
     }, VideoLineKept);
   }
   host.addEventListener('pointermove', shown, opt);
-  host.addEventListener('pointerleave', () => { if (!v.paused && !pop) { clearTimeout(hideTimer); el.classList.remove('on'); } }, opt);
+  host.addEventListener('pointerleave', () => { if (!v.paused && !pop && !audio) { clearTimeout(hideTimer); el.classList.remove('on'); } }, opt);
 
   function dispose() {
     off.abort();

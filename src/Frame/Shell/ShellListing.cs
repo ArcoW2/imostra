@@ -273,6 +273,7 @@ static class ShellListing
         if (hr < 0) Marshal.ThrowExceptionForHR(hr);
         var items = (IEnumShellItems)Marshal.GetObjectForIUnknown(ptr);
         Marshal.Release(ptr);
+        Dictionary<string, Imostra.Media.MediaServers.Item>? served = null;   // Imostra: a media server's items (plan 22)
         while (!cancel.IsCancellationRequested && items.Next(1, out var item, out var fetched) == 0 && fetched == 1)
         {
             item.GetAttributes(Native.SfgaoFolder | Native.SfgaoFileSystem | Native.SfgaoStream | Native.SfgaoHidden | Native.SfgaoLink
@@ -332,6 +333,8 @@ static class ShellListing
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             else if (fsInfo is not null) OwnColumns(entry, fsInfo, folder);
+            // Imostra: a media server's item: what it is and where the server serves it (docs/plans/22-PLAN-media-server.md).
+            else if (!folder && fsInfo is null) Imostra.Media.MediaServers.Describe(location, item, entry, ref served, cancel);
             batcher.Add(entry);
             Marshal.ReleaseComObject(item);
         }

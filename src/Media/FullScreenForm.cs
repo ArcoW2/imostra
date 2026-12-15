@@ -100,6 +100,14 @@ sealed class FullScreenForm : Form
             item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], changed);
             item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
+            // A media server's item: from where the server serves it (docs/plans/22-PLAN-media-server.md 3.4).
+            if (MediaServers.Of(id) is { } media && MediaServers.Link(media) is { } served)
+            {
+                item["url"] = served;
+                item["browser"] = true;
+                item["server"] = true;
+                if (media.Kind == "image") item["thumb"] = served;
+            }
         }
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         // The keys (keys.json merged with the user's): full screen runs a video's (video.*; docs/plans/21-PLAN-video-streaming.md 3.6).

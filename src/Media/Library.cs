@@ -222,6 +222,16 @@ static class Library
     /// making one needs an STA thread.</summary>
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
+        // A media server's picture (docs/plans/22-PLAN-media-server.md 3.3): made from what the server serves, kept in
+        // memory only (no store: it is no file).
+        if (MediaServers.Of(path) is { } served)
+        {
+            var key = MemoryKey(path, served.Size ?? 0, 0, px);
+            if (Thumbs.Get(key) is { } kept) return kept;
+            var thumb = Reading.Decode(() => MediaServers.Thumb(served, px));
+            if (thumb is not null) Thumbs.Put(key, thumb);
+            return thumb;
+        }
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));

@@ -1,0 +1,276 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Xml.Linq;
+using Imostra.Frame;
+
+namespace Imostra.Media;
+
+/// <summary>
+/// A media server's items (docs/plans/22-PLAN-media-server.md 3.1, 3.2): the shell lists them as items with a
+/// `dlna-playsingle://uuid:...&amp;iid=...` address no browser loads. The server itself (UPnP ContentDirectory Browse)
+/// says where it serves each item over HTTP. The server's description address comes from SSDP, or from the setting
+/// mediaServers for a server SSDP does not find. All of it on the listing's thread, never the window's.
+/// </summary>
+static class MediaServers
+{
+    /// <summary>A media server item as the page gets it: what it is and where the server serves it.</summary>
+    public sealed record Item(string Kind, string Ext, string Mime, string? Url, long? Size, string? Album, string? Artist, int? Track, string? Title = null);
+
+    // The SSDP answer awaited this long [chosen, not measured]; a device not found is asked again after NotFoundMs.
+    const int SsdpMs = 2500, NotFoundMs = 60_000;
+    // Browse in pages of this many [chosen, not measured].
+    const int Page = 500;
+
+    static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    // The ContentDirectory control address by device uuid (lower case), null while not found (with when it was asked).
+    static readonly ConcurrentDictionary<string, (string? Control, DateTime Asked)> devices = new();
+    // An item by its listing id (ShellListing's id: a token for a URL-like parsing name).
+    static readonly ConcurrentDictionary<string, Item> items = new();
+
+    /// <summary>The item a listing id stands for; null when it is no media server item seen in a listing.</summary>
+    public static Item? Of(string id) => items.GetValueOrDefault(id);
+
+    /// <summary>The address a page loads an item at: the server's, passed on by the stream server (an https page may not
+    /// load http from another machine); null when there is none.</summary>
+    public static string? Link(Item item) => item.Url is { } url ? StreamServer.Relay(url, item.Mime) : null;
+
+    /// <summary>Whether a shell parsing name is a media server's single item.</summary>
+    public static bool IsItem(string parsing) => parsing.StartsWith("dlna-playsingle://", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The device uuid and object id of a `dlna-playsingle://uuid:X?...&amp;iid=Y` or
+    /// `dlna-playcontainer://uuid:X?...&amp;cid=Y` address; null when it is neither.</summary>
+    internal static (string Device, string Object)? Parse(string address)
+    {
+        var start = address.IndexOf("://", StringComparison.Ordinal);
+        var q = address.IndexOf('?');
+        if (start < 0 || q < start) return null;
+        var device = address[(start + 3)..q];
+        foreach (var part in address[(q + 1)..].Split('&'))
+            if (part.StartsWith("iid=", StringComparison.OrdinalIgnoreCase) || part.StartsWith("cid=", StringComparison.OrdinalIgnoreCase))
+                return (device.ToLowerInvariant(), Uri.UnescapeDataString(part[4..]));
+        return null;
+    }
+
+    /// <summary>The children of a container as the server lists them: by object id, each item's address and kind.
+    /// Empty when the server is not found or does not answer.</summary>
+    public static Dictionary<string, Item> Children(string device, string container, CancellationToken cancel)
+    {
+        var found = new Dictionary<string, Item>(StringComparer.Ordinal);
+        if (Control(device) is not { } control) return found;
+        try
+        {
+            for (var start = 0; !cancel.IsCancellationRequested; start += Page)
+            {
+                var (got, total) = Browse(control, container, "BrowseDirectChildren", start, cancel);
+                foreach (var (id, item) in got) found[id] = item;
+                if (got.Count == 0 || start + Page >= total) break;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException or InvalidOperationException) { }
+        return found;
+    }
+
+    /// <summary>A listing's entry of a media server item given what it is (`mediaKind`, `ext`, `mime`, `size` and the
+    /// music details) and kept by its id, so the preview and full screen find its address. The server is asked once per
+    /// listing (`served`), at its first item. Nothing for an item that is no media server's.</summary>
+    internal static void Describe(string location, Imostra.Frame.Shell.IShellItem shellItem, JsonObject entry,
+        ref Dictionary<string, Item>? served, CancellationToken cancel)
+    {
+        string parsing;
+        try { parsing = Imostra.Frame.Shell.Native.DisplayName(shellItem, Imostra.Frame.Shell.Sigdn.DesktopAbsoluteParsing); }
+        catch (System.Runtime.InteropServices.COMException) { return; }
+        if (!IsItem(parsing) || Parse(parsing) is not { } at) return;
+        entry["server"] = true;
+        served ??= ContainerOf(location) is { } c && c.Device == at.Device ? Children(c.Device, c.Object, cancel) : [];
+        if (!served.TryGetValue(at.Object, out var item)) return;
+        entry["mediaKind"] = item.Kind;
+        entry["ext"] = item.Ext;
+        entry["mime"] = item.Mime;
+        if (item.Size is { } size) entry["size"] = size;
+        if (item.Album is not null) entry["album"] = item.Album;
+        if (item.Artist is not null) entry["artist"] = item.Artist;
+        if (item.Track is not null) entry["track"] = item.Track;
+        items[entry["id"]!.GetValue<string>()] = item;
+    }
+
+    /// <summary>A picture of the server made small (`px` its longer side), turned upright by its EXIF orientation; null for
+    /// what is no picture or cannot be read. Reads over the network: off the window's thread.</summary>
+    internal static MediaStore.Thumb? Thumb(Item item, int px)
+    {
+        if (item.Kind != "image" || item.Url is null) return null;
+        try
+        {
+            using var stream = new MemoryStream(http.GetByteArrayAsync(item.Url).GetAwaiter().GetResult());
+            using var source = System.Drawing.Image.FromStream(stream, false, false);
+            const int OrientationTag = 0x0112;
+            if (source.PropertyIdList.Contains(OrientationTag) && source.GetPropertyItem(OrientationTag)?.Value is { Length: > 0 } o)
+                source.RotateFlip(o[0] switch
+                {
+                    2 => System.Drawing.RotateFlipType.RotateNoneFlipX, 3 => System.Drawing.RotateFlipType.Rotate180FlipNone,
+                    4 => System.Drawing.RotateFlipType.Rotate180FlipX, 5 => System.Drawing.RotateFlipType.Rotate90FlipX,
+                    6 => System.Drawing.RotateFlipType.Rotate90FlipNone, 7 => System.Drawing.RotateFlipType.Rotate270FlipX,
+                    8 => System.Drawing.RotateFlipType.Rotate270FlipNone, _ => System.Drawing.RotateFlipType.RotateNoneFlipNone,
+                });
+            var scale = Math.Min(1.0, (double)px / Math.Max(source.Width, source.Height));
+            var (w, h) = (Math.Max(1, (int)Math.Round(source.Width * scale)), Math.Max(1, (int)Math.Round(source.Height * scale)));
+            using var bitmap = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = System.Drawing.Graphics.FromImage(bitmap))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(source, 0, 0, w, h);
+            }
+            var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+            return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", w, h, data);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException)
+        { return null; }
+    }
+
+    /// <summary>The device uuid and container id of a media server folder's shell path
+    /// (`::{This PC}\uuid:X\32\32$11976`: uuid:X and 32$11976; the device itself: container 0); null for others.</summary>
+    internal static (string Device, string Object)? ContainerOf(string location)
+    {
+        var parts = location.Split('\\');
+        var at = Array.FindIndex(parts, p => p.StartsWith("uuid:", StringComparison.OrdinalIgnoreCase));
+        if (at < 0) return null;
+        return (parts[at].ToLowerInvariant(), at == parts.Length - 1 ? "0" : parts[^1]);
+    }
+
+    /// <summary>The kind the page uses ("image", "video", "audio") of a MIME type or extension; null for others.</summary>
+    internal static string? KindOf(string? mime, string? ext)
+    {
+        if (mime?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true) return "image";
+        if (mime?.StartsWith("video/", StringComparison.OrdinalIgnoreCase) == true) return "video";
+        if (mime?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) == true) return "audio";
+        if (string.IsNullOrEmpty(ext)) return null;
+        var k = Imostra.Frame.Shell.OwnPreview.KindOf("x" + ext);
+        return k is "image" or "video" or "audio" ? k : null;
+    }
+
+    // One Browse request: the items of the answer (containers left out) and the total the server has.
+    static (List<(string Id, Item Item)> Items, int Total) Browse(string control, string id, string flag, int start, CancellationToken cancel)
+    {
+        var body = $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>
+            <u:Browse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><ObjectID>{System.Security.SecurityElement.Escape(id)}</ObjectID>
+            <BrowseFlag>{flag}</BrowseFlag><Filter>*</Filter><StartingIndex>{start}</StartingIndex><RequestedCount>{Page}</RequestedCount>
+            <SortCriteria></SortCriteria></u:Browse></s:Body></s:Envelope>
+            """;
+        using var request = new HttpRequestMessage(HttpMethod.Post, control) { Content = new StringContent(body, Encoding.UTF8, "text/xml") };
+        request.Headers.Add("SOAPACTION", "\"urn:schemas-upnp-org:service:ContentDirectory:1#Browse\"");
+        using var response = http.Send(request, cancel);
+        using var reader = new StreamReader(response.Content.ReadAsStream(cancel));
+        return ParseBrowse(reader.ReadToEnd());
+    }
+
+    /// <summary>A Browse answer read: each item's object id with its address, MIME type, kind and music details; the
+    /// server's total of children.</summary>
+    internal static (List<(string Id, Item Item)> Items, int Total) ParseBrowse(string soap)
+    {
+        var envelope = XDocument.Parse(soap);
+        var result = envelope.Descendants().FirstOrDefault(e => e.Name.LocalName == "Result")?.Value;
+        var total = int.TryParse(envelope.Descendants().FirstOrDefault(e => e.Name.LocalName == "TotalMatches")?.Value,
+            NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : 0;
+        var list = new List<(string, Item)>();
+        if (string.IsNullOrEmpty(result)) return (list, total);
+        foreach (var e in XDocument.Parse(result).Root!.Elements().Where(e => e.Name.LocalName == "item"))
+        {
+            var id = (string?)e.Attribute("id");
+            // The first resource served over HTTP: the item itself (a server may add smaller ones after it).
+            var res = e.Elements().FirstOrDefault(r => r.Name.LocalName == "res"
+                && ((string?)r.Attribute("protocolInfo"))?.StartsWith("http-get:", StringComparison.OrdinalIgnoreCase) == true);
+            if (id is null || res is null) continue;
+            var mime = ((string?)res.Attribute("protocolInfo"))!.Split(':') is { Length: > 2 } p ? p[2] : "";
+            var url = res.Value.Trim();
+            var ext = Path.GetExtension(Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.AbsolutePath : url).ToLowerInvariant();
+            string? Text(string name) => e.Elements().FirstOrDefault(x => x.Name.LocalName == name)?.Value;
+            var kind = KindOf(mime, ext);
+            if (kind is null) continue;
+            var size = long.TryParse((string?)res.Attribute("size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var b) ? b : (long?)null;
+            list.Add((id, new Item(kind, ext, mime, url, size, Text("album"), Text("artist") ?? Text("creator"),
+                int.TryParse(Text("originalTrackNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null, Text("title"))));
+        }
+        return (list, total);
+    }
+
+    // The ContentDirectory control address of a device: SSDP first, then the servers the setting mediaServers names.
+    static string? Control(string device)
+    {
+        if (devices.TryGetValue(device, out var known) && (known.Control is not null || DateTime.UtcNow - known.Asked < TimeSpan.FromMilliseconds(NotFoundMs)))
+            return known.Control;
+        string? control = null;
+        foreach (var location in Ssdp(device).Concat(Named()))
+            if (Description(location) is { } d && d.Device.Equals(device, StringComparison.OrdinalIgnoreCase))
+            {
+                control = d.Control;
+                break;
+            }
+        devices[device] = (control, DateTime.UtcNow);
+        return control;
+    }
+
+    /// <summary>The description addresses the setting mediaServers names.</summary>
+    static IEnumerable<string> Named()
+    {
+        try
+        {
+            return SettingsFile.Load(AppHost.DataDir)["values"]?["mediaServers"] is JsonValue v && v.TryGetValue<string>(out var text)
+                ? text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return []; }
+    }
+
+    // The description addresses answering an SSDP search for one device.
+    static List<string> Ssdp(string device)
+    {
+        var found = new List<string>();
+        try
+        {
+            using var udp = new UdpClient(AddressFamily.InterNetwork);
+            udp.Client.ReceiveTimeout = SsdpMs;
+            var ask = Encoding.ASCII.GetBytes("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\n"
+                + $"ST: {device}\r\n\r\n");
+            udp.Send(ask, ask.Length, new IPEndPoint(IPAddress.Parse("239.255.255.250"), 1900));
+            var until = DateTime.UtcNow.AddMilliseconds(SsdpMs);
+            while (DateTime.UtcNow < until)
+            {
+                var from = new IPEndPoint(IPAddress.Any, 0);
+                var answer = Encoding.ASCII.GetString(udp.Receive(ref from));
+                foreach (var line in answer.Split("\r\n"))
+                    if (line.StartsWith("LOCATION:", StringComparison.OrdinalIgnoreCase)) found.Add(line[9..].Trim());
+                if (found.Count > 0) break;
+            }
+        }
+        catch (SocketException) { }
+        return found;
+    }
+
+    // A device description read: the device's uuid (its UDN) and its ContentDirectory control address.
+    static (string Device, string Control)? Description(string location)
+    {
+        try
+        {
+            var xml = http.GetStringAsync(location).GetAwaiter().GetResult();
+            return ParseDescription(xml, location);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException or UriFormatException or InvalidOperationException)
+        { return null; }
+    }
+
+    internal static (string Device, string Control)? ParseDescription(string xml, string location)
+    {
+        var doc = XDocument.Parse(xml);
+        var udn = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "UDN")?.Value.Trim();
+        var service = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "service"
+            && e.Elements().Any(x => x.Name.LocalName == "serviceType" && x.Value.Contains(":ContentDirectory:", StringComparison.Ordinal)));
+        var control = service?.Elements().FirstOrDefault(x => x.Name.LocalName == "controlURL")?.Value.Trim();
+        if (udn is null || control is null) return null;
+        var baseUrl = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "URLBase")?.Value.Trim();
+        return (udn.ToLowerInvariant(), new Uri(new Uri(string.IsNullOrEmpty(baseUrl) ? location : baseUrl), control).ToString());
+    }
+}

@@ -248,7 +248,7 @@ const VIEWERS = {
     return img;
   },
   video: (o, content) => media(o, 'video', content),   // Imostra: content, for the control line
-  audio: o => media(o, 'audio'),
+  audio: (o, content) => media(o, 'audio', content),   // Imostra: content (the control line)
   text(o) {
     const pre = el('pre', 'own own-text', o.text + (o.cut ? '\n\n[Only the start of the file is shown: Show all reads the rest.]' : ''));
     return pre;
@@ -282,22 +282,22 @@ function media(o, kind, content = null) {   // Imostra: content
   // A video whose sound plays but whose picture the player cannot decode (no error, no width): the still, its
   // player kept under it for the sound.
   if (kind === 'video') m.addEventListener('loadedmetadata', () => { if (!m.videoWidth) toWindow({ kind: 'still', withPlayer: true }); });
-  m.controls = kind !== 'video' || !content;   // Imostra: a video has the control line (videoline.js), not the browser's
+  m.controls = !content;   // Imostra: a video or music has the control line (videoline.js), not the browser's
   m.preload = 'metadata';
   player = m;
-  if (kind === 'video' && content) videoPlaced(m, content, o.path);   // Imostra
+  if (content) videoPlaced(m, content, o.path, kind === 'audio');   // Imostra
   return m;
 }
 
 // Imostra: the video's control line (docs/plans/21-PLAN-video-streaming.md 3.6) at the bottom of its box; turned a
 // quarter, the video is fitted on its turned size (3.7).
-function videoPlaced(m, content, path) {
+function videoPlaced(m, content, path, audio = false) {
   const place = () => {
     const turned = m.vline?.turned(), w = content.clientWidth, h = content.clientHeight;
     Object.assign(m.style, turned ? { position: 'absolute', width: `${h}px`, height: `${w}px`, left: `${(w - h) / 2}px`, top: `${(h - w) / 2}px` }
       : { position: '', width: '', height: '', left: '', top: '' });
   };
-  m.vline = videoLine(m, content, { layout: place, id: path });
+  m.vline = videoLine(m, content, { layout: place, id: path, audio });
   new ResizeObserver(() => { if (m.vline?.turned()) place(); }).observe(content);
 }
 // Imostra: the line of the video shown before, ended.

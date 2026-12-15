@@ -45,7 +45,9 @@ static partial class MediaServer
     /// SVG, MP4, WebM); other types are decoded by Windows at the size asked. A video the browser plays comes from the
     /// stream server (docs/plans/21-PLAN-video-streaming.md 3.4).</summary>
     public static string FileUrl(string path, int width, int height) =>
-        BrowserTypes.TryGetValue(Path.GetExtension(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal)
+        // Music from the stream server too (docs/plans/22-PLAN-media-server.md 3.5).
+        MediaTypes.Of(path) == MediaTypes.Kind.Audio ? OwnPreview.UrlOf(path)
+        : BrowserTypes.TryGetValue(Path.GetExtension(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal)
             && StreamServer.Link(path, type) is { } link ? link
         : $"https://{WebFiles.Host}{Prefix}file?w={width}&h={height}{Turned(path)}&p={Uri.EscapeDataString(path)}";
 

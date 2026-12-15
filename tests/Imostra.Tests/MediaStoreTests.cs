@@ -258,7 +258,7 @@ public class MediaTypesTests
         Assert.Equal(MediaTypes.Kind.Image, MediaTypes.Of("a.gif"));
         Assert.Equal(MediaTypes.Kind.Video, MediaTypes.Of("a.mp4"));
         Assert.Equal(MediaTypes.Kind.None, MediaTypes.Of("a.txt"));
-        Assert.Equal(MediaTypes.Kind.None, MediaTypes.Of("a.mp3"));   // sound only
+        Assert.Equal(MediaTypes.Kind.Audio, MediaTypes.Of("a.mp3"));   // music (docs/plans/22-PLAN-media-server.md 3.5)
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class MediaTypesTests
         var map = MediaTypes.From([".jpg", "png"], [".mp4", ".mp3"]);
         Assert.Equal(MediaTypes.Kind.Image, map[".png"]);
         Assert.False(map.ContainsKey(".nef"));
-        Assert.False(map.ContainsKey(".mp3"));
+        Assert.Equal(MediaTypes.Kind.Audio, map[".mp3"]);   // music, not a video (plan 22 3.5)
         Assert.Equal(MediaTypes.Kind.Raw, MediaTypes.From([".nef"], [])[".nef"]);
         Assert.True(map.ContainsKey(".gif"));
     }

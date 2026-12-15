@@ -56,7 +56,7 @@ function placeVideo(el, w, h) {
 // The picture drawn as its view says: laid out at its own size, scaled by a transform (3.1).
 function draw() {
   const s = shown;
-  if (!s?.view || s.item.kind === 'video') return;
+  if (!s?.view || played(s.item.kind)) return;
   const v = s.view;
   Object.assign(s.el.style, { left: '0px', top: '0px', width: `${v.ow}px`, height: `${v.oh}px`, transformOrigin: '0 0',
     transform: `translate(${v.x}px, ${v.y}px) scale(${v.zx}, ${v.zy})`,
@@ -110,7 +110,7 @@ function setView(v, zoomed) {
   overview(true);
 }
 
-const isPicture = () => shown?.item.kind !== 'video' && !!shown?.view;
+const isPicture = () => !played(shown?.item.kind) && !!shown?.view;
 const pictureFits = () => !isPicture() || fits(shown.view, sw(), sh());
 
 // HEIC, TIFF, RAW come at the screen's size: zoomed past it, the picture at its own size is asked (3.5); the one
@@ -190,12 +190,15 @@ function info() {
 }
 
 function askDetails(item) {
-  if (!item || item.kind === 'video' || details.has(item.id)) return;
+  if (!item || played(item.kind) || details.has(item.id)) return;
   details.set(item.id, {});
   post({ op: 'details', id: item.id });
 }
 
 // ---------- Going through the list ----------
+
+// A video or music (docs/plans/22-PLAN-media-server.md 3.5): played in a <video>, with the control line.
+const played = kind => kind === 'video' || kind === 'audio';
 
 function show(i) {
   if (!items.length) return;
@@ -205,20 +208,20 @@ function show(i) {
   $('paused').style.display = 'none';
   $('zoom').classList.remove('on');
   shown?.line?.dispose();   // the control line of the video shown before
-  if (item.kind === 'video') {
+  if (played(item.kind)) {
     const v = document.createElement('video');
     v.autoplay = true;
     v.poster = item.thumb;
     v.crossOrigin = 'anonymous';   // the stream server's link; a frame may be drawn (docs/plans/21-PLAN-video-streaming.md 3.4)
     v.src = item.url;
-    v.addEventListener('loadedmetadata', () => { if (shown?.el === v) { shown.width = v.videoWidth; shown.height = v.videoHeight; placeVideo(v, v.videoWidth, v.videoHeight); } });
+    v.addEventListener('loadedmetadata', () => { if (shown?.el === v && v.videoWidth) { shown.width = v.videoWidth; shown.height = v.videoHeight; placeVideo(v, v.videoWidth, v.videoHeight); } });
     v.addEventListener('error', () => note(`${name(item)}: cannot be played here`));
     for (const ev of ['play', 'pause']) v.addEventListener(ev, () => { if (shown?.el === v) $('paused').style.display = v.paused ? 'block' : 'none'; });
     shown = { item, el: v, width: 16, height: 9 };
     placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
     // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
-    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id });
+    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio' });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();
@@ -283,7 +286,7 @@ function readAhead() {
   const want = new Set();
   for (const d of [1, -1, 2]) {
     const it = items[index + d];
-    if (!it || it.kind === 'video') continue;
+    if (!it || played(it.kind)) continue;
     want.add(it.url);
     if (!ahead.has(it.url)) ahead.set(it.url, Object.assign(new Image(), { decoding: 'async', src: it.url }));
     askDetails(it);
@@ -314,7 +317,7 @@ function close() {
 
 function setMode(m) {
   mode = m;
-  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  if (played(shown?.item.kind)) placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) {
     kept.delete(shown.item.id);   // the new size mode, not the zoom it had
     sized(shown.width, shown.height, true);
@@ -503,7 +506,7 @@ addEventListener('pointerup', e => {
 addEventListener('contextmenu', e => { if (!e.target.closest?.('#panel input, #panel textarea')) e.preventDefault(); });   // full screen has no menu
 addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel, .vl-line, .vl-pop')) closeAsked(); });
 addEventListener('resize', () => {
-  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  if (played(shown?.item.kind)) placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, true);
 });
 
@@ -526,7 +529,7 @@ function infoPanel() {
     ask,
     settings: () => ({ keepDates: fs.infoKeepDates, unsaved: fs.infoUnsaved }),
     setSetting: (name, value) => post({ op: 'setSetting', name, value }),
-    picture: () => shown?.item.kind === 'video' ? undefined : shown?.el ?? null,
+    picture: () => played(shown?.item.kind) ? undefined : shown?.el ?? null,
     pin: { pinned: () => panelState.pinned, toggle: () => { panelState.pinned = !panelState.pinned; } },
   });
   // Its left edge dragged: its width, kept as the setting infoPanelWidth.
@@ -550,7 +553,7 @@ function infoPanel() {
 // The panel's room set, and the picture fitted in what is left (a zoomed picture keeps its zoom).
 function panelPlaced() {
   document.body.style.setProperty('--panel-w', `${panelWidth()}px`);
-  if (shown?.item.kind === 'video') placeVideo(shown.el, shown.width || 1600, shown.height || 900);
+  if (played(shown?.item.kind)) placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, !shown.view || sameView(shown.view, shown.opened));
 }
 function panelOpen(pinned) {

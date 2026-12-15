@@ -108,6 +108,9 @@ const SETTING_ROWS = [
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
   { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
     hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
+  // Imostra: media servers the network search does not find (docs/plans/22-PLAN-media-server.md 3.2).
+  { tab: 'Media', group: 'Files', name: 'mediaServers', kind: 'text', title: 'Media servers',
+    hint: 'Media servers (DLNA) are found on the network by themselves. One that is not (on another subnet): its description address, such as http://192.168.1.10:50001/desc/device.xml; several with "; " between.' },
   // Imostra: the duplicate engine's defaults (docs/plans/20-PLAN-duplicate-engine.md 3.14, 3.15, 3.10).
   { tab: 'Media', group: 'Duplicates', name: 'dupeLevel', kind: 'range', range: [0, 100, 1], unit: '%', title: 'Similarity level',
     hint: 'How alike pictures must be to be grouped: 100% only identical files, lower also the same picture at another size, quality or turn, lower still pictures that are only alike (a burst, an edit). It never changes what a duplicate is. A folder can have its own (Home, Similarity).' },
