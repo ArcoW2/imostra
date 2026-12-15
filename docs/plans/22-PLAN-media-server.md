@@ -225,6 +225,9 @@ None.
     one about every 0.48 s in `2023.MTS`. A frame whose first slice is an I slice counts as key.
   - Each piece stands on its own: it starts on a key frame, the B frames before that key in display order (open GOP)
     are left out, and only its first frame is marked key. Pieces 10 s [chosen, not measured] from key to key.
+  - Parameter sets stay in the frames as well as in the header: a camera of 2012 (AVCHD 1440x1080) uses five PPS
+    by id, and with only the first one its second I frame failed to decode. Its pixels are 4:3 (the SPS's VUI): the
+    header carries that as `pasp`, and the page is given the shown width, 1920.
   - Winding opens a new Media Source from the new time. Winding within one Media Source, even with what was loaded
     removed first, made Chromium's software H.264 decoder fail (decode error, "Failed to send video packet") on
     1080i; a fresh Media Source per wind plays.
