@@ -185,6 +185,9 @@ typingRests = () => {
 };
 // An action of the window (a key here): run there, but those that work on this pane's rows (PageActions).
 runAction = (name, params = [], ctx = {}) => {
+  // Imostra: an action that never applies to a pane (passInPage: a video's keys, actions.js video.*) leaves its key its
+  // own meaning here (Space: media.js; a typed key: the go-to).
+  if (ctx.from === 'key' && actionOf(name)?.passInPage) return PASS;
   if (ctx.from === 'window' || !actionOf(name) || PageActions.has(actionOf(name).name)) return runHere(name, params, ctx);
   flush();
   toWindow({ kind: 'action', name, params });

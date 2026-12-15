@@ -44,7 +44,12 @@
   "Ctrl+E, H": "flip.horizontal",
   "Ctrl+E, V": "flip.vertical",
   "Ctrl+Alt+N": ["pane.newChild", "right"],
-  "Ctrl+G": "group.toggle",         // the Group pane (docs/plans/17-PLAN-group-pane.md)
+  "Space": "video.playPause",       // a video in the preview (while it is the active pane) and full screen (docs/plans/21-PLAN-video-streaming.md 3.6)
+  "Comma": "video.back",
+  ".": "video.forward",
+  "/": "video.mute",
+  "Shift+/": "video.mute",          // ?, on the same key
+  "Ctrl+G": "group.toggle",        // the Group pane (docs/plans/17-PLAN-group-pane.md)
   "Ctrl+Alt+Shift+N": "pane.new",
   "Ctrl+T": "pane.newTab",
   "Ctrl+W": "pane.close",

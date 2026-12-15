@@ -34,6 +34,8 @@ static class OwnPreview
         [".mp3"] = "audio/mpeg", [".wav"] = "audio/wav", [".ogg"] = "audio/ogg", [".oga"] = "audio/ogg", [".opus"] = "audio/ogg",
         [".m4a"] = "audio/mp4", [".aac"] = "audio/aac", [".flac"] = "audio/flac", [".weba"] = "audio/webm",
     };
+    // Imostra: the sounds the page plays, Imostra's music (docs/plans/22-PLAN-media-server.md 3.5).
+    public static IEnumerable<string> SoundTypes => Sounds.Keys;
     static readonly HashSet<string> Markdowns = new(StringComparer.OrdinalIgnoreCase) { ".md", ".markdown", ".mdown", ".mkd" };
     static readonly HashSet<string> Htmls = new(StringComparer.OrdinalIgnoreCase) { ".html", ".htm", ".xhtml" };
     static readonly HashSet<string> Csvs = new(StringComparer.OrdinalIgnoreCase) { ".csv", ".tsv" };

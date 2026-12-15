@@ -9,7 +9,7 @@ namespace Imostra.Media;
 /// </summary>
 static class MediaTypes
 {
-    public enum Kind { None, Image, Video, Raw }
+    public enum Kind { None, Image, Video, Raw, Audio }
 
     /// <summary>Camera RAW types (as Foldex's RAW mark, web/frame/thumbs.js RawExtensions): shown only with a codec.</summary>
     public static readonly HashSet<string> RawTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -36,6 +36,8 @@ static class MediaTypes
         map[".gif"] = Kind.Image;   // GIF always (the browser shows it, animated)
         foreach (var ext in videos.Select(Normal).Where(e => e.Length > 1))
             if (!map.ContainsKey(ext) && !NotVideo.Contains(ext)) map[ext] = Kind.Video;
+        // Music (docs/plans/22-PLAN-media-server.md 3.5): the sounds the page plays (OwnPreview's).
+        foreach (var ext in Frame.Shell.OwnPreview.SoundTypes) map.TryAdd(ext, Kind.Audio);
         return map;
     }
 

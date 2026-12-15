@@ -197,6 +197,8 @@ paneHandlers.playPause = () => {
   if (!player || player.tagName !== 'VIDEO') return;
   if (player.paused) player.play(); else player.pause();
 };
+// Imostra: a video key (actions.js video.*: keys.json) pressed while the preview is the active pane.
+paneHandlers.videoKey = m => player?.vline?.[m.op]?.();
 // The head's buttons.
 paneHandlers.zoom = m => {
   const image = shown?.kind === 'image';
@@ -214,6 +216,7 @@ addEventListener('resize', () => { if (shown?.kind === 'image') imageZoomShown()
 // ---------- Imostra's own preview ----------
 
 function own(o, remoteImages = true, v = null) {
+  videoLineEnd();   // Imostra
   player = null;
   pdfDone();
   shown = o;
@@ -244,8 +247,8 @@ const VIEWERS = {
     img.addEventListener('load', () => setZoom(zoom));
     return img;
   },
-  video: o => media(o, 'video'),
-  audio: o => media(o, 'audio'),
+  video: (o, content) => media(o, 'video', content),   // Imostra: content, for the control line
+  audio: (o, content) => media(o, 'audio', content),   // Imostra: content (the control line)
   text(o) {
     const pre = el('pre', 'own own-text', o.text + (o.cut ? '\n\n[Only the start of the file is shown: Show all reads the rest.]' : ''));
     return pre;
@@ -271,7 +274,7 @@ const VIEWERS = {
   placeholder: o => properties(o, 'This file is in the cloud, not on this PC: previewing it would download it.', true),
 };
 
-function media(o, kind) {
+function media(o, kind, content = null) {   // Imostra: content
   const m = el(kind, `own own-${kind}`);
   m.crossOrigin = 'anonymous';   // Imostra: the stream server's link; a frame may be drawn (docs/plans/21-PLAN-video-streaming.md 3.4)
   m.src = o.url;
@@ -279,10 +282,28 @@ function media(o, kind) {
   // A video whose sound plays but whose picture the player cannot decode (no error, no width): the still, its
   // player kept under it for the sound.
   if (kind === 'video') m.addEventListener('loadedmetadata', () => { if (!m.videoWidth) toWindow({ kind: 'still', withPlayer: true }); });
-  m.controls = true;
+  m.controls = !content;   // Imostra: a video or music has the control line (videoline.js), not the browser's
   m.preload = 'metadata';
   player = m;
+  if (content) videoPlaced(m, content, o.path, kind === 'audio');   // Imostra
   return m;
+}
+
+// Imostra: the video's control line (docs/plans/21-PLAN-video-streaming.md 3.6) at the bottom of its box; turned a
+// quarter, the video is fitted on its turned size (3.7).
+function videoPlaced(m, content, path, audio = false) {
+  const place = () => {
+    const turned = m.vline?.turned(), w = content.clientWidth, h = content.clientHeight;
+    Object.assign(m.style, turned ? { position: 'absolute', width: `${h}px`, height: `${w}px`, left: `${(w - h) / 2}px`, top: `${(h - w) / 2}px` }
+      : { position: '', width: '', height: '', left: '', top: '' });
+  };
+  m.vline = videoLine(m, content, { layout: place, id: path, audio });
+  new ResizeObserver(() => { if (m.vline?.turned()) place(); }).observe(content);
+}
+// Imostra: the line of the video shown before, ended.
+function videoLineEnd() {
+  player?.vline?.dispose();
+  if (player) player.vline = null;
 }
 
 // ---------- Markdown and HTML (3.3: no scripts, ever; remote images by the setting previewRemoteImages) ----------
@@ -669,12 +690,14 @@ function still({ url, withPlayer, media }) {
     : `This ${media === 'video' ? 'video' : 'sound'} cannot be played here; a still of it.`);
   const img = url ? Object.assign(el('img', 'own own-image'), { src: url }) : null;
   keep?.classList.add('own-sound');
+  if (keep?.vline) { videoLineEnd(); keep.controls = true; keep.style.position = ''; }   // Imostra: only its sound: the browser's controls
   rows.classList.remove('pv-with-bar');
   rows.replaceChildren(...[note, img, keep].filter(Boolean));
 }
 
 // Info: the groups (the image's, the video's and sound's, the other details, the file itself), a line between them.
 function info(groups) {
+  videoLineEnd();   // Imostra
   player = null;
   shown = null;
   pdfDone();

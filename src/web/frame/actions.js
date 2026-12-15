@@ -317,6 +317,12 @@ action('palette', { title: 'All actions and keys', group: 'app', run: () => open
 // Imostra: the pictures on a map, full screen (docs/plans/executed/09-PLAN-map.md 3.6; the work in src/web/media.js).
 action('map.open', { title: 'Map', hint: 'the pictures of the active pane (its selected ones when several are selected) on a map, full screen',
   group: 'view', enabled: () => typeof mapOpenEnabled === 'function' && mapOpenEnabled(), run: () => mapOpenRun() });
+// Imostra: a video's keys (docs/plans/21-PLAN-video-streaming.md 3.6; media.js previewVideo): the video the preview shows,
+// while the preview is the active pane (a key pressed in its page comes here); elsewhere the key keeps its own meaning
+// (Space in a pane: media.js; a typed key: the go-to of search.js). Full screen reads the same keys (fullscreen.js).
+for (const [name, title, op] of [['video.playPause', 'Video: play or pause', 'playPause'], ['video.back', 'Video: back (a frame while paused, 5 s while playing)', 'back'],
+  ['video.forward', 'Video: forward (a frame while paused, 5 s while playing)', 'forward'], ['video.mute', 'Video: sound off or on', 'mute']])
+  action(name, { title, group: 'view', passInPage: true, enabled: () => typeof previewVideo === 'function' && !!previewVideo(), run: () => previewVideo().send({ kind: 'videoKey', op }) });
 // Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.2; app.js makeLinkTo): a link of a kind to the
 // focused item in another pane or on the clipboard; the clipboard's link source pasted. A link is the file system's own; a shortcut (.lnk) is a file of its own: never called one the other.
 const LinkKinds = { symlink: 'Symbolic link', junction: 'Junction', hardlink: 'Hard link', shortcut: 'Shortcut (.lnk)' };

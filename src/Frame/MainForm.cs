@@ -848,6 +848,16 @@ sealed class MainForm : Form
                     try { return read(); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
                 }
+                // Imostra: a media server's picture, video or music: shown from where the server serves it
+                // (docs/plans/22-PLAN-media-server.md 3.4).
+                if (Imostra.Media.MediaServers.Of(path) is { } media && Imostra.Media.MediaServers.Link(media) is { } served)
+                {
+                    PreviewOf(pane).Unload();
+                    Post(new JsonObject { ["event"] = "previewShown", ["pane"] = pane, ["path"] = path, ["handler"] = null, ["error"] = null,
+                        ["own"] = new JsonObject { ["kind"] = media.Kind, ["url"] = served, ["server"] = true, ["name"] = media.Title }, ["viewers"] = offered,
+                        ["viewer"] = Shell.Viewers.Imostra });
+                    break;
+                }
                 var reachable = await NetworkGuard.Reachable(path);
                 var viewers = new List<Shell.Viewers.Viewer>();
                 if (reachable && File.Exists(path))

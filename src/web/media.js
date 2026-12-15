@@ -21,6 +21,11 @@ let mediaTypesKnown = false;
 const extOf = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i).toLowerCase() : ''; };
 const stemOf = name => { const i = name.lastIndexOf('.'); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); };
 const mediaKind = name => mediaTypes[extOf(name)] ?? null;
+// An entry's kind: a media server's item has no extension in its name, the host says what it is (`mediaKind`,
+// docs/plans/22-PLAN-media-server.md 3.1).
+const itemKind = x => x?.mediaKind ?? mediaKind(x?.name ?? '');
+// The kind full screen gets: played (a video, music) or shown (a picture).
+const screenKind = x => ({ video: 'video', audio: 'audio' })[itemKind(x)] ?? 'image';
 const PairTypes = new Set(['.jpg', '.jpeg', '.jpe', '.png']);
 const rawOnce = () => settings.rawWithJpegOnce !== false;
 
@@ -197,7 +202,8 @@ ListView.prototype.passes = function () {
     const behind = new Set(this.mediaPairs?.values() ?? []);
     askBursts(this, this.all.filter(x => !x.folder && !x.up && ['image', 'raw'].includes(mediaKind(x.name)) && !behind.has(x.id)).map(x => x.id));
   }
-  return x => frame(x) && (x.up || x.folder || (!!mediaKind(x.name) && !hidden.has(x.id)));
+  // A media server's items: all of them, whatever they are (plan 22 3.1).
+  return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id)));
 };
 
 // A JPEG come after its RAW (a listing in parts): the RAW shown meanwhile goes.
@@ -369,7 +375,7 @@ ListView.prototype.renderThumbs = function () {
     if (part) marks.push(['partial', `${part[0]}/${part[1]}`, partialHint(part)]);
     if (this.mediaBurstTops?.has(x.id)) marks.push(['burst', `${this.mediaBurstTops.get(x.id)} shots`, `A burst of ${this.mediaBurstTops.get(x.id)} shots`]);
     if (icons.includes('raw') && this.mediaPairs?.has(x.id)) marks.push(['raw', 'RAW', `With its RAW: ${this.mediaPairs.get(x.id).split('\\').pop()}`]);
-    if (icons.includes('video') && mediaKind(x.name) === 'video') {
+    if (icons.includes('video') && itemKind(x) === 'video') {
       const d = columnText(x, 'System.Media.Duration');
       if (!d) want(x, 'System.Media.Duration');
       marks.push(['video', d ? shortDuration(d) : 'Video', 'A video']);
@@ -678,16 +684,16 @@ addEventListener('DOMContentLoaded', () => {
       return execute(child, entry);
     }
     const v = views.get(paneId);
-    const kind = item && !item.folder && !item.up && !item.noFullScreen ? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
+    const kind = item && !item.folder && !item.up && !item.noFullScreen ? item.mediaKind ?? mediaKind(item.name ?? item.id.split('\\').pop()) : null;
     if (kind && isPaged(v)) {
       v.channel.send({ kind: 'global', key: `global:fullScreen:${++fullScreenAsks}`, fn: 'execute', args: [paneId, { id: item.id, folder: false }] });
       return;
     }
-    const files = kind && v instanceof ListView ? v.entries.filter(x => !x.folder && !x.up && mediaKind(x.name)) : [];
+    const files = kind && v instanceof ListView ? v.entries.filter(x => !x.folder && !x.up && itemKind(x)) : [];
     if (!files.length) return frameExecute(paneId, kind ? { ...item, noFullScreen: true } : item);
     const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
     post({ op: 'fullScreen', pane: paneId, index,
-      items: files.map(x => ({ id: x.id, kind: mediaKind(x.name) === 'video' ? 'video' : 'image', changed: x.modified })) });
+      items: files.map(x => ({ id: x.id, kind: screenKind(x), changed: x.modified })) });
   };
 });
 
@@ -818,6 +824,11 @@ function mapOpenRun() {
 function previewPlayPause() {
   for (const v of [preview, ...[...views.values()].filter(x => x instanceof PreviewView && x !== preview)])
     if (v?.shown?.what === 'own' && v.shown.own?.kind === 'video') return v.send({ kind: 'playPause' });
+}
+// The video keys' preview (frame actions.js video.*): the active pane when it is a preview showing a video; else null.
+function previewVideo() {
+  const v = typeof activeView === 'function' ? activeView() : null;
+  return v instanceof PreviewView && v.shown?.what === 'own' && v.shown.own?.kind === 'video' ? v : null;
 }
 addEventListener('keydown', e => {
   if (e.key !== ' ' || e.defaultPrevented || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.repeat

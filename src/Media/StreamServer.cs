@@ -42,6 +42,35 @@ static class StreamServer
         return $"{r}{id}/{Uri.EscapeDataString(Path.GetFileName(path))}";
     }
 
+    /// <summary>The link a player or picture reads a media server's item at (docs/plans/22-PLAN-media-server.md 3.4): the
+    /// server's own address is http on another machine, which a page of Imostra's (https) may not load (mixed content);
+    /// this server passes the requests on, ranges included. Null when the server cannot start.</summary>
+    public static string? Relay(string url, string type)
+    {
+        if (Root() is not { } r) return null;
+        var id = ids.GetOrAdd(url, _ => Interlocked.Increment(ref lastId).ToString(CultureInfo.InvariantCulture));
+        files[id] = (url, type);
+        return $"{r}{id}/{Uri.EscapeDataString(Path.GetFileName(new Uri(url).AbsolutePath))}";
+    }
+
+    static readonly HttpClient relay = new() { Timeout = Timeout.InfiniteTimeSpan };
+
+    // A media server's item passed on: the player's range asked of the server, its answer handed back as it comes.
+    static async Task Pass(HttpListenerRequest request, HttpListenerResponse response, (string Path, string Type) file)
+    {
+        using var ask = new HttpRequestMessage(request.HttpMethod == "HEAD" ? HttpMethod.Head : HttpMethod.Get, file.Path);
+        if (request.Headers["Range"] is { } range) ask.Headers.TryAddWithoutValidation("Range", range);
+        using var answer = await relay.SendAsync(ask, HttpCompletionOption.ResponseHeadersRead);
+        response.StatusCode = (int)answer.StatusCode;
+        response.ContentType = answer.Content.Headers.ContentType?.ToString() ?? file.Type;
+        response.AddHeader("Accept-Ranges", "bytes");
+        if (answer.Content.Headers.ContentRange is { } served) response.AddHeader("Content-Range", served.ToString());
+        if (answer.Content.Headers.ContentLength is { } length) response.ContentLength64 = length;
+        if (request.HttpMethod == "HEAD") return;
+        await using var body = await answer.Content.ReadAsStreamAsync();
+        await body.CopyToAsync(response.OutputStream, Block);
+    }
+
     // The server started once, on a free port in the dynamic range.
     static string? Root()
     {
@@ -103,6 +132,12 @@ static class StreamServer
         {
             response.AddHeader("Access-Control-Allow-Origin", origin);
             response.AddHeader("Vary", "Origin");
+        }
+        if (file.Path.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            try { await Pass(request, response, file); }
+            catch (HttpRequestException) { response.StatusCode = 502; }
+            return;
         }
         if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
         FileStream stream;
