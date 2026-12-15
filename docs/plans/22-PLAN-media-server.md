@@ -7,6 +7,7 @@ Status: partly executed; see Status.
   from the server through the stream server; music, of a server and on disk; the setting mediaServers.
 - 2026-12-15: partly executed: `.mts` and `.m2ts` repacked while they play, of a server and on disk, wound both ways;
   LPCM sound passed on as FLAC.
+- 2026-12-15: partly executed: Imostra's own AC-3 decoder.
 
 Builds on the shell listing (`src/Frame/Shell/ShellListing.cs`), the pane's filter (`src/web/media.js`
 `ListView.prototype.passes`), the own preview (`src/web/frame/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -48,7 +49,7 @@ page's player decodes itself.
 | Music | Audio played in the preview and full screen, the control line without picture parts | 3.5; 6.1 |
 | Local music | Audio files on disk shown in the pane and played as music | 3.5; 6.1 |
 | MTS played | An `.mts`/`.m2ts` video, of a server or on disk, repacked into MP4 pieces while it plays; winds both ways | 3.6; 6.2 |
-| MTS sound, LPCM | LPCM taken as it is, passed on as FLAC; AC-3 passed on the same way once decoded | 3.6; 6.2 |
+| MTS sound | AC-3 decoded by Imostra's own decoder, LPCM taken as it is; both passed on as FLAC | 3.6; 6.2; 6.3 |
 
 ### Not yet built
 
@@ -56,7 +57,6 @@ page's player decodes itself.
 |---|---|---|---|
 | Actions kept off | Rotate, move, delete, date taken, convert not offered for a media server's items | -- | 3.4 |
 | Video thumbnails | A server video's thumbnail | -- | 3.3 |
-| AC-3 decoder | AC-3 decoded by Imostra's own decoder (until then the sound of an AC-3 `.mts` is silence) | -- | 3.6 |
 
 ## 3. Details
 
@@ -228,11 +228,10 @@ None.
   - Winding opens a new Media Source from the new time. Winding within one Media Source, even with what was loaded
     removed first, made Chromium's software H.264 decoder fail (decode error, "Failed to send video packet") on
     1080i; a fresh Media Source per wind plays.
-  - AC-3 sound: until the decoder is built, `Ac3Decoder.cs` gives silence of the right length.
 - Tests:
   - Unit (`tests/Imostra.Tests/MtsTests.cs`): FLAC's CRC-8 and CRC-16 check values; a FLAC frame's header and
     verbatim samples; LPCM of 16 and 24 bits and 5.1 in FLAC's channel order; a made-up MPEG-TS (192-byte packets,
-    H.264 with an I frame every 12, LPCM sound; AC-3 left out until the decoder is there) read into pieces: picture
+    H.264 with an I frame every 12, LPCM sound) read into pieces: picture
     size, codecs, length, pieces from key frame to key frame, the next time, a time in the middle found by halving,
     the last piece. 4 passed.
   - Test copy via CDP, Opslag's `2023.MTS` (61 s) in the preview: plays; wound to 9 (over the piece edge at 10.24),
@@ -242,3 +241,26 @@ None.
   - LPCM: `2026.MTS` with its AC-3 replaced by an LPCM tone (made by a script): plays, the page's player decodes the
     FLAC (523472 bytes of sound in 2.5 s), wound back plays on.
   - Sound in two pieces in a row joins without a gap (piece 0 ends at 10.248 s, piece 1 starts there).
+
+### 6.3 AC-3 decoder (2026-12-15)
+
+- `src/Media/Mts/Ac3Decoder.cs`, written from ATSC A/52; the tables (latab, hth, baptab, band sizes) from ac3.js
+  (MIT notice in the file header), with two latab entries of ac3.js corrected (208 and 209 are 1): with them wrong,
+  some frames of the camera's files failed to decode.
+- Built: headers and CRCs, exponents, bit allocation with delta bit allocation, all mantissas with dither, coupling
+  with phase flags, rematrixing, block switching (512 and 2x256), the window, LFE. Not built: E-AC-3 (`bsid` above 8
+  gives no samples), dialogue normalization, downmixing, dynamic range (`dynrng`, `compr`): the full range is passed
+  on. With LFE every layout gives 6 channels, L R C LFE Ls Rs (FLAC's order).
+- Differs from Windows' Dolby decoder: Windows applies `compr`; the camera's files carry E2, so Windows plays them
+  0.18 dB softer than Imostra.
+- Tests (`tests/Imostra.Tests/Ac3DecoderTests.cs`, data in `tests/Imostra.Tests/ac3/`): frames of `2026.MTS` (stereo),
+  5.1 frames and coupled stereo frames, each against Windows' decoder's output. The 5.1 and coupling frames come from
+  a test encoder (`tools/ac3-reference/`; Windows' Dolby encoder makes mono and stereo only). Max difference 1
+  sample value for 5.1 and coupling; the camera's frames differ by the dither (random in both) and the `compr` gain.
+  Not compared with Windows: coupling with dither; layouts 1/0, 1+1, 3/0, 2/1, 3/1, 2/2; 44.1 and 32 kHz.
+- Speed (`tools/ac3-reference` `speed`, Release, one thread): stereo 1.99 ms per second of sound (`2023.MTS`), 5.1 at
+  448 kbps 4.8 ms per second.
+- Test copy via CDP, `2023.MTS` from Opslag and on disk in the preview: the sound measured through Web Audio (output
+  at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
+- Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which
+  passed twice on its own; not touched by this plan.
