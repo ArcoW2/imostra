@@ -82,9 +82,13 @@ sealed class MtsFile
         await response.OutputStream.WriteAsync(body);
     }
 
-    string Mime => $"video/mp4; codecs=\"avc1.{sps[1]:x2}{sps[2]:x2}{sps[3]:x2}{(sound is null ? "" : ",flac")}\"";
+    // For the tests: the file's length in ticks, its codecs, its picture size.
+    internal long Length => end;
+    internal (int Width, int Height) Size => (width, height);
 
-    static async Task<MtsFile> Open(string path)
+    internal string Mime => $"video/mp4; codecs=\"avc1.{sps[1]:x2}{sps[2]:x2}{sps[3]:x2}{(sound is null ? "" : ",flac")}\"";
+
+    internal static async Task<MtsFile> Open(string path)
     {
         var f = new MtsFile(path);
         using var source = Source.Of(path);
@@ -154,7 +158,7 @@ sealed class MtsFile
     // therefore stands on its own: only its first frame is marked a key frame (winding inside it decodes from there),
     // and that frame's leading B frames are left out, the I frame shown in their time instead (at a piece's start
     // the picture stands still for those frames). With them, the player's decoder failed after winding.
-    async Task<(byte[], long?)> Piece(long at)
+    internal async Task<(byte[], long?)> Piece(long at)
     {
         using var source = Source.Of(path);
         var target = at;
