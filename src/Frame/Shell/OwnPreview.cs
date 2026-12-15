@@ -140,7 +140,11 @@ static class OwnPreview
     static JsonObject With(JsonObject o, string kind) { o["kind"] = kind; return o; }
 
     /// <summary>A URL of Imostra's own for a file the page shows by itself (an image, a video, a sound, a PDF).</summary>
-    public static string UrlOf(string path) => $"https://{FilesHost}/file?path={Uri.EscapeDataString(path)}";
+    // Imostra: a video or a sound from the stream server, never through WebResourceRequested, which takes a response
+    // whole (docs/plans/21-PLAN-video-streaming.md 3.4).
+    public static string UrlOf(string path) =>
+        KindOf(path) is "video" or "audio" && Imostra.Media.StreamServer.Link(path, TypeOf(path)) is { } link ? link
+        : $"https://{FilesHost}/file?path={Uri.EscapeDataString(path)}";
 
     // A zip's entries (at most ZipEntries): name, size, packed size, modified; null when it is no zip.
     const int ZipEntries = 5000;
@@ -247,7 +251,8 @@ static class OwnPreview
             var deferral = e.GetDeferral();
             // Only a kind the preview shows; opened off this thread. Readable by the preview's page (pdf.js fetches the
             // PDF from the panes' origin): only Imostra's own pages run scripts in this WebView2.
-            var part = Served(KindOf(path)) ? await Task.Run(() => Open(path, range)) : null;
+            // Imostra: never a video or a sound (plan 21 3.4: the stream server serves those).
+            var part = Served(KindOf(path)) && KindOf(path) is not ("video" or "audio") ? await Task.Run(() => Open(path, range)) : null;
             try
             {
                 e.Response = part is null

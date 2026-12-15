@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-12-13: draft.
 - 2026-12-15: partly executed: the video test tool.
+- 2026-12-15: partly executed: the stream server; the preview and full screen get their videos from it.
 
 Builds on the own preview (`src/Frame/Shell/OwnPreview.cs`, `src/web/frame/previewpane.js`, from Foldex
 `src/Shell/OwnPreview.cs` and `src/web/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -43,21 +44,22 @@ never changed.
 | Part | What | Reference |
 |---|---|---|
 | Video test tool | the measuring app of 3.1 in `tools/video-test` (`run.ps1 -Local <file> -Network <file> -Out <folder>`) | 3.1; 3.8 |
+| Stream server | `localhost` server, token, the files handed out, ranges, `NetworkGuard` (`src/Media/StreamServer.cs`) | 3.2; 3.3; 6.1 |
+| Preview's links | the own preview's video and sound from the server (frame change) | 3.4; 6.2 |
+| Full screen's links | full screen's video from the server | 3.4; 6.2 |
+| Old path removed | videos and sounds refused by `OwnPreview.Serve`; `MediaServer.Ranged` gone | 3.4; 6.2 |
+| Server tests and crash retest | unit tests of the server; the GoPro folder previewed in the test copy | 3.8; 6.3 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Stream server | `localhost` server, token, the files handed out, ranges, `NetworkGuard` | -- | 3.2; 3.3 |
-| Preview's links | the own preview's video and sound from the server (frame change) | Stream server | 3.4 |
-| Full screen's links | full screen's video from the server | Stream server | 3.4 |
-| Old path removed | the whole-file and open-range answers for videos removed from `OwnPreview.Open` and `MediaServer.Ranged` | Preview's links; Full screen's links | 3.4 |
 | Control line | the bottom line for a video, one component for the preview and full screen | -- | 3.6 |
 | Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | Control line | 3.6 |
 | Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | Control line | 3.6 |
 | Control line in full screen | the line in full screen, the cursor keys left to full screen | Control line | 3.6 |
 | Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | Control line | 3.7 |
-| Tests | unit tests of the server, the crash retest, the measurements again | Stream server; Preview's links | 3.8 |
+| Measurements again | 3.1's measurements on the built Imostra, a cold share, a share pulled during playing; the crash retest under procdump with Info, grouping and the child pane open | -- | 3.8; 6.3 |
 
 ## 3. Details
 
@@ -198,4 +200,35 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 None.
 
 ## 6. As built
+
+### 6.1 The stream server
+
+- `src/Media/StreamServer.cs`. `Link(path, type)` hands out a link and starts the server with the first one; the
+  caller gives the content type (the preview its own table, full screen `MediaServer.BrowserTypes`). A path keeps its
+  id for the session.
+- The port: a random one in 49152-65535, at most 50 tried. None starts: `Link` gives null and the caller keeps its old
+  URL, which now answers 404 for a video, so the preview shows the still and full screen its "cannot be played here".
+- `Access-Control-Allow-Origin` echoes the request's origin only for `https://imostra.example` and
+  `https://imostra-panes.example` (the preview's page is on the latter), with `Vary: Origin`.
+- Also: HEAD answered, other methods 405; a Range header not understood is ignored (200, the whole file); `bytes=-0`
+  416; a file gone 404.
+
+### 6.2 The links and the old path
+
+- `OwnPreview.UrlOf` (frame, `// Imostra:`): a video or a sound gets the server's link. `OwnPreview.Serve` refuses
+  both (404); its ranged answers stay for PDFs.
+- `MediaServer.FileUrl`: a video type of `BrowserTypes` gets the server's link; `FileAnswer` answers 404 for one.
+  `Ranged`, its regex and its `Part` stream are gone; a picture is answered whole, without `Accept-Ranges`.
+- `previewpane.js` (frame, `// Imostra:`) and `fullscreen.js`: the `<video>` gets `crossOrigin = 'anonymous'`.
+
+### 6.3 Tests
+
+- `StreamServerTests`: the Range header (206, 416, 200, `bytes=-n`), the file and its ranges served, a wrong token and
+  ids not handed out (404), the origins, a share that does not answer (503, the second time under 500 ms), a file gone
+  (404), dropped requests leave the server serving. Full suite on 2026-12-15: 473 passed.
+- The crash retest, through CDP in the test copy on the GoPro folder: each MP4 there focused with the preview open:
+  each loaded from the server (readyState 4, 3840 wide, no error), the host's private memory between 46 and 51 MB
+  throughout; the preview closed and reopened. One played for 3 s and was sought four times (50-183 ms to the new
+  frame); drawing its frame into a canvas was allowed. Full screen on the same files: plays, a seek 103 ms. The
+  process stayed up throughout. Not yet done: under procdump with Info, grouping and the child pane open, as in 1.
 

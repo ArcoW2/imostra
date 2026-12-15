@@ -273,6 +273,7 @@ const VIEWERS = {
 
 function media(o, kind) {
   const m = el(kind, `own own-${kind}`);
+  m.crossOrigin = 'anonymous';   // Imostra: the stream server's link; a frame may be drawn (docs/plans/21-PLAN-video-streaming.md 3.4)
   m.src = o.url;
   m.addEventListener('error', () => toWindow({ kind: 'still', withPlayer: false }));
   // A video whose sound plays but whose picture the player cannot decode (no error, no width): the still, its
