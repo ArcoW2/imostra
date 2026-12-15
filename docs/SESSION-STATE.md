@@ -12,11 +12,10 @@ the work below moves on.
 
 ## Where the conversation stands
 
-- **Next: execute plan 21** (docs/plans/21-PLAN-video-streaming.md), the user's order: after plan 16, push, then
-  plan 21. Branch `build/plan-21` from main. Its open questions are answered (None). The cause it fixes: Imostra
-  crashes (0xE0000008, WebView2 out of memory) when a large video is previewed, because WebResourceRequested takes a
-  response stream whole; a loopback server (HttpListener on localhost, token, files handed out) replaces it for videos
-  and sounds; then the control line (preview and full screen; `,` and `.` for back and forward, keys in keys.json).
+- **Plan 21 in progress** on `build/plan-21` (not pushed): the stream server is built and the preview and full screen
+  use it (commit 071d329); the crash is gone in the test copy on the GoPro folder. Next: the control line (3.6, 3.7:
+  preview and full screen; `,` and `.` for back and forward, keys in keys.json), then the measurements again under
+  procdump (plan 21 Status).
 - **Plan 16, what is left** (its Status): try it in the running app (ribbon Home > Organize > Date taken, the items'
   menu Imostra > Change date taken...), and the writer on copies of real files (a camera JPEG, the GoPro MP4, an MRW
   from D:\prive\_TestImg\stacktest). GoPro companions wait for plan 12 to know `.THM` and `.LRV`.
