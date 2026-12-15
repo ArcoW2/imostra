@@ -27,8 +27,10 @@ setting names servers the search does not find. Pictures, videos and music then 
 address, passed on by Imostra's own stream server (a page may not load http from another machine); the server serves
 ranges, so a video or song can be wound. Music, of a media server and on disk, plays in the preview and full screen
 with the control line, without the picture parts. An `.mts` video, which WebView2 cannot play, is repacked by
-Imostra itself while it plays: its picture and sound are copied unchanged from MPEG-TS into MP4 pieces, which the
-page feeds to its player (Media Source); winding either way asks for the pieces from that moment on.
+Imostra itself while it plays: its picture is copied unchanged from MPEG-TS into MP4 pieces, which the page feeds to
+its player (Media Source); winding either way asks for the pieces from that moment on. Its sound, AC-3 or LPCM, is
+decoded by Imostra's own AC-3 decoder (none of Windows) or taken as it is (LPCM), and passed on as FLAC, which the
+page's player decodes itself.
 
 ## Status
 
@@ -51,6 +53,7 @@ page feeds to its player (Media Source); winding either way asks for the pieces 
 | Actions kept off | Rotate, move, delete, date taken, convert not offered for a media server's items | -- | 3.4 |
 | Video thumbnails | A server video's thumbnail | -- | 3.3 |
 | MTS played | An `.mts`/`.m2ts` video, of a server or on disk, repacked into MP4 pieces while it plays; winds both ways | -- | 3.6 |
+| MTS sound | AC-3 decoded by Imostra's own decoder, LPCM taken as it is; both passed on as FLAC | -- | 3.6 |
 
 ## 3. Details
 
@@ -121,13 +124,28 @@ page feeds to its player (Media Source); winding either way asks for the pieces 
 
 - What is in them: Opslag's `.mts` (AVCHD, 192-byte packets) holds H.264 video (stream type 0x1b), AC-3 sound (0x81)
   and PGS subtitles (0x90); read from the program table of `2026.MTS`.
-- What WebView2 takes (asked in the test copy): MP4 with H.264 and AC-3, also through Media Source
-  (`video/mp4; codecs="avc1.640028,ac-3"`). MPEG-TS through Media Source only with H.264: with AC-3 it is refused.
-  So only the container is in the way, not the codecs; nothing has to be decoded or encoded.
-- Repacking: the host reads the MPEG-TS packets (188 or 192 bytes), puts the H.264 frames (length-prefixed, the
-  SPS/PPS in the header) and the AC-3 frames as they are into fragmented MP4: a header (`moov`) and pieces
-  (`moof`+`mdat`), each starting on a key frame. Subtitles are left out. Tried with a script on `2026.MTS`: Media
-  Source took the result, picture 1920x1080 and sound decoded, no frames dropped; the plain `<video>` played it too.
+- What WebView2 takes (asked in the test copy): MP4 with H.264 through Media Source, and as sound AAC, Opus, FLAC,
+  AC-3 and E-AC-3; no PCM in any form (`ipcm`, `lpcm`, `pcm`, WAV). MPEG-TS through Media Source only with H.264: with
+  AC-3 it is refused. So the picture only needs another container, not another codec.
+- Picture: the host reads the MPEG-TS packets (188 or 192 bytes) and puts the H.264 frames (length-prefixed, the
+  SPS/PPS in the header) as they are into fragmented MP4: a header (`moov`) and pieces (`moof`+`mdat`), each starting
+  on a key frame. Subtitles are left out. Tried with a script on `2026.MTS`: Media Source took the result, picture
+  1920x1080 decoded, no frames dropped.
+- Sound, AC-3: WebView2 decodes AC-3 only through Windows' Dolby decoder, which some Windows lacks (N editions without
+  the Media Feature Pack; other devices). So Imostra decodes AC-3 itself, always, and does not depend on Windows for
+  it. No decoder to take fits: liba52 (ac3dec) is GPL-2.0, and Imostra is MIT; Cavern (C#) has its own licence, which
+  forbids selling it; ac3.js (MIT, JavaScript) was last changed in 2018 and its README lists downmixing as partial.
+  So the decoder is Imostra's own C#, written from the AC-3 standard (ATSC A/52, public), with ac3.js as a reference:
+  frames, exponents, bit allocation, mantissas, coupling, rematrixing, the transform (512 and 256), the window, all
+  channels (up to 5.1). Its size and speed are `[not yet calculated]`.
+- Sound, LPCM: AVCHD's LPCM (stream type 0x80, HDMV) carries a 4-byte header per PES packet (channels, rate, bits)
+  and big-endian samples (16, 20 or 24 bits); taken as it is, channels put in FLAC's order.
+- Passing on: the decoded or taken samples go into the MP4 pieces as FLAC, with uncompressed (verbatim) subframes: a
+  frame header, the samples, two checksums; nothing to compress. Tried with a script: a tone in FLAC frames of 1536
+  samples in fragmented MP4 played through Media Source (`audio/mp4; codecs="flac"`), decoded by the page's player
+  itself; `video/mp4; codecs="avc1.640028,flac"` is taken too. FLAC is lossless, so nothing is lost after the
+  decoding; it is larger than AC-3 (stereo 48 kHz 16 bit: 1536000 bit/s), which matters only on the relay, from the
+  server over the network it stays AC-3.
 - Winding: the page's player is a Media Source. The host's stream server gives the header, the length (from the
   first and last time stamp in the file), and the pieces from a given time on. A time is found in the file by
   halving: read the time stamp at a byte position, a range request for a server's item, until the key frame at or
@@ -137,14 +155,11 @@ page feeds to its player (Media Source); winding either way asks for the pieces 
 - Where: the host part in Imostra's own code (`src/Media`); the page part in `src/web`, used by the preview and full
   screen (frame files, marked Imostra) for an item of kind video with extension `.mts` or `.m2ts`. The control line
   works as for any video: it drives the same `<video>`.
-- Windows plays AC-3 through its own Dolby decoder (Media Foundation, on this PC). Windows N editions lack it without
-  the Media Feature Pack: there the sound does not play; whether the picture does is `[not yet checked]`.
-- AVCHD may also carry LPCM sound (stream type 0x80), which the page does not play; such a file stays unplayable.
-  Not seen on Opslag.
 - Not chosen:
   - Windows making a whole MP4 first (`MediaTranscoder`): works (`2023.MTS`, 61 s: fetched in 1311 ms, made in 2478
     ms), but waits before the first frame, encodes the picture again, and needs another target framework.
-  - Media Foundation directly: more code than the repack, for no gain, since nothing needs decoding.
+  - Media Foundation directly: depends on Windows' Dolby decoder, which is the thing some devices lack.
+  - AC-3 copied as it is to the page: plays only where Windows has the Dolby decoder (as above).
   - CSVideoPlayer (MicronCode) and the like: a native video window, not a page element, so the control line does not
     work on it; FFmpeg DLLs to ship; a paid license for commercial use.
 
@@ -158,8 +173,13 @@ page feeds to its player (Media Source); winding either way asks for the pieces 
 - In the test copy: a local folder with `.wav` files shows them; one plays in the preview and full screen.
 - Unit: a small MPEG-TS made in the test (192-byte packets, H.264 and AC-3) repacked: header boxes and sample
   entries, pieces starting on key frames, time stamps kept; a time found by halving.
+- Unit: the AC-3 decoder against a reference: AC-3 frames (stereo and 5.1) decoded by Windows' Dolby decoder on this
+  PC, kept as test data, and Imostra's decoder within a small difference [chosen, not measured]. LPCM: a PES packet
+  of 16 and of 24 bits taken into the right samples and channel order. FLAC: a frame's header and checksums as the
+  FLAC format says.
 - In the test copy: an `.mts` of Opslag plays in the preview and full screen, with sound; winding ahead past what is
-  loaded and back again plays from there; an `.mts` on disk plays too.
+  loaded and back again plays from there; an `.mts` on disk plays too; the sound comes from Imostra's decoder, not
+  Windows'.
 
 ## 4. Open questions
 
