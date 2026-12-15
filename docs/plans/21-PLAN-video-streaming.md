@@ -6,7 +6,7 @@ Status: partly executed; see Status.
 - 2026-12-15: partly executed: the video test tool.
 - 2026-12-15: partly executed: the stream server; the preview and full screen get their videos from it.
 - 2026-12-15: partly executed: the control line in the preview and full screen, frame and 5 s steps, turning,
-  mirroring, brightness and contrast.
+  mirroring, brightness and contrast, the video keys.
 
 Builds on the own preview (`src/Frame/Shell/OwnPreview.cs`, `src/web/frame/previewpane.js`, from Foldex
 `src/Shell/OwnPreview.cs` and `src/web/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -55,12 +55,12 @@ never changed.
 | Frame and 5 s steps | back and forward: a frame while paused, 5 s while playing, presses adding up | 3.6; 6.4 |
 | Control line in full screen | the line in full screen, the cursor keys left to full screen | 3.6; 6.4 |
 | Picture adjustments | turn, mirror, brightness, contrast on the shown video, for viewing only | 3.7; 6.4 |
+| Video keys | Space, `Comma`, `.`, `/` and `?` as actions in `keys.json`, in the preview and full screen | 3.6; 6.5 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Video keys | Space, `,`, `.`, M as actions in `keys.json`, in the preview and full screen | open questions 1, 2 | 3.6 |
 | Measurements again | 3.1's measurements on the built Imostra, a cold share, a share pulled during playing; the crash retest under procdump with Info, grouping and the child pane open | -- | 3.8; 6.3 |
 
 ## 3. Details
@@ -155,12 +155,13 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 | Turn left / turn right | 90 degrees | -- |
 | Mirror | left-right | -- |
 | Brightness and contrast | menu: two sliders and Back to normal | -- |
-| Sound | mute button; volume slider in its menu | M |
+| Sound | mute button; volume slider in its menu | `/` and `?` (the key next to `,` and `.`) |
 
 - The keys are actions in `keys.json` (`src/defaults/keys.json`, the user's copy in the data folder), so the user can
-  change them as any other key. The cursor keys stay as they are: in full screen Left and Right still step to the
-  previous and next item, also on a video (`fullscreen.js` `stepKeys`). [not yet checked: whether full screen's page
-  reads `keys.json` now; its keys are written in `fullscreen.js`.]
+  change them as any other key; the preview and full screen both read them. They work on the preview's video while
+  the preview is the active pane, and in full screen on a video; in a pane they keep their own meaning (Space plays
+  the preview's video as now, a typed key goes to the item starting with it). The cursor keys stay as they are: in
+  full screen Left and Right still step to the previous and next item, also on a video (`fullscreen.js` `stepKeys`).
 - Back and forward while playing: each press moves 5 s on from where the previous press aimed, not from where the
   player has got to, so quick presses add up (three presses: 15 s) and the player seeks to the sum.
 - Back and forward while paused: one frame. A `<video>` has no frame step, so the step is the length of a frame: from
@@ -180,7 +181,9 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
   contrast()`). The file is never changed; turning an MP4 for good is the rotation tools' work, not the preview's.
   Measured cost: at most one dropped frame in 4 s at 4K (3.1).
 - Turned 90 or 270 degrees, the video is fitted on its turned size.
-- Reset when another file is shown.
+- Turn and mirror are kept per file while Imostra runs: the file shown again shows as it was left. Brightness and
+  contrast start from normal with each file.
+- The turn buttons are lit as turned: turned left the left one, turned right the right one, upside down both.
 
 ### 3.8 Tests
 
@@ -199,14 +202,7 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
 
 ## 4. Open questions
 
-1. Where the video keys are read. `keys.json` is the main window's key set (`keys.js`): neither the preview's page
-   (`preview.html` loads no `keys.js`) nor full screen (`fullscreen.js` has its keys written in) reads it. And a plain
-   `,`, `.` or M in `keys.json` would run in the panes as well, where a typed key goes to the first item starting
-   with it (`search.js`). Either the keys stay fixed in the preview's page and full screen (as full screen's other
-   keys), or `keys.json` gets them as actions that only the preview's page and full screen read (sent to them by the
-   host), never the panes.
-2. M in full screen. It opens the map now (or goes back to it, `fullscreen.js` `mapBack`), on a video too. Mute needs
-   another key there, or M mutes on a video and the map keeps Ctrl+M only.
+None.
 
 ## 6. As built
 
@@ -265,7 +261,6 @@ and in full screen; it replaces the browser's controls (`controls` off). One com
   its size mode on the turned size.
 - Full screen: its information at the bottom moves up above the line (`fullscreen.html`); a double click on the line
   does not close full screen.
-- Keys: none added yet (open questions 1, 2). Space plays and pauses as before (in a pane, and in full screen).
 
 Tested through CDP in the test copy on the GoPro folder (50 frames a second, as learned):
 - Preview, paused: three steps forward, three back: each step showed another frame (mean pixel difference to the one
@@ -280,4 +275,30 @@ Tested through CDP in the test copy on the GoPro folder (50 frames a second, as 
   information band's bottom at the line's top.
 - Not done: the floating preview; the line in the light theme; a real mouse (the events were sent by script).
 - Full suite on 2026-12-15 after this part: 473 passed.
+
+### 6.5 The video keys; turn kept per file
+
+- `keys.json`: `Space` video.playPause, `Comma` video.back, `.` video.forward, `/` and `Shift+/` (?) video.mute.
+- The actions (frame `actions.js`, marked Imostra) run in the window's page on the preview's video while the preview
+  is the active pane (`media.js` `previewVideo`): a key pressed in the preview's page already goes to the window
+  (`pane.js`), which makes the preview active first. Elsewhere they are disabled, so the key keeps its meaning. A
+  pane's own page sends every window action to the window and keeps the key; the video actions carry `passInPage`,
+  and `viewpage.js` (frame, marked Imostra) passes their keys on there, so Space still reaches `media.js` and a typed
+  `.` the go-to.
+- Full screen: the host sends the merged keys with `show` (`FullScreenForm`, read in the background);
+  `videoline.js` `videoKeyStroke` names a key as `keys.js` `strokeOf` does (full screen has no `keys.js`), and
+  `videoKeyOp` gives the line's method for a `video.*` action. The `Paused` mark follows the video's own play and
+  pause.
+- Turn and mirror per file: `videoline.js` `VideoLooks`, by the file's path (lower case), the last 200 turned or
+  mirrored files [chosen, not measured], per page: the preview keeps its own, full screen its own. The preview's
+  message carries the file's path for it (`app.js` `PreviewView.showOwn`, frame, marked Imostra).
+
+Tested through CDP in the test copy:
+- Preview: `,` and `.` paused stepped a frame back and on, `/` muted, `?` unmuted, Space played and paused; in a
+  pane's page the four actions pass (`PASS`), and Space there played and paused the preview's video.
+- Preview: turned right lit the right button, upside down both, left the left one, mirror the mirror button; another
+  file shown came up unturned, the first one again came back turned left and mirrored, fitted on its turned size.
+- Full screen: the 60 keys of the merged set arrived; Space paused (the `Paused` mark shown), `,` and `.` stepped a
+  frame, `/` and `?` muted and unmuted, Right went to the next item.
+- Full suite after this part: 473 passed.
 

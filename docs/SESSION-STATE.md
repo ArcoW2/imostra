@@ -13,9 +13,9 @@ the work below moves on.
 
 ## Where the conversation stands
 
-- **Plan 21 in progress** on `build/plan-21`: the control line, frame and 5 s steps, turning, mirroring, brightness
-  and contrast are built in the preview and full screen. Waiting for the user: open questions 1 and 2 (where the
-  video keys are read; M in full screen is the map). Then the measurements again under procdump (plan 21 Status).
+- **Plan 21 in progress** on `build/plan-21`: the control line, frame and 5 s steps, turning (kept per file),
+  mirroring, brightness and contrast, and the video keys (keys.json video.*) are built in the preview and full
+  screen. Left: the measurements again under procdump (plan 21 Status).
 - **Open, asked, not answered**: `\\opslag\homes` missing in the tree under `\\opslag` while the host lists it
   (ShellListing.List gives it); asked where in the tree the user looks and whether F5 brings it back.
 - **Plan 16, what is left** (its Status): try it in the running app (ribbon Home > Organize > Date taken, the items'

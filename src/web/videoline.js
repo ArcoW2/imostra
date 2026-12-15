@@ -3,16 +3,22 @@
 // the same in the preview (previewpane.js media) and in full screen (fullscreen.js show), in place of the browser's
 // controls. Left to right: play / pause, back, forward, the position with its time, speed, turn left, turn right,
 // mirror, brightness and contrast, sound. Turning, mirroring, brightness and contrast are for viewing only: CSS on the
-// shown <video>, the file never changed; a new line (another file) starts from none.
+// shown <video>, the file never changed. Its turn and mirror are kept per file while the page is loaded (VideoLooks), so
+// the file shown again shows as it was left; brightness and contrast start from normal with each line.
 //
-// videoLine(video, host, { layout }): the line is put in `host` (positioned: the line lies over the video's bottom);
-// `layout()` is called when the video is turned another quarter, so the page fits it on its turned size (the line's
-// `turned` says whether it stands across). Returns { el, playPause, back, forward, mute, turned, dispose }.
+// videoLine(video, host, { layout, id }): the line is put in `host` (positioned: the line lies over the video's bottom);
+// `id` is the file's path, its turn kept under it; `layout()` is called when the video is turned another quarter, so
+// the page fits it on its turned size (the line's `turned` says whether it stands across). Returns { el, playPause,
+// back, forward, mute, turned, dispose }.
 
 const VideoSpeeds = [0.25, 0.5, 1, 1.5, 2];
 const VideoSkip = 5;           // s, back / forward while playing (3.6)
 const VideoAimKept = 1000;     // ms after a press that the next press goes on from its aim [chosen, not measured]
 const VideoFrameMax = 0.2;     // s, the longest a frame is taken to be (5 frames a second) [chosen, not measured]
+// Per file (its path, lower case): { turn, mirror } as last left, the last VideoLooksMax files turned or mirrored, the
+// one longest ago forgotten first (as full screen keeps a picture's zoom, fullscreen.js kept).
+const VideoLooks = new Map();
+const VideoLooksMax = 200;     // [chosen, not measured]
 const VideoLineKept = 2000;   // ms the line stays after the mouse stops moving over the video [chosen, not measured]
 
 // Drawings on a 16-unit grid, stroked in the text colour (as the ribbon's icons, ribbonicons.js).
@@ -39,7 +45,7 @@ function videoTime(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-function videoLine(video, host, { layout } = {}) {
+function videoLine(video, host, { layout, id } = {}) {
   const v = video;
   const off = new AbortController(), opt = { signal: off.signal };
   const look = { turn: 0, mirror: false, brightness: 100, contrast: 100 };
@@ -171,9 +177,21 @@ function videoLine(video, host, { layout } = {}) {
     applyLook();
     layout?.();
   }
+  // The turn and mirror kept for the file (none: forgotten); used now, the last to be forgotten.
+  const lookKey = id ? id.toLowerCase() : null;
+  function keepLook() {
+    if (!lookKey) return;
+    VideoLooks.delete(lookKey);
+    if (look.turn || look.mirror) VideoLooks.set(lookKey, { turn: look.turn, mirror: look.mirror });
+    while (VideoLooks.size > VideoLooksMax) VideoLooks.delete(VideoLooks.keys().next().value);
+  }
   function applyLook() {
     v.style.transform = `rotate(${look.turn}deg)${look.mirror ? ' scaleX(-1)' : ''}`;
     v.style.filter = look.brightness === 100 && look.contrast === 100 ? '' : `brightness(${look.brightness}%) contrast(${look.contrast}%)`;
+    keepLook();
+    // Lit as turned: left (270) the left button, right (90) the right one, upside down (180) both.
+    left.classList.toggle('on', look.turn === 270 || look.turn === 180);
+    right.classList.toggle('on', look.turn === 90 || look.turn === 180);
     mirror.classList.toggle('on', look.mirror);
     picture.classList.toggle('on', look.brightness !== 100 || look.contrast !== 100);
   }
@@ -251,7 +269,7 @@ function videoLine(video, host, { layout } = {}) {
   // Too narrow: speed, turn, mirror, brightness and contrast as items of More.
   function moreMenu(box) {
     box.append(item(`Speed: ${v.playbackRate}x`, false, () => setTimeout(() => popup(more, speedMenu))),
-      item('Turn left', false, () => turn(-90)), item('Turn right', false, () => turn(90)),
+      item('Turn left', look.turn === 270 || look.turn === 180, () => turn(-90)), item('Turn right', look.turn === 90 || look.turn === 180, () => turn(90)),
       item('Mirror', look.mirror, () => { look.mirror = !look.mirror; applyLook(); }),
       item('Brightness and contrast...', false, () => setTimeout(() => popup(more, pictureMenu))));
   }
@@ -305,7 +323,34 @@ function videoLine(video, host, { layout } = {}) {
     v.style.transform = v.style.filter = '';
   }
 
+  // As the file was left (VideoLooks).
+  const keptLook = lookKey && VideoLooks.get(lookKey);
+  if (keptLook) Object.assign(look, keptLook);
+  applyLook();
+  if (keptLook?.turn) layout?.();
   update();
   shown();
   return { el, playPause, back: () => step(-1), forward: () => step(1), mute, turned: () => look.turn % 180 !== 0, dispose };
+}
+
+// ---------- Keys (full screen: it has no keys.js) ----------
+
+// A key press as keys.json writes it ("Comma", "Shift+/"), as the frame's keys.js strokeOf names it: by the physical key.
+const VideoKeyNames = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';',
+  Quote: "'", Period: '.', Comma: 'Comma', Slash: '/', Tab: 'Tab', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Esc', Space: 'Space',
+  Backspace: 'Backspace', Insert: 'Ins', Delete: 'Del', Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn',
+  ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', NumpadAdd: 'NumPlus', NumpadSubtract: 'NumMinus' };
+function videoKeyStroke(e) {
+  const c = e.code;
+  const name = /^Key[A-Z]$/.test(c) ? c[3] : /^Digit\d$/.test(c) ? c[5] : /^Numpad\d$/.test(c) ? 'Num' + c[6]
+    : /^F\d{1,2}$/.test(c) ? c : VideoKeyNames[c];
+  if (!name) return null;
+  const altGr = !!e.getModifierState?.('AltGraph');
+  return (e.ctrlKey || altGr ? 'Ctrl+' : '') + (e.altKey || altGr ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + name;
+}
+// The line's method for a key: keys.json's action for it when it is a video's ("video.back" -> "back"), else null.
+function videoKeyOp(map, stroke) {
+  const call = stroke && map?.[stroke];
+  const name = Array.isArray(call) ? call[0] : call;
+  return typeof name === 'string' && /^video\.(playPause|back|forward|mute)$/.test(name) ? name.slice(6) : null;
 }

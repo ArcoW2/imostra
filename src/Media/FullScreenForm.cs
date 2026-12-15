@@ -102,6 +102,8 @@ sealed class FullScreenForm : Form
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
         }
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
+        // The keys (keys.json merged with the user's): full screen runs a video's (video.*; docs/plans/21-PLAN-video-streaming.md 3.6).
+        var keys = await Task.Run(() => KeysFile.Load(AppHost.DataDir));
         // A RAW's thumbnail address with its sidecar's date too (docs/plans/executed/13-PLAN-rotate.md 3.6), read in the background.
         var raws = items.OfType<JsonObject>().Where(i => RawOrientation.IsRaw(i["id"]!.GetValue<string>())).ToList();
         if (raws.Count > 0)
@@ -120,7 +122,7 @@ sealed class FullScreenForm : Form
         {
             ["event"] = "show", ["items"] = items, ["index"] = index, ["pane"] = pane,
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
-            ["settings"] = Settings(values), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
+            ["settings"] = Settings(values), ["keys"] = keys["keys"]?.DeepClone(), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
             ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/executed/09-PLAN-map.md)
             ["look"] = (owner as MainForm)?.Look?.DeepClone(),   // the information panel's colours and font (plan 11 3.1)
         });

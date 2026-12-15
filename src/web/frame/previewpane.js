@@ -197,6 +197,8 @@ paneHandlers.playPause = () => {
   if (!player || player.tagName !== 'VIDEO') return;
   if (player.paused) player.play(); else player.pause();
 };
+// Imostra: a video key (actions.js video.*: keys.json) pressed while the preview is the active pane.
+paneHandlers.videoKey = m => player?.vline?.[m.op]?.();
 // The head's buttons.
 paneHandlers.zoom = m => {
   const image = shown?.kind === 'image';
@@ -283,19 +285,19 @@ function media(o, kind, content = null) {   // Imostra: content
   m.controls = kind !== 'video' || !content;   // Imostra: a video has the control line (videoline.js), not the browser's
   m.preload = 'metadata';
   player = m;
-  if (kind === 'video' && content) videoPlaced(m, content);   // Imostra
+  if (kind === 'video' && content) videoPlaced(m, content, o.path);   // Imostra
   return m;
 }
 
 // Imostra: the video's control line (docs/plans/21-PLAN-video-streaming.md 3.6) at the bottom of its box; turned a
 // quarter, the video is fitted on its turned size (3.7).
-function videoPlaced(m, content) {
+function videoPlaced(m, content, path) {
   const place = () => {
     const turned = m.vline?.turned(), w = content.clientWidth, h = content.clientHeight;
     Object.assign(m.style, turned ? { position: 'absolute', width: `${h}px`, height: `${w}px`, left: `${(w - h) / 2}px`, top: `${(h - w) / 2}px` }
       : { position: '', width: '', height: '', left: '', top: '' });
   };
-  m.vline = videoLine(m, content, { layout: place });
+  m.vline = videoLine(m, content, { layout: place, id: path });
   new ResizeObserver(() => { if (m.vline?.turned()) place(); }).observe(content);
 }
 // Imostra: the line of the video shown before, ended.

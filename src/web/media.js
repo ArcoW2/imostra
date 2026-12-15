@@ -819,6 +819,11 @@ function previewPlayPause() {
   for (const v of [preview, ...[...views.values()].filter(x => x instanceof PreviewView && x !== preview)])
     if (v?.shown?.what === 'own' && v.shown.own?.kind === 'video') return v.send({ kind: 'playPause' });
 }
+// The video keys' preview (frame actions.js video.*): the active pane when it is a preview showing a video; else null.
+function previewVideo() {
+  const v = typeof activeView === 'function' ? activeView() : null;
+  return v instanceof PreviewView && v.shown?.what === 'own' && v.shown.own?.kind === 'video' ? v : null;
+}
 addEventListener('keydown', e => {
   if (e.key !== ' ' || e.defaultPrevented || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.repeat
     || document.querySelector('dialog[open], .menu') || document.activeElement?.matches('input, textarea, select, [contenteditable]:not([contenteditable=false])')) return;

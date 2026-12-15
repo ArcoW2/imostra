@@ -12,6 +12,7 @@ const SizeNames = { enlarge: 'Enlarge', shrink: 'Shrink', fit: 'Fit', stretch: '
 
 let items = [], index = 0, pane = '', mode = 'fit';
 let fs = {};               // full screen's settings, from the host (FullScreenForm.Settings)
+let keyMap = {};           // keys.json as the host merged it: "Comma" -> "video.back" (a video's keys, videoline.js videoKeyOp)
 let infoOn = false;        // the information shown: Alt+Space, kept by the host while Imostra runs
 const stage = document.getElementById('stage');
 const ahead = new Map();   // url -> Image, the neighbours read ahead
@@ -212,11 +213,12 @@ function show(i) {
     v.src = item.url;
     v.addEventListener('loadedmetadata', () => { if (shown?.el === v) { shown.width = v.videoWidth; shown.height = v.videoHeight; placeVideo(v, v.videoWidth, v.videoHeight); } });
     v.addEventListener('error', () => note(`${name(item)}: cannot be played here`));
+    for (const ev of ['play', 'pause']) v.addEventListener(ev, () => { if (shown?.el === v) $('paused').style.display = v.paused ? 'block' : 'none'; });
     shown = { item, el: v, width: 16, height: 9 };
     placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
     // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
-    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900) });
+    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();
@@ -363,6 +365,9 @@ addEventListener('keydown', e => {
     turnChord = true;
     return void note('Ctrl+E, ... (L, R, U, H, V; Esc: none)', true);
   }
+  // A video: its keys from keys.json (video.*: Space, Comma, ., /), on its control line (docs/plans/21-PLAN-video-streaming.md 3.6).
+  const videoOp = shown?.line ? videoKeyOp(keyMap, videoKeyStroke(e)) : null;
+  if (videoOp) { e.preventDefault(); return void shown.line[videoOp](); }
   // A picture: M to the map (back to it when opened from it), Escape back to the map when opened from it (plan 09 3.6).
   if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.altKey) { e.preventDefault(); return mapBack(); }
   if (k === 'Escape' && fromMap) { e.preventDefault(); return mapBack(); }
@@ -619,6 +624,7 @@ window.chrome?.webview?.addEventListener('message', e => {
   pane = m.pane;
   mode = SizeModes.includes(m.size) ? m.size : 'fit';
   fs = m.settings ?? {};
+  keyMap = m.keys ?? {};
   infoOn = !!m.infoOn;
   // The information panel: its width, and the window's look (its colours and font, not full screen's black).
   panelState.width = Number(fs.infoWidth) || panelState.width;
