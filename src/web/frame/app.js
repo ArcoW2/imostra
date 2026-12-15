@@ -511,7 +511,8 @@ function apply(updates) {
     if (!v) continue;
     if ('location' in u) {
       if (u.recalled) v.back = { selection: [...layout.state(u.pane).selection] };   // after Back: its selection too
-      v.load(u.location);
+      // Imostra: with the place's name as this page knows it (the tree's focus): a list in a page of its own cannot see it.
+      v.load(u.location, false, u.location ? nameOf(u.location) : null);
       recordStep();
     }
     if ('show' in u) v.show(u.show);
@@ -899,7 +900,7 @@ class TreeView {
     this.clear();
     this.top = [];
     this.flatten();
-    headTitle(this.el, location ? nameOf(location) : '', location);   // Imostra: a place's name, as the tree has it, until read
+    headTitle(this.el, location ?? '', location);
     if (activePane === this.id) showLocation(this.locationText());
     if (!location) return Promise.resolve();
     return new Promise(done => {
@@ -1691,7 +1692,7 @@ class ListView {
     });
   }
 
-  load(location, fresh = false) {
+  load(location, fresh = false, name = null) {   // Imostra: name
     // Thumbnails still being made for the folder left: no longer (docs/plans/executed/22-PLAN-thumbnails.md 3.1).
     if (this.thumbsAsked) {
       post({ op: 'thumbs', channel: this.id, ids: [] });
@@ -1706,9 +1707,9 @@ class ListView {
     this.body.scrollTop = 0;
     this.gitAsked = false;
     this.chooseColumns();
-    // Imostra: a place not on disk is named as the tree or another pane has it while it is read, not by its parsing
-    // name ("::{20D04FE0-...}\uuid:...\32\32$12099"). Foldex has the same.
-    headTitle(this.el, location ? nameOf(location) : '', location);
+    // Imostra: a place not on disk is named as the tree or another pane has it (`name`, given by the window's page)
+    // while it is read, not by its parsing name ("::{20D04FE0-...}\uuid:...\32\32$12099"). Foldex has the same.
+    headTitle(this.el, location ? name ?? nameOf(location) : '', location);
     if (activePane === this.id) showLocation(location ?? '');
     this.render();
     tellWatched();
