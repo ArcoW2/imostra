@@ -1069,7 +1069,9 @@ class TreeView {
     if (n.folder === false || n.up) return false;
     const hidden = showsHidden(this.id);
     if (n.children) return n.children.some(c => hidden || !c.hidden);
-    const some = v => v === undefined || v === true || (v === 'hidden' && hidden);
+    // Imostra: 'maybe' (a folder on the network or of a media server whose provider did not say it has subfolders): an
+    // expander, drawn faint (unsure) until the folder is read.
+    const some = v => v === undefined || v === true || v === 'maybe' || (v === 'hidden' && hidden);
     return some(n.subs) || (this.showsFiles() && n.files !== null && some(n.files));
   }
 
@@ -1115,6 +1117,8 @@ class TreeView {
             twisty.className = 'twisty';
             twisty.textContent = leaf ? '' : n.expanded ? '-' : '+';
           }
+          // Imostra: not known whether it has subfolders (subs 'maybe', not read yet): the expander faint.
+          if (!leaf && !n.children && n.subs === 'maybe') twisty.classList.add('unsure');
           cell.append(twisty);
           if (n.qa || n.up) { /* the area's head and hint, "..": no icon */ }
           else if (n.bm && bookmarkById(n.bm)) cell.append(bookmarkIcon(bookmarkById(n.bm), n));

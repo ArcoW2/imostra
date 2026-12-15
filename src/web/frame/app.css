@@ -1008,6 +1008,9 @@ body[data-focus-away] :is(.row, .tile).selected.focused {
 
 /* On the focused row the expander takes the row's text colour, as its tree lines do. */
 .row.focused .twisty { color: inherit; }
+/* Imostra: an expander of a network or media server folder not known to have subfolders (app.js hasItems): fainter,
+   towards the background in either theme, until the folder is read. */
+.row .twisty.unsure { opacity: .4; }
 
 /* The chevron expander (treeExpanders "chevron", plan 16): > closed, v open. */
 .twisty.chev::before {
