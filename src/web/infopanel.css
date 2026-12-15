@@ -73,6 +73,16 @@ select.ip-edit { padding: 2px 4px; }
 }
 .ip-edit:focus { outline: none; border-color: var(--accent, #58a6ff); }
 .ip-edit.bad, .ip-edit.bad:focus { border-color: #e5534b; }   /* a date that cannot be read */
+.ip-date { display: flex; flex-direction: column; min-width: 0; }
+.ip-hint { font-size: 11px; opacity: .7; padding: 1px 2px 0; min-height: 1em; }   /* what a date field reads */
+.ip-options { display: none; min-height: 0; white-space: normal; }   /* the forms it takes: while it has the focus */
+.ip-date:focus-within .ip-options { display: block; }
+.ip-dateline { display: flex; gap: 4px; align-items: stretch; position: relative; }
+.ip-dateline .ip-edit { flex: 1; min-width: 0; }
+.ip-calendar { flex: none; width: 24px; padding: 2px; background: none; border: 1px solid transparent; border-radius: 3px; color: inherit; cursor: pointer; }
+.ip-calendar:hover { border-color: var(--accent, #58a6ff); }
+.ip-calendar svg { width: 16px; height: 16px; display: block; margin: auto; }
+.ip-picker { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 textarea.ip-edit { min-height: 9em; resize: vertical; }
 input[type=checkbox].ip-edit { width: auto; }
 .ip-stars { display: flex; gap: 2px; }
