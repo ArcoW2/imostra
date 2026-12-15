@@ -72,6 +72,7 @@ select.ip-edit { padding: 2px 4px; }
   width: 100%;
 }
 .ip-edit:focus { outline: none; border-color: var(--accent, #58a6ff); }
+.ip-edit.bad, .ip-edit.bad:focus { border-color: #e5534b; }   /* a date that cannot be read */
 textarea.ip-edit { min-height: 9em; resize: vertical; }
 input[type=checkbox].ip-edit { width: auto; }
 .ip-stars { display: flex; gap: 2px; }

@@ -193,12 +193,18 @@ class InfoPanel {
         el.addEventListener('input', () => this.set(f, el.value === '' ? null : Number(el.value)));
         break;
       case 'date': {
-        el = Object.assign(document.createElement('input'), { type: 'datetime-local', step: 1 });
-        if (value != null) {
-          const d = new Date(value);
-          el.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
-        }
-        el.addEventListener('input', () => this.set(f, el.value ? new Date(el.value).getTime() : null));
+        // Typed as text (readDate): what can be read is taken; on leaving it, written again as dateText shows it.
+        el = Object.assign(document.createElement('input'), { value: value == null ? '' : dateText(value),
+          placeholder: 'yyyy-mm-dd hh:mm:ss', title: DateHelp });
+        const take = () => {
+          const t = el.value.trim() === '' ? null : readDate(el.value);
+          el.classList.toggle('bad', t === undefined);
+          if (t !== undefined) this.set(f, t);
+          return t;
+        };
+        el.addEventListener('input', take);
+        el.addEventListener('change', () => { const t = take(); if (t != null) el.value = dateText(t); });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
         break;
       }
       case 'choice': {
@@ -400,4 +406,39 @@ function drawHistogram(canvas, bins, css) {
   };
   path('lum', true);
   for (const c of ['r', 'g', 'b']) path(c, false);
+}
+
+// A date field's text: local time, yyyy-mm-dd hh:mm:ss.
+function dateText(ms) {
+  const d = new Date(ms), two = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
+const DateHelp = 'Local time: 2012-05-14, 2012-05-14 14:51, 2012-05-14 14:51:30, 14/05/2012 14:51 (day first; also - or .).\n'
+  + 'With a zone, converted to local time: 2012-05-14T12:51:30Z, 2012-05-14 14:51+02:00.';
+
+// A typed date as ms, or undefined when it cannot be read. Year first (yyyy-mm-dd, / or . too) or day first
+// (dd-mm-yyyy); a time (hh:mm, :ss, .fff) optional, after a space or T; then optional Z or +hh:mm / -hhmm, which makes
+// it that zone's time, else local.
+function readDate(text) {
+  const m = text.trim().match(/^(?:(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}))(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (!m) return undefined;
+  const year = +(m[1] ?? m[6]), month = +(m[2] ?? m[5]), day = +(m[3] ?? m[4]);
+  const hour = +(m[7] ?? 0), minute = +(m[8] ?? 0), second = +(m[9] ?? 0), milli = +((m[10] ?? '0').padEnd(3, '0'));
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return undefined;
+  let ms;
+  if (m[11]) {
+    ms = Date.UTC(year, month - 1, day, hour, minute, second, milli);
+    if (m[11].toUpperCase() !== 'Z') {
+      const z = m[11].replace(':', ''), sign = z[0] === '-' ? -1 : 1;
+      ms -= sign * (+z.slice(1, 3) * 60 + +z.slice(3, 5)) * 60000;
+    }
+    const u = new Date(Date.UTC(year, month - 1, day));
+    if (u.getUTCDate() !== day) return undefined;   // 31/02 and the like
+  } else {
+    const d = new Date(year, month - 1, day, hour, minute, second, milli);
+    if (d.getDate() !== day) return undefined;
+    ms = d.getTime();
+  }
+  return ms;
 }
