@@ -90,17 +90,6 @@ function drawSets() {
       save();
       draw();
     }, !!set),
-    button('Rename', 'Another name for the set chosen', async () => {
-      const name = (await askText('New name of the set', set.name))?.trim();
-      if (!name || name === set.name) return;
-      if (setNamed(name) && setNamed(name) !== set) return void await askYes(`There is a set named ${name} already.`);
-      if (groupings.default === set.name) groupings.default = name;
-      toWindow({ kind: 'renamed', from: set.name, to: name });
-      set.name = name;
-      chosenSet = name;
-      save();
-      draw();
-    }, !!set && !set.shipped),
     button('Delete', 'The set chosen gone; the panes using it use the default', async () => {
       if (!await askYes(`Delete the grouping set ${set.name}?`)) return;
       groupings.sets = groupings.sets.filter(s => s !== set);
@@ -136,9 +125,39 @@ manageEl.querySelector('.cs-sets .down').addEventListener('click', () => moveSet
 
 // ---------- The set chosen: its groupings ----------
 
+// The set's name at the top of the right part, edited in place (a shipped set's read-only): Enter or leaving the field
+// renames it; Esc, an empty name or one another set has puts the old name back.
+function drawSetName(set) {
+  const box = manageEl.querySelector('.cs-setname');
+  if (!set) return void box.replaceChildren('No set chosen');
+  const input = el('input', { type: 'text', className: 'gp-setname', value: set.name, disabled: !!set.shipped,
+    title: set.shipped ? 'A shipped set keeps its name' : 'The set\'s name' });
+  const rename = async () => {
+    const name = input.value.trim();
+    if (name === set.name) return void (input.value = set.name);
+    if (!name || setNamed(name) && setNamed(name) !== set) {
+      input.value = set.name;
+      if (name) await askYes(`There is a set named ${name} already.`);
+      return;
+    }
+    if (groupings.default === set.name) groupings.default = name;
+    toWindow({ kind: 'renamed', from: set.name, to: name });
+    set.name = name;
+    chosenSet = name;
+    save();
+    draw();
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); input.value = set.name; input.blur(); }
+  });
+  input.addEventListener('change', rename);
+  box.replaceChildren(input);
+}
+
 function drawSet() {
   const set = setNamed(chosenSet);
-  manageEl.querySelector('.cs-setname').textContent = set ? `Groupings of ${set.name}` : 'No set chosen';
+  drawSetName(set);
   manageEl.querySelector('.gp-setnote').textContent = set?.shipped ? 'A shipped set: read-only. Copy it to change it.'
     : set ? 'Applied in this order; a later grouping takes the stacks made before it as one picture each.' : '';
   const gs = set?.groupings ?? [];

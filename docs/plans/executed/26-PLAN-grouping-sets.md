@@ -261,7 +261,7 @@ None.
   groupings...". The burst icon is shown only when the set has a Same burst grouping.
 - Manage groupings (`groupingspane.html`, `groupingspane.js`; the pane kind `groupings`, `media.js GroupingsView`):
   docked or floating, one of it as Manage column sets. Shipped sets read-only (Copy to change). Set buttons New, Copy,
-  Rename, Delete, Default, This pane; groupings New, Copy, Delete, Copy to..., up and down, on or off; lines with
+  Delete, Default, This pane; the set's name at the top of the right part, edited in place (no Rename button); groupings New, Copy, Delete, Copy to..., up and down, on or off; lines with
   And/Or, brackets, Not, test, text, and the expression's key for the pane's focused file; choices with weights.
   Every change is written at once (`groupingsSave`) and every window's panes make their stacks again.
 - Settings > Media > Files lost "A RAW with its JPEG once"; no "Manage groupings..." row there (Settings rows hold
