@@ -87,6 +87,39 @@ public class FileTypesTests
     }
 
     [Fact]
+    public void APhotoshopFileIsAPictureMagickReads()
+    {
+        Assert.Contains(".psd", Codecs.ReadExtensions);
+        var path = Path.Combine(Path.GetTempPath(), $"imostra-{Guid.NewGuid():N}.psd");
+        try
+        {
+            using (var image = new ImageMagick.MagickImage(ImageMagick.MagickColors.Red, 300, 200)) image.Write(path, ImageMagick.MagickFormat.Psd);
+            var made = Codecs.Picture(path, 96);
+            Assert.NotNull(made);
+            using var bitmap = made.Value.Bitmap;
+            Assert.Equal((96, 64), (bitmap.Width, bitmap.Height));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void AnSvgIsDrawnAtTheSizeAsked()
+    {
+        Assert.Contains(".svg", Codecs.ReadExtensions);
+        var path = Path.Combine(Path.GetTempPath(), $"imostra-{Guid.NewGuid():N}.svg");
+        try
+        {
+            File.WriteAllText(path, "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><rect width='40' height='20' fill='red'/></svg>");
+            var made = Codecs.Picture(path, 192);
+            Assert.NotNull(made);
+            using var bitmap = made.Value.Bitmap;
+            Assert.Equal(192, bitmap.Width);
+            Assert.InRange(bitmap.Height, 95, 97);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void ShowAndOpenArgumentsAreTakenOut()
     {
         var (show, open, others) = Program.ParseExplorer(["--show", @"C:\a.jpg", "-n"]);
