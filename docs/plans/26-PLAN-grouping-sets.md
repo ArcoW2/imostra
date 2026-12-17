@@ -80,7 +80,8 @@ they belong together.
 - **Name by regular expression**: an expression on the file name; two files are joined when it matches both and gives
   the same text. With capture groups, their texts together; without, the whole match. Case is ignored.
   `(\d{4})-?(\d{2})-?(\d{2})` joins every file with the same date in its name: one stack per day. A file the
-  expression does not match is not joined by that line.
+  expression does not match is not joined by that line. With alternatives (`a(\d)|(\d)b`), only the groups that took
+  part count, so both give the same number.
 - **Only these extensions**: two files are joined only when both their extensions are in the list, so only those
   extensions join each other (RAW with JPG: `RAW .jpg`; a PNG of the same name stays apart). The list may hold
   families: "RAW" (every RAW extension Imostra knows), "Pictures", "Videos".
@@ -90,7 +91,10 @@ each other: a joined with b and b with c makes a, b and c one stack. Examples:
 
 - RAW with its JPEG: Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`.
 - Live Photos: Same name and Only these extensions `.heic .mov`.
-- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and not Only these extensions `RAW`.
+- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and Only these extensions `.jpg .png .heic`.
+
+Only these extensions with not means "not both in the list": it does not keep a file out. To keep RAWs out, list the
+other extensions.
 
 Rules for the lines, checked in Manage groupings (3.7):
 
