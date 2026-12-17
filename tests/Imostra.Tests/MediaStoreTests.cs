@@ -233,6 +233,39 @@ public class MediaStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ValuesLearnedElsewhereAreNotReadAgainOnlyWhatIsMissing()
+    {
+        // A title the file does not have, learned (as the information panel's read gives it): Props answers it from
+        // what is kept, and reads from the file only the name not learned.
+        var path = Picture("learn.jpg");
+        Library.Learn(path, new Dictionary<string, (string?, double?, bool)> { ["System.Title"] = ("Learned", null, false) });
+        Writer.Flush();
+        Library.LowMemory();
+        string[] names = ["System.Title", "System.Image.HorizontalSize"];
+        var got = await Frame.Shell.StaWorker.Once("p", () => Library.Props([path], names));
+        Assert.Equal("Learned", got[path]!["System.Title"]![0]!.ToString());
+        Assert.Equal("640", got[path]!["System.Image.HorizontalSize"]![1]!.ToString());
+        // Both kept now: asked again, nothing is read.
+        var reads = Library.Reads;
+        var again = await Frame.Shell.StaWorker.Once("p", () => Library.Props([path], names));
+        Assert.Equal(reads, Library.Reads);
+        Assert.Equal(got.ToJsonString(), again.ToJsonString());
+    }
+
+    [Fact]
+    public async Task TheInformationPanelsReadIsKept()
+    {
+        var path = Picture("panel.jpg");
+        await InfoEdit.ReadMany([path], sidecars: false);
+        Writer.Flush();
+        Library.LowMemory();
+        var reads = Library.Reads;
+        var got = await Frame.Shell.StaWorker.Once("p", () => Library.Props([path], ["System.Image.HorizontalSize"]));
+        Assert.Equal(reads, Library.Reads);
+        Assert.Equal("640", got[path]!["System.Image.HorizontalSize"]![1]!.ToString());
+    }
+
+    [Fact]
     public void TheMemoryCacheLetsGoOfTheLeastRecentlyUsedFirst()
     {
         var lru = new Lru<string, byte[]>(b => b.Length) { Budget = 300 };

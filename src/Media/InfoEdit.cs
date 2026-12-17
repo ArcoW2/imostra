@@ -17,7 +17,7 @@ static class InfoEdit
 
     /// <summary>{ groups: [{ title, fields: [{ name, title, kind, shown, value, writable }] }] }; kind text, list, number,
     /// date, bool or rating; value as edited (a list an array of strings, a date ms since 1970).</summary>
-    public static JsonObject Read(string path)
+    public static JsonObject Read(string path, bool learn = false)
     {
         var groups = new JsonArray();
         var iid = typeof(IPropertyStore).GUID;
@@ -27,6 +27,10 @@ static class InfoEdit
         {
             var caps = store as IPropertyStoreCapabilities;
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // The values read, as a pane's columns keep them: for the information panel (`learn`) kept in the media
+            // store too (Library.Learn), so Convert,
+            // Rename and the columns do not read the file again for them.
+            var learned = new Dictionary<string, (string? Shown, double? Raw, bool Date)>(StringComparer.Ordinal);
             JsonArray? fields = null;
             void Group(string title)
             {
@@ -42,7 +46,7 @@ static class InfoEdit
                     Group(Title(name) ?? name["System.PropGroup.".Length..]);
                     continue;
                 }
-                if (Field(store, caps, name) is { } f) { if (fields is null) Group(""); fields!.Add(f); }
+                if (Field(store, caps, name, learned: learned) is { } f) { if (fields is null) Group(""); fields!.Add(f); }
             }
             // The rest the file has, under Other.
             var others = new List<JsonObject>();
@@ -50,7 +54,7 @@ static class InfoEdit
             for (uint i = 0; i < count; i++)
             {
                 if (store.GetAt(i, out var key) < 0 || NameOf(key) is not { } name || !seen.Add(name)) continue;
-                if (Field(store, caps, name, onlyWithValue: true) is { } f) others.Add(f);
+                if (Field(store, caps, name, onlyWithValue: true, learned) is { } f) others.Add(f);
             }
             if (others.Count > 0)
             {
@@ -71,6 +75,7 @@ static class InfoEdit
                 list.Insert(0, new JsonObject { ["name"] = GpsLat, ["title"] = "Latitude (decimal)", ["kind"] = "number", ["shown"] = lat?.ToString("0.######"), ["value"] = lat, ["writable"] = gpsWritable, ["reason"] = reason });
                 list.Insert(1, new JsonObject { ["name"] = GpsLon, ["title"] = "Longitude (decimal)", ["kind"] = "number", ["shown"] = lon?.ToString("0.######"), ["value"] = lon, ["writable"] = gpsWritable, ["reason"] = reason });
             }
+            if (learn) Library.Learn(path, learned);
         }
         finally { Marshal.ReleaseComObject(store); }
         // Groups left empty (a group header with nothing Windows knows under it) out.
@@ -145,7 +150,7 @@ static class InfoEdit
 
     /// <summary>The files' information read on an STA thread of its own and merged (<see cref="Merge"/>).</summary>
     public static Task<JsonObject> ReadMany(IReadOnlyList<string> ids, bool sidecars = true) =>
-        Frame.Shell.StaWorker.Once("info", () => Merge(ids.Select(id => sidecars && RawOrientation.IsRaw(id) ? WithSidecar(Read(id), id) : Read(id)).ToList()));
+        Frame.Shell.StaWorker.Once("info", () => Merge(ids.Select(id => sidecars && RawOrientation.IsRaw(id) ? WithSidecar(Read(id, true), id) : Read(id, true)).ToList()));
 
     // A RAW whose changes go to its sidecar (plan 14 3.3): the fields a sidecar keeps editable, their values the
     // sidecar's where it has them; one the RAW's Details do not list added to Description (GPS: to GPS).
@@ -285,7 +290,8 @@ static class InfoEdit
             yield return part.StartsWith("prop:", StringComparison.OrdinalIgnoreCase) ? part[5..].TrimStart('*', '~') : part.TrimStart('*', '~');
     }
 
-    static JsonObject? Field(IPropertyStore store, IPropertyStoreCapabilities? caps, string name, bool onlyWithValue = false)
+    static JsonObject? Field(IPropertyStore store, IPropertyStoreCapabilities? caps, string name, bool onlyWithValue = false,
+        Dictionary<string, (string? Shown, double? Raw, bool Date)>? learned = null)
     {
         if (PSGetPropertyKeyFromName(name, out var key) < 0) return null;
         var title = Title(name);
@@ -301,7 +307,13 @@ static class InfoEdit
                 {
                     if (PSFormatForDisplayAlloc(ref key, ref value, 0, out var text) >= 0) shown = DirectionMarks.Replace(text, "").Trim();
                     raw = RawOf(ref value);
+                    // As ShellProps.Values gives it: a date as ms since 1970 (marked), a bool 1 or 0, a number; else none.
+                    if (learned is not null)
+                        learned[name] = (shown, value.vt == VtFiletime ? DateTimeOffset.FromFileTime(value.l).ToUnixTimeMilliseconds()
+                            : value.vt == VtBool ? ((short)value.l != 0 ? 1 : 0)
+                            : NumberTypes.Contains(value.vt) && PropVariantToDouble(ref value, out var d) >= 0 ? d : null, value.vt == VtFiletime);
                 }
+                else learned?.TryAdd(name, (null, null, false));
             }
             finally { PropVariantClear(ref value); }
         if (onlyWithValue && string.IsNullOrEmpty(shown)) return null;
@@ -494,6 +506,7 @@ static class InfoEdit
     static bool GpsWritable(string path) => Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jfif" or ".tif" or ".tiff";
     const int GpsDefault = 0, GpsReadWrite = 2, PdtfIsInnate = 0x2;
     const ushort VtBstr = 8, VtBool = 11, VtR8 = 5, VtLpwstr = 31, VtFiletime = 64, VtVector = 0x1000;
+    static readonly HashSet<ushort> NumberTypes = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21, 22, 23];   // as ShellProps
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     struct PropertyKey
