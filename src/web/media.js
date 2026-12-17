@@ -17,7 +17,7 @@ let mediaTypes = Object.fromEntries([
   ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.3gp'].map(e => [e, 'video']),
 ]);
 let mediaTypesKnown = false;
-// The extensions whose Show is off in the file types list (docs/plans/23-PLAN-open-from-explorer.md 3.3): a group of files
+// The extensions whose Show is off in the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): a group of files
 // (a picture's files of one name, a burst) is shown when any of its pictures or videos has an extension not in it; then
 // all its files come along as before. The kinds above (grouping, stacks) never change by it.
 let mediaHidden = new Set();
@@ -93,7 +93,7 @@ function mediaPairs(view) {
   view.mediaStacks = stacks;
   view.mediaSidecars = sidecars;
   view.mediaBurstTops = bursts;
-  // The names (keys) of the groups with a picture or video whose extension is shown (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+  // The names (keys) of the groups with a picture or video whose extension is shown (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
   view.mediaKeyOf = keyOf;
   view.mediaShownKeys = !mediaHidden.size ? null
     : new Set([...byName.entries()].filter(([, files]) => files.some(x => mediaKind(x.name) && !mediaHidden.has(extOf(x.name)))).map(([k]) => k));
@@ -212,7 +212,7 @@ ListView.prototype.passes = function () {
     const behind = new Set(this.mediaPairs?.values() ?? []);
     askBursts(this, this.all.filter(x => !x.folder && !x.up && ['image', 'raw'].includes(mediaKind(x.name)) && !behind.has(x.id)).map(x => x.id));
   }
-  // An own extension whose kind is not known yet: the host finds it from the first file of it (docs/plans/23-PLAN-open-from-explorer.md 3.2).
+  // An own extension whose kind is not known yet: the host finds it from the first file of it (docs/plans/executed/23-PLAN-open-from-explorer.md 3.2).
   for (const x of this.all) {
     if (x.folder || x.up || mediaKind(x.name) !== 'auto' || kindsAsked.has(extOf(x.name))) continue;
     kindsAsked.add(extOf(x.name));
@@ -222,7 +222,7 @@ ListView.prototype.passes = function () {
   return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
 
-// Whether an item stands in a list by the file types list (docs/plans/23-PLAN-open-from-explorer.md 3.3): its group has a
+// Whether an item stands in a list by the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): its group has a
 // picture or video whose extension is shown (its own name's files, or a burst's shots behind it).
 function typeShown(view, x) {
   if (!view.mediaShownKeys) return true;
@@ -955,7 +955,7 @@ function editInfoToggle() {
 
 const frameFolderChanged = events.folderChanged;
 
-// ---------- Files from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.10, 3.11) ----------
+// ---------- Files from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.10, 3.11) ----------
 
 // The pane of images a file from Explorer goes to: the active one, else the first; not a scrap, not a picture's group.
 function explorerList() {

@@ -3,7 +3,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-// The file types list and Imostra from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.13).
+// The file types list and Imostra from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.13).
 public class FileTypesTests
 {
     [Fact]

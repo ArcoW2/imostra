@@ -1,6 +1,6 @@
 'use strict';
 // Imostra's own rows of the Settings pane (settings.js asks them by their kind): the File types dialog and the project
-// for files from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.1, 3.6). Loaded by settings.html after
+// for files from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.1, 3.6). Loaded by settings.html after
 // settingrows.js, before settings.js. The dialog lies over the Settings pane (a <dialog> of its page): it is no pane,
 // so neither docked nor floating.
 

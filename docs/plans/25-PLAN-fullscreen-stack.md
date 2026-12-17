@@ -6,8 +6,8 @@ Status: not started; see Status.
 
 Builds on the stacks (`docs/plans/executed/12-PLAN-accompanying-images.md` 3.6: a picture's other formats and its RAW
 behind it, bursts as one stack; `media.js` `mediaPairs`, `view.mediaStacks`), full screen (`src/web/fullscreen.js`,
-`src/Media/FullScreenForm.cs`) and full screen from Explorer (`docs/plans/23-PLAN-open-from-explorer.md` 3.9, where a
-stack is one step as well).
+`src/Media/FullScreenForm.cs`) and full screen from Explorer (`docs/plans/executed/23-PLAN-open-from-explorer.md` 3.9, where a
+stack is one step here too; taken over from plan 23).
 
 ## 1. What the plan is about
 
@@ -33,7 +33,8 @@ Left (and the other step keys) go on to the next or previous step as now, from w
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Stack per step | The pane's stack sent with each step to full screen; from Explorer, the host's groups | plan 23 Stacks as one step | 3.1 |
+| Stack per step | The pane's stack sent with each step to full screen | -- | 3.1 |
+| Stacks from Explorer | Full screen from Explorer: a stack one step with the pane's face, bursts one step when the pane groups them, a RAW opened shown on its pair's step | -- | 3.1 |
 | Mark | The place in the stack shown on the picture, and in Info | -- | 3.2 |
 | Stack keys | Shift+Right, Shift+Left within the stack, no wrap, not out of it | -- | 3.3 |
 | Following and Enter | The pane's focus while in a stack; Enter on a picture behind the face | Open question 1 | 3.4 |
@@ -49,8 +50,12 @@ the item itself, the top. Sidecars (`mediaSidecars`) are no pictures: not in it.
 as it is when full screen opens (the RAW behind its JPEG with `rawWithJpegOnce`, bursts only when the pane groups
 them).
 
-From Explorer (plan 23 3.9): the host's steps get the same `stack` once plan 23 builds stacks as one step, grouped as
-the target window's pane would group the folder; a group of own extensions only has its own-extension file as face.
+From Explorer (plan 23 3.9, `src/Media/ExplorerShow.cs`): the host lists the folder and makes each file a step. Here
+its steps are grouped as the target window's pane would group the folder, so the user travels through it as if that
+pane showed it behind full screen: where Imostra groups, a stack is one step with the face the pane shows (a group of
+own extensions only: its file of an own extension), a RAW behind its JPEG not a step of its own, bursts one step when
+the pane groups them; each step with its `stack` as above. The file opened as the RAW of a pair: its pair's step, with
+the RAW shown in it (its place in the stack).
 
 ### 3.2 The mark
 

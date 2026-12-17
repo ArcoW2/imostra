@@ -15,7 +15,7 @@ namespace Imostra.Media;
 sealed class FullScreenForm : Form
 {
     readonly AppHost app;
-    readonly Form? owner;   // none: opened from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.8)
+    readonly Form? owner;   // none: opened from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.8)
     Action<JsonObject> tellOwner;
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
     bool loaded;
@@ -148,7 +148,7 @@ sealed class FullScreenForm : Form
         }
     }
 
-    /// <summary>From Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.9): the folder's items, in their order, come
+    /// <summary>From Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.9): the folder's items, in their order, come
     /// after the file shown; the page keeps showing that one.</summary>
     public void Relist(JsonArray items, string shown)
     {
@@ -254,7 +254,7 @@ sealed class FullScreenForm : Form
         {
             case "close":
                 Hide();
-                // From Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.11): Enter shows Imostra there, Escape nothing.
+                // From Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11): Enter shows Imostra there, Escape nothing.
                 if (owner is null) { ExplorerShow.Closed(app, msg["how"]?.GetValue<string>(), msg["id"]?.GetValue<string>()); break; }
                 owner.Activate();
                 tellOwner(new JsonObject { ["event"] = "fullScreenClosed", ["pane"] = msg["pane"]?.DeepClone(), ["id"] = msg["id"]?.DeepClone() });
@@ -378,7 +378,7 @@ static class MediaOps
     /// <summary>True when the request was Imostra's (and is answered).</summary>
     public static bool Handle(AppHost app, Form window, JsonObject msg, Action<JsonObject> post, Action<JsonObject> tell)
     {
-        // The file types list (docs/plans/23-PLAN-open-from-explorer.md 3.1 - 3.5).
+        // The file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.1 - 3.5).
         if (FileTypeOps.Handle(app, window, msg, post)) return true;
         switch (msg["op"]?.GetValue<string>())
         {
@@ -496,7 +496,7 @@ static class MediaOps
             }
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
-                // With the extensions whose Show is off (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+                // With the extensions whose Show is off (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
                 _ = Task.Run(FileTypeOps.KindsMessage).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
             case "fullScreen":

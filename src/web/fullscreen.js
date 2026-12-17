@@ -297,7 +297,7 @@ function readAhead() {
 const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
 
 // `how`: 'enter' (Enter, a double-click) or 'escape'; full screen from Explorer shows Imostra only on Enter
-// (docs/plans/23-PLAN-open-from-explorer.md 3.11).
+// (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11).
 function close(how = 'escape') {
   // From the map (plan 09): the pane's cursor goes to the picture focused on it.
   const lastId = mapMode ? mapFocus : items[index]?.id ?? null;
@@ -625,7 +625,7 @@ window.chrome?.webview?.addEventListener('message', e => {
     if (shown?.item.id === m.id) info();
     return;
   }
-  // Full screen from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.9): the folder's items come after the file
+  // Full screen from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.9): the folder's items come after the file
   // shown, and again in a following pane's order; the one shown stays (`m.id` empty: the one shown now).
   if (m.event === 'list') {
     if (!showSeen) return void (pendingList = m);   // came before its show: taken once that is there

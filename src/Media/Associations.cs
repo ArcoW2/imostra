@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace Imostra.Media;
 
 /// <summary>
-/// Which extensions Explorer opens in Imostra, and "Open with Imostra" on folders (docs/plans/23-PLAN-open-from-explorer.md
+/// Which extensions Explorer opens in Imostra, and "Open with Imostra" on folders (docs/plans/executed/23-PLAN-open-from-explorer.md
 /// 3.4, 3.5), as LexPen's FileTypes and ExplorerMenu (..\LexPen\src\FileTypes.cs, ExplorerMenu.cs): registered for the
 /// current user only (HKCU\Software\Classes, no admin), with Imostra listed under Settings > Apps > Default apps. A choice
 /// of yours for another app (Explorer's UserChoice, which only Windows may write) is removed for an extension given to

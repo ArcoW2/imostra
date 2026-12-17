@@ -4,7 +4,7 @@ using Imostra.Frame;
 namespace Imostra.Media;
 
 /// <summary>
-/// The File types dialog's requests and the kind found for an own extension (docs/plans/23-PLAN-open-from-explorer.md
+/// The File types dialog's requests and the kind found for an own extension (docs/plans/executed/23-PLAN-open-from-explorer.md
 /// 3.1 - 3.5): the rows, Apply (the list kept, the registry written), Automatic's finding. Everything off the window's
 /// thread; every window is told the kinds again after a change.
 /// </summary>
@@ -22,7 +22,7 @@ static class FileTypeOps
     {
         switch (msg["op"]?.GetValue<string>())
         {
-            case "defaultApps":   // Settings > Apps > Default apps, Imostra's page (docs/plans/23-PLAN-open-from-explorer.md 3.4)
+            case "defaultApps":   // Settings > Apps > Default apps, Imostra's page (docs/plans/executed/23-PLAN-open-from-explorer.md 3.4)
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=Imostra") { UseShellExecute = true }); }
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
                 return true;
@@ -38,7 +38,7 @@ static class FileTypeOps
                         : new JsonObject { ["event"] = "fileTypesApplied", ["error"] = t.Exception?.InnerException?.Message });
                 }), TaskScheduler.Default);
                 return true;
-            case "explorerOrder":   // a pane following full screen from Explorer: its order (docs/plans/23-PLAN-open-from-explorer.md 3.9)
+            case "explorerOrder":   // a pane following full screen from Explorer: its order (docs/plans/executed/23-PLAN-open-from-explorer.md 3.9)
                 if (msg["items"] is JsonArray ordered) ExplorerShow.PaneOrder(ordered);
                 return true;
             case "explorerProjects":   // the project for files from Explorer (3.6): the projects to choose from

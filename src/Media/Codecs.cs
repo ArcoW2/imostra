@@ -111,7 +111,7 @@ static class Codecs
     /// cannot read it.</summary>
     public static (Bitmap Bitmap, int Own)? Picture(string path, int size)
     {
-        // An own extension read as the known one it is like (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+        // An own extension read as the known one it is like (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
         var format = MediaTypes.FormatOf(path);
         if (!ReadExtensions.Contains(format)) return null;
         try

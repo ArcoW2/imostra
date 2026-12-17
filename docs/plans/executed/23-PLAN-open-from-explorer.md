@@ -1,11 +1,12 @@
 # Plan 23: File types, and Imostra from Explorer: files open in full screen, folders in Imostra
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-12-17: draft.
 - 2026-12-17: partly executed: file types dialog, own extensions, kind found, Show, registration, folder entry,
   settings, `--show`/`--open`, full screen alone, folder list and order, following, Enter and Escape, unit tests.
 - 2026-12-17: partly executed: own thumbnails and the preview for own extensions.
+- 2026-12-17: executed.
 
 Builds on the media types (`src/Media/MediaTypes.cs`: the kinds Imostra shows, built from the codecs present; music
 from plan 22), full screen (`src/Media/FullScreenForm.cs`, `src/web/fullscreen.js`;
@@ -73,14 +74,15 @@ file full screen shows. Enter brings that window to the front on the file shown 
 | Order | Explorer's window's order when the start came from it, else the followed pane's, else by name | 3.9; 6 |
 | Following | The target window's pane to the folder, its focus following full screen | 3.10 |
 | Enter and Escape | Enter: the target window to the front on the file shown last; Escape: nothing shown | 3.11 |
+| Tests by hand | The registry part with a published Imostra; full screen from Explorer, its order; Open with Imostra on folders | 3.13; 6 |
 | Unit tests | Add field, `filetypes.json`, kinds overlay, kind from content, registry under a test root, arguments, steps | 3.13 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Stacks as one step | Full screen from Explorer: a stack one step with the pane's face, bursts one step when the pane groups them, a RAW opened shown on its pair's step | -- | 3.9; plan 25 |
-| Tests by hand | The registry part with a published Imostra; Explorer's order; Open with Imostra on a folder and a drive | a published build | 3.13 |
+
+Moved out: stacks as one step in full screen from Explorer, to plan 25 (`docs/plans/25-PLAN-fullscreen-stack.md`).
 
 ## 3. Details
 
@@ -263,12 +265,10 @@ Nothing waits on the disk (plan 01 3.13): the form shows the given file alone at
 ### 3.9 The folder's items
 
 On a worker: the folder listed through the folder cache (`FolderCache`; a share too), each with its `changed`, grouped
-and kept as a media pane shows it (3.3), so the user travels through the folder as if the target window's pane showed
-it behind full screen: where Imostra groups, a stack is one step, its face shown (the face the pane shows; a group of
-own extensions only: its file of an own extension), a RAW behind its JPEG not a step of its
-own; bursts as one step when the target window's pane shows bursts so. The file opened is a step even when its
-extension's Show is off; opened as the RAW of a pair, its pair's step is shown with the RAW's picture. The page gets the whole list and the index of the file shown; it keeps the item
-shown and moves the index. A folder that takes long: the file can be looked at meanwhile, browsing waits for the list.
+and kept as a media pane shows it (3.3): a group stands when one of its media files has its extension shown, a RAW
+behind its JPEG not a step of its own, every other picture, video and sound a step. A stack as one step, as the target
+window's pane would show it, is plan 25's. The file opened is a step even when its extension's Show is off. The page
+gets the whole list and the index of the file shown; it keeps the item shown and moves the index. A folder that takes long: the file can be looked at meanwhile, browsing waits for the list.
 
 The order: the start gets only the file's path; no app tells Windows the order it shows a folder in, and Windows
 passes none to the app it starts (the Photos app gets Explorer's neighbouring files only as a packaged app). One app can
@@ -363,7 +363,7 @@ Built 2026-12-17 on branch `build/plan-23`.
 - **Folder list.** Listed with `DirectoryInfo` on a worker (a share checked as reachable first), not through
   `FolderCache`. Grouped by name as a media pane groups (`ExplorerShow.Steps`): a group stands when one of its media
   files has its extension shown, a RAW beside a JPEG or PNG is not a step (`rawWithJpegOnce`), the file opened always
-  is. Each file is a step of its own: stacks and bursts are not one step yet (Not yet built).
+  is. Each file is a step of its own: stacks and bursts as one step moved to plan 25.
 - **Order.** Explorer's: the window in front at the start (`CabinetWClass`), found among `ShellWindows` by its handle,
   its items in view order (`IFolderView::Items`, `SVGIO_ALLVIEW | SVGIO_FLAG_VIEWORDER`) on an STA worker, used only
   when every item is in the file's folder. Else, with following on, the followed pane's order once it has listed the
@@ -387,5 +387,5 @@ Built 2026-12-17 on branch `build/plan-23`.
   shown last, the selection kept; following on: the pane's focus moves with each step; the dialog: own `.bmov` and
   `.mp5` added, `a b` refused, `.jpe` hidden; a JPEG renamed `.bmov` found as Picture like `.jpg`, listed in the pane
   and shown in full screen, `C.jpe` gone from the pane; an MP4 renamed `.mp5` found as Video like `.mp4`, its thumbnail a
-  frame of it and the preview pane playing it. Not by hand: the registry part and Explorer's order (Not yet
-  built).
+  frame of it and the preview pane playing it. By the user, with a published Imostra: Open with Imostra applied,
+  files opened from Explorer in full screen, browsing in the folder.

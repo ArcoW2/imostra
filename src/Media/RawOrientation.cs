@@ -148,7 +148,7 @@ static class RawOrientation
         var bitmap = Frame.Shell.Thumbnails.Make(path, size);
         int? turned = null;   // the own orientation Magick.NET turned it by; Windows' is read below
         if (bitmap is null && Codecs.Picture(path, size) is { } made) (bitmap, turned) = made;
-        // A video Windows has no thumbnail for (an own extension's): a frame of it (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+        // A video Windows has no thumbnail for (an own extension's): a frame of it (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
         if (bitmap is null && MediaTypes.Of(path) == MediaTypes.Kind.Video) return VideoFrame.Make(path, size);
         if (bitmap is null || FromSidecar(path) is not { } side) return bitmap;
         var own = turned ?? OwnOrientation(path);

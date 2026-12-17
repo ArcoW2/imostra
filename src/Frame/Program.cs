@@ -17,7 +17,7 @@ static class Program
         // Imostra: removed preview plugins (docs/plans/executed/05-PLAN-frame-trim.md 3.2): the plugin helper.
         ApplicationConfiguration.Initialize();
         // Imostra: a file from Explorer in full screen (--show), a folder from Explorer's menu (--open)
-        // (docs/plans/23-PLAN-open-from-explorer.md 3.7).
+        // (docs/plans/executed/23-PLAN-open-from-explorer.md 3.7).
         var (show, open, plain) = ParseExplorer(args);
         show = show is null ? null : FullName(show);
         open = open is null ? null : FullName(open);
@@ -53,11 +53,11 @@ static class Program
     {
         ["paths"] = new JsonArray(paths.Select(p => (JsonNode?)p).ToArray()),
         ["shift"] = shift,
-        ["show"] = show,   // Imostra: docs/plans/23-PLAN-open-from-explorer.md 3.7
+        ["show"] = show,   // Imostra: docs/plans/executed/23-PLAN-open-from-explorer.md 3.7
         ["open"] = open,
     };
 
-    // Imostra: "--show <file>" and "--open <folder>" (docs/plans/23-PLAN-open-from-explorer.md 3.7), each with the
+    // Imostra: "--show <file>" and "--open <folder>" (docs/plans/executed/23-PLAN-open-from-explorer.md 3.7), each with the
     // argument after it; the other arguments as they are. A flag without an argument after it is left out.
     internal static (string? Show, string? Open, string[] Others) ParseExplorer(string[] args)
     {

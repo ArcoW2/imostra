@@ -10,7 +10,7 @@ Taken from Foldex plan 49 (`..\foldex\docs\plans\executed\49-PLAN-background-and
 over. Imostra's frame was copied at Foldex d7e916d, before plan 49; `tools/frame-diff.ps1` lists the frame files it
 changed. Builds on the folder cache (`src/Frame/Shell/FolderCache.cs`, `folderCacheMB`), read ahead and the preload
 cache (`docs/plans/executed/07-PLAN-preload.md`, `src/Media/PreloadCache.cs`), and serves plan 23
-(`docs/plans/23-PLAN-open-from-explorer.md`).
+(`docs/plans/executed/23-PLAN-open-from-explorer.md`).
 
 ## 1. What the plan is about
 

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace Imostra.Media;
 
 /// <summary>
-/// A video's picture made by Imostra where Windows has no thumbnail for it (docs/plans/23-PLAN-open-from-explorer.md
+/// A video's picture made by Imostra where Windows has no thumbnail for it (docs/plans/executed/23-PLAN-open-from-explorer.md
 /// 3.3): Windows' video thumbnails come from the property handler of the file's extension, so a video under an own
 /// extension (or one Windows has no handler for) gets none. Media Foundation opens it by its content (the source
 /// resolver told the content need not match the extension), a frame a little into it is read as RGB32 and made `size`

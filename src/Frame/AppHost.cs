@@ -281,7 +281,7 @@ sealed class AppHost : ApplicationContext
     /// (Windows closing Imostra, a crash), each on its own virtual desktop; then Route.</summary>
     public void Launch(IReadOnlyList<string> paths, bool shift, string? show = null, string? open = null)
     {
-        // Imostra: a file from Explorer in full screen, a folder from Explorer's menu (docs/plans/23-PLAN-open-from-explorer.md
+        // Imostra: a file from Explorer in full screen, a folder from Explorer's menu (docs/plans/executed/23-PLAN-open-from-explorer.md
         // 3.7): the windows Windows closed are not restored for it (they come back at the next plain start).
         if (show is not null) { Imostra.Media.ExplorerShow.Open(this, show); return; }
         if (open is not null) { Imostra.Media.ExplorerShow.OpenFolder(this, open); return; }
@@ -621,7 +621,7 @@ sealed class AppHost : ApplicationContext
         }
     }
 
-    // ---------- Imostra: files and folders from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.6) ----------
+    // ---------- Imostra: files and folders from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.6) ----------
 
     /// <summary>The window files and folders from Explorer go to: the window of the project chosen for them
     /// (<paramref name="projectId"/>; opened when it is not open), else the window used last on this desktop, else a new

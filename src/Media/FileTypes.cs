@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media;
 
 /// <summary>
-/// The file types list (docs/plans/23-PLAN-open-from-explorer.md 3.1 - 3.3): what you changed of the extensions Imostra
+/// The file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.1 - 3.3): what you changed of the extensions Imostra
 /// shows, kept in the data folder's filetypes.json. Your own extensions, each with its kind ("auto": Imostra finds it
 /// from a file's content, 3.2), and the known extensions you set Show off for. Opening from Explorer is Windows' to keep
 /// (the registry, <see cref="Associations"/>), not this file's.

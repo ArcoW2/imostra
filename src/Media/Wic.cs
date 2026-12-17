@@ -24,7 +24,7 @@ static class Wic
     internal static extern int PropVariantClear(ref PropVariant value);
 
     /// <summary>Whether one of Windows' decoders reads the file, found from its content, not its extension (a file type
-    /// Imostra finds by itself, docs/plans/23-PLAN-open-from-explorer.md 3.2).</summary>
+    /// Imostra finds by itself, docs/plans/executed/23-PLAN-open-from-explorer.md 3.2).</summary>
     internal static bool CanDecode(string path)
     {
         IWICImagingFactory? factory = null;

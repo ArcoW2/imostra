@@ -6,7 +6,7 @@ using Imostra.Frame.Shell;
 namespace Imostra.Media;
 
 /// <summary>
-/// A file opened from Explorer in full screen, and a folder from Explorer's menu (docs/plans/23-PLAN-open-from-explorer.md
+/// A file opened from Explorer in full screen, and a folder from Explorer's menu (docs/plans/executed/23-PLAN-open-from-explorer.md
 /// 3.5 - 3.11). Full screen opens alone, without a main window: the file shows at once, its folder is listed in the
 /// background and handed on in the order of the Explorer window it came from, else in Imostra's order (a window that
 /// follows: its pane's; none: by name). Enter shows the target window on the file shown last; Escape shows nothing.
@@ -173,7 +173,7 @@ static class ExplorerShow
 }
 
 /// <summary>
-/// The order an Explorer window shows its folder in (docs/plans/23-PLAN-open-from-explorer.md 3.9): its window among
+/// The order an Explorer window shows its folder in (docs/plans/executed/23-PLAN-open-from-explorer.md 3.9): its window among
 /// Explorer's (ShellWindows, by its handle), its view (IShellBrowser, IFolderView), the items in the order shown
 /// (SVGIO_FLAG_VIEWORDER). On an STA thread.
 /// </summary>

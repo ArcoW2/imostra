@@ -130,7 +130,7 @@ function control(def) {
     };
     return { el: box, show: fill };
   }
-  // Imostra: the File types dialog and the project for files from Explorer (filetypes.js; docs/plans/23-PLAN-open-from-explorer.md 3.1, 3.6).
+  // Imostra: the File types dialog and the project for files from Explorer (filetypes.js; docs/plans/executed/23-PLAN-open-from-explorer.md 3.1, 3.6).
   if (def.kind === 'fileTypes') return fileTypesControl(def);
   if (def.kind === 'project') return projectControl(def);
   // A text: written when the box is left or Enter.

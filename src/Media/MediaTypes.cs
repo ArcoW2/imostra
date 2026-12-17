@@ -6,7 +6,7 @@ namespace Imostra.Media;
 /// The file types Imostra shows (docs/plans/01-PLAN-foundation.md 3.5): an image type with a Windows Imaging Component
 /// decoder, a video type Media Foundation plays, GIF, a RAW type with a codec installed. Built once from the codecs
 /// present (the registry), so a type without a codec is not shown. Over them the file types list
-/// (docs/plans/23-PLAN-open-from-explorer.md 3.3, FileTypes): your own extensions with their kind (an Automatic one once
+/// (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3, FileTypes): your own extensions with their kind (an Automatic one once
 /// its kind is found), the known kinds every grouping goes by; and the extensions you set Show off for, which only the
 /// panes' filter and full screen's list from Explorer use (<see cref="Hidden"/>).
 /// </summary>
