@@ -21,6 +21,9 @@ Full screen gets each step's stack with it. A step that is a stack shows a mark 
 burst's "shot 1 of 5"). Shift+Right and Shift+Left move through the stack only: from the face to the pictures behind
 it and back, stopping at its ends (no wrap from the last to the first or back, no step out of the stack). Right and
 Left (and the other step keys) go on to the next or previous step as now, from wherever in the stack the user is.
+Enter on the face: back to the pane full screen started from (from Explorer: the target window's images pane), its
+focus on the stack. Enter on a picture behind the face: that focus too, and the stack's group shown with its focus on
+that picture.
 
 ## Status
 
@@ -37,7 +40,7 @@ Left (and the other step keys) go on to the next or previous step as now, from w
 | Stacks from Explorer | Full screen from Explorer: a stack one step with the pane's face, bursts one step when the pane groups them, a RAW opened shown on its pair's step | -- | 3.1 |
 | Mark | The place in the stack shown on the picture, and in Info | -- | 3.2 |
 | Stack keys | Shift+Right, Shift+Left within the stack, no wrap, not out of it | -- | 3.3 |
-| Following and Enter | The pane's focus while in a stack; Enter on a picture behind the face | Open question 1 | 3.4 |
+| Following and Enter | The pane's focus while in a stack; Enter on the face and on a picture behind it | -- | 3.4 |
 | Tests | Jint for the stepping; by hand | -- | 3.5 |
 
 ## 3. Details
@@ -76,7 +79,18 @@ there either. A video's line (`videoline.js`) has its own keys, Shift+arrows not
 
 ### 3.4 Following, close, Enter
 
-The pane's focus follows the step (the face), as now. Enter on a picture behind the face: see Open questions.
+The pane's focus follows the step (the face), as now; moving within the stack does not move it.
+
+Enter (and a double click) closes full screen:
+
+- On the face: as now, back to the pane full screen started from, its focus on the stack. From Explorer
+  (plan 23 3.11): the target window's images pane, its focus on the stack; not a group pane.
+- On a picture behind the face: the images pane as above, its focus on the stack, and the stack's group shown with the
+  focus on that picture: the Group pane (plan 17) when that window has one, else the pane's child pane of individual
+  files (plan 12) when it has one, else a Group pane opened (as Ctrl+G opens it). A burst: its group of shots
+  (`burst:`), the focus on the shot shown.
+- Escape: as now (from Explorer: nothing shown, plan 23 3.11); with following on, the followed pane's focus stays on
+  the stack.
 
 ### 3.5 Tests
 
@@ -88,8 +102,7 @@ The pane's focus follows the step (the face), as now. Enter on a picture behind 
 
 ## 4. Open questions
 
-1. Enter (or Escape with following on) while a picture behind the face is shown: the pane's focus on the stack's face
-   as now, or the stack opened (its child pane of individual files, plan 12) with the focus on that picture?
+None.
 
 ## 5. Not used
 
