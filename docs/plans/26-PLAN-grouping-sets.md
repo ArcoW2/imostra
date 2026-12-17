@@ -22,7 +22,7 @@ on top is fixed too: a JPEG or PNG. The user wants to say what is joined and whi
 Groupings, kept in sets as Foldex keeps its colourings. A grouping set has a name and its groupings in order. A
 grouping says which files are joined, in lines joined by and, or, not and brackets, as a Foldex filter's lines. A
 line is one test: same name with another extension, in the same burst, the same part of the name by a regular
-expression (for example the date in the name, one stack per day), or the extension one of a list. Files that a
+expression (for example the date in the name, one stack per day), or only these extensions (a list: RAW with JPG). Files that a
 grouping joins, also through each other, make one stack. Each grouping also says how its main picture is chosen: one
 or more choices, each with a weight. The choices are best quality (plan 20's quality score), similarity (the picture
 most like the others), most pixels, least compression, and a list of extensions (the first one present). The file
@@ -45,7 +45,7 @@ delete) takes the stacks the set makes.
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 | Grouping file | `groupings.json`: the sets, each its ordered groupings; shipped sets beside the user's | -- | 3.1; 3.8 |
-| Lines | same name, burst, name by regular expression, extension list; and, or, not, brackets | -- | 3.2 |
+| Lines | same name, burst, name by regular expression, only these extensions; and, or, not, brackets | -- | 3.2 |
 | Joining | the stacks a grouping makes: files joined through each other | -- | 3.2 |
 | Main picture | best quality, similarity, most pixels, least compression, extension list; weights; the total | -- | 3.3 |
 | Values | the host's values per file for the choices that need them, in the background | -- | 3.4 |
@@ -81,20 +81,21 @@ they belong together.
   the same text. With capture groups, their texts together; without, the whole match. Case is ignored.
   `(\d{4})-?(\d{2})-?(\d{2})` joins every file with the same date in its name: one stack per day. A file the
   expression does not match is not joined by that line.
-- **Extension**: the extension is one of a list; for two files, both are. The list may hold families: "RAW" (every
-  RAW extension Imostra knows), "Pictures", "Videos".
+- **Only these extensions**: two files are joined only when both their extensions are in the list, so only those
+  extensions join each other (RAW with JPG: `RAW .jpg`; a PNG of the same name stays apart). The list may hold
+  families: "RAW" (every RAW extension Imostra knows), "Pictures", "Videos".
 
 Two files are joined when the grouping's lines hold for them. The stacks are the groups of files joined, also through
 each other: a joined with b and b with c makes a, b and c one stack. Examples:
 
-- RAW with its JPEG: Same name and Extension `RAW .jpg .jpeg .jpe .png`.
-- Live Photos: Same name and Extension `.heic .mov`.
-- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and not Extension `RAW`.
+- RAW with its JPEG: Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`.
+- Live Photos: Same name and Only these extensions `.heic .mov`.
+- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and not Only these extensions `RAW`.
 
 Rules for the lines, checked in Manage groupings (3.7):
 
-- Each part joined by or needs at least one line that is not turned round and is not Extension (Same name, Same
-  burst or Name by): a part with only not-lines and extensions would join almost everything. Such a grouping is
+- Each part joined by or needs at least one line that is not turned round and is not Only these extensions (Same
+  name, Same burst or Name by): a part with only not-lines and extension lists would join almost everything. Such a grouping is
   shown as wrong and does nothing.
 - Only media files are members; sidecars (`.xmp` and other files of a name that are no pictures) never are: they
   stay marks and go along with their picture, as now.
@@ -174,7 +175,7 @@ A stack nested from an earlier grouping (3.6) takes part as its main picture.
 ### 3.8 The shipped set and the old setting
 
 - `src/defaults/groupings.json`: set "Standard", the default, with two groupings:
-  1. "RAW with its JPEG": Same name and Extension `RAW .jpg .jpeg .jpe .png`; main picture by the extension list
+  1. "RAW with its JPEG": Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`; main picture by the extension list
      `.jpg .jpeg .jpe .png`.
   2. "Bursts": Same burst; main picture by the extension list empty, so the shot first taken is on top, as now.
 - `rawWithJpegOnce` off in the user's settings: a copy of Standard with grouping 1 off is made for the user and made
@@ -196,9 +197,9 @@ A stack nested from an earlier grouping (3.6) takes part as its main picture.
 
 ### 3.11 Tests
 
-- Jint, the lines: Same name and Extension `.jpg .png` joins a JPG and a PNG of one name, not without the extension
-  line's `.png`; an expression on the date joins three files of one day and leaves a fourth day apart; not Extension
-  `RAW` keeps the RAW out; a or b joins through each other (a with b by name, b with c by date: one stack); a part
+- Jint, the lines: Same name and Only these extensions `.jpg .png` joins a JPG and a PNG of one name, not without
+  `.png` in the list; `RAW .jpg` joins a RAW with its JPG and leaves its PNG apart; an expression on the date joins
+  three files of one day and leaves a fourth day apart; not Only these extensions `RAW` keeps the RAW out; a or b joins through each other (a with b by name, b with c by date: one stack); a part
   with only a not-line is marked wrong and joins nothing.
 - Jint, the main picture: the extension list puts the JPG on top; values making the PNG win with most pixels at a
   higher weight; best quality as given by the host; two groupings nested (a burst of RAW-with-JPEG shots); a grouping
@@ -206,7 +207,7 @@ A stack nested from an earlier grouping (3.6) takes part as its main picture.
 - Unit: `groupings.json` read with the shipped set beside the user's; `rawWithJpegOnce` off carried over;
   `ExplorerShow.Steps` with the default set; the host's values (best quality, similarity, pixels, compression) for
   files of one picture at different sizes and JPEG qualities.
-- The test copy: `\\Opslag\Arco\Foto\Ministeck` with Same name and Extension `.jpg .png`: `80x128 Wit` one stack,
+- The test copy: `\\Opslag\Arco\Foto\Ministeck` with Same name and Only these extensions `.jpg .png`: `80x128 Wit` one stack,
   full screen "1 of 2"; a folder of several days with the date expression: one stack per day; Manage groupings
   docked and floating.
 
