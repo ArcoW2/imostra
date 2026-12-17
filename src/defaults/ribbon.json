@@ -46,7 +46,6 @@
         { "action": "refresh", "label": "Refresh" }, { "action": "drives.list", "label": "Drives", "stack": true, "tip": "D" } ] },
       { "name": "Filter", "items": [
         { "action": "hidden.toggle", "size": "large", "label": "Hidden", "tip": "H" },
-        { "action": "bursts.toggle", "size": "large", "label": "Group\nbursts", "tip": "B" },
         { "action": "groupings.menu", "size": "large", "label": "Grouping", "tip": "G" } ] },
       { "name": "Show", "items": [
         { "action": "view.menu", "size": "large", "label": "Views" },

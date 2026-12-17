@@ -6,19 +6,23 @@ namespace Imostra.Media;
 /// Bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2): the pictures of one camera in the order taken form a chain; a
 /// shot taken at most `seconds` after the one before is in its burst, a longer gap starts a new one. A picture whose date
 /// taken has no fraction of a second cannot be held against `seconds`: such shots of one camera in the same whole second
-/// are one burst when `sameSecond` is on, else never in one. A burst is two or more shots.
+/// are one burst when `sameSecond` is on, else never in one. A burst is two or more shots, all of one picture size
+/// (width and height either way round): a resized or cropped copy keeps the original's date taken and camera, but is no
+/// shot of its burst.
 /// </summary>
 static class Bursts
 {
-    public const string Taken = "System.Photo.DateTaken", Make = "System.Photo.CameraManufacturer", Model = "System.Photo.CameraModel";
+    public const string Taken = "System.Photo.DateTaken", Make = "System.Photo.CameraManufacturer", Model = "System.Photo.CameraModel",
+        Width = "System.Image.HorizontalSize", Height = "System.Image.VerticalSize";
 
-    /// <summary>A shot: its camera, its date taken in whole seconds (ms since 1970), its fraction of a second if known.</summary>
-    public record Shot(string Id, string Camera, double TakenMs, double? Fraction);
+    /// <summary>A shot: its camera, its date taken in whole seconds (ms since 1970), its fraction of a second if known, its
+    /// picture size ("small x large"; empty when not known).</summary>
+    public record Shot(string Id, string Camera, double TakenMs, double? Fraction, string Size = "");
 
     public static List<List<string>> Find(IEnumerable<Shot> shots, double seconds, bool sameSecond)
     {
         var bursts = new List<List<string>>();
-        foreach (var camera in shots.GroupBy(s => s.Camera, StringComparer.OrdinalIgnoreCase))
+        foreach (var camera in shots.GroupBy(s => s.Camera + "|" + s.Size, StringComparer.OrdinalIgnoreCase))
         {
             var order = camera.OrderBy(At).ThenBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToList();
             var run = new List<string>();
@@ -46,14 +50,15 @@ static class Bursts
     /// <summary>The bursts among the pictures `ids`, from the properties the media store keeps (read when it has none).</summary>
     public static List<List<string>> Of(IReadOnlyList<string> ids, double seconds, bool sameSecond)
     {
-        var props = Library.Props(ids, [Taken, Make, Model, SubSec.Name]);
+        var props = Library.Props(ids, [Taken, Make, Model, SubSec.Name, Width, Height]);
         var shots = new List<Shot>();
         foreach (var id in ids)
         {
             if (props[id] is not JsonObject p || Raw(p, Taken) is not { } taken) continue;
             // Windows' date taken has the fraction in it when the file has one, but cannot tell none from .000: the
             // whole second from it, the fraction (and whether there is one) from SubSec.
-            shots.Add(new Shot(id, $"{Shown(p, Make)}|{Shown(p, Model)}", Math.Floor(taken / 1000) * 1000, Raw(p, SubSec.Name)));
+            var size = Raw(p, Width) is { } w && Raw(p, Height) is { } h ? $"{Math.Min(w, h)}x{Math.Max(w, h)}" : "";
+            shots.Add(new Shot(id, $"{Shown(p, Make)}|{Shown(p, Model)}", Math.Floor(taken / 1000) * 1000, Raw(p, SubSec.Name), size));
         }
         return Find(shots, seconds, sameSecond);
     }

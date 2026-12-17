@@ -282,3 +282,14 @@ None.
   of dated names with a copy of Standard plus "Per day" (`^(\d{8})_`, most pixels): one stack per day, the values
   asked of the host. Manage groupings floating and docked.
 
+### 6.5 After use: no burst switch, bursts of one size
+
+- The burst icon in a pane's head and Home > Filter > Group bursts (`bursts.toggle`) are gone: a pane shows bursts
+  as one stack when its grouping set has a Same burst grouping that is on. So Standard, whose Bursts grouping is on,
+  joins bursts in every pane using it; a set without it (or with it off) shows each shot apart. `pane.bursts` in a
+  kept layout is ignored.
+- `Bursts.Find`: the shots of one burst have one picture size (width and height either way round). In
+  `\\Opslag\Arco\Foto\Ministeck\Sem`, `Sem foto.jpg` (289 x 462) is a resized copy of `2012-07-25 16.45.55-1.jpg`
+  (1840 x 3264) with its date taken and camera: it was a burst of 2 shots, now each is apart. `BurstTests`
+  `ShotsOfAnotherSizeAreNoBurst`; `stacktest` (B2 turned a quarter) keeps B1, B2, B3 as one burst.
+

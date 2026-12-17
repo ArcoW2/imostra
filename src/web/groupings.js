@@ -91,7 +91,7 @@ function groupingProblem(g) {
 // - kindOf(name): a file's kind ('image', 'raw', 'video', ...);
 // - keyOf(file): its name's key (the name without extension; in a scrap with its folder);
 // - burstOf(id): { n, at } the burst it is in and its place there (the order taken), or null;
-// - bursts: whether groupings with a Same burst line take part (the pane's burst icon, 3.5);
+// - bursts: whether groupings with a Same burst line take part (the bursts known: the host told them, 6.5);
 // - valuesOf(ids): for a stack's members, their scores from the host per choice ({ id: { quality, ... } }, each 0 to
 //   1), or null while not known.
 // Returns [{ face, behind: [ids], shots, grouping }]: each stack of two or more files, `shots` its number of shots when
@@ -176,7 +176,7 @@ function groupingMain(members, choices, opts) {
   return members[best];
 }
 
-// Whether a set has a grouping that joins by burst (the pane's burst icon is shown for it, 3.5).
+// Whether a set has a grouping that joins by burst: a pane using it asks the host for its bursts (6.5).
 // The pictures of `files` a burst is told among (3.9): the pictures and RAWs not behind a main picture of the groupings
 // before the set's first Same burst one (as Groupings.cs BurstPictures). `opts` as groupingStacks'.
 function groupingBurstPictures(set, files, opts) {

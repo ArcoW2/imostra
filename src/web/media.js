@@ -151,8 +151,9 @@ ListView.prototype.render = function (...args) {
 
 // ---------- Bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2, 3.6) ----------
 
-// A pane's choice (its burst icon, Home > Filter > Group bursts): bursts as one stack, else each shot apart (the default).
-const showsBursts = id => !!layout.pane(id)?.bursts;
+// Bursts as one stack in a pane: when its grouping set has a Same burst grouping on (docs/plans/executed/26-PLAN-grouping-sets.md
+// 6.5; there is no switch of its own any more).
+const showsBursts = id => groupingSetHasBursts(paneGroupingSet(id));
 const burstSettings = () => ({ seconds: Number(settings.burstSeconds ?? 0.2) || 0.2, sameSecond: settings.burstSameSecond !== false });
 // The host tells which of the pane's pictures are bursts (from their date taken and camera, read in the background);
 // asked again when its pictures or the settings change; the pane shown again with them.
@@ -182,40 +183,6 @@ function groupValuesOf(view, ids) {
   return null;
 }
 
-function setPaneBursts(id, on) {
-  const pane = layout.pane(id), v = views.get(id);
-  if (!pane || !v) return;
-  pane.bursts = on;
-  drawHeads();   // first: a pane in its own page gets the new choice before it is asked to show its items again
-  tellLayout();
-  if (isPaged(v)) v.reshow();
-  else v.searchChanged();
-}
-// The burst icon in a pane of pictures' head, beside its other marks: lit while bursts are one stack.
-const BurstIcon = '<svg viewBox="0 0 16 16"><path d="M5 1h10v10h-1.5V2.5H5zM3 3h10v10h-1.5V4.5H3zM1 5h10v10H1z"/></svg>';
-const frameDrawHead = drawHead;
-drawHead = function (v, branch) {
-  frameDrawHead(v, branch);
-  const head = v.el?.querySelector('.head');
-  if (!head) return;
-  let b = head.querySelector('.bursts');
-  // Only for a set that joins by burst (docs/plans/executed/26-PLAN-grouping-sets.md 3.5).
-  const shown = isFolderList(v.id) && !isGroupLocation(layout.state(v.id)?.location) && groupingSetHasBursts(paneGroupingSet(v.id));
-  if (!b && !shown) return;
-  if (!b) {
-    b = Object.assign(document.createElement('button'), { className: 'bursts', innerHTML: BurstIcon });
-    b.addEventListener('mousedown', e => e.stopPropagation());
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      if (typeof PanePage !== 'undefined' && PanePage) toWindow({ kind: 'windowFn', fn: 'setPaneBursts', args: [v.id, !showsBursts(v.id)] });
-      else setPaneBursts(v.id, !showsBursts(v.id));
-    });
-    head.insertBefore(b, head.querySelector('.marks'));
-  }
-  b.hidden = !shown;
-  b.classList.toggle('on', showsBursts(v.id));
-  b.title = showsBursts(v.id) ? 'Bursts as one stack: a click shows each shot apart' : 'Each shot of a burst apart: a click shows bursts as one stack';
-};
 
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
@@ -266,7 +233,7 @@ const isGroupLocation = location => typeof location === 'string' && /^(group|bur
 // named (a location kept from before): the picture's files of its name.
 const groupPicture = location => { const rest = location.slice(location.indexOf(':') + 1), bar = rest.indexOf('|'); return bar < 0 ? rest : rest.slice(0, bar); };
 const groupSetPart = location => { const bar = location.indexOf('|'); return bar < 0 ? '' : location.slice(bar); };
-const stackLocation = (paneId, picture) => `${showsBursts(paneId) && groupingSetHasBursts(paneGroupingSet(paneId)) ? 'burst' : 'group'}:${picture}|${paneGroupingSet(paneId)?.name ?? ''}`;
+const stackLocation = (paneId, picture) => `${showsBursts(paneId) ? 'burst' : 'group'}:${picture}|${paneGroupingSet(paneId)?.name ?? ''}`;
 
 // A list child of a pane of pictures follows a focused picture too, not only a folder: its group (3.4); as a child of a
 // folders tree follows the tree. The frame's rule moves a list follower for a focused folder only.
@@ -948,7 +915,7 @@ async function turnSelected(action) {
 
 // ---------- Grouping sets per pane, and Manage groupings (docs/plans/executed/26-PLAN-grouping-sets.md 3.5, 3.7) ----------
 
-// A pane's set chosen: a set's name, '' for none; the pane makes its stacks again (as setPaneBursts).
+// A pane's set chosen: a set's name, '' for none; the pane makes its stacks again.
 function setPaneGrouping(id, name) {
   const pane = layout.pane(id), v = views.get(id);
   if (!pane || !v) return;

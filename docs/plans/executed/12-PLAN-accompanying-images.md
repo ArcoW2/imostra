@@ -294,6 +294,8 @@ None.
   alone, the icon lit; B1 focused: the child pane at `burst:` showing B1.jpg, B1.xmp, B2.jpg, B3.jpg.
 - Same-name stacks were built for a RAW behind its JPEG or PNG only, not for every file of one name as 3.6 meant.
   Plan 26 (grouping sets) makes what is joined, and which file is on top, the user's choice.
+- The burst icon and Group bursts were removed by plan 26 (6.5): the pane's grouping set says whether bursts are one
+  stack. A burst's shots also have one picture size since (a resized copy keeps its original's date taken).
 
 ### 6.3 The group's pane, Show individual images, renaming
 

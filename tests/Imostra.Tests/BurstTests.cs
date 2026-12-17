@@ -45,6 +45,15 @@ public class BurstTests
     [Fact]
     public void ALoneShotIsNoBurst() => Assert.Empty(Find([S("a", 0, 0.0), S("b", 5, 0.0)]));
 
+    // A resized copy keeps the original's date taken and camera (\\Opslag\Arco\Foto\Ministeck\Sem): no shot of its
+    // burst. A shot turned a quarter is the same size.
+    [Fact]
+    public void ShotsOfAnotherSizeAreNoBurst()
+    {
+        Assert.Empty(Find([S("a", 0, null) with { Size = "1840x3264" }, S("b", 0, null) with { Size = "289x462" }]));
+        Assert.Equal([["a", "b"]], Find([S("a", 0, 0.0) with { Size = "1840x3264" }, S("b", 0, 0.1) with { Size = "1840x3264" }, S("c", 0, 0.15) with { Size = "289x462" }]));
+    }
+
     [Theory]
     [InlineData("37", 0.37)]
     [InlineData(" 5", 0.5)]
