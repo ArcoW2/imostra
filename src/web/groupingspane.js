@@ -169,7 +169,7 @@ function drawSet() {
     on.addEventListener('change', () => change(() => { if (on.checked) delete g.off; else g.off = true; }));
     const row = el('div', { className: 'cs-row' + (k === chosenGrouping ? ' selected' : '') + (g.off ? ' gp-row-off' : '') + (groupingProblem(g) ? ' gp-row-wrong' : '') },
       on, el('span', { className: 'cs-name', textContent: g.name || `Grouping ${k + 1}` }));
-    row.addEventListener('click', () => { chosenGrouping = k; drawSet(); });
+    row.addEventListener('click', () => { if (k !== chosenGrouping) chosenLine = 0; chosenGrouping = k; drawSet(); });
     return row;
   }));
   manageEl.querySelector('.cs-set .up').disabled = !set || set.shipped || chosenGrouping <= 0;
@@ -217,61 +217,101 @@ function drawGrouping(set, g) {
   box.hidden = !g;
   if (!g) return box.replaceChildren();
   const ro = !!set.shipped;
-  const problem = el('div', { className: 'gp-problem' });
-  const showProblem = () => {
-    const p = groupingProblem(g);
-    problem.textContent = p ?? '';
-    problem.hidden = !p;
-  };
-
-  const name = el('input', { type: 'text', value: g.name ?? '', disabled: ro });
-  name.addEventListener('change', () => change(() => { g.name = name.value.trim(); }));
-
-  // The lines: And / Or, brackets, Not, the test, its text, what the expression gives for the pane's focused file.
-  const lines = el('div', { className: 'gp-lines' },
-    ...['', '(', 'Not', 'Test', 'Expression or extensions', ')', ''].map(t => el('span', { className: 'gp-head', textContent: t })));
   const select = (options, value, onChange, title = '') => {
     const s = el('select', { disabled: ro, title }, ...options.map(([v, t]) => el('option', { value: v, textContent: t })));
     s.value = String(value);
     s.addEventListener('change', () => onChange(s.value));
     return s;
   };
-  const counts = [['0', ''], ['1', '('], ['2', '(('], ['3', '(((']];
-  g.lines.forEach((line, k) => {
-    const join = k ? select([['and', 'And'], ['or', 'Or']], line.join ?? 'and', v => change(() => { line.join = v; })) : el('span');
-    const open = select(counts, line.open || 0, v => change(() => { line.open = +v; }), 'Brackets opened before the line');
-    const not = el('input', { type: 'checkbox', checked: !!line.not, disabled: ro, title: 'Not: the line turned round' });
-    not.addEventListener('change', () => change(() => { line.not = not.checked; }));
-    const test = select(GroupingTests.map(t => [t, GroupingTestTitles[t]]), line.test, v => change(() => { line.test = v; }));
-    const needsText = line.test === 'regex' || line.test === 'extensions';
-    const text = el('input', { type: 'text', value: line.text ?? '', disabled: ro || !needsText,
-      placeholder: line.test === 'regex' ? '(\\d{4})-?(\\d{2})-?(\\d{2})' : line.test === 'extensions' ? 'raw .jpg .png' : '',
-      title: line.test === 'regex' ? 'A regular expression on the file name: files with the same text (its groups together) are joined'
-        : line.test === 'extensions' ? 'Extensions (.jpg) and families (raw, pictures, videos): two files are joined only when both are in the list' : '' });
-    const key = el('div', { className: 'gp-key' });
-    const showKey = () => {
-      key.textContent = '';
-      if (line.test !== 'regex' || !pane?.sample) return;
-      try { const got = groupingRegexKey(new RegExp(text.value, 'i'), pane.sample); key.textContent = `${pane.sample}: ${got ?? 'no match'}`; }
-      catch { key.textContent = ''; }
-    };
-    text.addEventListener('input', () => { line.text = text.value; showKey(); showProblem(); });
-    text.addEventListener('change', () => change(() => { line.text = text.value; }));
-    showKey();
-    const close = select(counts.map(([v, t]) => [v, t.replaceAll('(', ')')]), line.close || 0, v => change(() => { line.close = +v; }), 'Brackets closed after the line');
-    const remove = el('button', { textContent: 'x', title: 'The line gone', disabled: ro || g.lines.length < 2 });
-    remove.addEventListener('click', () => change(() => g.lines.splice(k, 1)));
-    lines.append(join, open, not, test, el('div', {}, text, key), close, remove);
-  });
-  const addLine = el('button', { textContent: 'Add line', disabled: ro });
-  addLine.addEventListener('click', () => change(() => g.lines.push(newGroupingLine())));
+  const button = (text, title, run, enabled = true) => { const b = el('button', { textContent: text, title, disabled: !enabled }); b.addEventListener('click', run); return b; };
+  const label = text => el('div', { className: 'cs-label', textContent: text });
 
-  // The choices: on or off, a weight, an extension list's own list.
-  const choices = el('div', { className: 'gp-choices' });
+  const name = el('input', { type: 'text', className: 'fl-name', value: g.name ?? '', disabled: ro, spellcheck: false, title: 'The name of this grouping' });
+  name.addEventListener('change', () => change(() => { g.name = name.value.trim(); }));
+
+  // Joined when: the lines as Foldex's Manage colouring shows a filter's (filterlines.js drawLineRows): a list, each line
+  // And / Or, indented per bracket open before it, its brackets, a Not toggle and what it tests; the line chosen edited
+  // under it.
+  chosenLine = Math.max(0, Math.min(g.lines.length - 1, chosenLine));
+  const list = el('div', { className: 'cs-list fl-lines', tabIndex: 0 });
+  const depth = [];
+  g.lines.reduce((d, l, k) => { depth[k] = Math.max(0, d); return d + (l.open || 0) - (l.close || 0); }, 0);
+  const brackets = closing => [[0, ' '], [1, '('], [2, '(('], [3, '(((']].map(([v, t]) => [String(v), closing ? t.replaceAll('(', ')') : t]);
+  list.replaceChildren(...g.lines.map((line, k) => {
+    const row = el('div', { className: 'cs-row fl-linerow' + (k === chosenLine ? ' selected' : '') });
+    row.addEventListener('mousedown', e => {
+      if (e.target.closest('select, input, button') || k === chosenLine) return;
+      chosenLine = k;
+      drawGrouping(set, g);
+    });
+    const join = k ? select([['and', 'And'], ['or', 'Or']], line.join === 'or' ? 'or' : 'and', v => change(() => { line.join = v; }), 'How this line joins the ones before')
+      : el('span');
+    join.classList.add('fl-join');
+    const open = select(brackets(false), line.open || 0, v => change(() => { line.open = +v; }), 'Brackets opened before this line');
+    const close = select(brackets(true), line.close || 0, v => change(() => { line.close = +v; }), 'Brackets closed after this line');
+    open.className = close.className = 'fl-bracket';
+    const indent = el('span', { className: 'fl-indent' });
+    indent.style.width = `${depth[k] * 1.6}em`;
+    const not = el('button', { className: 'fl-not' + (line.not ? ' on' : ''), textContent: 'Not', type: 'button', disabled: ro,
+      title: line.not ? 'Turned round: two files are joined when this line does not hold. A click: as it is' : 'A click turns the line round: two files are joined when it does not hold' });
+    not.addEventListener('click', () => change(() => { line.not = !line.not; }));
+    const text = el('span', { className: 'fl-text', textContent: lineText(line), title: (line.not ? 'Not ' : '') + lineText(line) });
+    row.append(join, indent, open, not, text, close);
+    return row;
+  }));
+  const problem = el('div', { className: 'fl-problem' });
+  const showProblem = () => {
+    const p = groupingProblem(g);
+    problem.textContent = p ? `${p} Until it is right, this grouping joins nothing.` : '';
+    problem.hidden = !p;
+  };
+  const arrows = el('div', { className: 'bm-arrows' },
+    button('', 'Move the line chosen up', () => change(() => { g.lines.splice(chosenLine - 1, 0, ...g.lines.splice(chosenLine, 1)); chosenLine--; }), !ro && chosenLine > 0),
+    button('', 'Move the line chosen down', () => change(() => { g.lines.splice(chosenLine + 1, 0, ...g.lines.splice(chosenLine, 1)); chosenLine++; }), !ro && chosenLine < g.lines.length - 1));
+  arrows.children[0].className = 'up';
+  arrows.children[1].className = 'down';
+  arrows.children[0].innerHTML = '<svg viewBox="0 0 10 10"><path d="M1 7l4-4 4 4"/></svg>';
+  arrows.children[1].innerHTML = '<svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4"/></svg>';
+  const lineButtons = el('div', { className: 'ask-buttons' },
+    button('Add', 'A new line after the one chosen, joined with And', () => change(() => {
+      g.lines.splice(chosenLine + 1, 0, newGroupingLine());
+      chosenLine++;
+    }), !ro),
+    button('Remove', 'The line chosen out of the grouping', () => change(() => { g.lines.splice(chosenLine, 1); }), !ro && g.lines.length > 1));
+
+  // The line chosen: its test, and the expression or the extensions it needs.
+  const line = g.lines[chosenLine];
+  const editor = el('div', { className: 'fl-editor fl-framed' });
+  if (line) {
+    const test = select(GroupingTests.map(t => [t, GroupingTestTitles[t]]), line.test, v => change(() => { line.test = v; }));
+    const rows = [el('div', { className: 'fl-edhead', textContent: `Line ${chosenLine + 1}: ${(line.not ? 'Not ' : '') + lineText(line)}` }),
+      el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: 'Test' }), test)];
+    if (line.test === 'regex' || line.test === 'extensions') {
+      const regex = line.test === 'regex';
+      const text = el('input', { type: 'text', className: 'gp-text', value: line.text ?? '', disabled: ro, spellcheck: false,
+        placeholder: regex ? '(\\d{4})-?(\\d{2})-?(\\d{2})' : 'raw .jpg .png',
+        title: regex ? 'A regular expression on the file name: files with the same text (its groups together) are joined'
+          : 'Extensions (.jpg) and families (raw, pictures, videos): two files are joined only when both are in the list' });
+      const key = el('div', { className: 'fl-note' });
+      const showKey = () => {
+        key.textContent = regex ? '' : 'Extensions (.jpg) and families: raw, pictures, videos. Two files are joined only when both are in the list.';
+        if (!regex || !pane?.sample) return;
+        try { const got = groupingRegexKey(new RegExp(text.value, 'i'), pane.sample); key.textContent = `${pane.sample} gives: ${got ?? 'no match'}`; }
+        catch { key.textContent = 'Not a regular expression yet.'; }
+      };
+      text.addEventListener('input', () => { line.text = text.value; showKey(); showProblem(); });
+      text.addEventListener('change', () => change(() => { line.text = text.value; }));
+      showKey();
+      rows.push(el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: regex ? 'Expression' : 'Extensions' }), text), key);
+    }
+    editor.replaceChildren(...rows);
+  }
+
+  // Main picture: which file of the stack is on top. Each choice a row: ticked or not, its weight, what it weighs.
   const hints = { quality: 'resolution, format and compression, bit depth, information, size; as Duplicates picks the best',
     similar: 'the picture most like the others of the stack', pixels: 'width times height',
-    compression: 'lossless over lossy, then the JPEG quality', extensions: 'the first extension present in the stack' };
-  for (const kind of GroupingChoices) {
+    compression: 'lossless over lossy, then the JPEG quality', extensions: 'the first one of the list present in the stack' };
+  const choices = GroupingChoices.map(kind => {
     const c = (g.choices ?? []).find(x => x.kind === kind);
     const on = el('input', { type: 'checkbox', checked: !!c, disabled: ro });
     on.addEventListener('change', () => change(() => {
@@ -279,24 +319,34 @@ function drawGrouping(set, g) {
       if (on.checked) g.choices.push({ kind, weight: 1, ...(kind === 'extensions' ? { list: '.jpg .jpeg .png' } : {}) });
       else g.choices = g.choices.filter(x => x.kind !== kind);
     }));
-    const weight = el('input', { type: 'number', min: 1, max: 10, step: 1, value: c?.weight ?? 1, disabled: ro || !c, title: 'Its weight: 1 to 10', style: 'width: 4em' });
+    const weight = el('input', { type: 'number', className: 'gp-weight', min: 1, max: 10, step: 1, value: c?.weight ?? 1, disabled: ro || !c, title: 'Its weight: 1 to 10' });
     weight.addEventListener('change', () => change(() => { c.weight = Math.max(1, Math.min(10, Math.round(+weight.value || 1))); }));
-    const extra = kind === 'extensions'
-      ? el('input', { type: 'text', value: c?.list ?? '', disabled: ro || !c, placeholder: '.jpg .png raw', title: 'In order: the first one present in the stack' })
-      : el('span', { className: 'gp-hint', textContent: hints[kind] });
-    if (kind === 'extensions') extra.addEventListener('change', () => change(() => { c.list = extra.value; }));
-    choices.append(el('label', {}, on, ` ${GroupingChoiceTitles[kind]}`), el('span', { className: 'gp-hint', textContent: kind === 'extensions' ? hints[kind] : '' }), weight, extra);
-  }
+    const row = el('div', { className: 'fl-row gp-choice' + (c ? '' : ' gp-choice-off') },
+      el('label', { className: 'fl-check gp-choicename' }, on, ` ${GroupingChoiceTitles[kind]}`),
+      el('span', { className: 'cs-caption', textContent: 'Weight' }), weight);
+    if (kind === 'extensions') {
+      const list = el('input', { type: 'text', className: 'gp-text', value: c?.list ?? '', disabled: ro || !c, spellcheck: false, placeholder: '.jpg .png raw', title: hints[kind] });
+      list.addEventListener('change', () => change(() => { c.list = list.value; }));
+      row.append(list);
+    } else row.append(el('span', { className: 'fl-note', textContent: hints[kind] }));
+    return row;
+  });
 
   box.replaceChildren(
-    el('div', { className: 'gp-field' }, el('label', { textContent: 'Name' }), name),
-    el('div', { className: 'gp-section', textContent: 'Joined when' }),
-    lines, problem, addLine,
-    el('div', { className: 'gp-section', textContent: 'On top: the highest total of the choices, each 0 to 1 times its weight' }),
-    choices,
-    el('div', { className: 'gp-note', textContent: 'No choice, or none known yet: the first in the pane\'s order (a burst: the first taken) is on top.' }));
+    el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: 'Name' }), name),
+    label('Joined when'),
+    el('div', { className: 'bm-body gp-linesbody' }, arrows, list),
+    problem, lineButtons, editor,
+    el('div', { className: 'gp-main' },
+      label('Main picture: which file of the stack is on top'),
+      el('div', { className: 'fl-note', textContent: 'The highest total wins: each choice ticked scores every file 0 to 1, times its weight. '
+        + 'None ticked, or not known yet: the first in the pane\'s order (a burst: the first taken).' }),
+      ...choices));
   showProblem();
 }
+// A line as text: its test and what it needs ("Only these extensions: raw .jpg").
+const lineText = line => GroupingTestTitles[line.test] + (['regex', 'extensions'].includes(line.test) ? `: ${line.text || '...'}` : '');
+let chosenLine = 0;
 
 // The line between the parts dragged: the sets' part wider or narrower; where it is, kept with the pane.
 manageEl.querySelector('.cs-split').addEventListener('mousedown', e => {

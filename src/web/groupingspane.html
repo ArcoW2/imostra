@@ -11,18 +11,39 @@
   <style>
     .gp-page .cs-set { display: flex; flex-direction: column; min-height: 0; }
     .gp-setname { width: 100%; box-sizing: border-box; font-weight: 600; }
-    .gp-groupings { flex: 0 0 auto; max-height: 30%; }
-    .gp-grouping { flex: 1 1 auto; overflow: auto; border-top: 1px solid var(--line, rgba(127,127,127,.35)); padding: 6px 2px; }
+    .gp-page .cs-set > .gp-groupings { flex: none; height: 8em; min-height: 48px; }
+    .gp-grouping { flex: 1 1 auto; overflow: auto; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding: 6px 2px; }
     .gp-grouping[hidden] { display: none; }
-    .gp-field { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-    .gp-field > label:first-child { min-width: 7em; color: var(--fg-dim); }
-    .gp-lines { display: grid; grid-template-columns: auto auto auto 1fr 2fr auto auto; gap: 4px 6px; align-items: center; margin: 4px 0; }
-    .gp-lines .gp-head { color: var(--fg-dim); font-size: 90%; }
-    .gp-lines input[type=text] { min-width: 6em; }
-    .gp-key { color: var(--fg-dim); font-size: 90%; }
-    .gp-problem { color: var(--warning, #c60); margin: 4px 0; }
-    .gp-choices { display: grid; grid-template-columns: auto 10em auto 1fr; gap: 4px 8px; align-items: center; margin: 4px 0; }
-    .gp-choices .gp-hint { color: var(--fg-dim); font-size: 90%; }
+    .gp-grouping > .gp-linesbody { flex: none; height: 7em; }
+    /* The lines and their editor as Foldex's Manage colouring has them (Foldex src/web/app.css, .fl-*). */
+    .fl-linerow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .fl-linerow select { padding: 0 2px; }
+    .fl-linerow .fl-join { width: 4.6em; flex: none; box-sizing: border-box; }
+    .fl-indent { flex: none; }
+    .fl-bracket { width: 3.4em; flex: none; font-family: Consolas, monospace; }
+    .fl-not { flex: none; width: 3.4em; padding: 0 2px; border: 1px solid var(--border); border-radius: 3px; background: none; color: inherit; font: inherit; cursor: default; }
+    .fl-not:hover:not(:disabled) { background: var(--hover); }
+    .fl-not.on { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+    .fl-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .fl-lines .fl-linerow.selected { box-shadow: inset 3px 0 var(--accent); }
+    .fl-editor { display: flex; flex-direction: column; gap: 6px; }
+    .fl-editor.fl-framed { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px; padding: 6px 8px; margin-top: 2px; }
+    .fl-edhead { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .fl-row .cs-caption { min-width: 5.5em; }
+    .fl-check { white-space: nowrap; }
+    .fl-name { width: 20em; font-weight: 600; }
+    .fl-note { color: var(--fg-dim); }
+    .fl-problem { color: var(--warning); }
+    .fl-problem[hidden] { display: none; }
+    .gp-text { flex: 1; min-width: 10em; }
+    /* Main picture: a part of its own under a hard line. */
+    .gp-main { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--border); }
+    .gp-choicename { min-width: 10em; }
+    .gp-weight { width: 4em; }
+    .gp-choice { flex-wrap: nowrap; }
+    .gp-choice > .fl-note { flex: 1; min-width: 0; }
+    .gp-choice-off .cs-caption, .gp-choice-off .fl-note { opacity: .55; }
     .gp-row-off .cs-name { color: var(--fg-dim); text-decoration: line-through; }
     .gp-row-wrong .cs-name::after { content: ' (wrong)'; color: var(--warning, #c60); }
     .gp-note { color: var(--fg-dim); margin: 4px 0; }

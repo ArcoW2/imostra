@@ -261,8 +261,12 @@ None.
   groupings...". The burst icon is shown only when the set has a Same burst grouping.
 - Manage groupings (`groupingspane.html`, `groupingspane.js`; the pane kind `groupings`, `media.js GroupingsView`):
   docked or floating, one of it as Manage column sets. Shipped sets read-only (Copy to change). Set buttons New, Copy,
-  Delete, Default, This pane; the set's name at the top of the right part, edited in place (no Rename button); groupings New, Copy, Delete, Copy to..., up and down, on or off; lines with
-  And/Or, brackets, Not, test, text, and the expression's key for the pane's focused file; choices with weights.
+  Delete, Default, This pane; the set's name at the top of the right part, edited in place (no Rename button); groupings New, Copy, Delete, Copy to..., up and down, on or off. A grouping's lines
+  laid out as Foldex's Manage colouring (`filterlines.js drawLineRows`, its `.fl-*` styles copied into the page): a
+  list, each line And/Or, indented per open bracket, its brackets, a Not toggle and its text; Add, Remove, up and down;
+  the chosen line edited in a framed box under it (its test, the expression or extensions, what the expression gives
+  for the pane's focused file). Under a hard line, "Main picture: which file of the stack is on top": the choices,
+  each ticked or not with its weight.
   Every change is written at once (`groupingsSave`) and every window's panes make their stacks again.
 - Settings > Media > Files lost "A RAW with its JPEG once"; no "Manage groupings..." row there (Settings rows hold
   values only); it is opened from the pane's head menu, Home > Filter and the action `groupings.manage` (F1).
