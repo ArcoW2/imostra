@@ -1,0 +1,91 @@
+# Plan 25: Full screen shows a stack, and browses through it
+
+Status: not started; see Status.
+
+- 2026-12-17: draft.
+
+Builds on the stacks (`docs/plans/executed/12-PLAN-accompanying-images.md` 3.6: a picture's other formats and its RAW
+behind it, bursts as one stack; `media.js` `mediaPairs`, `view.mediaStacks`), full screen (`src/web/fullscreen.js`,
+`src/Media/FullScreenForm.cs`) and full screen from Explorer (`docs/plans/23-PLAN-open-from-explorer.md` 3.9, where a
+stack is one step as well).
+
+## 1. What the plan is about
+
+Full screen steps through a folder as its pane shows it: a stack (a picture with its other formats and RAW, a burst)
+is one step, its face shown. Nothing in full screen says the picture shown stands for more, and the pictures behind
+it cannot be seen there: the user leaves full screen, opens the stack (its child pane or group pane) and comes back.
+
+## 2. The solution, in brief
+
+Full screen gets each step's stack with it. A step that is a stack shows a mark with its place in it ("1 of 3", a
+burst's "shot 1 of 5"). Shift+Right and Shift+Left move through the stack only: from the face to the pictures behind
+it and back, stopping at its ends (no wrap from the last to the first or back, no step out of the stack). Right and
+Left (and the other step keys) go on to the next or previous step as now, from wherever in the stack the user is.
+
+## Status
+
+### Built
+
+| Part | What | Reference |
+|---|---|---|
+
+### Not yet built
+
+| Part | What | Waits for | Reference |
+|---|---|---|---|
+| Stack per step | The pane's stack sent with each step to full screen; from Explorer, the host's groups | plan 23 Stacks as one step | 3.1 |
+| Mark | The place in the stack shown on the picture, and in Info | -- | 3.2 |
+| Stack keys | Shift+Right, Shift+Left within the stack, no wrap, not out of it | -- | 3.3 |
+| Following and Enter | The pane's focus while in a stack; Enter on a picture behind the face | Open question 1 | 3.4 |
+| Tests | Jint for the stepping; by hand | -- | 3.5 |
+
+## 3. Details
+
+### 3.1 The stack of a step
+
+From a pane (`media.js` `execute`, `op: 'fullScreen'`): each item gets `stack`, the ids `view.mediaStacks` has for it
+(its other pictures, a burst's other shots with theirs), each with its kind and `changed`, in that order; the face is
+the item itself, the top. Sidecars (`mediaSidecars`) are no pictures: not in it. A stack follows the pane's grouping
+as it is when full screen opens (the RAW behind its JPEG with `rawWithJpegOnce`, bursts only when the pane groups
+them).
+
+From Explorer (plan 23 3.9): the host's steps get the same `stack` once plan 23 builds stacks as one step, grouped as
+the target window's pane would group the folder; a group of own extensions only has its own-extension file as face.
+
+### 3.2 The mark
+
+A small mark in a corner of the picture, as the panes draw a stack (`media.css` stack mark): "1 of 3" for a picture's
+stack, "shot 2 of 5" for a burst; shown while the step is a stack, hidden with the rest of full screen's controls
+when they hide. Info (I) adds the line with the file's name, as it does for the item shown.
+
+### 3.3 The keys
+
+- Shift+Right: the next picture of the stack (from the face to the first behind it); at the last: nothing.
+- Shift+Left: the previous one; at the face: nothing.
+- Right, Left, PageDown, PageUp, Home, End, Ctrl+arrows: the next or previous step of the folder as now, whichever
+  picture of the stack is shown; the step arrived at shows its face.
+
+Free in full screen now: Shift+Left and Shift+Right are bound nowhere (`src/defaults/keys.json` has only
+Alt+Shift+Left/Right, for the panes); zoomed in, the arrows pan (`fullscreenzoom.js`), Shift with them is not used
+there either. A video's line (`videoline.js`) has its own keys, Shift+arrows not among its defaults.
+
+### 3.4 Following, close, Enter
+
+The pane's focus follows the step (the face), as now. Enter on a picture behind the face: see Open questions.
+
+### 3.5 Tests
+
+- Jint: a list with a stack of three and a single picture: Shift+Right twice, a third time stays; Shift+Left back to
+  the face, once more stays; Right from the middle of the stack to the next step's face; Left back shows that stack's
+  face.
+- By hand: a JPEG with its RAW and TIFF, a burst grouped and not grouped, a single picture (no mark), from a pane and
+  from Explorer.
+
+## 4. Open questions
+
+1. Enter (or Escape with following on) while a picture behind the face is shown: the pane's focus on the stack's face
+   as now, or the stack opened (its child pane of individual files, plan 12) with the focus on that picture?
+
+## 5. Not used
+
+## 6. As built

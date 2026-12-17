@@ -5,6 +5,7 @@ Status: partly executed; see Status.
 - 2026-12-17: draft.
 - 2026-12-17: partly executed: file types dialog, own extensions, kind found, Show, registration, folder entry,
   settings, `--show`/`--open`, full screen alone, folder list and order, following, Enter and Escape, unit tests.
+- 2026-12-17: partly executed: own thumbnails and the preview for own extensions.
 
 Builds on the media types (`src/Media/MediaTypes.cs`: the kinds Imostra shows, built from the codecs present; music
 from plan 22), full screen (`src/Media/FullScreenForm.cs`, `src/web/fullscreen.js`;
@@ -61,6 +62,7 @@ file full screen shows. Enter brings that window to the front on the file shown 
 | File types dialog | Rows of known and own extensions; Show, Open, kind, opens now with; filter, sort; Apply | 3.1; 6 |
 | Own extensions | Added in a field, parsed; a kind or Automatic; removed; `filetypes.json` | 3.1 |
 | Kind found | Automatic: the kind from a file's first bytes, else WIC; kept per extension; Find again | 3.2; 6 |
+| Own thumbnails | Imostra's own thumbnail where Windows makes none (a picture by Magick.NET, a video's frame); the preview by the like extension | 3.3; 6 |
 | Show in Imostra | Known kinds for grouping, Show for what stands as an item; companions along; told to the windows and panes' pages | 3.3 |
 | Registration | HKCU ProgIds per kind, Open with, SupportedTypes, Capabilities, UserChoice removed; taken off; follows the exe | 3.4 |
 | Folder entry | "Open with Imostra" on folders and drives, into the target window | 3.5; 6 |
@@ -77,8 +79,7 @@ file full screen shows. Enter brings that window to the front on the file shown 
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Stacks as one step | Full screen from Explorer: a stack one step with its face, bursts one step, a RAW opened shown on its pair's step | -- | 3.9 |
-| Own thumbnails | Thumbnails and the preview pane for own extensions (the shell picks a thumbnail handler by extension) | -- | 3.3; 6 |
+| Stacks as one step | Full screen from Explorer: a stack one step with the pane's face, bursts one step when the pane groups them, a RAW opened shown on its pair's step | -- | 3.9; plan 25 |
 | Tests by hand | The registry part with a published Imostra; Explorer's order; Open with Imostra on a folder and a drive | a published build | 3.13 |
 
 ## 3. Details
@@ -168,6 +169,13 @@ tells every open window, whose panes list their folders again (as after a filter
 tells how it is shown: Picture through WIC or Magick.NET, RAW as RAW, Video and Sound through the page's player or the
 `.mts` repacker.
 
+Thumbnails and the preview pane: Windows makes a thumbnail first, as now. Where it makes none (its thumbnail handler
+goes by extension, so an own extension gets none, nor does a video Windows has no handler for), Imostra makes one
+itself, in the background as every thumbnail: a picture read by Magick.NET as the known format it is like, a video a
+frame a little into it through Media Foundation, opened by its content. The preview pane shows an own extension as the
+known one it is like (a picture, a video or sound played). An own extension's file for which none could be made yet
+(its kind not found) keeps no empty thumbnail, so it gets one once its kind is found.
+
 Open with and Show are separate: an extension with Show off and Open on opens from Explorer in full screen; its
 folder's browsing list (3.9) follows the rule above.
 
@@ -248,7 +256,9 @@ Nothing waits on the disk (plan 01 3.13): the form shows the given file alone at
 ### 3.9 The folder's items
 
 On a worker: the folder listed through the folder cache (`FolderCache`; a share too), each with its `changed`, grouped
-and kept as a media pane shows it (3.3): a stack is one step, its face shown, a RAW behind its JPEG not a step of its
+and kept as a media pane shows it (3.3), so the user travels through the folder as if the target window's pane showed
+it behind full screen: where Imostra groups, a stack is one step, its face shown (the face the pane shows; a group of
+own extensions only: its file of an own extension), a RAW behind its JPEG not a step of its
 own; bursts as one step when the target window's pane shows bursts so. The file opened is a step even when its
 extension's Show is off; opened as the RAW of a pair, its pair's step is shown with the RAW's picture. The page gets the whole list and the index of the file shown; it keeps the item
 shown and moves the index. A folder that takes long: the file can be looked at meanwhile, browsing waits for the list.
@@ -355,8 +365,13 @@ Built 2026-12-17 on branch `build/plan-23`.
   replaces the items and keeps the one shown, also when it comes before the first `show`. The host queues every
   message until the page is loaded (one was kept before, so the list overwrote the show).
 - **Codec patterns.** A codec's extension with a wildcard (`.am?`) is not listed in the dialog and never registered.
-- **Own thumbnails.** An own extension's files get the shell's generic icon in the panes and no preview pane: both go
-  by extension. Full screen shows them (through `FormatOf`).
+- **Own thumbnails.** `RawOrientation.Make` (every thumbnail and the preview's picture): Windows' thumbnail, else
+  Magick.NET (`Codecs.Picture`, reading an own extension as its `FormatOf` format), else for a video
+  `src/Media/VideoFrame.cs`: Media Foundation's source resolver on the file's byte stream (origin name with the like
+  extension, content allowed to differ from it), the source reader with video processing to RGB32, seeked a tenth in
+  (at most two seconds), one frame scaled to the size. `Library.Thumb` keeps no empty thumbnail for an own extension.
+  The preview pane: `OwnPreview.KindOf` and `TypeOf` (frame, marked `Imostra:`) go by `MediaTypes.FormatOf`. Sound
+  under an own extension has no thumbnail (as known sound types).
 - **Tests.** Unit: `tests/Imostra.Tests/FileTypesTests.cs` (incl. `AssociationsTests` under
   `IMOSTRA_REGISTRY_ROOT`); `ThemeFileTests.EverySettingsRowNamesASetting` leaves out rows that are no setting
   (`noReset`, the File types button). Full suite: 503 passed. By hand, a debug build in a test data folder, driven over
@@ -364,5 +379,6 @@ Built 2026-12-17 on branch `build/plan-23`.
   running window (Escape leaves the window as it was); Enter: the window's pane in the folder, the focus on the file
   shown last, the selection kept; following on: the pane's focus moves with each step; the dialog: own `.bmov` and
   `.mp5` added, `a b` refused, `.jpe` hidden; a JPEG renamed `.bmov` found as Picture like `.jpg`, listed in the pane
-  and shown in full screen, `C.jpe` gone from the pane. Not by hand: the registry part and Explorer's order (Not yet
+  and shown in full screen, `C.jpe` gone from the pane; an MP4 renamed `.mp5` found as Video like `.mp4`, its thumbnail a
+  frame of it and the preview pane playing it. Not by hand: the registry part and Explorer's order (Not yet
   built).

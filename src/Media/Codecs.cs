@@ -105,7 +105,9 @@ static class Codecs
     /// cannot read it.</summary>
     public static (Bitmap Bitmap, int Own)? Picture(string path, int size)
     {
-        if (!CanRead(path)) return null;
+        // An own extension read as the known one it is like (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+        var format = MediaTypes.FormatOf(path);
+        if (!ReadExtensions.Contains(format)) return null;
         try
         {
             MagickImage image;
@@ -129,7 +131,9 @@ static class Codecs
             else
             {
                 var settings = new MagickReadSettings();
-                if (Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe" or ".jfif")
+                if (!format.Equals(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase)
+                    && Enum.TryParse<MagickFormat>(format.TrimStart('.'), true, out var like)) settings.Format = like;
+                if (format.ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe" or ".jfif")
                     settings.SetDefine(MagickFormat.Jpeg, "size", $"{size}x{size}");   // decoded smaller, faster
                 image = new MagickImage(path, settings);
                 own = (int)image.Orientation is >= 1 and <= 8 and var o ? o : 1;
