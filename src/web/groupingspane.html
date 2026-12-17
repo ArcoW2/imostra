@@ -32,11 +32,12 @@
     .fl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
     .fl-row .cs-caption { min-width: 5.5em; }
     .fl-check { white-space: nowrap; }
-    .fl-name { width: 20em; font-weight: 600; }
+    .fl-name { flex: 1; min-width: 16em; font-weight: 600; }
     .fl-note { color: var(--fg-dim); }
     .fl-problem { color: var(--warning); }
     .fl-problem[hidden] { display: none; }
-    .gp-text { flex: 1; min-width: 10em; }
+    .gp-text { flex: 1; min-width: 16em; }
+    .fl-row:has(> .gp-text), .fl-row:has(> .fl-name) { flex-wrap: nowrap; }
     /* Main picture: a part of its own under a hard line. */
     .gp-main { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--border); }
     .gp-choicename { min-width: 10em; }
