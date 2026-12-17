@@ -3139,8 +3139,8 @@ let floatMark = null;
 function floatDrag(m, end) {
   const view = views.get(m.pane);
   setInert(false);   // the dragged window has the focus: this page answers the mouse again, so its places are found
-  // Shift held: no place to dock, so the window can be moved over this one and stay floating.
-  const at = view?.channel?.floating && canFloat(m.pane) && !m.shift ? dockPlaceAt(m.pane, m.x, m.y) : null;
+  // Shift or Ctrl held: no place to dock, so the window can be moved over this one and stay floating.
+  const at = view?.channel?.floating && canFloat(m.pane) && !m.noDock ? dockPlaceAt(m.pane, m.x, m.y) : null;
   if (end) setInert(!document.hasFocus());
   if (!end && at) {
     if (!floatMark) {
@@ -3417,7 +3417,7 @@ function dragToDock(id, e) {
       document.body.append(mark);
       document.body.classList.add('docking');
     }
-    const at = m.shiftKey ? null : placeAt(m.clientX, m.clientY);   // Shift held: nowhere to dock (only out, floating)
+    const at = m.shiftKey || m.ctrlKey ? null : placeAt(m.clientX, m.clientY);   // Shift or Ctrl held: nowhere to dock (only out, floating)
     place = at?.place ?? null;
     showLanding(mark, at, id);
   };
@@ -3432,7 +3432,7 @@ function dragToDock(id, e) {
     // Let go outside the window: a pane that can float floats there, its window's top left near the mouse (plan 14 3.1).
     const outside = m.clientX < 0 || m.clientY < 0 || m.clientX >= innerWidth || m.clientY >= innerHeight;
     if (outside && canFloat(id)) return floatPane(id, { x: Math.round(m.screenX * devicePixelRatio) - 40, y: Math.round(m.screenY * devicePixelRatio) - 12 });
-    if (!place || m.shiftKey) return;
+    if (!place || m.shiftKey || m.ctrlKey) return;
     docks.add(id, place);
     renderDock();
     showPane(id);
