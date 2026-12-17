@@ -16,8 +16,46 @@ static class Groups
 
     static bool IsBurst(string location) => location.StartsWith(BurstPrefix, StringComparison.OrdinalIgnoreCase);
 
+    // `group:<picture>|<set>` (docs/plans/26-PLAN-grouping-sets.md 3.9): the stack the pane's grouping set makes of the
+    // picture; `burst:` with bursts as one stack. Without `|<set>` (a location kept from before): its files of its name.
+    static (string Path, string? Set) Parts(string location)
+    {
+        var rest = location[(IsBurst(location) ? BurstPrefix : Prefix).Length..];
+        var bar = rest.IndexOf('|');
+        return bar < 0 ? (rest, null) : (rest[..bar], rest[(bar + 1)..]);
+    }
+
     /// <summary>The picture a group's location is of.</summary>
-    public static string PathOf(string location) => location[(IsBurst(location) ? BurstPrefix : Prefix).Length..];
+    public static string PathOf(string location) => Parts(location).Path;
+
+    // The files of the stack the set makes of the picture's folder that holds the picture, each with the files of its
+    // name that are no pictures (sidecars); whether a Same burst line made it. In no stack: its files of its name.
+    static (IReadOnlyList<string> Files, bool Burst) StackFiles(string path, string setName, bool bursts)
+    {
+        var folder = Path.GetDirectoryName(path);
+        if (folder is null || !Directory.Exists(folder)) return ([], false);
+        var all = Groupings.Load(Frame.AppHost.DataDir, Path.Combine(Frame.AppHost.DefaultsDir, Groupings.Name));
+        var set = setName.Length == 0 ? null : Groupings.SetOf(all, setName);
+        if (set is null) return (Files(path), false);
+        var files = Directory.EnumerateFiles(folder, "*", new EnumerationOptions { IgnoreInaccessible = true })
+            .Where(f => MediaTypes.Of(f) != MediaTypes.Kind.None).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        var burstAt = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
+        if (bursts)
+        {
+            var (seconds, same) = BurstSettings;
+            var found = Bursts.Of(Bursts.Pictures(folder), seconds, same);
+            for (var n = 0; n < found.Count; n++)
+                for (var at = 0; at < found[n].Count; at++) burstAt[found[n][at]] = (n, at);
+        }
+        var stack = Groupings.Stacks(set, files, id => burstAt.TryGetValue(id, out var b) ? b : null, bursts)
+            .FirstOrDefault(st => string.Equals(st.Face, path, StringComparison.OrdinalIgnoreCase)
+                || st.Behind.Any(b => string.Equals(b, path, StringComparison.OrdinalIgnoreCase)));
+        if (stack is null) return (Files(path), false);
+        var inStack = new HashSet<string>([stack.Face, .. stack.Behind], StringComparer.OrdinalIgnoreCase);
+        var members = inStack.SelectMany(f => Files(f).Where(x => inStack.Contains(x) || MediaTypes.Of(x) == MediaTypes.Kind.None))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        return (members, stack.Shots > 0);
+    }
 
     /// <summary>The burst settings the page gave last (Settings > Media > Files), for a `burst:` location.</summary>
     public static (double Seconds, bool SameSecond) BurstSettings { get; set; } = (0.2, true);
@@ -52,7 +90,8 @@ static class Groups
         var path = PathOf(location);
         try
         {
-            var (files, burst) = IsBurst(location) ? BurstFiles(path) : (Files(path), false);
+            var set = Parts(location).Set;
+            var (files, burst) = set is not null ? StackFiles(path, set, IsBurst(location)) : IsBurst(location) ? BurstFiles(path) : (Files(path), false);
             var entries = new JsonArray();
             foreach (var f in files) entries.Add(ShellListing.DiskEntry(new FileInfo(f)));
             var stem = Path.GetFileNameWithoutExtension(path);

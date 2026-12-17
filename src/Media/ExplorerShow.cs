@@ -50,8 +50,10 @@ static class ExplorerShow
             following?.Tell(new JsonObject { ["event"] = "explorerFocus", ["folder"] = folder, ["id"] = path, ["order"] = true });
             screen.Activate();   // a window opened for it comes behind full screen
         }
-        var rawOnce = values?["rawWithJpegOnce"]?.GetValue<bool>() != false;
-        var list = await Task.Run(() => List(folder, path, rawOnce));
+        // The default grouping set's stacks (docs/plans/26-PLAN-grouping-sets.md 3.9); a following pane's replace them
+        // (PaneOrder).
+        var list = await Task.Run(() => List(folder, path,
+            Groupings.SetOf(Groupings.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, Groupings.Name)), null)));
         var order = await (IsExplorer(front) ? StaWorker.Once("explorerOrder", () => ExplorerOrder.Of(front, folder)) : Task.FromResult<List<string>?>(null));
         if (ask != asks || list is null) return;
         if (order is { Count: > 0 })
@@ -144,11 +146,11 @@ static class ExplorerShow
     }
 
     /// <summary>The folder's steps (3.9), as a media pane shows them: every picture, video and sound whose group (the
-    /// files of one name) has one with its extension shown; a RAW with a JPEG or PNG of its name not a step of its own
-    /// (rawOnce) but behind each of its group's steps, a stack (plan 25 3.1); the file opened always, in its pair's stack
-    /// when it is such a RAW. By name, as numbers count (Explorer's and Imostra's default). Bursts are the following
-    /// pane's (PaneOrder): a pane groups them only when its burst switch is on.</summary>
-    internal static List<Step>? List(string folder, string opened, bool rawOnce)
+    /// files of one name) has one with its extension shown; the files a grouping of `set` puts behind a face not steps
+    /// of their own but its stack (docs/plans/26-PLAN-grouping-sets.md 3.9; plan 25 3.1); the file opened always, in its
+    /// face's stack when it is behind one. By name, as numbers count (Explorer's and Imostra's default). Bursts are the
+    /// following pane's (PaneOrder): a pane groups them only when its burst switch is on.</summary>
+    internal static List<Step>? List(string folder, string opened, System.Text.Json.Nodes.JsonObject? set)
     {
         List<FileInfo> files;
         try
@@ -157,30 +159,33 @@ static class ExplorerShow
             files = [.. new DirectoryInfo(folder).EnumerateFiles("*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System })];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
-        return Steps(files.Select(f => (f.FullName, new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds())), opened, rawOnce, MediaTypes.Of, MediaTypes.Hidden);
+        return Steps(files.Select(f => (f.FullName, new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds())), opened, set, MediaTypes.Of, MediaTypes.Hidden);
     }
 
-    static readonly HashSet<string> PairTypes = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".jpe", ".png" };
-
     /// <summary><see cref="List"/> without the disk, for the tests.</summary>
-    internal static List<Step> Steps(IEnumerable<(string Path, long Changed)> files, string opened, bool rawOnce,
+    internal static List<Step> Steps(IEnumerable<(string Path, long Changed)> files, string opened, System.Text.Json.Nodes.JsonObject? set,
         Func<string, MediaTypes.Kind> kindOf, IReadOnlySet<string> hidden)
     {
-        var steps = new List<Step>();
+        // The media files of the groups with an extension shown, and the file opened.
+        var media = new List<(string Path, long Changed)>();
         foreach (var group in files.GroupBy(f => Path.GetFileNameWithoutExtension(f.Path), StringComparer.OrdinalIgnoreCase))
         {
-            var media = group.Where(f => kindOf(f.Path) != MediaTypes.Kind.None).ToList();
-            var shown = media.Any(f => !hidden.Contains(Path.GetExtension(f.Path)));
-            var paired = rawOnce && shown && media.Any(f => PairTypes.Contains(Path.GetExtension(f.Path)));
-            var behind = paired ? media.Where(f => kindOf(f.Path) == MediaTypes.Kind.Raw).OrderBy(f => Path.GetFileName(f.Path), Logical).ToList() : [];
-            foreach (var f in media)
-            {
-                var isOpened = string.Equals(f.Path, opened, StringComparison.OrdinalIgnoreCase);
-                if (behind.Contains(f) || !shown && !isOpened) continue;
-                steps.Add(new Step(f.Path, f.Changed, behind));
-            }
+            var mine = group.Where(f => kindOf(f.Path) != MediaTypes.Kind.None).ToList();
+            var shown = mine.Any(f => !hidden.Contains(Path.GetExtension(f.Path)));
+            media.AddRange(mine.Where(f => shown || string.Equals(f.Path, opened, StringComparison.OrdinalIgnoreCase)));
         }
-        steps.Sort((a, b) => StrCmpLogicalW(Path.GetFileName(a.Path), Path.GetFileName(b.Path)));
+        media.Sort((a, b) => StrCmpLogicalW(Path.GetFileName(a.Path), Path.GetFileName(b.Path)));
+        var changed = media.ToDictionary(f => f.Path, f => f.Changed, StringComparer.OrdinalIgnoreCase);
+        var stacks = Groupings.Stacks(set, [.. media.Select(f => f.Path)], _ => null, bursts: false);
+        var behind = stacks.SelectMany(st => st.Behind).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var byFace = stacks.ToDictionary(st => st.Face, StringComparer.OrdinalIgnoreCase);
+        var steps = new List<Step>();
+        foreach (var f in media)
+        {
+            if (behind.Contains(f.Path)) continue;
+            var stack = byFace.TryGetValue(f.Path, out var st) ? st.Behind.Select(b => (b, changed[b])).ToList() : [];
+            steps.Add(new Step(f.Path, f.Changed, stack, st?.Shots > 0));
+        }
         return steps;
     }
 

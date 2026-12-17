@@ -379,6 +379,14 @@ static class MediaOps
         return value;
     }
 
+    static JsonObject GroupingsMessage()
+    {
+        var defaults = Path.Combine(AppHost.DefaultsDir, Groupings.Name);
+        var values = SettingsFile.Load(AppHost.DataDir)["values"];
+        Groupings.CarryOver(AppHost.DataDir, defaults, values?["rawWithJpegOnce"]?.GetValueKind() != System.Text.Json.JsonValueKind.False);
+        return new JsonObject { ["event"] = "groupings", ["groupings"] = Groupings.Load(AppHost.DataDir, defaults) };
+    }
+
     /// <summary>True when the request was Imostra's (and is answered).</summary>
     public static bool Handle(AppHost app, Form window, JsonObject msg, Action<JsonObject> post, Action<JsonObject> tell)
     {
@@ -496,6 +504,31 @@ static class MediaOps
                     ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
                     ["bursts"] = t.IsCompletedSuccessfully ? new JsonArray([.. t.Result.Select(b => (JsonNode)new JsonArray([.. b.Select(id => (JsonNode)id)]))]) : new JsonArray(),
                 })), TaskScheduler.Default);
+                return true;
+            }
+            // Grouping sets (docs/plans/26-PLAN-grouping-sets.md 3.1, 3.8): read (the setting of before carried over
+            // once), and written by Manage groupings, every window getting them again; off the window's thread.
+            case "groupings":
+                _ = Task.Run(GroupingsMessage).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
+                return true;
+            // A stack's members scored for its main picture's choices (docs/plans/26-PLAN-grouping-sets.md 3.4).
+            case "groupValues":
+                _ = GroupValues.Of(msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [])
+                    .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
+                        ["values"] = t.IsCompletedSuccessfully ? t.Result : new JsonObject() })), TaskScheduler.Default);
+                return true;
+            case "groupingsSave":
+            {
+                var sets = msg["groupings"]?.DeepClone() ?? new JsonObject();
+                _ = Task.Run(() =>
+                {
+                    Groupings.Save(AppHost.DataDir, sets, Path.Combine(AppHost.DefaultsDir, Groupings.Name));
+                    return GroupingsMessage();
+                }).ContinueWith(t => window.BeginInvoke(() =>
+                {
+                    if (t.IsCompletedSuccessfully) foreach (var w in app.Windows) w.Tell((JsonObject)t.Result.DeepClone());
+                    else post(new JsonObject { ["event"] = "groupingsFailed", ["error"] = t.Exception?.InnerException?.Message ?? "not written" });
+                }), TaskScheduler.Default);
                 return true;
             }
             case "mediaTypes":

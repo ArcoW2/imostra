@@ -32,65 +32,65 @@ const mediaKind = name => mediaTypes[extOf(name)] ?? null;
 const itemKind = x => x?.mediaKind ?? mediaKind(x?.name ?? '');
 // The kind full screen gets: played (a video, music) or shown (a picture).
 const screenKind = x => ({ video: 'video', audio: 'audio' })[itemKind(x)] ?? 'image';
-const PairTypes = new Set(['.jpg', '.jpeg', '.jpe', '.png']);
-const rawOnce = () => settings.rawWithJpegOnce !== false;
 
-// ---------- The list's filter, and RAW pairs (3.5) ----------
+// ---------- The list's filter, and its stacks (3.5; docs/plans/26-PLAN-grouping-sets.md) ----------
 
-// The pairs of a list: RAW id by the id of the JPEG or PNG it goes with; the RAWs shown as part of one.
+// The grouping sets (groupings.json, src/Media/Groupings.cs) as the host gave them; until they come, the shipped
+// default's groupings, so a folder shown at start is grouped as it will be.
+let groupingSets = { sets: [{ name: 'Standard', shipped: true, groupings: [
+  { name: 'RAW with its JPEG', lines: [{ join: 'and', test: 'name' }, { join: 'and', test: 'extensions', text: 'raw .jpg .jpeg .jpe .png' }],
+    choices: [{ kind: 'extensions', weight: 1, list: '.jpg .jpeg .jpe .png' }] },
+  { name: 'Bursts', lines: [{ join: 'and', test: 'burst' }], choices: [] }] }], default: 'Standard' };
+const groupingSetNamed = name => groupingSets.sets.find(s => s.name.toLowerCase() === String(name ?? '').toLowerCase()) ?? null;
+// A pane's set (3.5): the one it names, none when it names none (''), else the default.
+function paneGroupingSet(id) {
+  const name = layout.pane(id)?.grouping;
+  if (name === '') return null;
+  return groupingSetNamed(name) ?? groupingSetNamed(groupingSets.default) ?? null;
+}
+
+// The stacks of a list: the pictures behind each face; the RAW one goes with for its mark; the files shown as part of
+// one hidden.
 function mediaPairs(view) {
   // A scrap holds files of several folders: a name is one in its folder (docs/plans/executed/05-PLAN-frame-trim.md 3.4).
   const scrap = view instanceof ScrapView;
   const keyOf = x => (scrap ? folderOf(x.id).toLowerCase() + '|' : '') + stemOf(x.name);
-  const byStem = new Map(), raws = [];
+  const media = [], byName = new Map();
   for (const x of view.all) {
     if (x.folder || x.up) continue;
-    const ext = extOf(x.name);
-    if (PairTypes.has(ext)) { if (!byStem.has(keyOf(x))) byStem.set(keyOf(x), x); }
-    else if (mediaKind(x.name) === 'raw') raws.push(x);
+    (byName.get(keyOf(x)) ?? byName.set(keyOf(x), []).get(keyOf(x))).push(x);
+    if (mediaKind(x.name)) media.push(x);
   }
-  const pairOf = new Map(), hidden = new Set();
-  if (rawOnce())
-    for (const r of raws) {
-      const main = byStem.get(keyOf(r));
-      if (!main) continue;
-      pairOf.set(main.id, r.id);
-      hidden.add(r.id);
-    }
+  // The stacks the pane's grouping set makes (docs/plans/26-PLAN-grouping-sets.md 3.6): a burst as the host found it,
+  // the main pictures' values as the host gave them (3.4).
+  const set = paneGroupingSet(view.id);
+  const burstAt = new Map();
+  (view.mediaBursts ?? []).forEach((b, n) => b.forEach((id, at) => burstAt.set(id.toLowerCase(), { n, at })));
+  const made = groupingStacks(set, media, {
+    kindOf: mediaKind, keyOf, burstOf: id => burstAt.get(id.toLowerCase()) ?? null, bursts: showsBursts(view.id),
+    valuesOf: ids => groupValuesOf(view, ids),
+  });
+  const hidden = new Set(), pairOf = new Map(), stacks = new Map(), bursts = new Map(), kinds = new Map();
+  for (const st of made) {
+    for (const id of st.behind) hidden.add(id);
+    stacks.set(st.face, st.behind);
+    kinds.set(st.face, st.grouping);
+    if (st.shots) bursts.set(st.face, st.shots);
+    // The RAW mark: the first RAW behind a face that is no RAW.
+    const raw = mediaKind(st.face) !== 'raw' && st.behind.find(id => mediaKind(id) === 'raw');
+    if (raw) pairOf.set(st.face, raw);
+  }
   view.mediaPairs = pairOf;
-  // A picture's stack (docs/plans/executed/12-PLAN-accompanying-images.md 3.6): the other pictures of its name not shown on their
-  // own here (its RAW behind it): drawn as a stack. Its sidecars (.xmp and other files of its name that are no pictures):
-  // a mark on it. Both go along with it (3.7).
-  const byName = new Map();
-  for (const x of view.all) if (!x.folder && !x.up) (byName.get(keyOf(x)) ?? byName.set(keyOf(x), []).get(keyOf(x))).push(x);
-  const stacks = new Map(), sidecars = new Map();
-  for (const files of byName.values()) {
-    if (files.length < 2) continue;
-    const shown = files.filter(x => mediaKind(x.name) && !hidden.has(x.id));
-    const pictures = files.filter(x => !shown.includes(x) && mediaKind(x.name)).map(x => x.id);
-    const others = files.filter(x => !mediaKind(x.name)).map(x => x.id);
-    for (const x of shown) {
-      if (pictures.length) stacks.set(x.id, pictures);
-      if (others.length) sidecars.set(x.id, others);
-    }
-  }
-  // Bursts as one stack (plan 12 3.2, 3.6), when the pane's burst icon says so: the shot first taken on top, the other
-  // shots (and what they stand for) behind it; the number of shots on it.
-  const bursts = new Map();
-  if (showsBursts(view.id) && view.mediaBursts) {
-    const shown = new Set(view.all.filter(x => !x.folder && !x.up && !hidden.has(x.id)).map(x => x.id));
-    for (const burst of view.mediaBursts) {
-      const shots = burst.filter(id => shown.has(id));
-      if (shots.length < 2) continue;
-      const [top, ...rest] = shots;
-      for (const id of rest) hidden.add(id);
-      stacks.set(top, [...(stacks.get(top) ?? []), ...rest.flatMap(id => [id, ...(stacks.get(id) ?? [])])]);
-      const side = [...(sidecars.get(top) ?? []), ...rest.flatMap(id => sidecars.get(id) ?? [])];
-      if (side.length) sidecars.set(top, side);
-      bursts.set(top, shots.length);
-    }
+  // Its sidecars (.xmp and other files of its names that are no pictures): a mark on it, and they go along (plan 12
+  // 3.7): those of every file it stands for.
+  const sidecars = new Map(), byId = new Map(media.map(x => [x.id, x]));
+  for (const x of media) {
+    if (hidden.has(x.id)) continue;
+    const others = [x.id, ...(stacks.get(x.id) ?? [])].flatMap(id => (byName.get(keyOf(byId.get(id) ?? x)) ?? []).filter(y => !mediaKind(y.name)).map(y => y.id));
+    if (others.length) sidecars.set(x.id, [...new Set(others)]);
   }
   view.mediaStacks = stacks;
+  view.mediaStackGrouping = kinds;
   view.mediaSidecars = sidecars;
   view.mediaBurstTops = bursts;
   // The names (keys) of the groups with a picture or video whose extension is shown (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
@@ -163,6 +163,22 @@ function askBursts(view, ids) {
     if (showsBursts(view.id)) view.searchChanged();
   });
 }
+// The main pictures' values (docs/plans/26-PLAN-grouping-sets.md 3.3, 3.4): per stack the host scores its members for
+// best quality, similarity, most pixels and least compression, from what the media store has or makes; asked once per
+// stack, the pane made again when they come.
+const groupValues = new Map();
+function groupValuesOf(view, ids) {
+  const key = ids.map(id => id.toLowerCase()).sort().join('|');
+  const got = groupValues.get(key);
+  if (got !== undefined) return got === 'asked' ? null : got;
+  groupValues.set(key, 'asked');
+  askHost({ op: 'groupValues', ids }).then(m => {
+    groupValues.set(key, m.values ?? {});
+    if (views.get(view.id) === view) view.searchChanged();
+  });
+  return null;
+}
+
 function setPaneBursts(id, on) {
   const pane = layout.pane(id), v = views.get(id);
   if (!pane || !v) return;
@@ -180,7 +196,8 @@ drawHead = function (v, branch) {
   const head = v.el?.querySelector('.head');
   if (!head) return;
   let b = head.querySelector('.bursts');
-  const shown = isFolderList(v.id) && !isGroupLocation(layout.state(v.id)?.location);
+  // Only for a set that joins by burst (docs/plans/26-PLAN-grouping-sets.md 3.5).
+  const shown = isFolderList(v.id) && !isGroupLocation(layout.state(v.id)?.location) && groupingSetHasBursts(paneGroupingSet(v.id));
   if (!b && !shown) return;
   if (!b) {
     b = Object.assign(document.createElement('button'), { className: 'bursts', innerHTML: BurstIcon });
@@ -207,7 +224,7 @@ ListView.prototype.passes = function () {
     return frame;
   }
   const hidden = mediaPairs(this);
-  if (showsBursts(this.id)) {
+  if (showsBursts(this.id) && groupingSetHasBursts(paneGroupingSet(this.id))) {
     // Its pictures, a RAW behind its JPEG not apart (not what the bursts hide: the question stays the same).
     const behind = new Set(this.mediaPairs?.values() ?? []);
     askBursts(this, this.all.filter(x => !x.folder && !x.up && ['image', 'raw'].includes(mediaKind(x.name)) && !behind.has(x.id)).map(x => x.id));
@@ -230,20 +247,25 @@ function typeShown(view, x) {
   return (view.mediaStacks?.get(x.id) ?? []).some(id => mediaKind(id) && !mediaHidden.has(extOf(id)));
 }
 
-// A JPEG come after its RAW (a listing in parts): the RAW shown meanwhile goes.
+// A face come after a file it stands for (a listing in parts, a JPEG after its RAW): the file shown meanwhile goes.
 const frameTake = ListView.prototype.take;
 ListView.prototype.take = function (entries, reset) {
   frameTake.call(this, entries, reset);
-  if (isGroupLocation(this.location) || !rawOnce()) return;
-  const pairs = this.mediaPairs ?? new Map(), shownIds = new Set(this.entries.map(x => x.id));
-  if ([...pairs.values()].some(id => shownIds.has(id))) this.searchChanged();
+  if (isGroupLocation(this.location)) return;
+  const behind = [...(this.mediaStacks?.values() ?? [])].flat(), shownIds = new Set(this.entries.map(x => x.id));
+  if (behind.some(id => shownIds.has(id))) this.searchChanged();
 };
 
 // ---------- A picture's group in a child pane (docs/plans/executed/12-PLAN-accompanying-images.md) ----------
 
 // A group's location: the host lists the picture's same-name files (src/Media/Groups.cs).
 const isGroupLocation = location => typeof location === 'string' && /^(group|burst):/i.test(location);
-const groupPicture = location => location.slice(location.indexOf(':') + 1);
+// `group:<picture>|<set>` or `burst:<picture>|<set>` (docs/plans/26-PLAN-grouping-sets.md 3.9): the stack the pane's
+// set makes of the picture, the host making it the same way; burst: with the pane's bursts as one stack. No set
+// named (a location kept from before): the picture's files of its name.
+const groupPicture = location => { const rest = location.slice(location.indexOf(':') + 1), bar = rest.indexOf('|'); return bar < 0 ? rest : rest.slice(0, bar); };
+const groupSetPart = location => { const bar = location.indexOf('|'); return bar < 0 ? '' : location.slice(bar); };
+const stackLocation = (paneId, picture) => `${showsBursts(paneId) && groupingSetHasBursts(paneGroupingSet(paneId)) ? 'burst' : 'group'}:${picture}|${paneGroupingSet(paneId)?.name ?? ''}`;
 
 // A list child of a pane of pictures follows a focused picture too, not only a folder: its group (3.4); as a child of a
 // folders tree follows the tree. The frame's rule moves a list follower for a focused folder only.
@@ -255,7 +277,7 @@ Layout.prototype.follow = function (id, item) {
   for (const f of this.followers(id, this.keyOf(id))) {
     if (f.pinned || f.kind !== 'list') continue;
     // A pane showing bursts as one stack: the focused picture's whole burst (the host finds it; alone, its group).
-    const location = `${showsBursts(id) ? 'burst' : 'group'}:${item.id}`, s = this.state(f.id);
+    const location = stackLocation(id, item.id), s = this.state(f.id);
     if ((s.location ?? '').toLowerCase() === location.toLowerCase()) continue;
     Object.assign(s, { location, focus: item.id, selection: [], focusAt: null });
     updates.push({ pane: f.id, location });
@@ -556,7 +578,7 @@ function followGroupPane(paneId, id) {
   const folder = !!views.get(paneId)?.entries?.find(x => same(x.id, id))?.folder;
   const picture = !folder && ['image', 'raw', 'video'].includes(mediaKind(id.split('\\').pop()));
   if (!folder && !picture) return;
-  const location = folder ? id : `${showsBursts(paneId) ? 'burst' : 'group'}:${id}`, s = layout.state(gp);
+  const location = folder ? id : stackLocation(paneId, id), s = layout.state(gp);
   if ((s.location ?? '').toLowerCase() === location.toLowerCase()) return;
   Object.assign(s, { location, focus: folder ? null : id, selection: [], focusAt: null });
   apply([{ pane: gp, location }]);
@@ -643,7 +665,7 @@ events.fileOp = function (m) {
     if (!isGroupLocation(location)) continue;
     const to = m.op.moved.find(([from]) => same(from, groupPicture(location)))?.[1];
     if (!to) continue;
-    const moved = location.slice(0, location.indexOf(':') + 1) + to;
+    const moved = location.slice(0, location.indexOf(':') + 1) + to + groupSetPart(location);
     Object.assign(s, { location: moved, focus: to });
     updates.push({ pane: id, location: moved });
   }
@@ -735,7 +757,7 @@ function screenItem(v, x) {
 // window's Group pane, else the pane's child pane of individual files, else a Group pane opened. In the window's page.
 function showStackMember(paneId, face, member) {
   if (typeof PanePage !== 'undefined' && PanePage) return toWindow({ kind: 'windowFn', fn: 'showStackMember', args: [paneId, face, member] });
-  const location = `${showsBursts(paneId) ? 'burst' : 'group'}:${face}`;
+  const location = stackLocation(paneId, face);
   let target = groupPaneId();
   if (target && layout.pane(target).pinned) target = null;
   target ??= layout.followers(paneId, layout.keyOf(paneId)).find(f => f.kind === 'list' && !f.pinned)?.id ?? null;
@@ -1095,6 +1117,14 @@ Object.assign(events, {
         && stems.has(v.path.slice(0, v.path.lastIndexOf('.')).toLowerCase())) raws.push(v.path);
     if (raws.length) events.mediaChanged({ ids: raws });
   },
+  // The grouping sets changed (Manage groupings, another window) or came (docs/plans/26-PLAN-grouping-sets.md 3.1):
+  // every list makes its stacks again.
+  groupings(m) {
+    groupingSets = m.groupings ?? groupingSets;
+    for (const v of views.values()) if (v instanceof ListView && v.location) v.searchChanged();
+    if (!(typeof PanePage !== 'undefined' && PanePage)) drawHeads();
+  },
+  groupingsFailed(m) { status(`The grouping sets could not be written: ${m.error}`, true); },
   mediaTypes(m) {
     mediaTypes = m.types;
     mediaHidden = new Set(m.hidden ?? []);
@@ -1116,3 +1146,4 @@ Object.assign(events, {
 });
 
 post({ op: 'mediaTypes' });
+post({ op: 'groupings' });

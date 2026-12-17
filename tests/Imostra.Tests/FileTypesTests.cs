@@ -139,23 +139,29 @@ public class FileTypesTests
     {
         MediaTypes.Kind Kind(string p) => Path.GetExtension(p).ToLowerInvariant() switch
         {
-            ".jpg" or ".tif" => MediaTypes.Kind.Image, ".cr2" => MediaTypes.Kind.Raw, ".mp4" => MediaTypes.Kind.Video, _ => MediaTypes.Kind.None,
+            ".jpg" or ".png" or ".tif" => MediaTypes.Kind.Image, ".cr2" => MediaTypes.Kind.Raw, ".mp4" => MediaTypes.Kind.Video, _ => MediaTypes.Kind.None,
         };
         var files = new[] { @"F\IMG_1.jpg", @"F\IMG_1.cr2", @"F\IMG_1.xmp", @"F\IMG_2.cr2", @"F\IMG_10.jpg", @"F\IMG_3.tif", @"F\IMG_3.jpg", @"F\IMG_4.tif" }
             .Select(p => (p, 0L));
         var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".cr2", ".tif" };
-        var steps = ExplorerShow.Steps(files, @"F\IMG_10.jpg", rawOnce: true, Kind, hidden).Select(s => s.Path).ToList();
+        // The shipped default grouping set (docs/plans/26-PLAN-grouping-sets.md 3.8, 3.9): a RAW with its JPEG.
+        var standard = Groupings.SetOf(Groupings.Load(Path.Combine(Path.GetTempPath(), "imostra-none"), Path.Combine(AppHost.DefaultsDir, Groupings.Name)), null);
+        var steps = ExplorerShow.Steps(files, @"F\IMG_10.jpg", standard, Kind, hidden).Select(s => s.Path).ToList();
         // IMG_1: the RAW behind its JPEG; IMG_2: a RAW alone, hidden; IMG_3: the TIFF beside its JPEG stays; IMG_4 alone: hidden.
         Assert.Equal([@"F\IMG_1.jpg", @"F\IMG_3.jpg", @"F\IMG_3.tif", @"F\IMG_10.jpg"], steps);
         // The file opened is a step even when its extension is hidden.
-        Assert.Contains(@"F\IMG_4.tif", ExplorerShow.Steps(files, @"F\IMG_4.tif", true, Kind, hidden).Select(s => s.Path));
+        Assert.Contains(@"F\IMG_4.tif", ExplorerShow.Steps(files, @"F\IMG_4.tif", standard, Kind, hidden).Select(s => s.Path));
         // A RAW behind its JPEG: in the JPEG's stack (plan 25 3.1); opened, it stays there, not a step of its own.
-        var all = ExplorerShow.Steps(files, @"F\IMG_1.cr2", true, Kind, hidden);
+        var all = ExplorerShow.Steps(files, @"F\IMG_1.cr2", standard, Kind, hidden);
         Assert.Equal([@"F\IMG_1.cr2"], all.Single(s => s.Path == @"F\IMG_1.jpg").Stack.Select(x => x.Path));
         Assert.DoesNotContain(@"F\IMG_1.cr2", all.Select(s => s.Path));
         Assert.Empty(all.Single(s => s.Path == @"F\IMG_10.jpg").Stack);
-        // Without rawWithJpegOnce: the RAW a step of its own, no stack.
-        Assert.Contains(@"F\IMG_1.cr2", ExplorerShow.Steps(files, @"F\IMG_1.jpg", false, Kind, new HashSet<string>()).Select(s => s.Path));
+        // No set: the RAW a step of its own, no stack.
+        Assert.Contains(@"F\IMG_1.cr2", ExplorerShow.Steps(files, @"F\IMG_1.jpg", null, Kind, new HashSet<string>()).Select(s => s.Path));
+        // A JPG and a PNG of one name: one step, the JPG on top.
+        var two = ExplorerShow.Steps(new[] { (@"F\W.png", 0L), (@"F\W.jpg", 0L) }, @"F\W.png", standard, Kind, new HashSet<string>());
+        Assert.Equal([@"F\W.jpg"], two.Select(s => s.Path));
+        Assert.Equal([@"F\W.png"], two[0].Stack.Select(x => x.Path));
     }
 }
 
