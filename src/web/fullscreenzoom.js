@@ -219,3 +219,24 @@ function mapCities(cities, zoom, b, max = 300) {
   }
   return out;
 }
+
+// ---------- A stack's pictures (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.3) ----------
+
+// Where an id is in a list of steps (each { id, stack? }): its step `i` and its place `s` in that step's stack (0 the
+// face); null when not there.
+function locate(list, id) {
+  const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+  for (let i = 0; i < list.length; i++) {
+    if (same(list[i].id, id)) return { i, s: 0 };
+    const k = (list[i].stack ?? []).findIndex(x => same(x.id, id));
+    if (k >= 0) return { i, s: k + 1 };
+  }
+  return null;
+}
+
+// Shift+Right (d 1), Shift+Left (d -1) in a stack of `behind` pictures behind its face, from place `s`: the place moved
+// to, or null at its ends (no wrap, never out of the stack) and on a step that is no stack.
+function stackStep(behind, s, d) {
+  const to = s + d;
+  return behind > 0 && to >= 0 && to <= behind ? to : null;
+}

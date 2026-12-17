@@ -716,10 +716,42 @@ addEventListener('DOMContentLoaded', () => {
     const files = kind && v instanceof ListView ? v.entries.filter(x => !x.folder && !x.up && itemKind(x)) : [];
     if (!files.length) return frameExecute(paneId, kind ? { ...item, noFullScreen: true } : item);
     const index = Math.max(0, files.findIndex(x => same(x.id, item.id)));
-    post({ op: 'fullScreen', pane: paneId, index,
-      items: files.map(x => ({ id: x.id, kind: screenKind(x), changed: x.modified })) });
+    post({ op: 'fullScreen', pane: paneId, index, items: files.map(x => screenItem(v, x)) });
   };
 });
+
+// A pane's item as full screen gets it: a stack's face with the pictures behind it, in the pane's order of them (a
+// burst's other shots with theirs), sidecars not among them (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.1).
+function screenItem(v, x) {
+  const item = { id: x.id, kind: screenKind(x), changed: x.modified };
+  const byId = new Map(v.all.map(y => [y.id.toLowerCase(), y]));
+  const stack = (v.mediaStacks?.get(x.id) ?? []).map(id => byId.get(id.toLowerCase())).filter(y => y && itemKind(y));
+  if (stack.length) item.stack = stack.map(y => ({ id: y.id, kind: screenKind(y), changed: y.modified }));
+  if (v.mediaBurstTops?.has(x.id)) item.burst = true;
+  return item;
+}
+
+// Enter in full screen on a picture behind a stack's face (3.4): the stack's group shown with the focus on it, in the
+// window's Group pane, else the pane's child pane of individual files, else a Group pane opened. In the window's page.
+function showStackMember(paneId, face, member) {
+  if (typeof PanePage !== 'undefined' && PanePage) return toWindow({ kind: 'windowFn', fn: 'showStackMember', args: [paneId, face, member] });
+  const location = `${showsBursts(paneId) ? 'burst' : 'group'}:${face}`;
+  let target = groupPaneId();
+  if (target && layout.pane(target).pinned) target = null;
+  target ??= layout.followers(paneId, layout.keyOf(paneId)).find(f => f.kind === 'list' && !f.pinned)?.id ?? null;
+  if (target == null && !groupPaneId()) {
+    toggleGroupPane();
+    target = groupPaneId();
+  }
+  if (target == null) return;
+  const s = layout.state(target);
+  if (same(s.location, location)) focusItem(target, { id: member, folder: false });
+  else {
+    Object.assign(s, { location, focus: member, selection: [], focusAt: null });
+    apply([{ pane: target, location }]);
+  }
+  drawHeads();
+}
 
 // ---------- The preview kept on the files pane's focus ----------
 
@@ -982,7 +1014,7 @@ function focusOnly(v, x) {
 // In the page that holds the pane (the window's, or its own): to the folder, the cursor on the file once it is listed;
 // `order`: the pane's order told to the host for full screen's list (3.9).
 let explorerAsks = 0;
-function explorerFocusHere(paneId, folder, id, order) {
+function explorerFocusHere(paneId, folder, id, order, enter) {
   const v = views.get(paneId);
   if (!v) return;
   const ask = ++explorerAsks;
@@ -996,9 +1028,14 @@ function explorerFocusHere(paneId, folder, id, order) {
       const x = v.entries.find(y => same(y.id, id)) ?? v.entries.find(y => (v.mediaStacks?.get(y.id) ?? []).some(s => same(s, id)));
       if (order) {
         order = false;
-        post({ op: 'explorerOrder', items: v.entries.filter(y => !y.folder && !y.up && itemKind(y)).map(y => ({ id: y.id, changed: y.modified })) });
+        post({ op: 'explorerOrder', items: v.entries.filter(y => !y.folder && !y.up && itemKind(y)).map(y => screenItem(v, y)) });
       }
-      if (x) return focusOnly(v, x);
+      if (x) {
+        focusOnly(v, x);
+        // Enter on a picture behind the stack's face: its group shown too (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.4).
+        if (enter && !same(x.id, id)) showStackMember(paneId, x.id, id);
+        return;
+      }
     }
     if (++tries < 80) setTimeout(tryFocus, 150);
   };
@@ -1010,8 +1047,8 @@ Object.assign(events, {
   explorerFocus(m) {
     const v = explorerList();
     if (!v) return;
-    if (isPaged(v)) v.channel.send({ kind: 'global', key: `global:explorerFocus:${++fullScreenAsks}`, fn: 'explorerFocusHere', args: [v.id, m.folder, m.id, !!m.order] });
-    else explorerFocusHere(v.id, m.folder, m.id, !!m.order);
+    if (isPaged(v)) v.channel.send({ kind: 'global', key: `global:explorerFocus:${++fullScreenAsks}`, fn: 'explorerFocusHere', args: [v.id, m.folder, m.id, !!m.order, !!m.enter] });
+    else explorerFocusHere(v.id, m.folder, m.id, !!m.order, !!m.enter);
   },
   // Pictures turned (plan 13 3.8): their thumbnails asked again (the host's new address shows the new picture), and a
   // preview showing one shows it again.
@@ -1066,11 +1103,14 @@ Object.assign(events, {
     for (const v of views.values()) if (v instanceof ListView && !(v instanceof ScrapView) && v.location) v.searchChanged();
   },
   // Full screen closed: the cursor on the item shown last.
+  // A picture behind a stack's face (`face`): the cursor on the stack, and on Enter its group shown with the focus on
+  // that picture (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.4).
   fullScreenClosed(m) {
     const v = views.get(m.pane);
     if (!(v instanceof ListView) || !m.id) return;
-    const x = v.entries.find(y => same(y.id, m.id));
+    const x = v.entries.find(y => same(y.id, m.face ?? m.id));
     if (x) v.select(x, {});
+    if (x && m.face && m.how === 'enter') showStackMember(v.id, x.id, m.id);
   },
   appMemory: appMemoryShown,
 });

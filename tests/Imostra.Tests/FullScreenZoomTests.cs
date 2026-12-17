@@ -325,4 +325,28 @@ public class MapTests
         }
         finally { Directory.Delete(root, true); }
     }
+
+    // A stack in full screen (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.5): through it with Shift+arrows, its ends kept.
+    [Fact]
+    public void AStackIsBrowsedWithinItsEnds()
+    {
+        var e = Engine();
+        Assert.Equal(1, e.Evaluate("stackStep(2, 0, 1)").AsNumber());
+        Assert.Equal(2, e.Evaluate("stackStep(2, 1, 1)").AsNumber());
+        Assert.True(e.Evaluate("stackStep(2, 2, 1)").IsNull());     // at the last: stays
+        Assert.Equal(1, e.Evaluate("stackStep(2, 2, -1)").AsNumber());
+        Assert.Equal(0, e.Evaluate("stackStep(2, 1, -1)").AsNumber());
+        Assert.True(e.Evaluate("stackStep(2, 0, -1)").IsNull());    // at the face: stays, no wrap to the bottom
+        Assert.True(e.Evaluate("stackStep(0, 0, 1)").IsNull());     // no stack: nothing
+    }
+
+    [Fact]
+    public void APictureBehindAFaceIsFoundInItsStep()
+    {
+        var e = Engine();
+        e.Execute("var list = [{ id: 'A.jpg', stack: [{ id: 'A.cr2' }, { id: 'A.tif' }] }, { id: 'B.jpg' }];");
+        Assert.Equal("1,0", e.Evaluate("[locate(list, 'b.JPG').i, locate(list, 'b.JPG').s].join()").ToString());
+        Assert.Equal("0,2", e.Evaluate("[locate(list, 'A.tif').i, locate(list, 'A.tif').s].join()").ToString());
+        Assert.True(e.Evaluate("locate(list, 'C.jpg')").IsNull());
+    }
 }

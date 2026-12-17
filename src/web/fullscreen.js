@@ -11,6 +11,15 @@ const SizeModes = ['enlarge', 'shrink', 'fit', 'stretch'];
 const SizeNames = { enlarge: 'Enlarge', shrink: 'Shrink', fit: 'Fit', stretch: 'Stretch' };
 
 let items = [], index = 0, pane = '', mode = 'fit';
+// A step that is a stack (docs/plans/executed/25-PLAN-fullscreen-stack.md): `stack` on it, the pictures behind its face; `sub`
+// the place in it shown, 0 the face.
+let sub = 0;
+const stackOf = i => items[i]?.stack ?? [];
+const itemAt = (i, s) => s > 0 ? stackOf(i)[s - 1] : items[i];
+const current = () => itemAt(index, sub);
+const sameId = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();   // locate, stackStep: fullscreenzoom.js
+// Every item, the pictures behind the faces too.
+const allItems = () => items.flatMap(x => [x, ...(x.stack ?? [])]);
 let fs = {};               // full screen's settings, from the host (FullScreenForm.Settings)
 let keyMap = {};           // keys.json as the host merged it: "Comma" -> "video.back" (a video's keys, videoline.js videoKeyOp)
 let infoOn = false;        // the information shown: Alt+Space, kept by the host while Imostra runs
@@ -195,15 +204,30 @@ function askDetails(item) {
   post({ op: 'details', id: item.id });
 }
 
+// ---------- A stack's mark (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.2) ----------
+
+// Where the picture shown is in its stack: "1 of 3", a burst's "shot 2 of 5"; hidden for a step that is no stack, and
+// on the map.
+function stackMark() {
+  const el = $('stack');
+  const n = stackOf(index).length + 1;
+  if (mapMode || n < 2) { el.hidden = true; return; }
+  el.textContent = `${items[index].burst ? 'shot ' : ''}${sub + 1} of ${n}`;
+  el.title = 'Shift+Right, Shift+Left: through the stack';
+  el.hidden = false;
+}
+
 // ---------- Going through the list ----------
 
 // A video or music (docs/plans/22-PLAN-media-server.md 3.5): played in a <video>, with the control line.
 const played = kind => kind === 'video' || kind === 'audio';
 
-function show(i) {
+function show(i, s = 0) {
   if (!items.length) return;
   index = Math.max(0, Math.min(items.length - 1, i));
-  const item = items[index];
+  sub = Math.max(0, Math.min(stackOf(index).length, s));
+  const item = current();
+  stackMark();
   if (note.kept) { note.kept = false; $('note').classList.remove('on'); }
   $('paused').style.display = 'none';
   $('zoom').classList.remove('on');
@@ -284,14 +308,16 @@ function realSize(item, pic) {
 // The pictures either side, read ahead (3.13: full screen never waits); the rest let go.
 function readAhead() {
   const want = new Set();
-  for (const d of [1, -1, 2]) {
-    const it = items[index + d];
+  // The next and previous step's face, the one after; within a stack, its neighbours there too.
+  const near = [1, -1, 2].map(d => items[index + d]);
+  if (stackOf(index).length) near.push(itemAt(index, sub + 1), sub > 0 ? itemAt(index, sub - 1) : null);
+  for (const it of near) {
     if (!it || played(it.kind)) continue;
     want.add(it.url);
     if (!ahead.has(it.url)) ahead.set(it.url, Object.assign(new Image(), { decoding: 'async', src: it.url }));
     askDetails(it);
   }
-  for (const url of [...ahead.keys()]) if (!want.has(url) && url !== items[index]?.url) ahead.delete(url);
+  for (const url of [...ahead.keys()]) if (!want.has(url) && url !== current()?.url) ahead.delete(url);
 }
 
 const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
@@ -300,7 +326,8 @@ const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
 // (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11).
 function close(how = 'escape') {
   // From the map (plan 09): the pane's cursor goes to the picture focused on it.
-  const lastId = mapMode ? mapFocus : items[index]?.id ?? null;
+  const lastId = mapMode ? mapFocus : current()?.id ?? null;
+  const face = !mapMode && sub > 0 ? items[index]?.id ?? null : null;   // a picture behind a stack's face (plan 25 3.4)
   mapMode = false;
   fromMap = false;
   document.body.classList.remove('map-mode');
@@ -315,7 +342,8 @@ function close(how = 'escape') {
   $('info').hidden = true;
   panelHide();   // the information panel never outlives full screen (plan 11 3.1)
   showSeen = false;
-  post({ op: 'close', pane, id: lastId, how });
+  $('stack').hidden = true;
+  post({ op: 'close', pane, id: lastId, face, how });
 }
 
 function setMode(m) {
@@ -345,7 +373,7 @@ async function closeAsked(how = 'escape') {
 // ---------- Keys ----------
 
 function copyPath() {
-  const id = mapMode ? mapFocus : items[index]?.id;
+  const id = mapMode ? mapFocus : current()?.id;
   if (!id) return;
   post({ op: 'copyText', text: id });
   note(`Copied ${id}`);
@@ -394,6 +422,12 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return void (panelState.open ? panelClose() : panelOpen(true));
   }
+  // Shift+Right, Shift+Left: within the stack only, stopping at its ends (plan 25 3.3).
+  if (e.shiftKey && !e.ctrlKey && (k === 'ArrowRight' || k === 'ArrowLeft')) {
+    e.preventDefault();
+    const to = stackStep(stackOf(index).length, sub, k === 'ArrowRight' ? 1 : -1);
+    return void (to != null && stepTo(index, to));
+  }
   const picture = isPicture(), fitting = pictureFits();
   const step = d => stepTo(d === 'first' ? 0 : d === 'last' ? items.length - 1 : index + d);
   const stepKeys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1, Home: 'first', End: 'last' };
@@ -434,7 +468,7 @@ async function turnShown(how) {
 // The host's answer: the picture shown again, turned (its new address), or the reason it was not.
 function turned(m) {
   if (m.error) return note(m.error, true);
-  const item = items.find(x => x.id === m.id);
+  const item = allItems().find(x => x.id === m.id);
   if (!item) return;
   ahead.delete(item.url);
   Object.assign(item, { url: m.url, thumb: m.thumb });
@@ -442,7 +476,7 @@ function turned(m) {
   details.delete(item.id);
   // Its partial edge blocks dropped (docs/plans/executed/13-PLAN-rotate.md 3.5): said what went.
   if (m.dropped) note(`${m.dropped} dropped.`); else noteHide();
-  if (shown?.item === item) show(index);
+  if (shown?.item === item) show(index, sub);
 }
 
 // Pictures whose .xmp sidecar was made, changed or removed (FullScreenForm.Changed): their new addresses; the one shown
@@ -450,7 +484,7 @@ function turned(m) {
 function sidecarChanged(m) {
   let again = false;
   for (const c of m.items ?? []) {
-    const item = items.find(x => x.id.toLowerCase() === c.id.toLowerCase());
+    const item = allItems().find(x => sameId(x.id, c.id));
     if (!item) continue;
     ahead.delete(item.url);
     Object.assign(item, { url: c.url, thumb: c.thumb });
@@ -458,7 +492,7 @@ function sidecarChanged(m) {
     details.delete(item.id);
     if (shown?.item === item) again = true;
   }
-  if (again) show(index);
+  if (again) show(index, sub);
 }
 
 // Alt+Space: here, or from the host when the key went to the window (FullScreenForm).
@@ -581,9 +615,9 @@ function panelHide() {
   panelPlaced();
 }
 // To another picture: changes in the panel asked about first (3.8).
-async function stepTo(i) {
+async function stepTo(i, s = 0) {
   if (panelState.open && panel?.dirty() && !(await panel.leave())) return;
-  show(i);
+  show(i, s);
 }
 // The mouse pushed against the right edge: the panel, not pinned.
 addEventListener('mousemove', e => {
@@ -630,11 +664,12 @@ window.chrome?.webview?.addEventListener('message', e => {
   if (m.event === 'list') {
     if (!showSeen) return void (pendingList = m);   // came before its show: taken once that is there
     pendingList = null;
-    const id = items[index]?.id ?? m.id;
-    const at = m.items.findIndex(x => x.id.toLowerCase() === String(id).toLowerCase());
-    if (at < 0) return;
+    const at = locate(m.items, current()?.id ?? m.id);
+    if (!at) return;
     items = m.items;
-    index = at;
+    index = at.i;
+    sub = at.s;
+    stackMark();
     readAhead();
     info();
     return;
@@ -659,14 +694,17 @@ window.chrome?.webview?.addEventListener('message', e => {
   fromMap = false;
   document.body.classList.remove('map-mode');
   showSeen = true;
-  show(m.index);
+  const start = m.id ? locate(items, m.id) : null;   // a picture behind a face asked for (plan 25 3.1)
+  show(start?.i ?? m.index, start?.s ?? 0);
   if (pendingList) {   // full screen from Explorer: its folder's list came first
     const list = pendingList;
     pendingList = null;
-    if (list.items.some(x => x.id.toLowerCase() === String(items[index]?.id).toLowerCase())) {
-      const id = items[index].id;
+    const at = locate(list.items, current()?.id);
+    if (at) {
       items = list.items;
-      index = items.findIndex(x => x.id.toLowerCase() === id.toLowerCase());
+      index = at.i;
+      sub = at.s;
+      stackMark();
       readAhead();
       info();
     }

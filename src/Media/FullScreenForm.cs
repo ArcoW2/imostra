@@ -145,6 +145,8 @@ sealed class FullScreenForm : Form
                 item["server"] = true;
                 if (media.Kind == "image") item["thumb"] = served;
             }
+            // The pictures behind a stack's face (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.1).
+            if (item["stack"] is JsonArray stack) Addresses(stack, screen);
         }
     }
 
@@ -257,7 +259,9 @@ sealed class FullScreenForm : Form
                 // From Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11): Enter shows Imostra there, Escape nothing.
                 if (owner is null) { ExplorerShow.Closed(app, msg["how"]?.GetValue<string>(), msg["id"]?.GetValue<string>()); break; }
                 owner.Activate();
-                tellOwner(new JsonObject { ["event"] = "fullScreenClosed", ["pane"] = msg["pane"]?.DeepClone(), ["id"] = msg["id"]?.DeepClone() });
+                // `face`: the stack's face when a picture behind it was shown; Enter shows its group (plan 25 3.4).
+                tellOwner(new JsonObject { ["event"] = "fullScreenClosed", ["pane"] = msg["pane"]?.DeepClone(), ["id"] = msg["id"]?.DeepClone(),
+                    ["face"] = msg["face"]?.DeepClone(), ["how"] = msg["how"]?.DeepClone() });
                 break;
             case "seen":
                 // A picture shown: read ahead, it may now make room (plan 07 3.2).
