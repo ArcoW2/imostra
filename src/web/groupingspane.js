@@ -268,7 +268,7 @@ function drawGrouping(set, g) {
 
   // The choices: on or off, a weight, an extension list's own list.
   const choices = el('div', { className: 'gp-choices' });
-  const hints = { quality: 'plan 20\'s quality score: resolution, format and compression, bit depth, information, size',
+  const hints = { quality: 'resolution, format and compression, bit depth, information, size; as Duplicates picks the best',
     similar: 'the picture most like the others of the stack', pixels: 'width times height',
     compression: 'lossless over lossy, then the JPEG quality', extensions: 'the first extension present in the stack' };
   for (const kind of GroupingChoices) {
