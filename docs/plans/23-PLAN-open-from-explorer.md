@@ -1,8 +1,10 @@
 # Plan 23: File types, and Imostra from Explorer: files open in full screen, folders in Imostra
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-12-17: draft.
+- 2026-12-17: partly executed: file types dialog, own extensions, kind found, Show, registration, folder entry,
+  settings, `--show`/`--open`, full screen alone, folder list and order, following, Enter and Escape, unit tests.
 
 Builds on the media types (`src/Media/MediaTypes.cs`: the kinds Imostra shows, built from the codecs present; music
 from plan 22), full screen (`src/Media/FullScreenForm.cs`, `src/web/fullscreen.js`;
@@ -56,25 +58,28 @@ file full screen shows. Enter brings that window to the front on the file shown 
 
 | Part | What | Reference |
 |---|---|---|
+| File types dialog | Rows of known and own extensions; Show, Open, kind, opens now with; filter, sort; Apply | 3.1; 6 |
+| Own extensions | Added in a field, parsed; a kind or Automatic; removed; `filetypes.json` | 3.1 |
+| Kind found | Automatic: the kind from a file's first bytes, else WIC; kept per extension; Find again | 3.2; 6 |
+| Show in Imostra | Known kinds for grouping, Show for what stands as an item; companions along; told to the windows and panes' pages | 3.3 |
+| Registration | HKCU ProgIds per kind, Open with, SupportedTypes, Capabilities, UserChoice removed; taken off; follows the exe | 3.4 |
+| Folder entry | "Open with Imostra" on folders and drives, into the target window | 3.5; 6 |
+| Settings | `explorerFollow`, `explorerProject`; the target window | 3.6 |
+| `--show`, `--open` | Arguments parsed; handed over the pipe to a running Imostra | 3.7 |
+| Full screen alone | FullScreenForm without an owning main window: its look, its ops, its close | 3.8 |
+| Folder list | The folder listed in the background, a file per step, kinds shown, handed to the page | 3.9; 6 |
+| Order | Explorer's window's order when the start came from it, else the followed pane's, else by name | 3.9; 6 |
+| Following | The target window's pane to the folder, its focus following full screen | 3.10 |
+| Enter and Escape | Enter: the target window to the front on the file shown last; Escape: nothing shown | 3.11 |
+| Unit tests | Add field, `filetypes.json`, kinds overlay, kind from content, registry under a test root, arguments, steps | 3.13 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| File types dialog | Rows of known and own extensions; Show, Open, kind, opens now with; filter, sort; Apply | -- | 3.1 |
-| Own extensions | Added in a field, parsed; a kind or Automatic; removed; `filetypes.json` | -- | 3.1 |
-| Kind found | Automatic: the kind from a file's content, kept per extension | -- | 3.2 |
-| Show in Imostra | Known kinds for grouping, Show for what stands as an item; companions along; told to the windows | -- | 3.3 |
-| Registration | HKCU ProgIds per kind, Open with, SupportedTypes, Capabilities, UserChoice removed; taken off | -- | 3.4 |
-| Folder entry | "Open with Imostra" on folders and drives, into the target window | -- | 3.5 |
-| Settings | `explorerFollow`, `explorerProject`; the target window | -- | 3.6 |
-| `--show`, `--open` | Arguments parsed; handed over the pipe to a running Imostra | -- | 3.7 |
-| Full screen alone | FullScreenForm without an owning main window: its look, its ops, its close | -- | 3.8 |
-| Folder list | The folder listed in the background, kinds shown, handed to the page | -- | 3.9 |
-| Order | Explorer's window's order when the start came from it, else Imostra's | -- | 3.9 |
-| Following | The target window's pane to the folder, its focus following full screen | -- | 3.10 |
-| Enter and Escape | Enter: the target window to the front on the file shown last; Escape: nothing shown | -- | 3.11 |
-| Tests | Unit under a test registry key and data folder; by hand | -- | 3.13 |
+| Stacks as one step | Full screen from Explorer: a stack one step with its face, bursts one step, a RAW opened shown on its pair's step | -- | 3.9 |
+| Own thumbnails | Thumbnails and the preview pane for own extensions (the shell picks a thumbnail handler by extension) | -- | 3.3; 6 |
+| Tests by hand | The registry part with a published Imostra; Explorer's order; Open with Imostra on a folder and a drive | a published build | 3.13 |
 
 ## 3. Details
 
@@ -322,3 +327,42 @@ None.
 ## 5. Not used
 
 ## 6. As built
+
+Built 2026-12-17 on branch `build/plan-23`.
+
+- **Where.** `src/Media/FileTypes.cs` (the list, the add field, the kind from content), `src/Media/Associations.cs`
+  (the registry; LexPen's `FileTypes.cs` ported), `src/Media/FileTypeOps.cs` (the dialog's ops, the kinds told to every
+  window), `src/Media/ExplorerShow.cs` (full screen from Explorer, the folder's steps, Explorer's order),
+  `src/web/filetypes.js` (the dialog, the project setting); `MediaTypes` keeps the codecs' kinds with the own ones laid
+  over them and the hidden set (`FormatOf` maps an own extension to the known one it is like, for the media server, the
+  preloading and full screen). Frame files changed, marked `Imostra:`: `Program.cs`, `AppHost.cs`, `settingrows.js`,
+  `settings.js`, `settings.html`, `pagedviews.js` (`mediaTypes` among the events every pane's page gets).
+- **Kind found.** The first 400 bytes against known signatures (JPEG, PNG, GIF, BMP, RIFF WebP/AVI/WAV, TIFF, ftyp
+  brands for HEIC, AVIF, CR3, MOV, M4A and MP4, EBML, MPEG transport streams at 188 and 192 bytes, MPEG program
+  streams, ASF, FLAC, Ogg, MP3), each giving a kind and the known extension it is like; else WIC decodes it: Picture;
+  else nothing. Magick.NET and Media Foundation are not asked: the signatures cover what they would add here.
+- **Folder entry.** Its switch is in the File types dialog, applied with the rest, not a row of Settings > App >
+  Windows Explorer: both write the registry and a debug build refuses both.
+- **Folder list.** Listed with `DirectoryInfo` on a worker (a share checked as reachable first), not through
+  `FolderCache`. Grouped by name as a media pane groups (`ExplorerShow.Steps`): a group stands when one of its media
+  files has its extension shown, a RAW beside a JPEG or PNG is not a step (`rawWithJpegOnce`), the file opened always
+  is. Each file is a step of its own: stacks and bursts are not one step yet (Not yet built).
+- **Order.** Explorer's: the window in front at the start (`CabinetWClass`), found among `ShellWindows` by its handle,
+  its items in view order (`IFolderView::Items`, `SVGIO_ALLVIEW | SVGIO_FLAG_VIEWORDER`) on an STA worker, used only
+  when every item is in the file's folder. Else, with following on, the followed pane's order once it has listed the
+  folder (`explorerOrder` op); else by name as numbers count (`StrCmpLogicalW`).
+- **Full screen page.** `close` tells `how` ('enter' for Enter and a double click, else 'escape'); a `list` event
+  replaces the items and keeps the one shown, also when it comes before the first `show`. The host queues every
+  message until the page is loaded (one was kept before, so the list overwrote the show).
+- **Codec patterns.** A codec's extension with a wildcard (`.am?`) is not listed in the dialog and never registered.
+- **Own thumbnails.** An own extension's files get the shell's generic icon in the panes and no preview pane: both go
+  by extension. Full screen shows them (through `FormatOf`).
+- **Tests.** Unit: `tests/Imostra.Tests/FileTypesTests.cs` (incl. `AssociationsTests` under
+  `IMOSTRA_REGISTRY_ROOT`); `ThemeFileTests.EverySettingsRowNamesASetting` leaves out rows that are no setting
+  (`noReset`, the File types button). Full suite: 503 passed. By hand, a debug build in a test data folder, driven over
+  CDP: `--show` alone (the folder's steps, the file at its place, Escape ends the process); `--show` over the pipe to a
+  running window (Escape leaves the window as it was); Enter: the window's pane in the folder, the focus on the file
+  shown last, the selection kept; following on: the pane's focus moves with each step; the dialog: own `.bmov` and
+  `.mp5` added, `a b` refused, `.jpe` hidden; a JPEG renamed `.bmov` found as Picture like `.jpg`, listed in the pane
+  and shown in full screen, `C.jpe` gone from the pane. Not by hand: the registry part and Explorer's order (Not yet
+  built).

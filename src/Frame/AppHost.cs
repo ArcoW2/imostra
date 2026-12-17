@@ -279,8 +279,12 @@ sealed class AppHost : ApplicationContext
 
     /// <summary>Paths from the command line or a later launch. The first launch opens the windows that were open first
     /// (Windows closing Imostra, a crash), each on its own virtual desktop; then Route.</summary>
-    public void Launch(IReadOnlyList<string> paths, bool shift)
+    public void Launch(IReadOnlyList<string> paths, bool shift, string? show = null, string? open = null)
     {
+        // Imostra: a file from Explorer in full screen, a folder from Explorer's menu (docs/plans/23-PLAN-open-from-explorer.md
+        // 3.7): the windows Windows closed are not restored for it (they come back at the next plain start).
+        if (show is not null) { Imostra.Media.ExplorerShow.Open(this, show); return; }
+        if (open is not null) { Imostra.Media.ExplorerShow.OpenFolder(this, open); return; }
         if (!restored)
         {
             restored = true;
@@ -611,10 +615,39 @@ sealed class AppHost : ApplicationContext
         });
         SaveProjects();
         ProjectsChanged();
-        if (windows.Count == 0)
+        if (windows.Count == 0 && !Imostra.Media.ExplorerShow.Showing)   // Imostra: full screen from Explorer still open (plan 23 3.11)
         {
             ExitThread();
         }
+    }
+
+    // ---------- Imostra: files and folders from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.6) ----------
+
+    /// <summary>The window files and folders from Explorer go to: the window of the project chosen for them
+    /// (<paramref name="projectId"/>; opened when it is not open), else the window used last on this desktop, else a new
+    /// one. <paramref name="openIfNone"/> false: only a window open now, or null. <paramref name="folder"/>: where a window
+    /// opened for it starts.</summary>
+    public MainForm? ExplorerTarget(int projectId, string? folder, bool openIfNone, out bool opened)
+    {
+        opened = false;
+        IReadOnlyList<string> paths = folder is null ? [] : [folder];
+        if (projectId > 0 && projects.Get(projectId) is { } p)
+        {
+            var w = windows.FirstOrDefault(x => !x.IsDisposed && p.Windows.Any(e => e.Key == x.Key));
+            if (w is not null || !openIfNone) return w;
+            opened = true;
+            return p.Windows.FirstOrDefault() is { } entry ? Open(paths, entry.Key) : Open(paths, project: p);
+        }
+        var here = recent.FirstOrDefault(x => !x.IsDisposed && VirtualDesktop.OnCurrentDesktop(x.Handle));
+        if (here is not null || !openIfNone) return here;
+        opened = true;
+        return Open(paths, reopenHere: true);
+    }
+
+    /// <summary>Full screen from Explorer closed with no window open: Imostra ends.</summary>
+    public void ExitIfNoWindow()
+    {
+        if (windows.Count == 0) ExitThread();
     }
 
     // ---------- Projects (ProjectStore; docs/plans/executed/15-PLAN-projects.md) ----------
@@ -840,7 +873,7 @@ sealed class AppHost : ApplicationContext
                 await writer.WriteLineAsync("ok");
                 // A launch (Imostra: removed profiles (docs/plans/executed/05-PLAN-frame-trim.md 3.2): another profile's requests).
                 var paths = msg["paths"]?.AsArray().Select(p => p!.GetValue<string>()).ToList() ?? [];
-                Launch(paths, msg["shift"]?.GetValue<bool>() == true);
+                Launch(paths, msg["shift"]?.GetValue<bool>() == true, msg["show"]?.GetValue<string>(), msg["open"]?.GetValue<string>());
             }
             catch (Exception ex) when (ex is IOException or JsonException)
             {

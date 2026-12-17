@@ -296,7 +296,9 @@ function readAhead() {
 
 const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
 
-function close() {
+// `how`: 'enter' (Enter, a double-click) or 'escape'; full screen from Explorer shows Imostra only on Enter
+// (docs/plans/23-PLAN-open-from-explorer.md 3.11).
+function close(how = 'escape') {
   // From the map (plan 09): the pane's cursor goes to the picture focused on it.
   const lastId = mapMode ? mapFocus : items[index]?.id ?? null;
   mapMode = false;
@@ -312,7 +314,8 @@ function close() {
   $('zoom').classList.remove('on');
   $('info').hidden = true;
   panelHide();   // the information panel never outlives full screen (plan 11 3.1)
-  post({ op: 'close', pane, id: lastId });
+  showSeen = false;
+  post({ op: 'close', pane, id: lastId, how });
 }
 
 function setMode(m) {
@@ -330,13 +333,13 @@ function setMode(m) {
 function escape() {
   const s = shown;
   if (isPicture() && !sameView(s.view, s.opened) && !isFitted(s.view, sw(), sh())) return setView(s.opened, true);
-  closeAsked();
+  closeAsked('escape');
 }
 
 // Full screen ended by its keys or a double-click: changes in the information panel asked about first (plan 11 3.8).
-async function closeAsked() {
+async function closeAsked(how = 'escape') {
   if (panelState.open && !(await panelClose())) return;
-  close();
+  close(how);
 }
 
 // ---------- Keys ----------
@@ -401,7 +404,7 @@ addEventListener('keydown', e => {
   else if (picture && (k === '+' || k === '=')) setView(zoomBy(shown.view, fs.levelFactor ?? 1.5, sw() / 2, sh() / 2, sw(), sh()), true);
   else if (picture && (k === '-' || k === '_')) setView(zoomBy(shown.view, 1 / (fs.levelFactor ?? 1.5), sw() / 2, sh() / 2, sw(), sh()), true);
   else if (k === 'Escape') escape();
-  else if (k === 'Enter') closeAsked();
+  else if (k === 'Enter') closeAsked('enter');
   else if (k === ' ') {
     const v = stage.querySelector('video');
     if (!v) return void stepTo(index + 1);
@@ -504,7 +507,7 @@ addEventListener('pointerup', e => {
   if (v) setView(v, true);
 });
 addEventListener('contextmenu', e => { if (!e.target.closest?.('#panel input, #panel textarea')) e.preventDefault(); });   // full screen has no menu
-addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel, .vl-line, .vl-pop')) closeAsked(); });
+addEventListener('dblclick', e => { if (!mapMode && !e.target.closest?.('#panel, .vl-line, .vl-pop')) closeAsked('enter'); });
 addEventListener('resize', () => {
   if (played(shown?.item.kind)) placeVideo(shown.el, shown.width || 1600, shown.height || 900);
   else if (shown?.width) sized(shown.width, shown.height, true);
@@ -622,6 +625,20 @@ window.chrome?.webview?.addEventListener('message', e => {
     if (shown?.item.id === m.id) info();
     return;
   }
+  // Full screen from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.9): the folder's items come after the file
+  // shown, and again in a following pane's order; the one shown stays (`m.id` empty: the one shown now).
+  if (m.event === 'list') {
+    if (!showSeen) return void (pendingList = m);   // came before its show: taken once that is there
+    pendingList = null;
+    const id = items[index]?.id ?? m.id;
+    const at = m.items.findIndex(x => x.id.toLowerCase() === String(id).toLowerCase());
+    if (at < 0) return;
+    items = m.items;
+    index = at;
+    readAhead();
+    info();
+    return;
+  }
   if (m.event !== 'show') return;
   items = m.items;
   pane = m.pane;
@@ -641,5 +658,18 @@ window.chrome?.webview?.addEventListener('message', e => {
   mapMode = false;
   fromMap = false;
   document.body.classList.remove('map-mode');
+  showSeen = true;
   show(m.index);
+  if (pendingList) {   // full screen from Explorer: its folder's list came first
+    const list = pendingList;
+    pendingList = null;
+    if (list.items.some(x => x.id.toLowerCase() === String(items[index]?.id).toLowerCase())) {
+      const id = items[index].id;
+      items = list.items;
+      index = items.findIndex(x => x.id.toLowerCase() === id.toLowerCase());
+      readAhead();
+      info();
+    }
+  }
 });
+let pendingList = null, showSeen = false;

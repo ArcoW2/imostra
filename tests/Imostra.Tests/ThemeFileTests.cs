@@ -138,7 +138,8 @@ public class ThemeFileTests
         var engine = new Jint.Engine();
         engine.Execute(File.ReadAllText(Path.Combine(Web, "settingrows.js")));
         var defaults = SettingsFile.Merge(File.ReadAllText(Path.Combine(Defaults, SettingsFile.Name)), null)["defaults"]!.AsObject();
-        var names = engine.Evaluate("SETTING_ROWS.map(r => r.name).join('\\n')").ToString().Split('\n').ToList();
+        // Imostra: a row that is no setting (noReset: File types, docs/plans/23-PLAN-open-from-explorer.md 3.1) left out.
+        var names = engine.Evaluate("SETTING_ROWS.filter(r => !r.noReset).map(r => r.name).join('\\n')").ToString().Split('\n').ToList();
         Assert.NotEmpty(names);
         foreach (var name in names) Assert.True(defaults.ContainsKey(name), $"settingrows.js: {name} is not a setting");
     }

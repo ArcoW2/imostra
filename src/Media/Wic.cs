@@ -23,6 +23,25 @@ static class Wic
     [DllImport("ole32.dll")]
     internal static extern int PropVariantClear(ref PropVariant value);
 
+    /// <summary>Whether one of Windows' decoders reads the file, found from its content, not its extension (a file type
+    /// Imostra finds by itself, docs/plans/23-PLAN-open-from-explorer.md 3.2).</summary>
+    internal static bool CanDecode(string path)
+    {
+        IWICImagingFactory? factory = null;
+        IWICBitmapDecoder? decoder = null;
+        try
+        {
+            factory = (IWICImagingFactory)new WICImagingFactory();
+            return factory.CreateDecoderFromFilename(path, IntPtr.Zero, 0x80000000 /* GENERIC_READ */, 0 /* on demand */, out decoder) >= 0 && decoder is not null;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { return false; }
+        finally
+        {
+            if (decoder is not null) Marshal.ReleaseComObject(decoder);
+            if (factory is not null) Marshal.ReleaseComObject(factory);
+        }
+    }
+
     [ComImport, Guid("cacaf262-9370-4615-a13b-9f5539da4c0a")]
     internal class WICImagingFactory;
 

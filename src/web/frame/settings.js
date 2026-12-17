@@ -130,6 +130,9 @@ function control(def) {
     };
     return { el: box, show: fill };
   }
+  // Imostra: the File types dialog and the project for files from Explorer (filetypes.js; docs/plans/23-PLAN-open-from-explorer.md 3.1, 3.6).
+  if (def.kind === 'fileTypes') return fileTypesControl(def);
+  if (def.kind === 'project') return projectControl(def);
   // A text: written when the box is left or Enter.
   if (def.kind === 'text') {
     const input = Object.assign(document.createElement('input'), { type: 'text', spellcheck: false });
@@ -240,6 +243,7 @@ function build() {
       const c = control(def);
       el.querySelector('.st-control').append(c.el);
       el.querySelector('.st-reset').addEventListener('click', () => set(def.name, look.settings.defaults[def.name]));
+      el.querySelector('.st-reset').hidden = !!def.noReset;   // Imostra: a row that is no setting (File types)
       section.append(el);
       rows.push({ def, el, show: c.show });
     }

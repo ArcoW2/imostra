@@ -17,6 +17,12 @@ let mediaTypes = Object.fromEntries([
   ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.3gp'].map(e => [e, 'video']),
 ]);
 let mediaTypesKnown = false;
+// The extensions whose Show is off in the file types list (docs/plans/23-PLAN-open-from-explorer.md 3.3): a group of files
+// (a picture's files of one name, a burst) is shown when any of its pictures or videos has an extension not in it; then
+// all its files come along as before. The kinds above (grouping, stacks) never change by it.
+let mediaHidden = new Set();
+// An own extension Imostra finds the kind of by itself (`auto`, 3.2): the host asked once per extension.
+const kindsAsked = new Set();
 
 const extOf = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i).toLowerCase() : ''; };
 const stemOf = name => { const i = name.lastIndexOf('.'); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); };
@@ -87,6 +93,10 @@ function mediaPairs(view) {
   view.mediaStacks = stacks;
   view.mediaSidecars = sidecars;
   view.mediaBurstTops = bursts;
+  // The names (keys) of the groups with a picture or video whose extension is shown (docs/plans/23-PLAN-open-from-explorer.md 3.3).
+  view.mediaKeyOf = keyOf;
+  view.mediaShownKeys = !mediaHidden.size ? null
+    : new Set([...byName.entries()].filter(([, files]) => files.some(x => mediaKind(x.name) && !mediaHidden.has(extOf(x.name)))).map(([k]) => k));
   return hidden;
 }
 
@@ -202,9 +212,23 @@ ListView.prototype.passes = function () {
     const behind = new Set(this.mediaPairs?.values() ?? []);
     askBursts(this, this.all.filter(x => !x.folder && !x.up && ['image', 'raw'].includes(mediaKind(x.name)) && !behind.has(x.id)).map(x => x.id));
   }
+  // An own extension whose kind is not known yet: the host finds it from the first file of it (docs/plans/23-PLAN-open-from-explorer.md 3.2).
+  for (const x of this.all) {
+    if (x.folder || x.up || mediaKind(x.name) !== 'auto' || kindsAsked.has(extOf(x.name))) continue;
+    kindsAsked.add(extOf(x.name));
+    post({ op: 'findKind', path: x.id });
+  }
   // A media server's items: all of them, whatever they are (plan 22 3.1).
-  return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id)));
+  return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
+
+// Whether an item stands in a list by the file types list (docs/plans/23-PLAN-open-from-explorer.md 3.3): its group has a
+// picture or video whose extension is shown (its own name's files, or a burst's shots behind it).
+function typeShown(view, x) {
+  if (!view.mediaShownKeys) return true;
+  if (view.mediaShownKeys.has(view.mediaKeyOf(x))) return true;
+  return (view.mediaStacks?.get(x.id) ?? []).some(id => mediaKind(id) && !mediaHidden.has(extOf(id)));
+}
 
 // A JPEG come after its RAW (a listing in parts): the RAW shown meanwhile goes.
 const frameTake = ListView.prototype.take;
@@ -931,7 +955,64 @@ function editInfoToggle() {
 
 const frameFolderChanged = events.folderChanged;
 
+// ---------- Files from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.10, 3.11) ----------
+
+// The pane of images a file from Explorer goes to: the active one, else the first; not a scrap, not a picture's group.
+function explorerList() {
+  const fits = id => {
+    const v = views.get(id);
+    if (!v || isGroupLocation(layout.state(id)?.location)) return false;
+    return isFolderList(id) || (isPaged(v) && layout.pane(id)?.kind !== 'tree' && !(v instanceof PreviewView));
+  };
+  if (activePane && fits(activePane)) return views.get(activePane);
+  for (const id of views.keys()) if (fits(id)) return views.get(id);
+  return null;
+}
+
+// The cursor on a file (its stack's when it stands behind one), the selection left as it is.
+function focusOnly(v, x) {
+  const index = v.entries.indexOf(x);
+  layout.state(v.id).focusAt = index;
+  layout.state(v.id).focus = x.id;
+  v.scrollTo(index);
+  v.render();
+  focusItem(v.id, { id: x.id, folder: false });
+}
+
+// In the page that holds the pane (the window's, or its own): to the folder, the cursor on the file once it is listed;
+// `order`: the pane's order told to the host for full screen's list (3.9).
+let explorerAsks = 0;
+function explorerFocusHere(paneId, folder, id, order) {
+  const v = views.get(paneId);
+  if (!v) return;
+  const ask = ++explorerAsks;
+  const bare = p => String(p ?? '').replace(/\\+$/, '');
+  const here = () => same(bare(v.location), bare(folder));
+  if (!here()) goTo(paneId, folder);
+  let tries = 0;
+  const tryFocus = () => {
+    if (ask !== explorerAsks) return;
+    if (here() && v.entries?.length) {
+      const x = v.entries.find(y => same(y.id, id)) ?? v.entries.find(y => (v.mediaStacks?.get(y.id) ?? []).some(s => same(s, id)));
+      if (order) {
+        order = false;
+        post({ op: 'explorerOrder', items: v.entries.filter(y => !y.folder && !y.up && itemKind(y)).map(y => ({ id: y.id, changed: y.modified })) });
+      }
+      if (x) return focusOnly(v, x);
+    }
+    if (++tries < 80) setTimeout(tryFocus, 150);
+  };
+  tryFocus();
+}
+
 Object.assign(events, {
+  // Full screen from Explorer shows a file: the pane goes there (3.10); Enter after it (3.11).
+  explorerFocus(m) {
+    const v = explorerList();
+    if (!v) return;
+    if (isPaged(v)) v.channel.send({ kind: 'global', key: `global:explorerFocus:${++fullScreenAsks}`, fn: 'explorerFocusHere', args: [v.id, m.folder, m.id, !!m.order] });
+    else explorerFocusHere(v.id, m.folder, m.id, !!m.order);
+  },
   // Pictures turned (plan 13 3.8): their thumbnails asked again (the host's new address shows the new picture), and a
   // preview showing one shows it again.
   mediaChanged(m) {
@@ -979,6 +1060,8 @@ Object.assign(events, {
   },
   mediaTypes(m) {
     mediaTypes = m.types;
+    mediaHidden = new Set(m.hidden ?? []);
+    for (const ext of [...kindsAsked]) if (mediaTypes[ext] !== 'auto') kindsAsked.delete(ext);   // found: may be asked again once Find again forgets it
     mediaTypesKnown = true;
     for (const v of views.values()) if (v instanceof ListView && !(v instanceof ScrapView) && v.location) v.searchChanged();
   },

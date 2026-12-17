@@ -9,7 +9,7 @@
 // The tabs of the settings window, each with its groups in order: the app itself, the panes, what is in them, and
 // searching and scraps.
 const SETTING_TABS = [
-  ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet']],   // Imostra: Internet, Hints
+  ['App', ['Theme', 'Fonts', 'Mouse', 'Hints', 'Ribbon', 'Status line', 'Memory', 'Internet', 'File types', 'Windows Explorer']],   // Imostra: Internet, Hints; File types, Windows Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.1, 3.6)
   ['Panes', ['Colours', 'Behaviour', 'Scrollbars']],
   ['Contents', ['Rows', 'Columns', 'Highlights', 'Trees', 'Items', 'Thumbnails', 'Preview']],
   ['Media', ['Media store', 'Files', 'Rotating', 'Converting', 'Duplicates', 'Full screen', 'Map', 'Preload']],   // Imostra: docs/plans/01-PLAN-foundation.md 3.5, 3.7 - 3.9, 3.12; Rotating: docs/plans/executed/13-PLAN-rotate.md 3.11; Converting: docs/plans/19-PLAN-convert.md 3.3; Duplicates: docs/plans/20-PLAN-duplicate-engine.md 3.10, 3.15
@@ -27,6 +27,13 @@ const SETTING_ROWS = [
   // Imostra: the one switch for everything that goes online; each such row names it as `needs`.
   { tab: 'App', group: 'Internet', name: 'allowOnline', kind: 'toggle', title: 'Allow Imostra to go online',
     hint: 'Off: nothing of Imostra goes to the internet, whatever the switch of each feature says. On: each feature still has its own: Look up place names online (Media > Full screen), Map detail from the internet (Media > Map), Remote images in previews (Contents > Preview).' },
+  // Imostra: the file types list and files from Explorer (docs/plans/23-PLAN-open-from-explorer.md 3.1, 3.5, 3.6; filetypes.js).
+  { tab: 'App', group: 'File types', name: 'fileTypes', kind: 'fileTypes', noReset: true, title: 'File types',
+    hint: 'Which files Imostra shows and which Explorer opens in Imostra, per extension; your own extensions added, with their kind or found by Imostra. Also "Open with Imostra" on folders. A picture shown brings its companion files along (its RAW, sidecars), whatever their extension.' },
+  { tab: 'App', group: 'Windows Explorer', name: 'explorerProject', kind: 'project', title: 'Project for files from Explorer',
+    hint: 'A file opened from Explorer in full screen, Enter, and "Open with Imostra" on a folder go to this project\'s window, opened when it is not open; else to the window used last.' },
+  { tab: 'App', group: 'Windows Explorer', name: 'explorerFollow', kind: 'toggle', title: 'Follow files from Explorer in Imostra',
+    hint: 'While a file from Explorer shows in full screen, that window goes to its folder and its cursor follows each file shown.' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonRememberTab', kind: 'toggle', title: 'Remember the ribbon tab',
     hint: 'Imostra opens a window on the ribbon tab it showed when it was closed; off: always on Home.' },
   { tab: 'App', group: 'Ribbon', name: 'ribbonGroupNames', kind: 'toggle', title: 'Group names',
