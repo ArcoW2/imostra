@@ -54,6 +54,8 @@ function fileTypesStyle() {
     .ft-table tr.ft-own td:first-child::after { content: ' own'; opacity: 0.6; font-size: 0.85em; }
     .ft-imostra { color: var(--accent, Highlight); }
     .ft-note { padding: 0 12px; min-height: 1.3em; }
+    .ft-legend { padding: 6px 12px 0; opacity: 0.8; font-size: 0.92em; }
+    .ft-legend p { margin: 0 0 3px; }
     .ft-note.ft-bad { color: #c33; }
     .ft-mark { outline: 2px solid var(--accent, Highlight); }
   ` }));
@@ -69,6 +71,12 @@ function openFileTypes() {
   fileTypesHost.postMessage({ op: 'fileTypes' });
 }
 
+// The checkbox columns explained (under the list, and as their headers' hints).
+const Explained = {
+  show: 'files of this type are listed in Imostra\'s panes and full screen. Off: left out, except where they belong to a picture or video that is shown (the same name: a RAW, another format), which they come along with.',
+  open: 'Windows opens files of this type with Imostra (a double click or Enter in Explorer shows them in full screen). Off: Imostra is not the app Windows opens them with; the column Opens now with shows which one is.',
+};
+
 function buildFileTypes() {
   const d = ft.dialog = el('dialog', { className: 'ft' });
   const filter = el('input', { type: 'search', placeholder: 'Filter: an extension or a kind', spellcheck: false });
@@ -78,7 +86,7 @@ function buildFileTypes() {
   const cols = [['extension', 'Extension'], ['kind', 'Kind'], ['show', 'Show in Imostra'], ['open', 'Open with Imostra'], ['opensWith', 'Opens now with'], ['', '']];
   const tr = el('tr');
   for (const [by, text] of cols) {
-    const th = el('th', { textContent: text, title: by ? 'Sort by this column; again: the other way' : '' });
+    const th = el('th', { textContent: text, title: by ? (Explained[by] ? Explained[by] + '\n' : '') + 'Click: sort by this column; again: the other way' : '' });
     if (by) th.addEventListener('click', () => { ft.sort = { by, desc: ft.sort.by === by ? !ft.sort.desc : false }; render(); });
     tr.append(th);
   }
@@ -109,7 +117,11 @@ function buildFileTypes() {
   ft.applyButton = button('Apply', 'Keep these choices; register Imostra with Windows for the rows with Open on', askApply);
   ft.cancelButton = button('Close', 'Close without changing anything', () => d.close());
   ft.foot = el('div', { className: 'ft-foot' }, el('span', { style: 'margin-right: auto' }), ft.applyButton, ft.cancelButton);
-  d.append(head, tools, table, adding, folders, ft.note, ft.foot);
+  // What the two checkbox columns do, under the list.
+  const legend = el('div', { className: 'ft-legend' },
+    el('p', {}, el('b', { textContent: 'Show in Imostra: ' }), Explained.show),
+    el('p', {}, el('b', { textContent: 'Open with Imostra: ' }), Explained.open));
+  d.append(head, tools, table, legend, adding, folders, ft.note, ft.foot);
   d.addEventListener('cancel', e => { if (ft.asking) { e.preventDefault(); endAsk(); } });
   document.body.append(d);
 }
