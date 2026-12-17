@@ -247,6 +247,8 @@ static class Library
             return stored;
         }
         var made = Make(path, px);
+        // None made for an own extension: not kept, so it is made once its kind is found (docs/plans/executed/23-PLAN-open-from-explorer.md 3.2).
+        if (made.Data is null && MediaTypes.List.Own.ContainsKey(Path.GetExtension(path))) return made;
         Thumbs.Put(mem, made);
         Writer.Do(StoresFor(path, true).Write, s =>
         {

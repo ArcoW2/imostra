@@ -28,6 +28,8 @@ static class OwnPreview
     {
         [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".webm"] = "video/webm", [".ogv"] = "video/ogg", [".mov"] = "video/quicktime",
         [".mkv"] = "video/x-matroska",
+        // Imostra: repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        [".mts"] = "video/mp2t", [".m2ts"] = "video/mp2t",
     };
     static readonly Dictionary<string, string> Sounds = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -61,7 +63,7 @@ static class OwnPreview
     /// "code", "text", or null (none by its extension: a look at it decides, Read).</summary>
     public static string? KindOf(string path)
     {
-        var ext = Path.GetExtension(path);
+        var ext = Imostra.Media.MediaTypes.FormatOf(path);   // Imostra: an own extension as the known one it is like (plan 23 3.3)
         return Images.ContainsKey(ext) ? "image"
             : Videos.ContainsKey(ext) ? "video" : Sounds.ContainsKey(ext) ? "audio"
             : ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
@@ -74,7 +76,7 @@ static class OwnPreview
 
     static string TypeOf(string path)
     {
-        var ext = Path.GetExtension(path);
+        var ext = Imostra.Media.MediaTypes.FormatOf(path);   // Imostra: as KindOf
         return Images.GetValueOrDefault(ext) ?? Videos.GetValueOrDefault(ext) ?? Sounds.GetValueOrDefault(ext)
             ?? (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? "application/pdf" : "application/octet-stream");
     }

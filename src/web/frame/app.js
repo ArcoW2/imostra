@@ -201,6 +201,10 @@ function list(channel, location, foldersOnly, onPart, onDone, tree = false, fres
 const ProgressAfter = 400;
 // Imostra: how long a pane's folder may take to read before the pane says so (ListView.watchSlow); chosen, not measured.
 const SlowFolderAfter = 3000;
+// Imostra: how often and how far apart the tree reads a place again whose next step on a reveal's path is not there yet
+// (a media server Windows has not found yet at the start; TreeView.revealOnce): chosen, not measured.
+const RevealTries = 10;
+const RevealRetryMs = 1500;
 const progressRun = { listings: new Set(), shown: 0 };   // the listings of this run of the bar (done ones count as full)
 function showProgress() {
   const now = performance.now();
@@ -941,14 +945,15 @@ class TreeView {
   // A folder changed on disk (3.8): its items read again beside the ones shown, put in only when the names differ (a
   // folder's own date changing, as a watcher also reports, changes nothing); the focused row stays where it is on
   // screen. `n` null: a child tree's own folder.
+  // Imostra: resolves when read (revealOnce waits on it).
   reread(n, fresh = false) {
     const kids = [];
     const at = n ? n.id : this.root;
-    if (!at) return;
-    list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
-      if (m.error) return;
-      this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
-    }, true, fresh);
+    if (!at) return Promise.resolve();
+    return new Promise(done => list(`tree:${this.id}:${n ? n.id : ''}`, at, !this.showsFiles(), part => kids.push(...part), m => {
+      if (!m.error) this.put(n, kids.concat(m.entries).sort(this.comparer()).map(e => this.add(e, n ?? null)));
+      done();
+    }, true, fresh));
   }
 
   // Some items of a folder open in the tree changed on disk, and the host says which (by name): only those asked
@@ -1340,6 +1345,28 @@ class TreeView {
         }
         if (here) return this.select(path, quiet, here);
       }
+    } else if (!home && !this.folder && (path.startsWith(ThisPC + '\\') || path.startsWith(Network + '\\'))) {
+      // Imostra: a place under This PC or Network that is no folder on disk (a media server's folder: "::{20D04FE0-...}
+      // \uuid:...\33\33$4696"): down from This PC or Network, each step in the place just opened, so the tree shows
+      // where a pane of it is, also at the start. Not in Foldex.
+      // Windows lists a media server under This PC only once it has found it on the network, which at the start can be
+      // after the tree read This PC: a step not there is read again, a few times, a while apart.
+      const parts = path.replace(/\\+$/, '').split('\\');
+      let here = this.node(parts[0]);
+      for (let k = 1; here && k < parts.length; k++) {
+        await this.expand(here);
+        if (stale()) return;
+        const id = parts.slice(0, k + 1).join('\\'), parent = here;
+        here = parent.children?.find(c => same(c.id, id));
+        for (let tries = 0; !here && tries < RevealTries; tries++) {
+          await new Promise(r => setTimeout(r, RevealRetryMs));
+          if (stale()) return;
+          await this.reread(parent, true);
+          if (stale()) return;
+          here = parent.children?.find(c => same(c.id, id));
+        }
+      }
+      if (here) return this.select(path, quiet, here);
     } else if ((home ?? known)?.parent) {
       for (let p = (home ?? known).parent; p; p = p.parent) p.expanded = true;
       this.flatten();
@@ -1717,6 +1744,7 @@ class ListView {
     if (activePane === this.id) showLocation(location ?? '');
     this.render();
     tellWatched();
+    this.waiting(false);   // Imostra: no wait animation left from the folder before (watchSlow)
     if (!location) return;
     let first = true;
     list(this.id, location, this.content() === 'folders', part => this.take(part, first && !(first = false)), m => this.done(m, first), false, fresh);
@@ -1727,11 +1755,30 @@ class ListView {
   // note goes when the folder is read (done) or the pane goes elsewhere (load). Not in Foldex.
   watchSlow() {
     this.slowNote(false);
+    this.waiting(false);
     const req = listeners.get(this.id)?.req;
     if (!req) return;
+    this.waitTimer = setTimeout(() => {
+      if (listeners.get(this.id)?.req === req && !this.all.some(x => !x.up)) this.waiting(true);
+    }, ProgressAfter);
     this.slowTimer = setTimeout(() => {
       if (listeners.get(this.id)?.req === req) this.slowNote(true);
     }, SlowFolderAfter);
+  }
+
+  // Imostra: the wait animation (rotating balls) over the pane while it has nothing to show yet, from ProgressAfter
+  // ms on: a network place or a media server that is slow to answer. Gone with the first items, when read, or when
+  // the pane goes elsewhere. Not in Foldex.
+  waiting(on) {
+    clearTimeout(this.waitTimer);
+    this.waitTimer = null;
+    this.el.querySelector(':scope > .pane-wait')?.remove();
+    if (!on) return;
+    const wait = document.createElement('div');
+    wait.className = 'pane-wait';
+    wait.title = 'Waiting for the folder to be read';
+    wait.innerHTML = '<span></span>'.repeat(8);
+    this.el.append(wait);
   }
 
   slowNote(on) {
@@ -2012,6 +2059,7 @@ class ListView {
   }
 
   take(entries, reset) {
+    if (entries.length) this.waiting(false);   // Imostra: something to show (watchSlow)
     if (reset) this.entries = this.all = this.upRows();
     this.all = this.all.concat(entries);
     this.entries = this.entries.concat(entries.filter(this.passes())).sort(this.comparer());
@@ -2049,6 +2097,7 @@ class ListView {
 
   done(m, first) {
     this.slowNote(false);   // Imostra: read (watchSlow)
+    this.waiting(false);   // Imostra: read (watchSlow)
     // Imostra: not readable, or read again while found not there: whether it and the folders above it are there.
     if (isDiskPath(this.location) && (m.error || isUnavailable(this.location))) checkAvailable();
     this.take(m.entries, first);
@@ -3090,8 +3139,8 @@ let floatMark = null;
 function floatDrag(m, end) {
   const view = views.get(m.pane);
   setInert(false);   // the dragged window has the focus: this page answers the mouse again, so its places are found
-  // Shift held: no place to dock, so the window can be moved over this one and stay floating.
-  const at = view?.channel?.floating && canFloat(m.pane) && !m.shift ? dockPlaceAt(m.pane, m.x, m.y) : null;
+  // Shift or Ctrl held: no place to dock, so the window can be moved over this one and stay floating.
+  const at = view?.channel?.floating && canFloat(m.pane) && !m.noDock ? dockPlaceAt(m.pane, m.x, m.y) : null;
   if (end) setInert(!document.hasFocus());
   if (!end && at) {
     if (!floatMark) {
@@ -3368,7 +3417,7 @@ function dragToDock(id, e) {
       document.body.append(mark);
       document.body.classList.add('docking');
     }
-    const at = m.shiftKey ? null : placeAt(m.clientX, m.clientY);   // Shift held: nowhere to dock (only out, floating)
+    const at = m.shiftKey || m.ctrlKey ? null : placeAt(m.clientX, m.clientY);   // Shift or Ctrl held: nowhere to dock (only out, floating)
     place = at?.place ?? null;
     showLanding(mark, at, id);
   };
@@ -3383,7 +3432,7 @@ function dragToDock(id, e) {
     // Let go outside the window: a pane that can float floats there, its window's top left near the mouse (plan 14 3.1).
     const outside = m.clientX < 0 || m.clientY < 0 || m.clientX >= innerWidth || m.clientY >= innerHeight;
     if (outside && canFloat(id)) return floatPane(id, { x: Math.round(m.screenX * devicePixelRatio) - 40, y: Math.round(m.screenY * devicePixelRatio) - 12 });
-    if (!place || m.shiftKey) return;
+    if (!place || m.shiftKey || m.ctrlKey) return;
     docks.add(id, place);
     renderDock();
     showPane(id);

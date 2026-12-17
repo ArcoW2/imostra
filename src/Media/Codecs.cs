@@ -23,7 +23,13 @@ static class Codecs
         (MagickFormat.Jpeg, [".jpg", ".jpeg", ".jpe", ".jfif"]), (MagickFormat.Png, [".png"]), (MagickFormat.Tiff, [".tif", ".tiff"]),
         (MagickFormat.WebP, [".webp"]), (MagickFormat.Heic, [".heic", ".heif"]), (MagickFormat.Avif, [".avif"]),
         (MagickFormat.Jxl, [".jxl"]), (MagickFormat.Bmp, [".bmp"]), (MagickFormat.Gif, [".gif"]),
+        // Read only (no Convert to them), where Windows has no codec: Photoshop's merged picture; drawings (SVG through
+        // librsvg, Windows' metafiles), drawn at the size asked. EPS, AI and PS need Ghostscript, which is not shipped.
+        (MagickFormat.Psd, [".psd"]), (MagickFormat.Psb, [".psb"]),
+        (MagickFormat.Svg, [".svg"]), (MagickFormat.Svgz, [".svgz"]), (MagickFormat.Emf, [".emf"]), (MagickFormat.Wmf, [".wmf"]),
     ];
+
+    static readonly HashSet<string> Vectors = new(StringComparer.OrdinalIgnoreCase) { ".svg", ".svgz", ".emf", ".wmf" };
 
     /// <summary>The extensions Magick.NET reads: the formats above and every RAW type (through LibRaw).</summary>
     public static IReadOnlyCollection<string> ReadExtensions { get; } =
@@ -105,7 +111,9 @@ static class Codecs
     /// cannot read it.</summary>
     public static (Bitmap Bitmap, int Own)? Picture(string path, int size)
     {
-        if (!CanRead(path)) return null;
+        // An own extension read as the known one it is like (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
+        var format = MediaTypes.FormatOf(path);
+        if (!ReadExtensions.Contains(format)) return null;
         try
         {
             MagickImage image;
@@ -129,8 +137,18 @@ static class Codecs
             else
             {
                 var settings = new MagickReadSettings();
-                if (Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe" or ".jfif")
+                if (!format.Equals(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase)
+                    && Enum.TryParse<MagickFormat>(format.TrimStart('.'), true, out var like)) settings.Format = like;
+                if (format.ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe" or ".jfif")
                     settings.SetDefine(MagickFormat.Jpeg, "size", $"{size}x{size}");   // decoded smaller, faster
+                if (Vectors.Contains(format))
+                {
+                    // A drawing has no pixels of its own: drawn at the density that makes its long side `size`.
+                    var info = new MagickImageInfo(path, settings);
+                    var side = Math.Max(info.Width, info.Height);
+                    if (side > 0) settings.Density = new Density(Math.Clamp(96.0 * size / side, 1, 2400));   // its size is read at 96 dpi
+                    settings.BackgroundColor = MagickColors.Transparent;
+                }
                 image = new MagickImage(path, settings);
                 own = (int)image.Orientation is >= 1 and <= 8 and var o ? o : 1;
                 image.AutoOrient();

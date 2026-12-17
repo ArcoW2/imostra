@@ -197,6 +197,7 @@ static class InfoEdit
         {
             var one = (JsonObject)reads[0].DeepClone();
             one["count"] = 1;
+            one["dateOrder"] = DateOrder();
             return one;
         }
         var groups = new List<(string Title, List<string> Names)>();
@@ -239,7 +240,17 @@ static class InfoEdit
             }
             result.Add(new JsonObject { ["title"] = title, ["fields"] = list });
         }
-        return new JsonObject { ["groups"] = result, ["count"] = reads.Count };
+        return new JsonObject { ["groups"] = result, ["count"] = reads.Count, ["dateOrder"] = DateOrder() };
+    }
+
+    /// <summary>The order of day, month and year in Windows' short date (the regional settings): "DMY", "MDY" or
+    /// "YMD"; the panel reads a typed 01/02/2012 by it (infopanel.js readDate).</summary>
+    internal static string DateOrder()
+    {
+        var pattern = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
+        var order = string.Concat("dMy".Select(c => (c, at: pattern.IndexOf(c))).Where(x => x.at >= 0).OrderBy(x => x.at)
+            .Select(x => char.ToUpperInvariant(x.c)));
+        return order is "DMY" or "MDY" or "YMD" ? order : "DMY";
     }
 
     /// <summary>The changes written to every file (an STA thread of its own): { errors: [{ id, error }] }. A file written

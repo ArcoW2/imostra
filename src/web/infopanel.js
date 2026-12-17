@@ -174,7 +174,7 @@ class InfoPanel {
 
   editor(f, big) {
     const value = this.valueOf(f);
-    let el;
+    let el, wrap;
     const text = (multi) => {
       el = document.createElement(multi ? 'textarea' : 'input');
       el.value = value ?? '';
@@ -193,12 +193,42 @@ class InfoPanel {
         el.addEventListener('input', () => this.set(f, el.value === '' ? null : Number(el.value)));
         break;
       case 'date': {
-        el = Object.assign(document.createElement('input'), { type: 'datetime-local', step: 1 });
-        if (value != null) {
-          const d = new Date(value);
-          el.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
-        }
-        el.addEventListener('input', () => this.set(f, el.value ? new Date(el.value).getTime() : null));
+        // Typed as text (readDate, in Windows' order of day and month): what can be read is taken, and the hint under
+        // it says what that is (2 Feb 2012 10:11:12); on leaving it, written again as dateText shows it.
+        const order = this.data?.dateOrder ?? 'DMY';
+        el = Object.assign(document.createElement('input'), { value: value == null ? '' : dateText(value),
+          placeholder: 'yyyy-mm-dd hh:mm:ss', title: dateHelp(order) });
+        const hint = Object.assign(document.createElement('div'), { className: 'ip-hint' });
+        const options = Object.assign(document.createElement('div'), { className: 'ip-hint ip-options', textContent: dateOptions(order) });
+        // The calendar: Chromium's own picker of a datetime-local kept out of sight, opened by the button.
+        const picker = Object.assign(document.createElement('input'), { type: 'datetime-local', step: 1, className: 'ip-picker', tabIndex: -1 });
+        const open = Object.assign(document.createElement('button'), { className: 'ip-calendar', title: 'Calendar', type: 'button' });
+        open.innerHTML = '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3" stroke="currentColor"/></svg>';
+        open.addEventListener('click', () => {
+          const t = el.value.trim() === '' ? null : readDate(el.value, order);
+          picker.value = t == null ? '' : dateText(t).replace(' ', 'T');
+          try { picker.showPicker(); } catch { picker.focus(); }
+        });
+        picker.addEventListener('change', () => {
+          if (!picker.value) return;
+          el.value = dateText(new Date(picker.value).getTime());
+          take();
+        });
+        const line = Object.assign(document.createElement('div'), { className: 'ip-dateline' });
+        line.append(el, open, picker);
+        wrap = Object.assign(document.createElement('div'), { className: 'ip-date' });
+        wrap.append(line, hint, options);
+        const take = () => {
+          const t = el.value.trim() === '' ? null : readDate(el.value, order);
+          el.classList.toggle('bad', t === undefined);
+          hint.textContent = t === undefined ? 'Not a date' : t === null ? '' : dateHint(t);
+          if (t !== undefined) this.set(f, t);
+          return t;
+        };
+        hint.textContent = value == null ? '' : dateHint(value);
+        el.addEventListener('input', take);
+        el.addEventListener('change', () => { const t = take(); if (t != null) el.value = dateText(t); });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
         break;
       }
       case 'choice': {
@@ -236,7 +266,7 @@ class InfoPanel {
         text(big || f.name === 'System.Comment');
     }
     el.classList.add('ip-edit');
-    return el;
+    return wrap ?? el;
   }
 
   revert() {
@@ -400,4 +430,60 @@ function drawHistogram(canvas, bins, css) {
   };
   path('lum', true);
   for (const c of ['r', 'g', 'b']) path(c, false);
+}
+
+// A date field's text: local time, yyyy-mm-dd hh:mm:ss.
+function dateText(ms) {
+  const d = new Date(ms), two = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
+// What a date field reads, without doubt about day and month: 2 Feb 2012 10:11:12, local time.
+const MonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dateHint(ms) {
+  const d = new Date(ms), two = n => String(n).padStart(2, '0');
+  return `${d.getDate()} ${MonthNames[d.getMonth()]} ${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
+// The forms a date field takes, in Windows' order (shown under it while it has the focus).
+function dateOptions(order) {
+  const ours = { DMY: 'dd/mm/yyyy', MDY: 'mm/dd/yyyy', YMD: 'yyyy/mm/dd' }[order];
+  return `${ours} or yyyy-mm-dd (- / . all fine), then hh:mm or hh:mm:ss if wanted; Z or +hh:mm after it: UTC or that zone, converted to local`;
+}
+
+function dateHelp(order) {
+  const ex = { DMY: '14/05/2012 14:51 (day first, as Windows has it)', MDY: '05/14/2012 14:51 (month first, as Windows has it)',
+    YMD: '2012/05/14 14:51' }[order];
+  return `Local time: 2012-05-14, 2012-05-14 14:51, 2012-05-14 14:51:30, ${ex}; - or . also.\n`
+    + 'With a zone, converted to local time: 2012-05-14T12:51:30Z, 2012-05-14 14:51+02:00.';
+}
+
+// A typed date as ms, or undefined when it cannot be read. Three numbers: a year of four digits first is always year,
+// month, day; else they go by `order`, Windows' order (DMY, MDY, YMD). Between them - / or .; a time (hh:mm, :ss,
+// .fff) optional, after a space or T; then optional Z or +hh:mm / -hhmm, which makes it that zone's time, else local.
+function readDate(text, order = 'DMY') {
+  const m = text.trim().match(/^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (!m) return undefined;
+  const parts = m[1].length === 4 ? 'YMD' : order;
+  const at = c => m[1 + parts.indexOf(c)];
+  if (at('Y').length !== 4 || at('M').length > 2 || at('D').length > 2) return undefined;
+  const year = +at('Y'), month = +at('M'), day = +at('D');
+  m.splice(1, 3, null, null, null, null, null, null);   // the time's groups where they were (7 and on)
+  const hour = +(m[7] ?? 0), minute = +(m[8] ?? 0), second = +(m[9] ?? 0), milli = +((m[10] ?? '0').padEnd(3, '0'));
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return undefined;
+  let ms;
+  if (m[11]) {
+    ms = Date.UTC(year, month - 1, day, hour, minute, second, milli);
+    if (m[11].toUpperCase() !== 'Z') {
+      const z = m[11].replace(':', ''), sign = z[0] === '-' ? -1 : 1;
+      ms -= sign * (+z.slice(1, 3) * 60 + +z.slice(3, 5)) * 60000;
+    }
+    const u = new Date(Date.UTC(year, month - 1, day));
+    if (u.getUTCDate() !== day) return undefined;   // 31/02 and the like
+  } else {
+    const d = new Date(year, month - 1, day, hour, minute, second, milli);
+    if (d.getDate() !== day) return undefined;
+    ms = d.getTime();
+  }
+  return ms;
 }

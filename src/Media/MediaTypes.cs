@@ -5,7 +5,10 @@ namespace Imostra.Media;
 /// <summary>
 /// The file types Imostra shows (docs/plans/01-PLAN-foundation.md 3.5): an image type with a Windows Imaging Component
 /// decoder, a video type Media Foundation plays, GIF, a RAW type with a codec installed. Built once from the codecs
-/// present (the registry), so a type without a codec is not shown.
+/// present (the registry), so a type without a codec is not shown. Over them the file types list
+/// (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3, FileTypes): your own extensions with their kind (an Automatic one once
+/// its kind is found), the known kinds every grouping goes by; and the extensions you set Show off for, which only the
+/// panes' filter and full screen's list from Explorer use (<see cref="Hidden"/>).
 /// </summary>
 static class MediaTypes
 {
@@ -18,12 +21,71 @@ static class MediaTypes
         ".x3f", ".rwl", ".3fr", ".erf", ".kdc", ".mrw", ".raw",
     };
 
-    // Kinds by extension, built on first use.
-    static readonly Lazy<Dictionary<string, Kind>> kinds = new(Build);
+    // Kinds by extension from the codecs, built on first use; with the file types list over them (Reload).
+    static readonly Lazy<Dictionary<string, Kind>> codecKinds = new(Build);
+    static (Dictionary<string, Kind> Kinds, FileTypes.Data List)? current;
+    static readonly Lock gate = new();
 
-    public static IReadOnlyDictionary<string, Kind> All => kinds.Value;
+    static (Dictionary<string, Kind> Kinds, FileTypes.Data List) Current
+    {
+        get
+        {
+            if (current is { } c) return c;
+            var codecs = codecKinds.Value;   // outside the lock: the first build asks WIC and the registry
+            lock (gate)
+            {
+                if (current is { } again) return again;
+                var list = Load();
+                return (current = (Overlay(codecs, list), list)).Value;
+            }
+        }
+    }
 
-    public static Kind Of(string path) => kinds.Value.GetValueOrDefault(Path.GetExtension(path), Kind.None);
+    static FileTypes.Data Load() => FileTypes.Load(Frame.AppHost.DataDir);
+
+    /// <summary>The file types list read again (Apply, a kind found): every kind built anew over the codecs'.</summary>
+    public static void Reload()
+    {
+        var list = Load();
+        lock (gate) current = (Overlay(codecKinds.Value, list), list);
+    }
+
+    /// <summary>The kinds from the codecs, as found on this PC (not the file types list).</summary>
+    public static IReadOnlyDictionary<string, Kind> Codec => codecKinds.Value;
+
+    public static IReadOnlyDictionary<string, Kind> All => Current.Kinds;
+
+    /// <summary>The file types list as kept now.</summary>
+    public static FileTypes.Data List => Current.List;
+
+    /// <summary>The extensions with Show off.</summary>
+    public static IReadOnlySet<string> Hidden => Current.List.Hidden;
+
+    public static Kind Of(string path) => Current.Kinds.GetValueOrDefault(Path.GetExtension(path), Kind.None);
+
+    /// <summary>The extension a file is read as: its own, or for an own extension the known one its files were found to
+    /// be (an MP4 renamed .bmov: .mp4), for everything that goes by the format (the browser's types, the stream server).</summary>
+    public static string FormatOf(string path)
+    {
+        var ext = Path.GetExtension(path);
+        return Current.List.Own.TryGetValue(ext, out var own) && own.Like is { } like ? like : ext;
+    }
+
+    /// <summary>The kinds of the codecs with your own extensions over them: a kind given, or the kind Automatic found
+    /// (none found, or not yet: not a kind).</summary>
+    internal static Dictionary<string, Kind> Overlay(IReadOnlyDictionary<string, Kind> codecs, FileTypes.Data list)
+    {
+        var map = new Dictionary<string, Kind>(codecs, StringComparer.OrdinalIgnoreCase);
+        foreach (var (ext, own) in list.Own)
+            if (Named(own.Kind == "auto" ? own.Found : own.Kind) is { } kind) map[ext] = kind;
+        return map;
+    }
+
+    /// <summary>A kind by its name in the list and the page (image, raw, video, audio); null for any other.</summary>
+    public static Kind? Named(string? name) => name switch
+    {
+        "image" => Kind.Image, "raw" => Kind.Raw, "video" => Kind.Video, "audio" => Kind.Audio, _ => null,
+    };
 
     public static bool IsMedia(string path) => Of(path) != Kind.None;
 
@@ -146,11 +208,18 @@ static class MediaTypes
         return list;
     }
 
-    /// <summary>The page's list: { ".jpg": "image", ".mp4": "video", ".nef": "raw", ... }.</summary>
+    /// <summary>The page's list: { ".jpg": "image", ".mp4": "video", ".nef": "raw", ... }; an own extension whose kind
+    /// is not found yet "auto", one nothing can show "other" (listed as a plain file).</summary>
     public static System.Text.Json.Nodes.JsonObject ToJson()
     {
         var o = new System.Text.Json.Nodes.JsonObject();
-        foreach (var (ext, kind) in kinds.Value.OrderBy(k => k.Key)) o[ext] = kind.ToString().ToLowerInvariant();
+        var (kinds, list) = Current;
+        foreach (var (ext, kind) in kinds.OrderBy(k => k.Key)) o[ext] = kind.ToString().ToLowerInvariant();
+        foreach (var (ext, own) in list.Own)
+            if (!kinds.ContainsKey(ext)) o[ext] = own.Kind == "auto" && own.Found is null ? "auto" : "other";
         return o;
     }
+
+    /// <summary>The extensions with Show off, for the page.</summary>
+    public static System.Text.Json.Nodes.JsonArray HiddenJson() => new([.. Hidden.Select(h => (System.Text.Json.Nodes.JsonNode)h)]);
 }

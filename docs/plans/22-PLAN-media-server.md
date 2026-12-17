@@ -5,6 +5,9 @@ Status: partly executed; see Status.
 - 2026-12-15: draft.
 - 2026-12-15: partly executed: a media server's items shown, with thumbnails of its pictures; preview and full screen
   from the server through the stream server; music, of a server and on disk; the setting mediaServers.
+- 2026-12-15: partly executed: `.mts` and `.m2ts` repacked while they play, of a server and on disk, wound both ways;
+  LPCM sound passed on as FLAC.
+- 2026-12-15: partly executed: Imostra's own AC-3 decoder.
 
 Builds on the shell listing (`src/Frame/Shell/ShellListing.cs`), the pane's filter (`src/web/media.js`
 `ListView.prototype.passes`), the own preview (`src/web/frame/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -45,6 +48,8 @@ page's player decodes itself.
 | Preview and full screen | Pictures and videos shown and played from the server, through the stream server | 3.4; 6.1 |
 | Music | Audio played in the preview and full screen, the control line without picture parts | 3.5; 6.1 |
 | Local music | Audio files on disk shown in the pane and played as music | 3.5; 6.1 |
+| MTS played | An `.mts`/`.m2ts` video, of a server or on disk, repacked into MP4 pieces while it plays; winds both ways | 3.6; 6.2 |
+| MTS sound | AC-3 decoded by Imostra's own decoder, LPCM taken as it is; both passed on as FLAC | 3.6; 6.2; 6.3 |
 
 ### Not yet built
 
@@ -52,8 +57,6 @@ page's player decodes itself.
 |---|---|---|---|
 | Actions kept off | Rotate, move, delete, date taken, convert not offered for a media server's items | -- | 3.4 |
 | Video thumbnails | A server video's thumbnail | -- | 3.3 |
-| MTS played | An `.mts`/`.m2ts` video, of a server or on disk, repacked into MP4 pieces while it plays; winds both ways | -- | 3.6 |
-| MTS sound | AC-3 decoded by Imostra's own decoder, LPCM taken as it is; both passed on as FLAC | -- | 3.6 |
 
 ## 3. Details
 
@@ -208,3 +211,59 @@ None.
     server), with the control line.
 - Not tested live: a server found only through `mediaServers` (SSDP always answered here); a server video that plays
   (Opslag's are `.mts`).
+
+### 6.2 MTS played (2026-12-15)
+
+- Host: `src/Media/Mts/` holds `MpegTs.cs` (packets, PAT/PMT, PES, H.264 units, the SPS read for the picture size),
+  `Fmp4.cs` (header and pieces), `Flac.cs` (verbatim frames), `Lpcm.cs`, `Ac3Decoder.cs` and `MtsFile.cs` (a file
+  opened once and kept; info, header and a piece from a time on). `StreamServer.Serve` hands a request with
+  `?mts=info|init|piece&at=<ticks>` to it; a piece's answer names the time of the next one (`X-Next`, or `end`).
+  `.mts` and `.m2ts` are videos (`MediaServer.BrowserTypes`, `OwnPreview.Videos`, marked Imostra).
+- Page: `src/web/mtsplayer.js` `playSource`, used by the preview (`previewpane.js`, marked Imostra) and full screen.
+- What differs from 3.6:
+  - Key frames: AVCHD has an IDR only at the start of a file; later key frames are I frames (with a recovery point),
+    one about every 0.48 s in `2023.MTS`. A frame whose first slice is an I slice counts as key.
+  - Each piece stands on its own: it starts on a key frame, the B frames before that key in display order (open GOP)
+    are left out, and only its first frame is marked key. Pieces 10 s [chosen, not measured] from key to key.
+  - Parameter sets stay in the frames as well as in the header: a camera of 2012 (AVCHD 1440x1080) uses five PPS
+    by id, and with only the first one its second I frame failed to decode. Its pixels are 4:3 (the SPS's VUI): the
+    header carries that as `pasp`, and the page is given the shown width, 1920.
+  - Winding opens a new Media Source from the new time. Winding within one Media Source, even with what was loaded
+    removed first, made Chromium's software H.264 decoder fail (decode error, "Failed to send video packet") on
+    1080i; a fresh Media Source per wind plays.
+- Tests:
+  - Unit (`tests/Imostra.Tests/MtsTests.cs`): FLAC's CRC-8 and CRC-16 check values; a FLAC frame's header and
+    verbatim samples; LPCM of 16 and 24 bits and 5.1 in FLAC's channel order; a made-up MPEG-TS (192-byte packets,
+    H.264 with an I frame every 12, LPCM sound) read into pieces: picture
+    size, codecs, length, pieces from key frame to key frame, the next time, a time in the middle found by halving,
+    the last piece. 4 passed.
+  - Test copy via CDP, Opslag's `2023.MTS` (61 s) in the preview: plays; wound to 9 (over the piece edge at 10.24),
+    50, back to 5, and 58 to the end: each plays on, no player error; frames dropped once 1 of 48. Eight single
+    winds (5, 0.6, 9.3, 9, 30, 4.9, 20.5, 60) each play.
+  - The same run on `2023.MTS` on disk, in the preview and in full screen: plays and winds, no error.
+  - LPCM: `2026.MTS` with its AC-3 replaced by an LPCM tone (made by a script): plays, the page's player decodes the
+    FLAC (523472 bytes of sound in 2.5 s), wound back plays on.
+  - Sound in two pieces in a row joins without a gap (piece 0 ends at 10.248 s, piece 1 starts there).
+
+### 6.3 AC-3 decoder (2026-12-15)
+
+- `src/Media/Mts/Ac3Decoder.cs`, written from ATSC A/52; the tables (latab, hth, baptab, band sizes) from ac3.js
+  (MIT notice in the file header), with two latab entries of ac3.js corrected (208 and 209 are 1): with them wrong,
+  some frames of the camera's files failed to decode.
+- Built: headers and CRCs, exponents, bit allocation with delta bit allocation, all mantissas with dither, coupling
+  with phase flags, rematrixing, block switching (512 and 2x256), the window, LFE. Not built: E-AC-3 (`bsid` above 8
+  gives no samples), dialogue normalization, downmixing, dynamic range (`dynrng`, `compr`): the full range is passed
+  on. With LFE every layout gives 6 channels, L R C LFE Ls Rs (FLAC's order).
+- Differs from Windows' Dolby decoder: Windows applies `compr`; the camera's files carry E2, so Windows plays them
+  0.18 dB softer than Imostra.
+- Tests (`tests/Imostra.Tests/Ac3DecoderTests.cs`, data in `tests/Imostra.Tests/ac3/`): frames of `2026.MTS` (stereo),
+  5.1 frames and coupled stereo frames, each against Windows' decoder's output. The 5.1 and coupling frames come from
+  a test encoder (`tools/ac3-reference/`; Windows' Dolby encoder makes mono and stereo only). Max difference 1
+  sample value for 5.1 and coupling; the camera's frames differ by the dither (random in both) and the `compr` gain.
+  Not compared with Windows: coupling with dither; layouts 1/0, 1+1, 3/0, 2/1, 3/1, 2/2; 44.1 and 32 kHz.
+- Speed (`tools/ac3-reference` `speed`, Release, one thread): stereo 1.99 ms per second of sound (`2023.MTS`), 5.1 at
+  448 kbps 4.8 ms per second.
+- Test copy via CDP, `2023.MTS` from Opslag and on disk in the preview: the sound measured through Web Audio (output
+  at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
+- Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which
+  passed twice on its own; not touched by this plan.

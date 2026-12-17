@@ -1,0 +1,111 @@
+'use strict';
+// An .mts or .m2ts video (docs/plans/22-PLAN-media-server.md 3.6): WebView2 plays neither MPEG-TS nor (everywhere)
+// AC-3, so the host repacks it while it plays (src/Media/Mts/MtsFile.cs) and the player is fed through Media Source:
+// the header, then pieces from where it plays on. Winding outside what is loaded asks for the pieces from there;
+// what lies far behind is removed, so a long video does not fill the player's memory.
+
+// How far ahead the pieces are fetched, and how much is kept behind the playing position, in seconds: chosen, not
+// measured.
+const MtsAhead = 30;
+const MtsBehind = 30;
+
+function isMts(url) {
+  try { return /\.(mts|m2ts)$/i.test(new URL(url).pathname); } catch { return false; }
+}
+
+// The player's source: an .mts through Media Source, anything else as it is.
+function playSource(v, url) {
+  if (isMts(url) && window.MediaSource) mtsPlay(v, url);
+  else v.src = url;
+}
+
+function mtsPlay(v, url) {
+  const ask = (op, more = '') => `${url}?mts=${op}${more}`;
+  // What the host says of the file (length, codecs) and its MP4 header: asked once.
+  let info = null, init = null;
+  const meta = (async () => {
+    info = await (await fetch(ask('info'))).json();
+    init = await (await fetch(ask('init'))).arrayBuffer();
+  })();
+  let current = null, ours = false;
+
+  // A Media Source of its own from `at` (seconds) on. Wound, the player gets a new one: AVCHD's GOPs are open, and
+  // pieces put into the one it decodes from made its decoder fail (seen: decode errors after winding, also when what
+  // was loaded was removed first); a piece in a new one starts without what needs the GOP before.
+  function open(at) {
+    if (current) { current.dead = true; current.ctrl?.abort(); }
+    const s = current = { ms: new MediaSource(), sb: null, ctrl: null, busy: false, again: false, atEnd: false, dead: false };
+    const old = v.src;
+    v.src = URL.createObjectURL(s.ms);
+    if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+    s.ms.addEventListener('sourceopen', async () => {
+      try {
+        await meta;
+        if (s.dead) return;
+        s.sb = s.ms.addSourceBuffer(info.mime);
+        s.ms.duration = info.duration;
+        await append(s, init.slice(0));
+      } catch { fail(s); return; }
+      if (at > 0) { ours = true; v.currentTime = at; }
+      pump(s);
+    }, { once: true });
+  }
+
+  const live = s => !s.dead && v.isConnected && s.ms.readyState !== 'closed';
+  const fail = s => { if (!s.dead && s.ms.readyState === 'open') try { s.ms.endOfStream('network'); } catch { } };
+  const wait = s => new Promise((ok, no) => {
+    const done = () => { s.sb.removeEventListener('error', bad); ok(); };
+    const bad = () => { s.sb.removeEventListener('updateend', done); no(new Error('append')); };
+    s.sb.addEventListener('updateend', done, { once: true });
+    s.sb.addEventListener('error', bad, { once: true });
+  });
+  const append = async (s, buf) => { if (s.sb.updating) await wait(s); s.sb.appendBuffer(buf); await wait(s); };
+  const remove = async (s, a, b) => { if (b <= a) return; if (s.sb.updating) await wait(s); s.sb.remove(a, b); await wait(s); };
+  // The end of the loaded stretch the position is in; null when it is in none.
+  const loadedTo = (s, t) => {
+    const b = s.sb.buffered;
+    for (let i = 0; i < b.length; i++) if (b.start(i) - 0.2 <= t && t < b.end(i)) return b.end(i);
+    return null;
+  };
+
+  async function pump(s) {
+    if (!s.sb) return;
+    if (s.busy) { s.again = true; return; }
+    s.busy = true;
+    try {
+      while (live(s) && !s.atEnd) {
+        const t = v.currentTime, to = loadedTo(s, t);
+        if (to !== null && to - t > MtsAhead) break;
+        s.ctrl = new AbortController();
+        // Following what is loaded, or from the position.
+        const r = await fetch(ask('piece', `&at=${Math.round((to ?? t) * 90000)}`), { signal: s.ctrl.signal });
+        if (!r.ok) throw new Error(`piece ${r.status}`);
+        const next = r.headers.get('X-Next'), buf = await r.arrayBuffer();
+        if (!live(s)) break;
+        const behind = v.currentTime - MtsBehind;
+        if (behind > 0 && s.sb.buffered.length && s.sb.buffered.start(0) < behind) await remove(s, 0, behind);
+        if (buf.byteLength) await append(s, buf);
+        if (next === 'end') {
+          s.atEnd = true;
+          if (s.ms.readyState === 'open' && !s.sb.updating) s.ms.endOfStream();
+        }
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError' && live(s)) fail(s);
+    } finally {
+      s.busy = false;
+      if (s.again && !s.dead) { s.again = false; pump(s); }
+    }
+  }
+
+  v.addEventListener('seeking', () => {
+    if (ours) { ours = false; return; }   // the position a new Media Source was opened at
+    if (!current?.sb) return;
+    const playing = !v.paused, rate = v.playbackRate;
+    open(v.currentTime);
+    v.playbackRate = rate;
+    if (playing) v.play().catch(() => { });
+  });
+  v.addEventListener('timeupdate', () => { if (current && !current.busy && !current.atEnd) pump(current); });
+  open(0);
+}

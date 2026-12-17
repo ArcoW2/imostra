@@ -47,7 +47,7 @@ static partial class MediaServer
     public static string FileUrl(string path, int width, int height) =>
         // Music from the stream server too (docs/plans/22-PLAN-media-server.md 3.5).
         MediaTypes.Of(path) == MediaTypes.Kind.Audio ? OwnPreview.UrlOf(path)
-        : BrowserTypes.TryGetValue(Path.GetExtension(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal)
+        : BrowserTypes.TryGetValue(MediaTypes.FormatOf(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal)
             && StreamServer.Link(path, type) is { } link ? link
         : $"https://{WebFiles.Host}{Prefix}file?w={width}&h={height}{Turned(path)}&p={Uri.EscapeDataString(path)}";
 
@@ -59,6 +59,8 @@ static partial class MediaServer
         [".bmp"] = "image/bmp", [".ico"] = "image/x-icon", [".svg"] = "image/svg+xml",
         [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".mov"] = "video/mp4", [".webm"] = "video/webm",
         [".ogv"] = "video/ogg", [".mkv"] = "video/webm",
+        // Repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        [".mts"] = "video/mp2t", [".m2ts"] = "video/mp2t",
     };
 
     /// <summary>Answers a request under <see cref="Prefix"/>; false when it is not one.</summary>
@@ -130,7 +132,7 @@ static partial class MediaServer
         // still shown (docs/plans/executed/07-PLAN-preload.md 3.8).
         async Task<bool> There() => await NetworkGuard.Reachable(path) && File.Exists(path);
         // A picture its sidecar turns (plan 13 3.11): as the others below, Windows' picture of it turned.
-        if (BrowserTypes.TryGetValue(Path.GetExtension(path), out var type) && !(type.StartsWith("image/", StringComparison.Ordinal)
+        if (BrowserTypes.TryGetValue(MediaTypes.FormatOf(path), out var type) && !(type.StartsWith("image/", StringComparison.Ordinal)
             && await Task.Run(() => RawOrientation.TurnedBySidecar(path))))
         {
             // A video never comes through here: WebView2 takes an answer whole, which for a large video ends the process.

@@ -15,13 +15,13 @@ namespace Imostra.Media;
 sealed class FullScreenForm : Form
 {
     readonly AppHost app;
-    readonly Form owner;
+    readonly Form? owner;   // none: opened from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.8)
     Action<JsonObject> tellOwner;
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
     bool loaded;
-    JsonObject? waiting;
+    readonly List<JsonObject> waiting = [];   // Imostra: all of them, in order (a list from Explorer comes right after its show, plan 23 3.9)
 
-    public FullScreenForm(AppHost app, Form owner, Action<JsonObject> tellOwner)
+    public FullScreenForm(AppHost app, Form? owner, Action<JsonObject> tellOwner)
     {
         this.app = app;
         this.owner = owner;
@@ -61,8 +61,8 @@ sealed class FullScreenForm : Form
         core.NavigationCompleted += (_, _) =>
         {
             loaded = true;
-            if (waiting is not null) Send(waiting);
-            waiting = null;
+            foreach (var m in waiting) Send(m);
+            waiting.Clear();
         };
         core.Navigate($"https://{WebFiles.Host}/fullscreen.html");
     }
@@ -88,27 +88,14 @@ sealed class FullScreenForm : Form
     {
         var ask = ++opens;
         tellOwner = tell;
-        Bounds = Screen.FromControl(owner).Bounds;
+        // From Explorer: on the screen the mouse is on, in the taskbar so Alt+Tab finds it (plan 23 3.8).
+        Bounds = owner is null ? Screen.FromPoint(Cursor.Position).Bounds : Screen.FromControl(owner).Bounds;
+        ShowInTaskbar = owner is null;
         var screen = Bounds.Size;
         var dpi = DeviceDpi / 96.0;
         // Nothing asks the disk here (plan 01 3.13): the files' dates come with the items (the pane's listing; on a
         // network share one date per file kept the window waiting long), the settings are read in the background.
-        foreach (var item in items.OfType<JsonObject>())
-        {
-            var id = item["id"]!.GetValue<string>();
-            var changed = item["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0;
-            item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], changed);
-            item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
-            item["browser"] = MediaServer.BrowserTypes.ContainsKey(Path.GetExtension(id));   // else the host's picture (plan 08 3.5)
-            // A media server's item: from where the server serves it (docs/plans/22-PLAN-media-server.md 3.4).
-            if (MediaServers.Of(id) is { } media && MediaServers.Link(media) is { } served)
-            {
-                item["url"] = served;
-                item["browser"] = true;
-                item["server"] = true;
-                if (media.Kind == "image") item["thumb"] = served;
-            }
-        }
+        Addresses(items, screen);
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         // The keys (keys.json merged with the user's): full screen runs a video's (video.*; docs/plans/21-PLAN-video-streaming.md 3.6).
         var keys = await Task.Run(() => KeysFile.Load(AppHost.DataDir));
@@ -132,12 +119,45 @@ sealed class FullScreenForm : Form
             ["size"] = values?["fullScreenSize"]?.GetValue<string>() ?? "fit", ["dpi"] = dpi,
             ["settings"] = Settings(values), ["keys"] = keys["keys"]?.DeepClone(), ["infoOn"] = infoShown ?? Bool(values, "fullScreenInfo", true),
             ["map"] = map, ["mapThumb"] = Number(values, "mapThumbPx", 56, 24, 160),   // the map (docs/plans/executed/09-PLAN-map.md)
-            ["look"] = (owner as MainForm)?.Look?.DeepClone(),   // the information panel's colours and font (plan 11 3.1)
+            // The information panel's colours and font (plan 11 3.1); from Explorer: a window's of Imostra, when one is open.
+            ["look"] = ((owner as MainForm) ?? app.LastActive)?.Look?.DeepClone(),
         });
-        if (!Visible) Show(owner);
+        if (!Visible) { if (owner is null) Show(); else Show(owner); }
         Activate();
         web.Focus();
     }
+
+    // Each item's addresses: its picture, its thumbnail, whether the browser shows it itself.
+    static void Addresses(JsonArray items, Size screen)
+    {
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            var id = item["id"]!.GetValue<string>();
+            var changed = item["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0;
+            item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], changed);
+            item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
+            item["browser"] = MediaServer.BrowserTypes.ContainsKey(MediaTypes.FormatOf(id));   // else the host's picture (plan 08 3.5)
+            // A media server's item: from where the server serves it (docs/plans/22-PLAN-media-server.md 3.4).
+            if (MediaServers.Of(id) is { } media && MediaServers.Link(media) is { } served)
+            {
+                item["url"] = served;
+                item["browser"] = true;
+                item["server"] = true;
+                if (media.Kind == "image") item["thumb"] = served;
+            }
+        }
+    }
+
+    /// <summary>From Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.9): the folder's items, in their order, come
+    /// after the file shown; the page keeps showing that one.</summary>
+    public void Relist(JsonArray items, string shown)
+    {
+        if (IsDisposed) return;
+        Addresses(items, Bounds.Size);
+        Send(new JsonObject { ["event"] = "list", ["items"] = items, ["id"] = shown });
+    }
+
+    public bool FromExplorer => owner is null;
 
     /// <summary>The information shown or not (Alt+Space, plan 08 3.6): for every full screen while Imostra runs; null
     /// until Alt+Space, the setting "fullScreenInfo" until then.</summary>
@@ -223,7 +243,7 @@ sealed class FullScreenForm : Form
 
     void Send(JsonObject msg)
     {
-        if (!loaded) { waiting = msg; return; }
+        if (!loaded) { waiting.Add(msg); return; }
         web.CoreWebView2.PostWebMessageAsJson(msg.ToJsonString());
     }
 
@@ -234,12 +254,18 @@ sealed class FullScreenForm : Form
         {
             case "close":
                 Hide();
+                // From Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11): Enter shows Imostra there, Escape nothing.
+                if (owner is null) { ExplorerShow.Closed(app, msg["how"]?.GetValue<string>(), msg["id"]?.GetValue<string>()); break; }
                 owner.Activate();
                 tellOwner(new JsonObject { ["event"] = "fullScreenClosed", ["pane"] = msg["pane"]?.DeepClone(), ["id"] = msg["id"]?.DeepClone() });
                 break;
             case "seen":
                 // A picture shown: read ahead, it may now make room (plan 07 3.2).
-                if (msg["id"]?.GetValue<string>() is { } seen) Preload.Seen(seen);
+                if (msg["id"]?.GetValue<string>() is { } seen)
+                {
+                    Preload.Seen(seen);
+                    if (owner is null) ExplorerShow.Seen(seen);   // a window following it (plan 23 3.10)
+                }
                 break;
             case "infoRead":
             case "infoSave":
@@ -318,7 +344,13 @@ sealed class FullScreenForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         // Hidden, not closed, until its window closes.
-        if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+        if (e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            Hide();
+            if (owner is null) ExplorerShow.Closed(app, "escape", null);   // Alt+F4, the taskbar: as Escape (plan 23 3.11)
+            return;
+        }
         base.OnFormClosing(e);
     }
 }
@@ -346,6 +378,8 @@ static class MediaOps
     /// <summary>True when the request was Imostra's (and is answered).</summary>
     public static bool Handle(AppHost app, Form window, JsonObject msg, Action<JsonObject> post, Action<JsonObject> tell)
     {
+        // The file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.1 - 3.5).
+        if (FileTypeOps.Handle(app, window, msg, post)) return true;
         switch (msg["op"]?.GetValue<string>())
         {
             // What the panes show and which is active (plan 07 3.3): reading ahead follows it.
@@ -462,8 +496,8 @@ static class MediaOps
             }
             case "mediaTypes":
                 // Built from the codecs present, once, off the window's thread (3.13).
-                _ = Task.Run(MediaTypes.ToJson).ContinueWith(t =>
-                    window.BeginInvoke(() => post(new JsonObject { ["event"] = "mediaTypes", ["types"] = t.Result })), TaskScheduler.Default);
+                // With the extensions whose Show is off (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3).
+                _ = Task.Run(FileTypeOps.KindsMessage).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
             case "fullScreen":
             {
