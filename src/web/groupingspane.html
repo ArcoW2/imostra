@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Groupings</title>
+  <!-- Manage groupings as a pane's page (docs/plans/executed/26-PLAN-grouping-sets.md 3.7): docked in a frame of its window's
+       page, or floating; laid out as Foldex's Manage colouring (colouring.html): the grouping sets at the left, the set
+       chosen at the right: its groupings, and under them the grouping chosen: its lines and its choices. -->
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="pane.css">
+  <style>
+    .gp-page .cs-set { display: flex; flex-direction: column; min-height: 0; }
+    .gp-groupings { flex: 0 0 auto; max-height: 30%; }
+    .gp-grouping { flex: 1 1 auto; overflow: auto; border-top: 1px solid var(--line, rgba(127,127,127,.35)); padding: 6px 2px; }
+    .gp-grouping[hidden] { display: none; }
+    .gp-field { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .gp-field > label:first-child { min-width: 7em; color: var(--fg-dim); }
+    .gp-lines { display: grid; grid-template-columns: auto auto auto 1fr 2fr auto auto; gap: 4px 6px; align-items: center; margin: 4px 0; }
+    .gp-lines .gp-head { color: var(--fg-dim); font-size: 90%; }
+    .gp-lines input[type=text] { min-width: 6em; }
+    .gp-key { color: var(--fg-dim); font-size: 90%; }
+    .gp-problem { color: var(--warning, #c60); margin: 4px 0; }
+    .gp-choices { display: grid; grid-template-columns: auto 10em auto 1fr; gap: 4px 8px; align-items: center; margin: 4px 0; }
+    .gp-choices .gp-hint { color: var(--fg-dim); font-size: 90%; }
+    .gp-row-off .cs-name { color: var(--fg-dim); text-decoration: line-through; }
+    .gp-row-wrong .cs-name::after { content: ' (wrong)'; color: var(--warning, #c60); }
+    .gp-note { color: var(--fg-dim); margin: 4px 0; }
+    .gp-section { margin-top: 10px; color: var(--fg-dim); font-weight: 600; }
+    .cs-row input[type=checkbox] { margin: 0 6px 0 0; }
+  </style>
+  <script src="menu.js" defer></script>
+  <script src="pane.js" defer></script>
+  <script src="groupings.js" defer></script>
+  <script src="groupingspane.js" defer></script>
+</head>
+<body>
+  <div id="manage" class="manage-sets cs-page gp-page">
+    <div class="cs-parts">
+      <section class="cs-sets">
+        <div class="cs-label">Grouping sets</div>
+        <div class="bm-body">
+          <div class="bm-arrows"><button class="up" title="Move the set chosen up"><svg viewBox="0 0 10 10"><path d="M1 7l4-4 4 4"/></svg></button>
+            <button class="down" title="Move the set chosen down"><svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4"/></svg></button></div>
+          <div class="cs-list cs-setlist" tabindex="0"></div>
+        </div>
+        <div class="ask-buttons gp-setbuttons"></div>
+      </section>
+      <div class="cs-split" title="Drag to give one part more room"></div>
+      <section class="cs-set">
+        <div class="cs-label cs-setname"></div>
+        <div class="gp-note gp-setnote"></div>
+        <div class="bm-body gp-groupings">
+          <div class="bm-arrows"><button class="up" title="Move the grouping chosen up: it is applied earlier"><svg viewBox="0 0 10 10"><path d="M1 7l4-4 4 4"/></svg></button>
+            <button class="down" title="Move the grouping chosen down: it is applied later"><svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4"/></svg></button></div>
+          <div class="cs-list gp-list" tabindex="0"></div>
+        </div>
+        <div class="ask-buttons gp-groupingbuttons"></div>
+        <div class="gp-grouping"></div>
+      </section>
+    </div>
+    <div class="ask-buttons gp-bottom"></div>
+  </div>
+</body>
+</html>

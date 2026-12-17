@@ -144,7 +144,7 @@ public class FileTypesTests
         var files = new[] { @"F\IMG_1.jpg", @"F\IMG_1.cr2", @"F\IMG_1.xmp", @"F\IMG_2.cr2", @"F\IMG_10.jpg", @"F\IMG_3.tif", @"F\IMG_3.jpg", @"F\IMG_4.tif" }
             .Select(p => (p, 0L));
         var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".cr2", ".tif" };
-        // The shipped default grouping set (docs/plans/26-PLAN-grouping-sets.md 3.8, 3.9): a RAW with its JPEG.
+        // The shipped default grouping set (docs/plans/executed/26-PLAN-grouping-sets.md 3.8, 3.9): a RAW with its JPEG.
         var standard = Groupings.SetOf(Groupings.Load(Path.Combine(Path.GetTempPath(), "imostra-none"), Path.Combine(AppHost.DefaultsDir, Groupings.Name)), null);
         var steps = ExplorerShow.Steps(files, @"F\IMG_10.jpg", standard, Kind, hidden).Select(s => s.Path).ToList();
         // IMG_1: the RAW behind its JPEG; IMG_2: a RAW alone, hidden; IMG_3: the TIFF beside its JPEG stays; IMG_4 alone: hidden.

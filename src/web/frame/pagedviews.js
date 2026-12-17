@@ -22,7 +22,7 @@ const PageEvents = new Set(['settings', 'columnSets', 'bookmarks', 'renames', 'p
   'linkSource',
   'checkAvailable', 'mediaChanged',   // Imostra: whether the panes' folders are there (app.js checkAvailable); pictures turned (media.js)
   'mediaTypes',   // Imostra: the file types list changed (docs/plans/executed/23-PLAN-open-from-explorer.md 3.1)
-  'groupings']);   // Imostra: the grouping sets changed (docs/plans/26-PLAN-grouping-sets.md 3.1)
+  'groupings']);   // Imostra: the grouping sets changed (docs/plans/executed/26-PLAN-grouping-sets.md 3.1)
 
 const isPaged = v => !!v?.paged;
 

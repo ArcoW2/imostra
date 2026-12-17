@@ -5,7 +5,7 @@ using Jint;
 
 namespace Imostra.Tests;
 
-// Grouping sets (docs/plans/26-PLAN-grouping-sets.md 3.11): the joining and the main picture of web/groupings.js run in
+// Grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md 3.11): the joining and the main picture of web/groupings.js run in
 // Jint, and the same cases through the host's copy of the joining (src/Media/Groupings.cs), so both give the same stacks.
 public class GroupingsTests
 {
@@ -105,6 +105,24 @@ public class GroupingsTests
         // The burst icon off: the burst grouping does not take part.
         Assert.Equal("B1.jpg: B1.cr2 | B2.jpg: B2.cr2", JsStacks(RawThenBursts, names, bursts, burstsOn: false));
         Assert.Equal("B1.jpg: B1.cr2 | B2.jpg: B2.cr2", CsStacks(RawThenBursts, names, [["B2.jpg", "B1.jpg"]], burstsOn: false));
+        // A later grouping (every .jpg) takes the burst along: its stack is no burst, so it has no shots.
+        var later = RawThenBursts.TrimEnd(']') + """, { "lines": [{ "test": "regex", "text": "jpg" }] }]""";
+        Assert.Equal("B2.jpg: B2.cr2, B1.jpg, B1.cr2, C.jpg", JsStacks(later, names, bursts));
+        Assert.Equal("B2.jpg: B2.cr2, B1.jpg, B1.cr2, C.jpg", CsStacks(later, names, [["B2.jpg", "B1.jpg"]]));
+    }
+
+    [Fact]
+    public void TheBurstsAreToldAmongTheMainPicturesOfTheGroupingsBeforeThem()
+    {
+        // The RAW and the PNG behind B1.jpg are left out; a grouping after the burst one (all .jpg) does not count; the
+        // video is no picture.
+        var set = RawThenBursts.TrimEnd(']') + """, { "lines": [{ "test": "regex", "text": "jpg" }] }]""";
+        string[] names = ["B1.jpg", "B1.cr2", "B1.png", "B2.jpg", "B2.cr2", "C.png", "V.mov"];
+        var e = Js();
+        var files = string.Join(",", names.Select(n => $"{{ id: '{n}', name: '{n}' }}"));
+        e.Execute($$"""var got = groupingBurstPictures({ groupings: {{set}} }, [{{files}}], { kindOf, keyOf, burstOf: () => null, bursts: true }).map(f => f.name).join(', ');""");
+        Assert.Equal("B1.jpg, B1.png, B2.jpg, C.png", e.Evaluate("got").ToString());
+        Assert.Equal("B1.jpg, B1.png, B2.jpg, C.png", string.Join(", ", Groupings.BurstPictures(Set(set), names.Select(n => Folder + n).ToList()).Select(Path.GetFileName)));
     }
 
     [Fact]

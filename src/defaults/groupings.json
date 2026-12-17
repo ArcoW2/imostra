@@ -1,4 +1,4 @@
-// The shipped grouping sets (docs/plans/26-PLAN-grouping-sets.md 3.8): always there beside your own, read-only (copy one
+// The shipped grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md 3.8): always there beside your own, read-only (copy one
 // to change it). Your own sets and the default are in groupings.json in the data folder, written by Manage groupings.
 // A grouping's lines are joined as a filter's (and, or, not, brackets); its choices pick the picture on top.
 {

@@ -50,7 +50,7 @@ static class ExplorerShow
             following?.Tell(new JsonObject { ["event"] = "explorerFocus", ["folder"] = folder, ["id"] = path, ["order"] = true });
             screen.Activate();   // a window opened for it comes behind full screen
         }
-        // The default grouping set's stacks (docs/plans/26-PLAN-grouping-sets.md 3.9); a following pane's replace them
+        // The default grouping set's stacks (docs/plans/executed/26-PLAN-grouping-sets.md 3.9); a following pane's replace them
         // (PaneOrder).
         var list = await Task.Run(() => List(folder, path,
             Groupings.SetOf(Groupings.Load(AppHost.DataDir, Path.Combine(AppHost.DefaultsDir, Groupings.Name)), null)));
@@ -147,7 +147,7 @@ static class ExplorerShow
 
     /// <summary>The folder's steps (3.9), as a media pane shows them: every picture, video and sound whose group (the
     /// files of one name) has one with its extension shown; the files a grouping of `set` puts behind a face not steps
-    /// of their own but its stack (docs/plans/26-PLAN-grouping-sets.md 3.9; plan 25 3.1); the file opened always, in its
+    /// of their own but its stack (docs/plans/executed/26-PLAN-grouping-sets.md 3.9; plan 25 3.1); the file opened always, in its
     /// face's stack when it is behind one. By name, as numbers count (Explorer's and Imostra's default). Bursts are the
     /// following pane's (PaneOrder): a pane groups them only when its burst switch is on.</summary>
     internal static List<Step>? List(string folder, string opened, System.Text.Json.Nodes.JsonObject? set)

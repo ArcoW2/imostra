@@ -62,6 +62,7 @@ public class RibbonTests
         engine.Execute(File.ReadAllText(Path.Combine(Web, "ribbonicons.js")));
         engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "convert.js")));   // Imostra's own icons (Convert)
         engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "datechange.js")));   // and Change date taken's
+        engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "groupings.js")));   // and Grouping's (docs/plans/executed/26-PLAN-grouping-sets.md 3.5)
         var problems = new JsonArray();
         var ribbon = RibbonFile.Parse(File.ReadAllText(Shipped), problems, "shipped")!;
         var calls = ribbon["tabs"]!.AsArray().SelectMany(t => t!["groups"]!.AsArray()).SelectMany(g => g!["items"]!.AsArray())

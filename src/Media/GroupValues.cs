@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media;
 
 /// <summary>
-/// The values a stack's main picture is chosen by (docs/plans/26-PLAN-grouping-sets.md 3.3, 3.4): per member a score
+/// The values a stack's main picture is chosen by (docs/plans/executed/26-PLAN-grouping-sets.md 3.3, 3.4): per member a score
 /// from 0 (worst in the stack) to 1 (best) for best quality, similarity, most pixels and least compression. From the
 /// files' fingerprints and information as the duplicate engine has them (plan 20: the media store, made when it has
 /// none). Off the window's thread.

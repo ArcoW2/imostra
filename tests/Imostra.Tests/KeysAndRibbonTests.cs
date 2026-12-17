@@ -50,6 +50,7 @@ public class KeysAndRibbonTests
         engine.Execute(File.ReadAllText(Path.Combine(Web, "actions.js")));
         engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "convert.js")));   // Imostra's own actions (Convert)
         engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "datechange.js")));   // and Change date taken
+        engine.Execute(File.ReadAllText(Path.Combine(Web, "..", "groupings.js")));   // and Grouping's (docs/plans/executed/26-PLAN-grouping-sets.md 3.5)
         var known = engine.Evaluate("JSON.stringify([...actions.keys()])").ToString();
         var names = JsonNode.Parse(known)!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
 

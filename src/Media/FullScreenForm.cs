@@ -506,12 +506,12 @@ static class MediaOps
                 })), TaskScheduler.Default);
                 return true;
             }
-            // Grouping sets (docs/plans/26-PLAN-grouping-sets.md 3.1, 3.8): read (the setting of before carried over
+            // Grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md 3.1, 3.8): read (the setting of before carried over
             // once), and written by Manage groupings, every window getting them again; off the window's thread.
             case "groupings":
                 _ = Task.Run(GroupingsMessage).ContinueWith(t => window.BeginInvoke(() => post(t.Result)), TaskScheduler.Default);
                 return true;
-            // A stack's members scored for its main picture's choices (docs/plans/26-PLAN-grouping-sets.md 3.4).
+            // A stack's members scored for its main picture's choices (docs/plans/executed/26-PLAN-grouping-sets.md 3.4).
             case "groupValues":
                 _ = GroupValues.Of(msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [])
                     .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),

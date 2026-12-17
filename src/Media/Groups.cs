@@ -16,7 +16,7 @@ static class Groups
 
     static bool IsBurst(string location) => location.StartsWith(BurstPrefix, StringComparison.OrdinalIgnoreCase);
 
-    // `group:<picture>|<set>` (docs/plans/26-PLAN-grouping-sets.md 3.9): the stack the pane's grouping set makes of the
+    // `group:<picture>|<set>` (docs/plans/executed/26-PLAN-grouping-sets.md 3.9): the stack the pane's grouping set makes of the
     // picture; `burst:` with bursts as one stack. Without `|<set>` (a location kept from before): its files of its name.
     static (string Path, string? Set) Parts(string location)
     {
@@ -43,7 +43,7 @@ static class Groups
         if (bursts)
         {
             var (seconds, same) = BurstSettings;
-            var found = Bursts.Of(Bursts.Pictures(folder), seconds, same);
+            var found = Bursts.Of(Groupings.BurstPictures(set, files), seconds, same);
             for (var n = 0; n < found.Count; n++)
                 for (var at = 0; at < found[n].Count; at++) burstAt[found[n][at]] = (n, at);
         }

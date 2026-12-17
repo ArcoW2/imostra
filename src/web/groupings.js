@@ -1,5 +1,5 @@
 'use strict';
-// Grouping sets (docs/plans/26-PLAN-grouping-sets.md): which files of a pane are one stack, and which of them is on top.
+// Grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md): which files of a pane are one stack, and which of them is on top.
 // Plain functions, no page: the panes (media.js) use them, the tests run them (GroupingsTests.cs), and the host has the
 // same rules for the files it groups itself (src/Media/Groupings.cs).
 //
@@ -152,7 +152,7 @@ function groupingJoin(units, g, gi, burstLine, opts) {
     const rest = members.filter(u => u !== main);
     out.push({
       face: main.face, ids: [...main.ids, ...rest.flatMap(u => u.ids)], order: Math.min(...members.map(u => u.order)), grouping: gi,
-      shots: burstLine ? members.length : Math.max(0, ...members.map(u => u.shots)),
+      shots: burstLine ? members.length : members.length === 1 ? members[0].shots : 0,
     });
   }
   return out.sort((a, b) => a.order - b.order);
@@ -177,6 +177,33 @@ function groupingMain(members, choices, opts) {
 }
 
 // Whether a set has a grouping that joins by burst (the pane's burst icon is shown for it, 3.5).
-const groupingSetHasBursts = set => (set?.groupings ?? []).some(g => !g.off && (g.lines ?? []).some(l => l.test === 'burst'));
+// The pictures of `files` a burst is told among (3.9): the pictures and RAWs not behind a main picture of the groupings
+// before the set's first Same burst one (as Groupings.cs BurstPictures). `opts` as groupingStacks'.
+function groupingBurstPictures(set, files, opts) {
+  const gs = set?.groupings ?? [];
+  const at = gs.findIndex(g => !g.off && (g.lines ?? []).some(l => l.test === 'burst'));
+  const before = { ...set, groupings: at < 0 ? gs : gs.slice(0, at) };
+  const behind = new Set(groupingStacks(before, files, { ...opts, burstOf: () => null, bursts: false }).flatMap(st => st.behind));
+  return files.filter(f => ['image', 'raw'].includes(opts.kindOf(f.name)) && !behind.has(f.id));
+}
+const groupingSetHasBursts = set =>(set?.groupings ?? []).some(g => !g.off && (g.lines ?? []).some(l => l.test === 'burst'));
 // Whether a set's stacks need the host's values (3.4).
 const groupingSetNeedsValues = set => (set?.groupings ?? []).some(g => !g.off && (g.choices ?? []).some(c => GroupingValueChoices.has(c.kind)));
+
+// Home > Filter > Grouping (docs/plans/executed/26-PLAN-grouping-sets.md 3.5): the active pane's grouping set, and Manage
+// groupings; the menu and the window are media.js's. Each part only where its file is loaded (the tests and the pages
+// without actions load this file too).
+if (typeof action === 'function') {
+  action('groupings.menu', { title: 'Grouping', hint: 'the grouping set of the active pane of pictures: which files are one stack, and which is on top',
+    group: 'view', enabled: () => isFolderList(activePane ?? '') && !isGroupLocation(layout.state(activePane)?.location),
+    run: (params, ctx) => {
+      const r = (ctx?.el ?? views.get(activePane)?.body ?? document.body).getBoundingClientRect();
+      openMenu(r.left, ctx?.el ? r.bottom : r.top, groupingMenu(activePane));
+    } });
+  action('groupings.manage', { title: 'Manage groupings', hint: 'the grouping sets: their groupings, each its lines and its choices for the picture on top',
+    group: 'view', run: () => openGroupings(activePane) });
+}
+if (typeof RIBBON_ICONS !== 'undefined') {
+  RIBBON_ICONS.buttons['groupings.menu'] = ['Grouping', '<rect x="1.5" y="4.5" width="8" height="8" rx="1"/><path d="M4 2.5h8.5V11"/><path d="M12 9.5l2.5 2.5M14.5 9.5L12 12"/>'];
+  RIBBON_ICONS.buttons['groupings.manage'] = ['Manage groupings', '<rect x="1.5" y="4.5" width="8" height="8" rx="1"/><path d="M4 2.5h8.5V11"/>'];
+}

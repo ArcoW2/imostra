@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Imostra.Media;
 
 /// <summary>
-/// Grouping sets (docs/plans/26-PLAN-grouping-sets.md): groupings.json, and the same joining the panes do
+/// Grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md): groupings.json, and the same joining the panes do
 /// (web/groupings.js), for the files the host groups itself: a stack's listing (`group:`, Groups.cs) and the steps of
 /// full screen from Explorer (ExplorerShow.cs).
 ///
@@ -123,7 +123,7 @@ static class Groupings
         var clean = Clean(own, shippedNames);
         var path = Path.Combine(dataDir, Name);
         Directory.CreateDirectory(dataDir);
-        File.WriteAllText(path + ".tmp", "// Your grouping sets and the set new panes get (docs/plans/26-PLAN-grouping-sets.md). Written by Imostra.\n" +
+        File.WriteAllText(path + ".tmp", "// Your grouping sets and the set new panes get (docs/plans/executed/26-PLAN-grouping-sets.md). Written by Imostra.\n" +
             clean.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
         File.Move(path + ".tmp", path, true);
         return Load(dataDir, defaultsPath);
@@ -180,6 +180,23 @@ static class Groupings
             units = Join(units, lines, o["choices"] as JsonArray ?? [], burstLine, burstOf);
         }
         return units.Where(u => u.Ids.Count > 1).Select(u => new Stack(u.Face, u.Ids.Skip(1).ToList(), u.Shots)).ToList();
+    }
+
+    /// <summary>The pictures of `files` a burst is told among (docs/plans/executed/26-PLAN-grouping-sets.md 3.9): the pictures and
+    /// RAWs not behind a main picture of the groupings before the set's first Same burst one (as groupings.js
+    /// groupingBurstPictures).</summary>
+    public static List<string> BurstPictures(JsonObject? set, IReadOnlyList<string> files)
+    {
+        var before = new JsonArray();
+        foreach (var g in set?["groupings"] as JsonArray ?? [])
+        {
+            if (g is JsonObject o && o["off"]?.GetValueKind() != JsonValueKind.True
+                && (o["lines"] as JsonArray ?? []).Any(l => Text(l?["test"]) == "burst")) break;
+            before.Add(g?.DeepClone());
+        }
+        var behind = Stacks(new JsonObject { ["groupings"] = before }, files, _ => null, false)
+            .SelectMany(s => s.Behind).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return files.Where(f => MediaTypes.Of(f) is MediaTypes.Kind.Image or MediaTypes.Kind.Raw && !behind.Contains(f)).ToList();
     }
 
     // The lines of a grouping, or null when it has a problem (groupings.js groupingProblem).
@@ -299,7 +316,7 @@ static class Groupings
             output.Add(new Unit
             {
                 Face = main.Face, Ids = [.. main.Ids, .. members.Where(u => u != main).SelectMany(u => u.Ids)],
-                Order = members.Min(u => u.Order), Shots = burstLine ? members.Count : members.Max(u => u.Shots),
+                Order = members.Min(u => u.Order), Shots = burstLine ? members.Count : members.Count == 1 ? members[0].Shots : 0,
             });
         }
         return output.OrderBy(u => u.Order).ToList();
