@@ -1,0 +1,216 @@
+# Plan 26: grouping sets: pictures joined into stacks by rules, the main picture by weighted choices
+
+Status: not started; see Status.
+
+- 2026-12-17: draft.
+
+Builds on plan 12 (stacks, `group:` and `burst:`, the child pane, the burst icon), plan 20 (the quality score, 3.7,
+and the prints) and plan 25 (full screen through a stack). Modelled on Foldex's colouring sets (`..\foldex`,
+`docs/plans/executed/46-PLAN-colouring-sets.md`: sets kept by name, each an ordered list, a pane using one, the
+window Manage colouring) and its filter lines (`src/web/frame/filters.js`: lines joined by and, or, not, brackets).
+
+## 1. What the plan is about
+
+Which files are shown as one stack is fixed in code. `media.js mediaPairs` puts a RAW behind a JPEG or PNG of its
+name (the setting "A RAW with its JPEG once"), and a pane's burst icon joins a burst's shots. Plan 12 3.6 meant every
+file of one name with another extension to be one stack, but only the RAW case was built. So in
+`\\Opslag\Arco\Foto\Ministeck`, `80x128 Wit.png` and its converted copy `80x128 Wit.jpg` are two tiles. Which file is
+on top is fixed too: a JPEG or PNG. The user wants to say what is joined and which picture is shown for it.
+
+## 2. The solution, in brief
+
+Groupings, kept in sets as Foldex keeps its colourings. A grouping set has a name and its groupings in order. A
+grouping says which files are joined, in lines joined by and, or, not and brackets, as a Foldex filter's lines. A
+line is one test: same name with another extension, in the same burst, the same part of the name by a regular
+expression (for example the date in the name, one stack per day), or only these extensions (a list: RAW with JPG). Files that a
+grouping joins, also through each other, make one stack. Each grouping also says how its main picture is chosen: one
+or more choices, each with a weight. The choices are best quality (plan 20's quality score), similarity (the picture
+most like the others), most pixels, least compression, and a list of extensions (the first one present). The file
+with the highest weighted total is on top. Each pane uses a set, and a default set serves new panes and files opened
+from Explorer. The pane's burst icon stays and switches its set's burst groupings for that pane. A window, Manage
+groupings, edits the sets. It is docked or floating, laid out as Foldex's Manage colouring. The shipped set does what
+Imostra does now (a RAW behind its JPEG or PNG, bursts per the burst icon), so nothing changes until the user changes
+it. Everything that uses stacks (the panes, the child pane, full screen, from Explorer, sidecars along, rename,
+delete) takes the stacks the set makes.
+
+## Status
+
+### Built
+
+| Part | What | Reference |
+|---|---|---|
+
+### Not yet built
+
+| Part | What | Waits for | Reference |
+|---|---|---|---|
+| Grouping file | `groupings.json`: the sets, each its ordered groupings; shipped sets beside the user's | -- | 3.1; 3.8 |
+| Lines | same name, burst, name by regular expression, only these extensions; and, or, not, brackets | -- | 3.2 |
+| Joining | the stacks a grouping makes: files joined through each other | -- | 3.2 |
+| Main picture | best quality, similarity, most pixels, least compression, extension list; weights; the total | -- | 3.3 |
+| Values | the host's values per file for the choices that need them, in the background | -- | 3.4 |
+| Set per pane | a pane uses a set; a default for new panes and for Explorer; the burst icon over the set | -- | 3.5 |
+| Stacks | `mediaPairs` builds the stacks from the pane's set, groupings nested in order | -- | 3.6 |
+| Manage groupings | the window (docked or floating): sets, groupings, a grouping's lines and choices | -- | 3.7 |
+| Elsewhere | Explorer (`ExplorerShow.Steps`), `group:` and `burst:` (`Groups.cs`), `Bursts.Pictures` | -- | 3.9 |
+| Old setting | `rawWithJpegOnce` carried into the user's set and removed | -- | 3.8 |
+| Plan 12 | its Status and As built put right | -- | 3.10 |
+| Tests | unit, Jint, the test copy | -- | 3.11 |
+
+## 3. Details
+
+### 3.1 The levels
+
+1. **The grouping set**: a name, an optional key (as a Foldex colouring set's), and its groupings in order.
+2. **A grouping**: a name, on or off, its lines (3.2), and its main picture's choices (3.3).
+
+Kept in `groupings.json` in the data folder, per profile as the other files. The shipped sets are in
+`src/defaults/groupings.json`, always there beside the user's own and read-only (copy to change), as Foldex does
+(plan 46 3.9). In code and docs the levels are named set and grouping; "rule" is the user's word for a grouping.
+
+### 3.2 Lines, and what they join
+
+A grouping's lines are written and edited as a Foldex filter's: each line one test, joined by and or or, a line
+turned round by not, brackets around a part. Unlike a filter's line, most tests here are about two files: whether
+they belong together.
+
+- **Same name**: the two files' names without extension are the same (in one folder; in a scrap, per folder).
+- **Same burst**: the two are shots of one burst (plan 12 3.2: one camera, each within the setting's time of the one
+  before).
+- **Name by regular expression**: an expression on the file name; two files are joined when it matches both and gives
+  the same text. With capture groups, their texts together; without, the whole match. Case is ignored.
+  `(\d{4})-?(\d{2})-?(\d{2})` joins every file with the same date in its name: one stack per day. A file the
+  expression does not match is not joined by that line.
+- **Only these extensions**: two files are joined only when both their extensions are in the list, so only those
+  extensions join each other (RAW with JPG: `RAW .jpg`; a PNG of the same name stays apart). The list may hold
+  families: "RAW" (every RAW extension Imostra knows), "Pictures", "Videos".
+
+Two files are joined when the grouping's lines hold for them. The stacks are the groups of files joined, also through
+each other: a joined with b and b with c makes a, b and c one stack. Examples:
+
+- RAW with its JPEG: Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`.
+- Live Photos: Same name and Only these extensions `.heic .mov`.
+- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and not Only these extensions `RAW`.
+
+Rules for the lines, checked in Manage groupings (3.7):
+
+- Each part joined by or needs at least one line that is not turned round and is not Only these extensions (Same
+  name, Same burst or Name by): a part with only not-lines and extension lists would join almost everything. Such a grouping is
+  shown as wrong and does nothing.
+- Only media files are members; sidecars (`.xmp` and other files of a name that are no pictures) never are: they
+  stay marks and go along with their picture, as now.
+- A stack needs at least two members: a file alone is no stack.
+
+The work: per part joined by or, the files are put in buckets by the key its first such line gives (the name, the
+burst, the expression's text); the part's other lines are tested only on pairs within a bucket; the joins of all
+parts are put together (union-find). [The time this takes on a large folder: not yet measured.]
+
+### 3.3 The main picture
+
+A grouping has one or more choices, each with a weight (a whole number, 1 to 10). Per stack, each choice gives every
+member a score from 0 (worst in the stack) to 1 (best in the stack). A member's total is the sum of score times
+weight; the highest total is the main picture. Ties: the first in the pane's order.
+
+- **Best quality**: plan 20's quality score (3.7) as a whole: resolution with upscaled copies found, format and
+  compression, bit depth and colour profile, information, file size. The members ranked by `DupeBest.Ranked`; the
+  score by place (best 1, worst 0).
+- **Similarity**: the picture most like the others of the stack, by plan 20's prints: the member whose summed
+  distance to the others is smallest scores 1. For a stack of one day it is the most typical picture of that day.
+- **Most pixels**: width times height, upright.
+- **Least compression**: lossless (PNG, TIFF, RAW) over lossy; among JPEGs the higher estimated quality (plan 19 3.3),
+  a JPEG saved twice loses (plan 20 3.7 rule 2); HEIC and WebP by bits per pixel.
+- **Extension list**: an ordered list of extensions (families allowed); the first one present in the stack scores 1,
+  the others 0. It needs no value from the file, so it decides at once (3.4).
+
+A stack nested from an earlier grouping (3.6) takes part as its main picture.
+
+### 3.4 Values from the host
+
+- Best quality, similarity, most pixels and least compression need values per file. The page asks the host
+  (`groupValues`, off the window's thread) for the stacks whose grouping uses them. The host takes them from the media
+  store, making what it lacks as plan 20 does (dimensions from the properties, the JPEG quality from its tables, the
+  print), and keeps them.
+- Until they arrive, the choices that have their values decide; with none, the first member in the pane's order is on
+  top. When they arrive, the main picture may change, and the pane draws again (3.6).
+- Asked once per file state (size and date), as the store keeps its other values.
+- [The time per file on a share for each value: not yet measured. If too slow for large folders, the visible stacks
+  are asked first, as thumbnails are.]
+
+### 3.5 A set per pane
+
+- Each pane of pictures uses a set or none (none: every file apart), kept with the layout as its other choices. New
+  panes take the default set (a setting, as Foldex's default colouring set). A pane whose set was deleted uses the
+  default.
+- The set is chosen in the pane's head menu and in Home > Filter, as a filter set is in Foldex.
+- **The burst icon** stays in the pane's head and Home > Filter (Group bursts): it switches, for that pane, every
+  grouping of its set with a Same burst line on or off. Off by default, as now. A set without such a grouping: the
+  icon is not shown.
+
+### 3.6 The stacks
+
+- `mediaPairs` builds a pane's stacks from its set: each grouping in order, on the files left by those before it. A
+  stack made earlier is one member of a later one, its main picture standing for it, so a later grouping nests it: a
+  burst of shots each a RAW with its JPEG, as now (plan 12 6.2).
+- The result keeps today's shape: the hidden files, `view.mediaStacks` (main picture to the files behind it, nested
+  stacks flattened in order), `view.mediaBurstTops` for a stack a Same burst line made, the sidecars. So plan 25's full
+  screen stack, `PairOps` (sidecars along), rename and the child pane need no change of their own.
+- The grouping goes with its stack, so the child pane shows the files the stack stands for (3.9).
+- The main picture changing (3.4): the focus and the selection move from the old main picture to the new one, so the
+  cursor stays on the stack.
+
+### 3.7 Manage groupings
+
+- A window, docked or floating, laid out as Foldex's Manage colouring (plan 46 3.8): the sets at the left (new, copy,
+  rename, delete, the default marked), the chosen set's groupings in order at the right (new, copy, delete, up, down,
+  on or off), and the chosen grouping below them with a splitter between.
+- A grouping's editor: its name; its lines edited as Manage filters edits a filter's (and, or, not, brackets; a line's
+  test from a list; the expression or the extensions as its value), a grouping whose lines break 3.2's rule marked
+  with why; its choices as rows, each a check box and its weight, the extension list with its own text line.
+- For Name by regular expression: the expression checked as typed, and what it gives for the focused file's name
+  shown beside it.
+- Copying groupings to another set, as Foldex copies colourings.
+- Opened from Settings > Media > Files ("Manage groupings..."), the pane's head menu and Home > Filter.
+- Changes apply at once to the panes using the set: their stacks made again.
+
+### 3.8 The shipped set and the old setting
+
+- `src/defaults/groupings.json`: set "Standard", the default, with two groupings:
+  1. "RAW with its JPEG": Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`; main picture by the extension list
+     `.jpg .jpeg .jpe .png`.
+  2. "Bursts": Same burst; main picture by the extension list empty, so the shot first taken is on top, as now.
+- `rawWithJpegOnce` off in the user's settings: a copy of Standard with grouping 1 off is made for the user and made
+  the default. The setting is then removed from Settings and `settings.json`.
+
+### 3.9 Elsewhere
+
+- **From Explorer** (`ExplorerShow.Steps`): the default set, or the following pane's (as plan 25 takes its grouping
+  now). The host applies the same groupings; the choices needing values are worked out there.
+- **`group:` and `burst:`** (`Groups.cs`): list the files the stack stands for, as the set made it. A stack of
+  another kind (by an expression) is listed as `group:` with its grouping named, so the host makes the same stack.
+- **Bursts** (`Bursts.Pictures`): the pictures behind a main picture left out, as a RAW is now.
+- **Full screen**: plan 25's mark and Shift+Right, Shift+Left work through the stacks unchanged.
+
+### 3.10 Plan 12
+
+- Its Status row "Stacks" says same-name files are always one stack. The As built gets a line: built for a RAW behind
+  its JPEG or PNG only; plan 26 makes it the user's choice.
+
+### 3.11 Tests
+
+- Jint, the lines: Same name and Only these extensions `.jpg .png` joins a JPG and a PNG of one name, not without
+  `.png` in the list; `RAW .jpg` joins a RAW with its JPG and leaves its PNG apart; an expression on the date joins
+  three files of one day and leaves a fourth day apart; not Only these extensions `RAW` keeps the RAW out; a or b joins through each other (a with b by name, b with c by date: one stack); a part
+  with only a not-line is marked wrong and joins nothing.
+- Jint, the main picture: the extension list puts the JPG on top; values making the PNG win with most pixels at a
+  higher weight; best quality as given by the host; two groupings nested (a burst of RAW-with-JPEG shots); a grouping
+  off; the burst icon off leaves the burst grouping out.
+- Unit: `groupings.json` read with the shipped set beside the user's; `rawWithJpegOnce` off carried over;
+  `ExplorerShow.Steps` with the default set; the host's values (best quality, similarity, pixels, compression) for
+  files of one picture at different sizes and JPEG qualities.
+- The test copy: `\\Opslag\Arco\Foto\Ministeck` with Same name and Only these extensions `.jpg .png`: `80x128 Wit` one stack,
+  full screen "1 of 2"; a folder of several days with the date expression: one stack per day; Manage groupings
+  docked and floating.
+
+## 4. Open questions
+
+None.

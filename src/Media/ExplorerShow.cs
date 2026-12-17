@@ -18,6 +18,7 @@ static class ExplorerShow
     static string folder = "";
     static int asks;
     static bool explorerOrder;   // the order came from Explorer's window: a following pane's does not change it
+    static List<string>? shownOrder;   // that order
 
     /// <summary>Full screen from Explorer is shown now.</summary>
     public static bool Showing => screen is { IsDisposed: false, Visible: true };
@@ -32,6 +33,7 @@ static class ExplorerShow
         screen ??= new FullScreenForm(app, null, _ => { });
         following = null;
         explorerOrder = false;
+        shownOrder = null;
         var changed = await Task.Run(() => { try { return new DateTimeOffset(File.GetLastWriteTimeUtc(path)).ToUnixTimeMilliseconds(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return 0L; } });
         if (ask != asks) return;
         // An own extension Automatic has not found yet: found first, so the file shows as what it is (3.8).
@@ -57,8 +59,9 @@ static class ExplorerShow
             var at = order.Select((p, i) => (p, i)).ToDictionary(t => t.p, t => t.i, StringComparer.OrdinalIgnoreCase);
             list = [.. list.OrderBy(x => at.TryGetValue(x.Path, out var i) ? i : int.MaxValue)];
             explorerOrder = true;
+            shownOrder = order;
         }
-        screen.Relist(new JsonArray([.. list.Select(x => Item(x.Path, x.Changed))]), path);
+        screen.Relist(new JsonArray([.. list.Select(Item)]), path);
     }
 
     /// <summary>A folder from Explorer's menu (3.5): in the target window, its pane there, brought to the front.</summary>
@@ -77,15 +80,26 @@ static class ExplorerShow
         if (following is { IsDisposed: false } w) w.Tell(new JsonObject { ["event"] = "explorerFocus", ["folder"] = folder, ["id"] = id });
     }
 
-    /// <summary>The order a following pane shows the folder in (Imostra's order, 3.9), when Explorer's was not found.</summary>
+    /// <summary>A following pane's steps (Imostra's order, 3.9; its stacks, bursts too when it groups them, plan 25 3.1):
+    /// its grouping always, its order when Explorer's was not found.</summary>
     public static void PaneOrder(JsonArray items)
     {
-        if (explorerOrder || screen is not { IsDisposed: false, Visible: true }) return;
-        var list = new JsonArray();
+        if (screen is not { IsDisposed: false, Visible: true }) return;
+        var steps = new List<Step>();
         foreach (var x in items.OfType<JsonObject>())
-            if (x["id"]?.GetValue<string>() is { } id && string.Equals(Path.GetDirectoryName(id), folder, StringComparison.OrdinalIgnoreCase))
-                list.Add(Item(id, x["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0));
-        if (list.Count > 0) screen.Relist(list, "");
+            if (Of(x) is var (id, changed) && string.Equals(Path.GetDirectoryName(id), folder, StringComparison.OrdinalIgnoreCase))
+                steps.Add(new Step(id, changed, [.. (x["stack"] as JsonArray ?? []).OfType<JsonObject>().Select(Of).OfType<(string, long)>()], x["burst"]?.GetValue<bool>() == true));
+        if (steps.Count == 0) return;
+        if (explorerOrder && shownOrder is { } order)
+        {
+            // Explorer's order kept: the pane's steps placed by their face's place in Explorer's window.
+            var at = order.Select((p, i) => (p, i)).ToDictionary(t => t.p, t => t.i, StringComparer.OrdinalIgnoreCase);
+            steps = [.. steps.OrderBy(x => at.TryGetValue(x.Path, out var i) ? i : int.MaxValue)];
+        }
+        screen.Relist(new JsonArray([.. steps.Select(Item)]), "");
+
+        static (string, long)? Of(JsonObject x) => x["id"]?.GetValue<string>() is { } id
+            ? (id, x["changed"] is JsonValue c && c.TryGetValue<double>(out var ms) ? (long)ms : 0) : null;
     }
 
     /// <summary>Full screen closed (3.11): Enter shows the target window on the file shown last; Escape (and Alt+F4)
@@ -103,7 +117,8 @@ static class ExplorerShow
         var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
         var target = followed is { IsDisposed: false } ? followed : app.ExplorerTarget(ProjectId(values), folder, openIfNone: true, out _);
         if (target is null) { app.ExitIfNoWindow(); return; }
-        target.Tell(new JsonObject { ["event"] = "explorerFocus", ["folder"] = folder, ["id"] = id });
+        // A picture behind a stack's face: its group shown too (plan 25 3.4).
+        target.Tell(new JsonObject { ["event"] = "explorerFocus", ["folder"] = folder, ["id"] = id, ["enter"] = true });
         AppHost.BringToFront(target);
         target.Activate();
     }
@@ -111,16 +126,29 @@ static class ExplorerShow
     static int ProjectId(JsonNode? values) =>
         values?["explorerProject"] is JsonValue v && v.TryGetValue<double>(out var d) ? (int)d : 0;
 
+    /// <summary>A step: a file, and the pictures behind it when it is a stack's face (plan 25 3.1).</summary>
+    internal sealed record Step(string Path, long Changed, List<(string Path, long Changed)> Stack, bool Burst = false);
+
     static JsonObject Item(string path, long changed)
     {
         var kind = MediaTypes.Of(path) switch { MediaTypes.Kind.Video => "video", MediaTypes.Kind.Audio => "audio", _ => "image" };
         return new JsonObject { ["id"] = path, ["kind"] = kind, ["changed"] = changed };
     }
 
+    static JsonObject Item(Step step)
+    {
+        var item = Item(step.Path, step.Changed);
+        if (step.Stack.Count > 0) item["stack"] = new JsonArray([.. step.Stack.Select(x => Item(x.Path, x.Changed))]);
+        if (step.Burst) item["burst"] = true;
+        return item;
+    }
+
     /// <summary>The folder's steps (3.9), as a media pane shows them: every picture, video and sound whose group (the
     /// files of one name) has one with its extension shown; a RAW with a JPEG or PNG of its name not a step of its own
-    /// (rawOnce); the file opened always. By name, as numbers count (Explorer's and Imostra's default).</summary>
-    internal static List<(string Path, long Changed)>? List(string folder, string opened, bool rawOnce)
+    /// (rawOnce) but behind each of its group's steps, a stack (plan 25 3.1); the file opened always, in its pair's stack
+    /// when it is such a RAW. By name, as numbers count (Explorer's and Imostra's default). Bursts are the following
+    /// pane's (PaneOrder): a pane groups them only when its burst switch is on.</summary>
+    internal static List<Step>? List(string folder, string opened, bool rawOnce)
     {
         List<FileInfo> files;
         try
@@ -135,25 +163,28 @@ static class ExplorerShow
     static readonly HashSet<string> PairTypes = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".jpe", ".png" };
 
     /// <summary><see cref="List"/> without the disk, for the tests.</summary>
-    internal static List<(string Path, long Changed)> Steps(IEnumerable<(string Path, long Changed)> files, string opened, bool rawOnce,
+    internal static List<Step> Steps(IEnumerable<(string Path, long Changed)> files, string opened, bool rawOnce,
         Func<string, MediaTypes.Kind> kindOf, IReadOnlySet<string> hidden)
     {
-        var steps = new List<(string Path, long Changed)>();
+        var steps = new List<Step>();
         foreach (var group in files.GroupBy(f => Path.GetFileNameWithoutExtension(f.Path), StringComparer.OrdinalIgnoreCase))
         {
             var media = group.Where(f => kindOf(f.Path) != MediaTypes.Kind.None).ToList();
             var shown = media.Any(f => !hidden.Contains(Path.GetExtension(f.Path)));
-            var paired = rawOnce && media.Any(f => PairTypes.Contains(Path.GetExtension(f.Path)));
+            var paired = rawOnce && shown && media.Any(f => PairTypes.Contains(Path.GetExtension(f.Path)));
+            var behind = paired ? media.Where(f => kindOf(f.Path) == MediaTypes.Kind.Raw).OrderBy(f => Path.GetFileName(f.Path), Logical).ToList() : [];
             foreach (var f in media)
             {
                 var isOpened = string.Equals(f.Path, opened, StringComparison.OrdinalIgnoreCase);
-                if (!isOpened && (!shown || paired && kindOf(f.Path) == MediaTypes.Kind.Raw)) continue;
-                steps.Add(f);
+                if (behind.Contains(f) || !shown && !isOpened) continue;
+                steps.Add(new Step(f.Path, f.Changed, behind));
             }
         }
         steps.Sort((a, b) => StrCmpLogicalW(Path.GetFileName(a.Path), Path.GetFileName(b.Path)));
         return steps;
     }
+
+    static readonly Comparer<string> Logical = Comparer<string>.Create((a, b) => StrCmpLogicalW(a, b));
 
     static bool IsExplorer(IntPtr hwnd)
     {

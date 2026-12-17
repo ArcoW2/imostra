@@ -149,6 +149,13 @@ public class FileTypesTests
         Assert.Equal([@"F\IMG_1.jpg", @"F\IMG_3.jpg", @"F\IMG_3.tif", @"F\IMG_10.jpg"], steps);
         // The file opened is a step even when its extension is hidden.
         Assert.Contains(@"F\IMG_4.tif", ExplorerShow.Steps(files, @"F\IMG_4.tif", true, Kind, hidden).Select(s => s.Path));
+        // A RAW behind its JPEG: in the JPEG's stack (plan 25 3.1); opened, it stays there, not a step of its own.
+        var all = ExplorerShow.Steps(files, @"F\IMG_1.cr2", true, Kind, hidden);
+        Assert.Equal([@"F\IMG_1.cr2"], all.Single(s => s.Path == @"F\IMG_1.jpg").Stack.Select(x => x.Path));
+        Assert.DoesNotContain(@"F\IMG_1.cr2", all.Select(s => s.Path));
+        Assert.Empty(all.Single(s => s.Path == @"F\IMG_10.jpg").Stack);
+        // Without rawWithJpegOnce: the RAW a step of its own, no stack.
+        Assert.Contains(@"F\IMG_1.cr2", ExplorerShow.Steps(files, @"F\IMG_1.jpg", false, Kind, new HashSet<string>()).Select(s => s.Path));
     }
 }
 

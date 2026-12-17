@@ -99,6 +99,7 @@ function convertHere(a) {
     .cv-col-size { position: absolute; top: 0; bottom: 0; right: -7px; width: 7px; cursor: col-resize; }
     .cv-col-size:hover, .cv-col-size.dragging { background: var(--bg-hover, rgba(127,127,127,.35)); }
     .cv-row { cursor: default; }
+    .cv-wait { padding: 1px 6px; color: var(--fg-dim); }
     .cv-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .cv-row .cv-dest { direction: rtl; text-align: left; }
     .cv-row .cv-dest > bdi { direction: ltr; unicode-bidi: isolate; }
@@ -533,21 +534,20 @@ function convertHere(a) {
     ok.disabled = !!running || !write.length || Object.keys(wrong).length > 0;
   };
 
+  // File's tokens, asked once apart from the rows: their samples wait for the values read, the rows need not.
+  askWindow({ tokens: true }).then(got => {
+    const option = t => el('option', { value: t.token, textContent: `${t.label}   ${t.token}   ${t.sample}` });
+    tokens.append(...(got.tokens ?? []).map(t => t.items ? el('optgroup', { label: t.label }, ...t.items.map(option)) : option(t)));
+  });
   // The rows asked of the window's page; only the last one asked is shown.
-  let tokensFilled = false;
   const update = async () => {
     if (running) return;
     const n = ++asked;
-    const got = await askWindow({ settings: rowSettings(stateNow()), tokens: !tokensFilled });
+    const got = await askWindow({ settings: rowSettings(stateNow()) });
     if (n !== asked) return;
     rows = got.rows ?? [];
     folderProblem = got.folderProblem ?? null;
     focusRow = Math.min(focusRow, Math.max(0, rows.length - 1));
-    if (got.tokens) {
-      tokensFilled = true;
-      const option = t => el('option', { value: t.token, textContent: `${t.label}   ${t.token}   ${t.sample}` });
-      tokens.append(...got.tokens.map(t => t.items ? el('optgroup', { label: t.label }, ...t.items.map(option)) : option(t)));
-    }
     drawRows();
     showApplying();
   };
@@ -703,10 +703,12 @@ function convertHere(a) {
   showApplying();
   // The preview pane as it was when the dialog last closed (the kept size has its width in it).
   showPreview(!!st.preview, false);
-  update().finally(() => {
-    dialog.showModal();
-    list.focus();
-  });
+  // Shown at once; the rows follow when the window's page has them (a folder on a slow share can take a while).
+  drawRows();
+  list.append(el('div', { className: 'cv-wait', textContent: 'Reading the pictures...' }));
+  dialog.showModal();
+  list.focus();
+  update();
   return new Promise(resolve => dialog.addEventListener('close', () => {
     // The window's size, the splitter's place and the settings kept for the next time, also on Cancel (3.1).
     askWindow({ save: { convertSize: [innerWidth, innerHeight, listWidth, firstColumn], convertLast: stateNow() } });

@@ -125,9 +125,14 @@ async function openConvert() {
       return {};
     }
     if (m.browse !== undefined) return { folder: await pickFolder(m.browse || v.location || '') };
-    if (propsRead) await propsRead;
-    const got = await convertRows(t, m.settings, types, c => askHost({ op: 'convertCheck', ...c }));
-    return { ...got, tokens: m.tokens ? convertTokens(t) : undefined };
+    // File's tokens with their samples: once the values are read.
+    if (m.tokens) {
+      if (propsRead) await propsRead;
+      return { tokens: convertTokens(t) };
+    }
+    // Only a filename made of tokens waits for the values read (Filename Same does not).
+    if (propsRead && m.settings?.file != null) await propsRead;
+    return convertRows(t, m.settings, types, c => askHost({ op: 'convertCheck', ...c }));
   });
   v.body?.focus();
 }

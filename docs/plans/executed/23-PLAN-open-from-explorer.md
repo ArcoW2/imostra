@@ -82,7 +82,7 @@ file full screen shows. Enter brings that window to the front on the file shown 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
 
-Moved out: stacks as one step in full screen from Explorer, to plan 25 (`docs/plans/25-PLAN-fullscreen-stack.md`).
+Moved out: stacks as one step in full screen from Explorer, to plan 25 (`docs/plans/executed/25-PLAN-fullscreen-stack.md`).
 
 ## 3. Details
 

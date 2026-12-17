@@ -316,6 +316,7 @@ static class Library
         var result = new JsonObject();
         var missing = new List<string>();
         var known = new Dictionary<string, (long Size, long Changed, (MediaStore, MediaStore.Entry)? Entry)>(StringComparer.OrdinalIgnoreCase);
+        var haves = new Dictionary<string, Dictionary<string, (string? Shown, double? Raw, bool Date)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)
         {
             FileInfo info;
@@ -338,30 +339,34 @@ static class Library
                 result[id] = Shown(have, names);
                 continue;
             }
+            if (have is not null) haves[id] = have;
             missing.Add(id);
         }
         if (missing.Count == 0) return result;
         Interlocked.Add(ref reads, missing.Count);
+        // Only what is not known is read from the files: the names one of them lacks (a file not known lacks them all).
+        var need = names.Where(n => missing.Any(id => haves.GetValueOrDefault(id)?.ContainsKey(n) != true)).ToList();
         // Windows' properties through its property system; Imostra's own (the fraction of a second taken) read apart.
-        var shellNames = names.Where(n => n != SubSec.Name).ToList();
+        var shellNames = need.Where(n => n != SubSec.Name).ToList();
         var read = shellNames.Count > 0 ? ShellProps.Values(missing, shellNames) : new JsonObject();
         foreach (var id in missing)
         {
             var values = read[id] as JsonObject ?? [];
-            if (shellNames.Count < names.Count && SubSec.Fraction(id) is { } fraction)
+            if (shellNames.Count < need.Count && SubSec.Fraction(id) is { } fraction)
                 values[SubSec.Name] = new JsonArray(fraction.ToString(CultureInfo.InvariantCulture), fraction);
-            result[id] = values.DeepClone();
+            var have = new Dictionary<string, (string? Shown, double? Raw, bool Date)>(haves.GetValueOrDefault(id) ?? [], StringComparer.Ordinal);
+            foreach (var name in need)
+                have[name] = values[name] is JsonArray a ? (a[0]?.GetValue<string>(), a[1]?.GetValue<double>(), a.Count > 2) : (null, null, false);
+            result[id] = Shown(have, names);
             if (!known.TryGetValue(id, out var k)) continue;   // not a file on disk: not kept
             var mem = MemoryKey(id, k.Size, k.Changed);
-            var have = new Dictionary<string, (string?, double?, bool)>(Infos.Get(mem) ?? [], StringComparer.Ordinal);
-            foreach (var name in names)
-                have[name] = values[name] is JsonArray a ? (a[0]?.GetValue<string>(), a[1]?.GetValue<double>(), a.Count > 2) : (null, null, false);
+            foreach (var (name, value) in Infos.Get(mem) ?? []) have.TryAdd(name, value);
             Infos.Put(mem, have);
             var (size, changed) = (k.Size, k.Changed);
             Writer.Do(StoresFor(id, true).Write, s =>
             {
                 var fileId = s.Upsert(id, size, changed, null);
-                foreach (var name in names)
+                foreach (var name in need)
                 {
                     var (shown, raw, date) = have[name];
                     s.PutProp(fileId, name, shown, raw, date);
@@ -369,6 +374,27 @@ static class Library
             });
         }
         return result;
+    }
+
+    /// <summary>Values read elsewhere from a file's own properties (the information panel, InfoEdit.Read), kept as
+    /// Props keeps what it reads: in memory and in the store, so they are not read from the file again.</summary>
+    public static void Learn(string path, IReadOnlyDictionary<string, (string? Shown, double? Raw, bool Date)> values)
+    {
+        if (values.Count == 0 || !Path.IsPathFullyQualified(path)) return;
+        FileInfo info;
+        try { info = new FileInfo(path); if (!info.Exists) return; }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException) { return; }
+        var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
+        var mem = MemoryKey(path, size, changed);
+        var have = new Dictionary<string, (string? Shown, double? Raw, bool Date)>(Infos.Get(mem) ?? [], StringComparer.Ordinal);
+        foreach (var (name, value) in values) have[name] = value;
+        Infos.Put(mem, have);
+        var kept = values.ToList();
+        Writer.Do(StoresFor(path, true).Write, s =>
+        {
+            var fileId = s.Upsert(path, size, changed, null);
+            foreach (var (name, (shown, raw, date)) in kept) s.PutProp(fileId, name, shown, raw, date);
+        });
     }
 
     static JsonObject Shown(Dictionary<string, (string? Shown, double? Raw, bool Date)> have, IReadOnlyList<string> names)

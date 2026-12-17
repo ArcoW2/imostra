@@ -1,8 +1,9 @@
 # Plan 25: Full screen shows a stack, and browses through it
 
-Status: not started; see Status.
+Status: executed; see Status.
 
 - 2026-12-17: draft.
+- 2026-12-17: executed.
 
 Builds on the stacks (`docs/plans/executed/12-PLAN-accompanying-images.md` 3.6: a picture's other formats and its RAW
 behind it, bursts as one stack; `media.js` `mediaPairs`, `view.mediaStacks`), full screen (`src/web/fullscreen.js`,
@@ -31,17 +32,17 @@ that picture.
 
 | Part | What | Reference |
 |---|---|---|
+| Stack per step | The pane's stack sent with each step to full screen | 3.1; 6 |
+| Stacks from Explorer | A RAW behind its JPEG in that step's stack (opened, shown there); a following pane's stacks and bursts | 3.1; 6 |
+| Mark | The place in the stack shown on the picture; Info names the picture shown | 3.2; 6 |
+| Stack keys | Shift+Right, Shift+Left within the stack, no wrap, not out of it | 3.3 |
+| Following and Enter | The pane's focus on the stack; Enter on a picture behind the face shows its group with the focus on it | 3.4; 6 |
+| Tests | Jint for the stepping and finding; unit for the Explorer steps; by hand | 3.5; 6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Stack per step | The pane's stack sent with each step to full screen | -- | 3.1 |
-| Stacks from Explorer | Full screen from Explorer: a stack one step with the pane's face, bursts one step when the pane groups them, a RAW opened shown on its pair's step | -- | 3.1 |
-| Mark | The place in the stack shown on the picture, and in Info | -- | 3.2 |
-| Stack keys | Shift+Right, Shift+Left within the stack, no wrap, not out of it | -- | 3.3 |
-| Following and Enter | The pane's focus while in a stack; Enter on the face and on a picture behind it | -- | 3.4 |
-| Tests | Jint for the stepping; by hand | -- | 3.5 |
 
 ## 3. Details
 
@@ -107,3 +108,31 @@ None.
 ## 5. Not used
 
 ## 6. As built
+
+Built 2026-12-17 on branch `build/plan-25`.
+
+- **Page.** `media.js` `screenItem`: each item full screen gets carries `stack` (the pane's `mediaStacks`, media files
+  only) and `burst` (a burst's top). `fullscreen.js`: `sub`, the place in the step's stack; `show(i, s)`; read ahead
+  also the stack's neighbours; the host's `list` and `show` find a picture behind a face (`locate`). `locate` and
+  `stackStep` are in `fullscreenzoom.js`, plain functions for the Jint tests.
+- **Host.** `FullScreenForm.Addresses` gives the pictures behind a face their addresses; `close` passes `face` and
+  `how` on to the pane (`fullScreenClosed`).
+- **From Explorer.** `ExplorerShow.Steps` builds steps with stacks as a pane groups by default: a RAW beside a JPEG or
+  PNG (`rawWithJpegOnce`) is behind each of its group's steps; opened, full screen shows it in the JPEG's step. Bursts
+  as one step come only from a following pane (its `explorerOrder` now sends its steps with their stacks; the host
+  takes that grouping, in Explorer's order when that was found): without one no pane says whether it groups bursts,
+  and a pane does not by default.
+- **Mark.** Top left, always shown on a stack (not hidden with the other controls: full screen has no controls that
+  hide as one); on the map hidden. Info's line names the picture shown, as for any item.
+- **Enter.** `showStackMember` (in the window's page; a pane's own page asks it there): the Group pane when open and not
+  pinned, else the pane's child list pane, else a Group pane opened; its location `group:` or `burst:` with the face,
+  its focus on the picture.
+- **Tests.** Jint: `stackStep` at both ends and without a stack, `locate` of a face and of a picture behind one
+  (`FullScreenZoomTests.cs`). Unit: `TheStepsFollowTheGroupsNotTheList` with the RAW in its JPEG's stack, opened or
+  not, and without `rawWithJpegOnce`. Full suite: 505 passed, `BurstTests` and `SidecarTests` failing once in the
+  parallel run and passing alone (twice each). By hand, debug build over CDP (`D:\prive\_TestImg\stacktest`):
+  from a pane, the JPEG with its MRW "1 of 2", Shift+Right to the MRW, again stays, Shift+Left back, again stays;
+  Enter on the MRW: the pane's focus on the JPEG, a Group pane opened on its group with the focus on the MRW; `--show`
+  of the MRW: full screen in the JPEG's step at "2 of 2", Enter the same; Enter on a face from Explorer: no Group pane;
+  bursts grouped: B1 "shot 1 of 3", Shift+Right "shot 2 of 3", Enter: Group pane at `burst:` B1, focus on B2. Not by
+  hand: bursts from Explorer through a following pane.
