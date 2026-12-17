@@ -102,8 +102,12 @@ Rows: every extension `MediaTypes` builds from the codecs present (3.3), and eve
 
 A click on a header sorts by it; a filter field above (an extension or a kind). Buttons: per checkbox column Check all
 and Check none, and per kind (Pictures, RAW, Video, Sound) both columns on; all on the rows the filter shows. Remove:
-the own rows selected go (a known extension cannot be removed; Show off hides it). Apply (clears the filter, asks
-"Show .bmov; hide .tif; open .jpg, .mts, ... in Imostra; take Imostra off .flac?"; No changes nothing), Cancel.
+the own rows selected go (a known extension cannot be removed; Show off hides it). Beside Apply, kept up to date as
+the rows change, what it will do ("Apply will: show .bmov; hide .tif; open in Imostra .jpg, .mts; take Imostra off
+.flac."); Apply does it at once; Cancel (Close while nothing changed). Under the list, what Show in Imostra and Open
+with Imostra mean (also the hints of their headers). When the dialog's window gets the focus again (back from Windows
+Settings), what Windows opens each extension with is read again: Opens now with, and Open where the user did not
+change it in the dialog.
 
 Adding: a field "Add extensions" with an Add button (Enter in the field adds too), entries separated by `;`, and a Kind
 list beside it (Automatic by default) that the new rows get. Each entry is trimmed, a leading `*` dropped, a leading
@@ -197,8 +201,11 @@ As LexPen's `FileTypes.Assign` (PLAN-file-types 3.2, 3.3), under `HKCU\Software\
 - File types no extension uses any more removed; none left: Capabilities and RegisteredApplications go too.
 - Then `SHChangeNotify(SHCNE_ASSOCCHANGED)`.
 - After Apply, every extension with Open on asked of Windows again (`AssocQueryString`): those Windows still opens
-  with another app (associations it protects, the UCPD driver) named, and
-  `ms-settings:defaultapps?registeredAppUser=Imostra` opened.
+  with another app (associations it protects, the UCPD driver) named, with what to do: only the user can choose Imostra
+  for them, in Settings > Apps > Default apps > Imostra. A button Open Default apps opens it
+  (`ms-settings:defaultapps?registeredAppUser=Imostra`), not opened unasked: the page takes long to come. Back in the
+  dialog, the names left are those Windows still opens with another app. Administrator rights would not help: neither
+  the user's choice nor the driver yields to them, and a registration for all users comes after the user's choice.
 - The exe is the Imostra that applies; checked at each start (the exe moved by a new publish: the commands follow). A
   debug build refuses the registry part, with a message, as LexPen's; Show and the own extensions it does apply.
 - Registry paths below `IMOSTRA_REGISTRY_ROOT` for the tests, as LexPen's `LEXPEN_REGISTRY_ROOT`.

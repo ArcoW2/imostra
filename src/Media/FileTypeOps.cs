@@ -22,6 +22,10 @@ static class FileTypeOps
     {
         switch (msg["op"]?.GetValue<string>())
         {
+            case "defaultApps":   // Settings > Apps > Default apps, Imostra's page (docs/plans/23-PLAN-open-from-explorer.md 3.4)
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=Imostra") { UseShellExecute = true }); }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+                return true;
             case "fileTypes":
                 _ = Task.Run(Rows).ContinueWith(t => window.BeginInvoke(() => reply(t.IsCompletedSuccessfully ? t.Result
                     : new JsonObject { ["event"] = "fileTypes", ["error"] = t.Exception?.InnerException?.Message })), TaskScheduler.Default);
@@ -127,12 +131,10 @@ static class FileTypeOps
         var exe = Exe;
         Associations.Apply(exe, open);
         if (msg["folderEntry"]?.GetValue<bool>() is { } folders) Associations.FolderEntry(exe, folders);
-        // What Windows still opens with another app (associations it protects): named, with its Default apps page.
+        // What Windows still opens with another app (associations it protects): named; its Default apps page opened when
+        // asked (op "defaultApps"), as it takes long to come.
         var kept = open.Keys.Where(ext => !Associations.OpensWith(ext, exe).Ours).Order(StringComparer.OrdinalIgnoreCase).ToList();
         answer["kept"] = new JsonArray([.. kept.Select(k => (JsonNode)k)]);
-        if (kept.Count > 0)
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps?registeredAppUser=Imostra") { UseShellExecute = true }); }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
         return answer;
     }
 

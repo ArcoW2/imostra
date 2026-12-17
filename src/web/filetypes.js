@@ -67,6 +67,10 @@ function openFileTypes() {
   ft.note.textContent = 'Reading the file types and the app Windows opens each with...';
   ft.note.classList.remove('ft-bad');
   ft.body.replaceChildren();
+  ft.original = null;
+  ft.refreshing = false;
+  ft.kept = [];
+  ft.defaultAppsButton.hidden = true;
   ft.dialog.showModal();
   fileTypesHost.postMessage({ op: 'fileTypes' });
 }
@@ -111,24 +115,36 @@ function buildFileTypes() {
   const adding = el('div', { className: 'ft-add' }, 'Add extensions:', add, 'as', kind, button('Add', 'Add these extensions as rows of their own', addNow));
   // The folder entry (3.5).
   ft.folderBox = el('input', { type: 'checkbox' });
-  ft.folderBox.addEventListener('change', () => { ft.folderEntry = ft.folderBox.checked; });
+  ft.folderBox.addEventListener('change', () => { ft.folderEntry = ft.folderBox.checked; changed(); });
   const folders = el('label', { className: 'ft-add' }, ft.folderBox, ' "Open with Imostra" on folders and drives in Explorer\'s menu (Windows 11: under Show more options)');
   ft.note = el('div', { className: 'ft-note' });
-  ft.applyButton = button('Apply', 'Keep these choices; register Imostra with Windows for the rows with Open on', askApply);
+  ft.applyButton = button('Apply', 'Do the changes listed beside it; register Imostra with Windows for the rows with Open on', applyNow);
   ft.cancelButton = button('Close', 'Close without changing anything', () => d.close());
-  ft.foot = el('div', { className: 'ft-foot' }, el('span', { style: 'margin-right: auto' }), ft.applyButton, ft.cancelButton);
+  // Windows' Default apps, for the extensions only the user can give Imostra there (3.4): opened when asked, it comes slowly.
+  ft.defaultAppsButton = button('Open Default apps', 'Windows Settings > Apps > Default apps > Imostra: choose Imostra there for the extensions named', () => {
+    fileTypesHost.postMessage({ op: 'defaultApps' });
+    ft.note.textContent = 'Windows Settings is opening Default apps; it takes a while. This list is read again when you come back here.';
+  });
+  ft.defaultAppsButton.hidden = true;
+  // What Apply will do, kept up to date as the rows change.
+  ft.changes = el('span', { className: 'ft-changes', style: 'margin-right: auto' });
+  ft.foot = el('div', { className: 'ft-foot' }, ft.changes, ft.defaultAppsButton, ft.applyButton, ft.cancelButton);
   // What the two checkbox columns do, under the list.
   const legend = el('div', { className: 'ft-legend' },
     el('p', {}, el('b', { textContent: 'Show in Imostra: ' }), Explained.show),
     el('p', {}, el('b', { textContent: 'Open with Imostra: ' }), Explained.open));
   d.append(head, tools, table, legend, adding, folders, ft.note, ft.foot);
-  d.addEventListener('cancel', e => { if (ft.asking) { e.preventDefault(); endAsk(); } });
+  // Back from Windows Settings (or anywhere): what Windows opens each extension with, read again.
+  addEventListener('focus', () => {
+    if (!d.open || ft.applying || !ft.original) return;
+    ft.refreshing = true;
+    fileTypesHost.postMessage({ op: 'fileTypes' });
+  });
   document.body.append(d);
 }
 
 const kindOf = r => r.own ? r.kind === 'auto' ? `Automatic${r.found ? `: ${r.found === 'none' ? 'cannot show' : KindNames[r.found] ?? r.found}` : ': not yet known'}` : KindNames[r.kind] ?? r.kind : KindNames[r.kind] ?? r.kind;
 const visible = r => !ft.filter || r.extension.includes(ft.filter) || kindOf(r).toLowerCase().includes(ft.filter);
-const state = () => JSON.stringify([ft.rows.map(r => [r.extension, r.kind, r.show, r.open]), ft.folderEntry]);
 
 function render() {
   const { by, desc } = ft.sort;
@@ -167,7 +183,9 @@ function render() {
 }
 
 function changed() {
-  ft.cancelButton.textContent = state() === ft.before ? 'Close' : 'Cancel';
+  const parts = changes();
+  ft.changes.textContent = parts.length ? 'Apply will: ' + parts.join('; ') + '.' : '';
+  ft.cancelButton.textContent = parts.length ? 'Cancel' : 'Close';
 }
 
 function addExtensions(input, kind) {
@@ -197,44 +215,35 @@ function addExtensions(input, kind) {
   if (row) { row.classList.add('ft-mark'); row.scrollIntoView({ block: 'nearest' }); setTimeout(() => row.classList.remove('ft-mark'), 1500); }
 }
 
-// Apply asks first (3.1): what will be shown, hidden, opened and taken off.
-function askApply() {
-  ft.filter = '';
-  ft.filterInput.value = '';
-  render();
+// What Apply will do (3.1): what will be shown, hidden, added, removed, opened and taken off; Find again.
+function changes() {
+  if (!ft.original) return [];
   const was = new Map(ft.original.map(r => [r.extension, r]));
   const list = (label, xs) => xs.length ? `${label} ${xs.slice(0, 8).join(', ')}${xs.length > 8 ? ` and ${xs.length - 8} more` : ''}` : '';
   const exts = f => ft.rows.filter(f).map(r => r.extension);
-  const parts = [
-    list('Show', exts(r => r.show && was.get(r.extension)?.show === false)),
+  return [
+    list('show', exts(r => r.show && was.get(r.extension)?.show === false)),
     list('hide', exts(r => !r.show && was.get(r.extension)?.show !== false)),
     list('add', exts(r => !was.has(r.extension))),
     list('remove', [...was.keys()].filter(e => !ft.rows.some(r => r.extension === e))),
+    list('change the kind of', exts(r => was.has(r.extension) && r.own && r.kind !== was.get(r.extension).kind)),
+    list('find the kind again of', exts(r => r.again)),
     list('open in Imostra', exts(r => r.open && !was.get(r.extension)?.open)),
     list('take Imostra off', [...was.values()].filter(r => r.open && !ft.rows.some(x => x.extension === r.extension && x.open)).map(r => r.extension)),
     ft.folderEntry !== ft.folderBefore ? (ft.folderEntry ? 'add' : 'remove') + ' "Open with Imostra" on folders' : '',
   ].filter(p => p);
-  if (!parts.length && !ft.rows.some(r => r.again)) { ft.note.textContent = 'Nothing changed.'; return; }
-  ft.asking = true;
-  ft.note.classList.remove('ft-bad');
-  ft.note.textContent = (parts.join('; ') || 'Find the kinds again') + '?';
-  const yes = el('button', { textContent: 'Yes, apply' }), no = el('button', { textContent: 'No' });
-  yes.addEventListener('click', () => { endAsk(); apply(); });
-  no.addEventListener('click', endAsk);
-  ft.foot.replaceChildren(el('span', { style: 'margin-right: auto' }), yes, no);
-  yes.focus();
 }
 
-function endAsk() {
-  ft.asking = false;
-  ft.note.textContent = '';
-  ft.foot.replaceChildren(el('span', { style: 'margin-right: auto' }), ft.applyButton, ft.cancelButton);
+function applyNow() {
+  if (!changes().length) { ft.note.textContent = 'Nothing changed.'; return; }
+  apply();
 }
 
 function apply() {
   const own = {};
   for (const r of ft.rows) if (r.own) own[r.extension] = r.again && r.kind === 'auto' ? 'auto:again' : r.kind;
   ft.note.textContent = 'Applying...';
+  ft.applying = true;
   fileTypesHost.postMessage({
     op: 'fileTypesApply', own,
     hidden: ft.rows.filter(r => !r.show).map(r => r.extension),
@@ -253,6 +262,7 @@ fileTypesHost.addEventListener('message', e => {
   if (!ft.dialog) return;
   if (m.event === 'fileTypes') {
     if (m.error) { ft.note.textContent = `The file types could not be read: ${m.error}`; ft.note.classList.add('ft-bad'); return; }
+    if (ft.refreshing && ft.original) return refreshed(m);
     ft.rows = m.rows.map(r => ({ ...r }));
     ft.original = m.rows.map(r => ({ ...r }));
     ft.folderEntry = ft.folderBefore = !!m.folderEntry;
@@ -261,15 +271,49 @@ fileTypesHost.addEventListener('message', e => {
     ft.note.textContent = ft.pendingNote ?? (ft.debug ? 'A debug build: Show and your own extensions are applied, Open with Imostra and the folder entry are not registered.' : '');
     ft.pendingNote = null;
     ft.note.classList.remove('ft-bad');
-    ft.before = state();
     render();
     return;
   }
   if (m.event === 'fileTypesApplied') {
+    ft.applying = false;
     if (m.error) { ft.note.textContent = `Not applied: ${m.error}`; ft.note.classList.add('ft-bad'); return; }
-    const notes = [m.refused, m.kept?.length ? `Windows still opens ${m.kept.join(', ')} with another app: confirm Imostra for them in Default apps (opened).` : ''].filter(t => t);
+    ft.kept = [...(m.kept ?? [])];
+    ft.defaultAppsButton.hidden = !ft.kept.length;
+    const notes = [m.refused, ft.kept.length ? keptNote() : ''].filter(t => t);
     if (!notes.length) return ft.dialog.close();
     ft.pendingNote = notes.join(' ');
     fileTypesHost.postMessage({ op: 'fileTypes' });   // the rows as they are now
   }
 });
+
+const keptNote = () => `Windows keeps another app for ${ft.kept.join(', ')}: only you can choose Imostra for them, in Windows Settings > Apps > Default apps > Imostra (Open Default apps; it takes a while to open).`;
+
+// The dialog's window has the focus again (back from Windows Settings): what Windows opens each extension with now. A
+// row's Open the user did not change follows Windows; one changed here stays as changed, for Apply.
+function refreshed(m) {
+  ft.refreshing = false;
+  const now = new Map(m.rows.map(r => [r.extension, r]));
+  for (const o of ft.original) {
+    const n = now.get(o.extension);
+    if (!n) continue;
+    const r = ft.rows.find(x => x.extension === o.extension);
+    if (r) {
+      if (r.open === o.open) r.open = n.open;
+      r.opensWith = n.opensWith;
+      r.imostra = n.imostra;
+    }
+    Object.assign(o, { open: n.open, opensWith: n.opensWith, imostra: n.imostra });
+  }
+  if (ft.folderEntry === ft.folderBefore) ft.folderEntry = !!m.folderEntry;
+  ft.folderBefore = !!m.folderEntry;
+  ft.folderBox.checked = ft.folderEntry;
+  if (ft.kept.length) {
+    ft.kept = ft.kept.filter(e => !now.get(e)?.imostra);
+    ft.defaultAppsButton.hidden = !ft.kept.length;
+    ft.note.classList.remove('ft-bad');
+    ft.note.textContent = ft.kept.length ? keptNote() : 'Windows now opens every extension with Open on with Imostra.';
+  }
+  const top = ft.body.parentElement.parentElement.scrollTop;
+  render();
+  ft.body.parentElement.parentElement.scrollTop = top;
+}
