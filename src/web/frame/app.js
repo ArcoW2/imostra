@@ -2761,7 +2761,7 @@ class PreviewView {
     this.viewer = null;
     const x = path && itemShown(path, views.get(layout.pane(this.id).source));
     // A folder on disk: its summary (plan 04 3.1); a place that is no folder on disk (This PC): nothing.
-    // Imostra: a media server's item (an id `pidl:n`, docs/plans/22-PLAN-media-server.md 3.4): the host knows where the
+    // Imostra: a media server's item (an id `pidl:n`, docs/plans/executed/22-PLAN-media-server.md 3.4): the host knows where the
     // server serves it.
     if (!path || !isDiskPath(path) && !x?.server && !/^pidl:/.test(path)) {
       this.path = null;

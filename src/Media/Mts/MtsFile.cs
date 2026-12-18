@@ -7,7 +7,7 @@ using Microsoft.Win32.SafeHandles;
 namespace Imostra.Media.Mts;
 
 /// <summary>
-/// An `.mts` or `.m2ts` played while it is repacked (docs/plans/22-PLAN-media-server.md 3.6). The page's player
+/// An `.mts` or `.m2ts` played while it is repacked (docs/plans/executed/22-PLAN-media-server.md 3.6). The page's player
 /// (mtsplayer.js) asks the stream server, on the video's own link, for `?mts=info` (length, codecs), `?mts=init` (the
 /// MP4 header) and `?mts=piece&amp;at=T` (the pieces from time T on, in 90 kHz ticks from the start): the picture copied, the
 /// sound decoded (AC-3) or taken (LPCM) into FLAC. A time is found in the file by halving, so winding either way reads

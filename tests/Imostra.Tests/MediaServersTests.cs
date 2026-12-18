@@ -2,7 +2,7 @@ using Imostra.Media;
 
 namespace Imostra.Tests;
 
-// A media server's items (docs/plans/22-PLAN-media-server.md 3.1, 3.2): the addresses the shell gives, the server's
+// A media server's items (docs/plans/executed/22-PLAN-media-server.md 3.1, 3.2): the addresses the shell gives, the server's
 // answers. The answers are shaped as a Synology media server's (DLNA), with other names and addresses.
 public class MediaServersTests
 {
@@ -148,5 +148,16 @@ public class MediaServersTests
         Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([1, 0, 0, 0, 4, 0, 0, 0]));   // an offset into the header
         Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([9, 0, 0, 0, 0, 0, 0, 0]));   // more items than room
         Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([]));
+    }
+
+    // A video without a thumbnail (3.3): its frame 5 seconds in; a shorter one its middle; its length not known: the
+    // first frame. In 100 ns.
+    [Fact]
+    public void AVideosFrameIsFiveSecondsInOrItsMiddle()
+    {
+        Assert.Equal(50_000_000L, VideoFrame.At(600_000_000));   // a minute: 5 s
+        Assert.Equal(50_000_000L, VideoFrame.At(100_000_000));   // 10 s: 5 s, its middle too
+        Assert.Equal(20_000_000L, VideoFrame.At(40_000_000));    // 4 s: 2 s
+        Assert.Equal(0L, VideoFrame.At(0));
     }
 }

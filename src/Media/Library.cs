@@ -222,7 +222,7 @@ static class Library
     /// making one needs an STA thread.</summary>
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
-        // A media server's picture (docs/plans/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
+        // A media server's picture (docs/plans/executed/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
         // the item's lasting key in the central store.
         if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
         var info = new FileInfo(path);
@@ -251,7 +251,7 @@ static class Library
         return made;
     }
 
-    // ---------- A media server's pictures (docs/plans/22-PLAN-media-server.md 3.3) ----------
+    // ---------- A media server's pictures (docs/plans/executed/22-PLAN-media-server.md 3.3) ----------
 
     // The central store's entry of a server item as the server gives it now (its size; it has no date), or null.
     static MediaStore.Entry? ServerEntry(MediaServers.Item item) =>
@@ -381,7 +381,7 @@ static class Library
         var haves = new Dictionary<string, Dictionary<string, (string? Shown, double? Raw, bool Date)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)
         {
-            if (MediaServers.Of(id) is { } served)   // a media server's item (docs/plans/22-PLAN-media-server.md 3.3)
+            if (MediaServers.Of(id) is { } served)   // a media server's item (docs/plans/executed/22-PLAN-media-server.md 3.3)
             {
                 result[id] = ServerProps(served, names);
                 continue;

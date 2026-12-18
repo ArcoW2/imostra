@@ -115,7 +115,7 @@ const SETTING_ROWS = [
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
   // Imostra: A RAW with its JPEG once (rawWithJpegOnce) is now a grouping of the grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md
   // 3.8): Home > Filter > Grouping, Manage groupings.
-  // Imostra: media servers the network search does not find (docs/plans/22-PLAN-media-server.md 3.2).
+  // Imostra: media servers the network search does not find (docs/plans/executed/22-PLAN-media-server.md 3.2).
   { tab: 'Media', group: 'Files', name: 'mediaServers', kind: 'text', title: 'Media servers',
     hint: 'Media servers (DLNA) are found on the network by themselves. One that is not (on another subnet): its description address, such as http://192.168.1.10:50001/desc/device.xml; several with "; " between.' },
   // Imostra: the duplicate engine's defaults (docs/plans/20-PLAN-duplicate-engine.md 3.14, 3.15, 3.10).

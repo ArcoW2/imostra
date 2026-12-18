@@ -35,5 +35,5 @@
 
 /* The preview's box of a video (previewpane.js own): the line and a turned video lie in it. */
 .pv-content.pv-video { position: relative; }
-/* Music (docs/plans/22-PLAN-media-server.md 3.5): its box holds only the line. */
+/* Music (docs/plans/executed/22-PLAN-media-server.md 3.5): its box holds only the line. */
 .pv-content.pv-audio { position: relative; min-height: 64px; }

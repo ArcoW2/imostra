@@ -10,7 +10,7 @@ using Imostra.Frame;
 namespace Imostra.Media;
 
 /// <summary>
-/// A media server's items (docs/plans/22-PLAN-media-server.md 3.1, 3.2): the shell lists them as items with a
+/// A media server's items (docs/plans/executed/22-PLAN-media-server.md 3.1, 3.2): the shell lists them as items with a
 /// `dlna-playsingle://uuid:...&amp;iid=...` address no browser loads. The server itself (UPnP ContentDirectory Browse)
 /// says where it serves each item over HTTP. The server's description address comes from SSDP, or from the setting
 /// mediaServers for a server SSDP does not find. All of it on the listing's thread, never the window's.
@@ -233,10 +233,12 @@ static class MediaServers
     // A fetch that failed is tried this many times in all [chosen, not measured].
     const int Tries = 2;
 
-    /// <summary>A server's picture fetched once, in its turn (Gated), and made into its thumbnails and details; null for
-    /// what is no picture, or what the server did not give after Tries. Reads over the network: off the window's thread.</summary>
+    /// <summary>A server's picture fetched once, in its turn (Gated), and made into its thumbnails and details; a video's
+    /// thumbnails made from its frame (VideoFrame), its details what the server says; null for what is neither, or what
+    /// the server did not give after Tries. Reads over the network: off the window's thread.</summary>
     internal static Read? Details(Item item)
     {
+        if (item.Kind == "video") return VideoDetails(item);
         if (item.Kind != "image" || item.Url is null) return null;
         for (var attempt = 1; attempt <= Tries; attempt++)
         {
@@ -247,6 +249,22 @@ static class MediaServers
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
             catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException) { return null; }
+        }
+        return null;
+    }
+
+    // A server's video (3.3): the server gives no thumbnail, so its frame 5 seconds in (a shorter one: its middle) is
+    // read from its address in the server's turn, Media Foundation asking only the ranges it needs.
+    static Read? VideoDetails(Item item)
+    {
+        if (item.Url is null || !Uri.TryCreate(item.Url, UriKind.Absolute, out var url)) return null;
+        for (var attempt = 1; attempt <= Tries; attempt++)
+        {
+            using var frame = Gated(item.Url, CancellationToken.None, () => VideoFrame.Make(url, Frame.Shell.Thumbnails.Sizes.Max()));
+            if (frame is null) continue;
+            var thumbs = new Dictionary<int, MediaStore.Thumb>();
+            foreach (var px in Frame.Shell.Thumbnails.Sizes) thumbs[px] = Small(frame, px);
+            return new Read(thumbs, ServerDetails(item));
         }
         return null;
     }

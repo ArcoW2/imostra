@@ -1,6 +1,6 @@
 # Plan 22: A media server's pictures, videos and music shown and played; local music too
 
-Status: partly executed; see Status.
+Status: executed; see Status and As built.
 
 - 2026-12-15: draft.
 - 2026-12-15: partly executed: a media server's items shown, with thumbnails of its pictures; preview and full screen
@@ -12,6 +12,7 @@ Status: partly executed; see Status.
   files; Convert reads them; the path shows a server's folder by name.
 - 2026-12-18: partly executed: items described later; requests capped; thumbnails and details kept in the central
   store; bursts of a server's pictures.
+- 2026-12-18: executed.
 
 Builds on the shell listing (`src/Frame/Shell/ShellListing.cs`), the pane's filter (`src/web/media.js`
 `ListView.prototype.passes`), the own preview (`src/web/frame/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -62,12 +63,12 @@ page's player decodes itself.
 | Requests capped | At most two requests to one server machine at a time (setting) | 3.1; 6.5 |
 | Kept thumbnails and details | One fetch per picture: thumbnails and details, kept in the central store | 3.3; 6.5 |
 | Server bursts | Bursts of a server's pictures from their details, the server's date until then | 3.3; 6.5 |
+| Video thumbnails | A server video's thumbnail: its frame 4 to 6 seconds in (a shorter one: near its middle) | 3.3; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Video thumbnails | A server video's thumbnail | -- | 3.3 |
 
 ## 3. Details
 
@@ -129,7 +130,11 @@ page's player decodes itself.
   camera; the Same burst line's rule decides (plan 26 3.2). A server's pictures behind a stack's face are hidden as
   other files are. The pane asks for its bursts again when its
   thumbnails have come in.
-- A video's thumbnail would need a frame of it; not built.
+- A video's thumbnail: the server gives none, so it is made from a frame of the video, read from the server's address
+  by Media Foundation (only the ranges it needs, in the server's turn): the frame 5 seconds in, or the middle one of
+  a shorter video. Any frame within a fifth of that either way will do (4 to 6 seconds), as the key frames decide
+  where a seek lands; one that lands past it is set earlier. Kept as a picture's are; its details are what the server
+  says. A video on disk Windows has no thumbnail for gets its frame the same way.
 
 ### 3.4 Preview and full screen
 
@@ -369,3 +374,20 @@ None.
   at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
 - Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which
   passed twice on its own; not touched by this plan.
+
+### 6.6 Video thumbnails (2026-12-18)
+
+- `VideoFrame`: `Make(Uri, size)` beside `Make(path, size)`, both through `Frame`; Media Foundation started in full
+  (not lite), as its network source needs sockets. `At(length)`: 5 seconds, or half a shorter length; a frame within
+  a fifth of it is taken (asked for: "somewhere between 4 and 6 seconds is good"). A seek that lands past it is set
+  1, 2 and 4 seconds earlier and read forward.
+- Seen: on Opslag's `.MTS` the seek landed 0.7 seconds past (5.73 s for 5 s; 5.22 s for the middle, 4.46 s, of a
+  9 second clip); both within the window, so taken as they came.
+- `MediaServers.Details` for a video: `VideoDetails`, the frame in the server's turn (`Gated`, tried twice), the
+  thumbnails at each size by `Small`, the details `ServerDetails`. `Library.ServerThumb` keeps them as a picture's.
+- A disk video Windows has no thumbnail for (plan 23 3.3) now gets the same frame, no longer a tenth in (at most 2 s).
+- Tests: `MediaServersTests.AVideosFrameIsFiveSecondsInOrItsMiddle`. A probe, not kept, read frames of Opslag's
+  `2022.MTS` (23 s; 0.7 to 1.1 s) and `2025.MTS` (9 s; about 4 s) over http and of `2025.MTS` on disk (0.3 s).
+  Full suite: 542 of 543 passed; `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched` failed and
+  passed alone.
+- Test copy: Opslag's "Video\2021-07-14 Verjaardagsfeest Sem 10 jaar" (23 `.MTS`): every tile shows its frame.

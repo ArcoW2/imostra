@@ -5,20 +5,21 @@ using System.Runtime.InteropServices;
 namespace Imostra.Media;
 
 /// <summary>
-/// A video's picture made by Imostra where Windows has no thumbnail for it (docs/plans/executed/23-PLAN-open-from-explorer.md
+/// A video's picture made by Imostra where there is no thumbnail for it. On disk (docs/plans/executed/23-PLAN-open-from-explorer.md
 /// 3.3): Windows' video thumbnails come from the property handler of the file's extension, so a video under an own
-/// extension (or one Windows has no handler for) gets none. Media Foundation opens it by its content (the source
-/// resolver told the content need not match the extension), a frame a little into it is read as RGB32 and made `size`
-/// on its long side. Off the window's thread.
+/// extension (or one Windows has no handler for) gets none. On a media server (docs/plans/executed/22-PLAN-media-server.md 3.3):
+/// the server gives none, so the video is opened from its address. Media Foundation opens it by its content (the source
+/// resolver told the content need not match the extension); a frame 4 to 6 seconds into it (a shorter video: near its middle
+/// frame) is read as RGB32 and made `size` on its long side. Off the window's thread.
 /// </summary>
 static class VideoFrame
 {
+    /// <summary>The frame of a video on disk.</summary>
     public static Bitmap? Make(string path, int size)
     {
         if (!Started()) return null;
         IntPtr stream = IntPtr.Zero;
         object? source = null, resolver = null;
-        IMFSourceReader? reader = null;
         try
         {
             if (MFCreateFile(1 /* read */, 0 /* fail if not there */, 0, path, out stream) < 0) return null;
@@ -31,6 +32,52 @@ static class VideoFrame
             if (MFCreateSourceResolver(out resolver) < 0 || resolver is not IMFSourceResolver r) return null;
             if (r.CreateObjectFromByteStream(stream, null, 0x1 /* media source */ | 0x10 /* content need not match the extension */,
                     IntPtr.Zero, out _, out source) < 0 || source is null) return null;
+            return Frame(source, size);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException) { return null; }
+        finally
+        {
+            if (source is IMFMediaSource m) m.Shutdown();
+            if (source is not null) Marshal.ReleaseComObject(source);
+            if (resolver is not null) Marshal.ReleaseComObject(resolver);
+            if (stream != IntPtr.Zero) Marshal.Release(stream);
+        }
+    }
+
+    /// <summary>The frame of a video at an http address (a media server's item): Media Foundation reads only the
+    /// ranges it needs.</summary>
+    public static Bitmap? Make(Uri url, int size)
+    {
+        if (!Started()) return null;
+        object? source = null, resolver = null;
+        try
+        {
+            if (MFCreateSourceResolver(out resolver) < 0 || resolver is not IMFSourceResolver r) return null;
+            if (r.CreateObjectFromURL(url.AbsoluteUri, 0x1 /* media source */ | 0x10 /* content need not match the extension */,
+                    IntPtr.Zero, out _, out source) < 0 || source is null) return null;
+            return Frame(source, size);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException) { return null; }
+        finally
+        {
+            if (source is IMFMediaSource m) m.Shutdown();
+            if (source is not null) Marshal.ReleaseComObject(source);
+            if (resolver is not null) Marshal.ReleaseComObject(resolver);
+        }
+    }
+
+    // At most this many samples are read to reach the frame wanted, from where the seek lands [chosen, not measured].
+    // A seek can land past it (an MPEG-TS source seeks by an estimate: seen 0.7 s past on a server's .MTS), so it is
+    // set this much earlier, then twice that, up to Backs times [chosen, not measured].
+    const int MostSamples = 600, Backs = 3;
+    const long Back = 10_000_000;
+
+    static Bitmap? Frame(object source, int size)
+    {
+        IMFSourceReader? reader = null;
+        IMFSample? last = null;
+        try
+        {
             if (MFCreateAttributes(out var attributes, 1) < 0) return null;
             var processing = EnableVideoProcessing;
             attributes.SetUINT32(ref processing, 1);
@@ -42,7 +89,6 @@ static class VideoFrame
             ((IMFAttributes)wanted).SetGUID(ref major, ref video);
             ((IMFAttributes)wanted).SetGUID(ref sub, ref rgb);
             if (reader.SetCurrentMediaType(FirstVideo, IntPtr.Zero, wanted) < 0) return null;
-            Seek(reader);
             if (reader.GetCurrentMediaType(FirstVideo, out var current) < 0) return null;
             var a = (IMFAttributes)current;
             var frameSize = FrameSize;
@@ -50,40 +96,56 @@ static class VideoFrame
             int width = (int)(wh >> 32), height = (int)(wh & 0xFFFFFFFF);
             var strideKey = DefaultStride;
             var stride = a.GetUINT32(ref strideKey, out var s) >= 0 ? (int)s : width * 4;
-            for (var tries = 0; tries < 50; tries++)
+            var target = At(Length(reader));
+            var near = target / 5;   // any frame this close is good: 4 to 6 seconds in (the key frames decide)
+            for (int round = 0; ; round++)
             {
-                if (reader.ReadSample(FirstVideo, 0, out _, out var flags, out _, out var sample) < 0) return null;
-                if (sample is null)
+                var from = round == 0 ? target : Math.Max(0, target - (Back << (round - 1)));
+                if (from > 0 && !SeekTo(reader, from)) target = 0;
+                var first = true;
+                var past = false;
+                for (var tries = 0; tries < MostSamples; tries++)
                 {
-                    if ((flags & 0x2 /* end of stream */) != 0) return null;
-                    continue;
+                    if (reader.ReadSample(FirstVideo, 0, out _, out var flags, out var time, out var sample) < 0) break;
+                    if (sample is null)
+                    {
+                        if ((flags & 0x2 /* end of stream */) != 0) break;
+                        continue;
+                    }
+                    if (last is not null) Marshal.ReleaseComObject(last);
+                    last = sample;
+                    past = first && time > target + near;
+                    first = false;
+                    if (time >= target - near) break;
                 }
-                try { return Picture(sample, width, height, stride, size); }
-                finally { Marshal.ReleaseComObject(sample); }
+                if (!past || from == 0 || round == Backs) break;
             }
-            return null;
+            return last is null ? null : Picture(last, width, height, stride, size);
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException) { return null; }
         finally
         {
+            if (last is not null) Marshal.ReleaseComObject(last);
             if (reader is not null) Marshal.ReleaseComObject(reader);
-            if (source is IMFMediaSource m) m.Shutdown();
-            if (source is not null) Marshal.ReleaseComObject(source);
-            if (resolver is not null) Marshal.ReleaseComObject(resolver);
-            if (stream != IntPtr.Zero) Marshal.Release(stream);
         }
     }
 
-    // A tenth into it, at most two seconds: the first frame is often black.
-    static void Seek(IMFSourceReader reader)
+    /// <summary>Where the frame is taken, in 100 ns: 5 seconds in, or the middle of a shorter video (0: its length
+    /// not known, the first frame); the first frame within a fifth of that either way is taken.</summary>
+    internal static long At(long length) => length <= 0 ? 0 : Math.Min(length / 2, Into);
+    const long Into = 50_000_000;   // 5 seconds
+
+    // The video's length in 100 ns; 0 when not known.
+    static long Length(IMFSourceReader reader)
     {
         var key = Duration;
-        if (reader.GetPresentationAttribute(MediaSource, ref key, out var value) < 0) return;
-        var length = value.Type == 21 /* VT_UI8 */ ? value.Value : 0;
-        var at = new PropVariant { Type = 20 /* VT_I8 */, Value = Math.Min(length / 10, 20_000_000) };
-        if (at.Value <= 0) return;
+        return reader.GetPresentationAttribute(MediaSource, ref key, out var value) >= 0 && value.Type == 21 /* VT_UI8 */ ? value.Value : 0;
+    }
+
+    static bool SeekTo(IMFSourceReader reader, long at)
+    {
+        var position = new PropVariant { Type = 20 /* VT_I8 */, Value = at };
         var none = Guid.Empty;
-        reader.SetCurrentPosition(ref none, ref at);
+        return reader.SetCurrentPosition(ref none, ref position) >= 0;
     }
 
     static Bitmap? Picture(IMFSample sample, int width, int height, int stride, int size)
@@ -120,7 +182,7 @@ static class VideoFrame
         finally { Marshal.ReleaseComObject(buffer); }
     }
 
-    static readonly Lazy<bool> started = new(() => MFStartup(0x20070, 1 /* lite */) >= 0);
+    static readonly Lazy<bool> started = new(() => MFStartup(0x20070, 0 /* full: a server's video is read over the network */) >= 0);
     static bool Started() => started.Value;
 
     const uint FirstVideo = 0xFFFFFFFC, AllStreams = 0xFFFFFFFE, MediaSource = 0xFFFFFFFF;
@@ -167,7 +229,8 @@ static class VideoFrame
     [ComImport, Guid("fbe5a32d-a497-4b61-bb85-97b1a848a6e3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IMFSourceResolver
     {
-        void CreateObjectFromURL();
+        [PreserveSig] int CreateObjectFromURL([MarshalAs(UnmanagedType.LPWStr)] string url, uint flags, IntPtr props,
+            out uint type, [MarshalAs(UnmanagedType.IUnknown)] out object obj);
         [PreserveSig] int CreateObjectFromByteStream(IntPtr stream, [MarshalAs(UnmanagedType.LPWStr)] string? url, uint flags, IntPtr props,
             out uint type, [MarshalAs(UnmanagedType.IUnknown)] out object obj);
     }

@@ -219,7 +219,7 @@ function stackMark() {
 
 // ---------- Going through the list ----------
 
-// A video or music (docs/plans/22-PLAN-media-server.md 3.5): played in a <video>, with the control line.
+// A video or music (docs/plans/executed/22-PLAN-media-server.md 3.5): played in a <video>, with the control line.
 const played = kind => kind === 'video' || kind === 'audio';
 
 function show(i, s = 0) {
@@ -320,7 +320,7 @@ function readAhead() {
   for (const url of [...ahead.keys()]) if (!want.has(url) && url !== current()?.url) ahead.delete(url);
 }
 
-// A media server's item (an id `pidl:n`, docs/plans/22-PLAN-media-server.md 3.4): the name the pane shows it by.
+// A media server's item (an id `pidl:n`, docs/plans/executed/22-PLAN-media-server.md 3.4): the name the pane shows it by.
 const name = item => item.name ?? item.id.slice(item.id.lastIndexOf('\\') + 1);
 
 // `how`: 'enter' (Enter, a double-click) or 'escape'; full screen from Explorer shows Imostra only on Enter

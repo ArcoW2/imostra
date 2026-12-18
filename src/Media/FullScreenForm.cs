@@ -137,7 +137,7 @@ sealed class FullScreenForm : Form
             item["thumb"] = MediaServer.ThumbUrl(id, Frame.Shell.Thumbnails.Sizes[^1], changed);
             item["url"] = MediaServer.FileUrl(id, screen.Width, screen.Height);
             item["browser"] = MediaServer.BrowserTypes.ContainsKey(MediaTypes.FormatOf(id));   // else the host's picture (plan 08 3.5)
-            // A media server's item: from where the server serves it (docs/plans/22-PLAN-media-server.md 3.4).
+            // A media server's item: from where the server serves it (docs/plans/executed/22-PLAN-media-server.md 3.4).
             if (MediaServers.Of(id) is { } media && MediaServers.Link(media) is { } served)
             {
                 item["url"] = served;

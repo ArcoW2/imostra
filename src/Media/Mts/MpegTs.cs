@@ -4,7 +4,7 @@ namespace Imostra.Media.Mts;
 sealed record Pes(int Pid, long Pts, long Dts, byte[] Data);
 
 /// <summary>
-/// MPEG-TS read for repacking (docs/plans/22-PLAN-media-server.md 3.6): packets of 188 bytes, or 192 (AVCHD: a 4-byte
+/// MPEG-TS read for repacking (docs/plans/executed/22-PLAN-media-server.md 3.6): packets of 188 bytes, or 192 (AVCHD: a 4-byte
 /// time code before each), the program's streams from its tables (PAT, PMT), and the units (PES) of the streams kept.
 /// Fed bytes in pieces from any packet boundary on; a unit started before the first byte fed is skipped.
 /// </summary>

@@ -17,7 +17,7 @@ static class ShellClipboard
     public static string? Put(IReadOnlyList<string> ids, bool cut)
     {
         if (ids.Count == 0) return "nothing selected";
-        // Imostra: items without a path (a media server's, docs/plans/22-PLAN-media-server.md 3.4) copied as the shell's
+        // Imostra: items without a path (a media server's, docs/plans/executed/22-PLAN-media-server.md 3.4) copied as the shell's
         // own items; never cut.
         if (ids.All(id => Native.IsToken(id))) return cut ? "a media server's items can be copied, not cut" : PutShellItems(ids);
         if (ids.Any(id => !Path.IsPathFullyQualified(id))) return "only files and folders on disk can go on the clipboard";
@@ -70,7 +70,7 @@ static class ShellClipboard
         return source;
     }
 
-    // Imostra: a media server's items on the clipboard (docs/plans/22-PLAN-media-server.md 3.4). They have no path, so
+    // Imostra: a media server's items on the clipboard (docs/plans/executed/22-PLAN-media-server.md 3.4). They have no path, so
     // the shell's own data object goes there, as a drag gives it, with "copy" as its drop effect: Explorer pastes them
     // as files (it fetches them from the server), and so does Imostra's Paste, which reads their ID lists (Take) and
     // copies them with Windows' copy (FileOps), its progress included.

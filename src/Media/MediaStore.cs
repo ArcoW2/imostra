@@ -122,7 +122,7 @@ sealed class MediaStore : IDisposable
     }
 
     /// <summary>The key a file has in this store: its name in a folder's store, its full path in the central one.</summary>
-    /// A media server's item (MediaServers.KeyOf, docs/plans/22-PLAN-media-server.md 3.3) is no path: kept as it is.
+    /// A media server's item (MediaServers.KeyOf, docs/plans/executed/22-PLAN-media-server.md 3.3) is no path: kept as it is.
     public string KeyOf(string path) => MediaServers.IsKey(path) ? path : InFolder ? Path.GetFileName(path) : Path.GetFullPath(path);
 
     public sealed record Entry(long Id, string Path, long Size, long Changed, string? Print, int Reader, long Used, long? Gone)

@@ -28,7 +28,7 @@ const extOf = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.sli
 const stemOf = name => { const i = name.lastIndexOf('.'); return (i > 0 ? name.slice(0, i) : name).toLowerCase(); };
 const mediaKind = name => mediaTypes[extOf(name)] ?? null;
 // An entry's kind: a media server's item has no extension in its name, the host says what it is (`mediaKind`,
-// docs/plans/22-PLAN-media-server.md 3.1).
+// docs/plans/executed/22-PLAN-media-server.md 3.1).
 const itemKind = x => x?.mediaKind ?? mediaKind(x?.name ?? '');
 // The kind full screen gets: played (a video, music) or shown (a picture).
 const screenKind = x => ({ video: 'video', audio: 'audio' })[itemKind(x)] ?? 'image';
@@ -628,7 +628,7 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   });
 }
 
-// A media server folder's names from the server down (docs/plans/22-PLAN-media-server.md 3.4; MainForm after a
+// A media server folder's names from the server down (docs/plans/executed/22-PLAN-media-server.md 3.4; MainForm after a
 // listing): the path bars and the pane heads show them (bars.js shownLocation, pathSegments).
 // A media server's items the server described late (MainForm after a listing, plan 22 3.4): their kind, extension and
 // size in the pane's items, which shows them again (thumbnails asked anew: the size is in their stamp).
@@ -768,7 +768,7 @@ addEventListener('DOMContentLoaded', () => {
 // burst's other shots with theirs), sidecars not among them (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.1).
 function screenItem(v, x) {
   const item = { id: x.id, kind: screenKind(x), changed: x.modified };
-  if (x.server) item.name = x.name;   // a media server's item: its id is a token (docs/plans/22-PLAN-media-server.md 3.4)
+  if (x.server) item.name = x.name;   // a media server's item: its id is a token (docs/plans/executed/22-PLAN-media-server.md 3.4)
   const byId = new Map(v.all.map(y => [y.id.toLowerCase(), y]));
   const stack = (v.mediaStacks?.get(x.id) ?? []).map(id => byId.get(id.toLowerCase())).filter(y => y && itemKind(y));
   if (stack.length) item.stack = stack.map(y => ({ id: y.id, kind: screenKind(y), changed: y.modified }));
