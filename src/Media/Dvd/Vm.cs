@@ -37,6 +37,9 @@ sealed class Vm(string dvd, Disc.Info info)
     public Domain Now => domain;
     public int SelectedButton => sprm[8] >> 10;
 
+    /// <summary>The sound chosen (SPRM1, as the disc's SetSTN sets it): its number on the disc, from 0.</summary>
+    public int Sound => sprm[1] & 0x7;
+
     static ushort[] Defaults()
     {
         var s = new ushort[24];
@@ -209,7 +212,12 @@ sealed class Vm(string dvd, Disc.Info info)
         var first = chain.Cells[head - 1];
         var end = chain.Cells[last - 1];
         var menu = domain is Domain.VmgMenu or Domain.VtsMenu;
-        var path = Disc.SegmentPath(dvd, domain == Domain.VmgMenu ? 0 : vts, menu, first.FirstSector, end.LastSector);
+        // In a title the sound chosen (SPRM1) is the chain's sound of that number: the stream its audio control names
+        // (bit 15 set: there is one; bits 8 to 12 its stream on the disc).
+        var stream = 0;
+        if (domain == Domain.Title && Sound < chain.AudioControl.Count && (chain.AudioControl[Sound] & 0x8000) != 0)
+            stream = (chain.AudioControl[Sound] >> 8) & 0x1f;
+        var path = Disc.SegmentPath(dvd, domain == Domain.VmgMenu ? 0 : vts, menu, first.FirstSector, end.LastSector, stream);
         var attributes = domain == Domain.VmgMenu ? info.Vmg.MenuAttributes
             : menu ? info.Sets.GetValueOrDefault(vts)?.MenuAttributes : info.Sets.GetValueOrDefault(vts)?.TitleAttributes;
         var (w, h, wide) = attributes is { } a ? (a.Video.Width, a.Video.Height, a.Video.Wide) : (720, 576, false);
@@ -400,10 +408,11 @@ sealed class Vm(string dvd, Disc.Info info)
     {
         switch (op)
         {
-            case 1:   // SetSTN: sound, subpicture, angle
-                if (B(c, 47, 1) != 0) sprm[1] = immediate ? (ushort)B(c, 46, 7) : gprm[B(c, 43, 4)];
-                if (B(c, 39, 1) != 0) sprm[2] = immediate ? (ushort)B(c, 38, 7) : gprm[B(c, 35, 4)];
-                if (B(c, 31, 1) != 0) sprm[3] = immediate ? (ushort)B(c, 30, 7) : gprm[B(c, 27, 4)];
+            case 1:   // SetSTN: sound, subpicture, angle; each a byte from byte 3, its top bit "set" (the Turkije disc's
+                      // buttons: 51 00 00 81 sound 1, 51 00 00 80 sound 0)
+                if (B(c, 39, 1) != 0) sprm[1] = immediate ? (ushort)B(c, 38, 7) : gprm[B(c, 35, 4)];
+                if (B(c, 31, 1) != 0) sprm[2] = immediate ? (ushort)B(c, 30, 7) : gprm[B(c, 27, 4)];
+                if (B(c, 23, 1) != 0) sprm[3] = immediate ? (ushort)B(c, 22, 7) : gprm[B(c, 19, 4)];
                 break;
             case 2:   // SetNVTMR
                 sprm[9] = immediate ? (ushort)B(c, 47, 16) : gprm[B(c, 35, 4)];

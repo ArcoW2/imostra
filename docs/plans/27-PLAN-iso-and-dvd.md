@@ -262,6 +262,12 @@ None.
   over it, for as long as the run plays by the disc (its cells' time), then its still.
 - A title entered at a chapter (from a menu) is played as the whole run of the title, wound to that chapter, so the
   control line shows the whole title with its chapter marks and the place played in it.
+- The sound a title plays with: the one the disc's program chose (SPRM1, SetSTN; its fields a byte each from byte 3),
+  through the chain's audio control to its stream, named in the run's path (`SEG_01T_0_1370063_A1.VOB`).
+  Media Foundation's MPEG source shows one sound and not the first (the Turkije disc: AC-3 0x80 and 0x81, it played
+  0x81, so with and without music sounded the same), so `Dvd/SoundPick.cs` keeps the chosen sound alone in each pack:
+  renumbered the first of its kind, the other sounds made padding, the same length. Test copy: pieces with sound 0
+  and sound 1 of that disc differ; unit tests for SetSTN and a pack.
 - Not built: the action colours shown while a button runs; the navigation timer; parental levels; angles.
 - Test copy, on the share: 1997 moving menu with its 8 buttons, Tab, Shift+Tab and the arrows moving the highlight,
   the menu looping, a click on button 4 playing title 2, Backspace back to the menu; 1995 still menu with its 2

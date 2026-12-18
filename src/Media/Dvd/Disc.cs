@@ -29,9 +29,17 @@ static class Disc
     }
 
     /// <summary>The name of a run of sectors of a DVD's VOBs as one video (`SEG_01M_5_5714.VOB`, 3.7): of the video
-    /// manager's menus (set 0), a title set's menus (M) or its titles (T); read by OpenVirtual.</summary>
-    public static string SegmentPath(string dvd, int set, bool menu, uint first, uint last) =>
-        Path.Combine(dvd.TrimEnd('\\'), "VIDEO_TS", $"SEG_{set:00}{(menu ? 'M' : 'T')}_{first}_{last}.VOB");
+    /// manager's menus (set 0), a title set's menus (M) or its titles (T); read by OpenVirtual. A sound other than the
+    /// first (its stream on the disc, from 0) is named after it (`SEG_01T_0_1370063_A1.VOB`, SoundOf).</summary>
+    public static string SegmentPath(string dvd, int set, bool menu, uint first, uint last, int sound = 0) =>
+        Path.Combine(dvd.TrimEnd('\\'), "VIDEO_TS", $"SEG_{set:00}{(menu ? 'M' : 'T')}_{first}_{last}{(sound > 0 ? $"_A{sound}" : "")}.VOB");
+
+    /// <summary>The sound stream a SegmentPath names (0 when it names none).</summary>
+    public static int SoundOf(string path)
+    {
+        var parts = Path.GetFileNameWithoutExtension(path).Split('_');
+        return parts.Length == 5 && parts[0] == "SEG" && parts[4].Length > 1 && parts[4][0] == 'A' && int.TryParse(parts[4].AsSpan(1), out var a) ? a : 0;
+    }
 
     /// <summary>A TitlePath or SegmentPath read; null for any other path.</summary>
     public static Stream? OpenVirtual(string path)
@@ -39,7 +47,7 @@ static class Disc
         if (OfTitlePath(path) is var (d, title)) return OpenTitle(d, title);
         var name = Path.GetFileNameWithoutExtension(path);
         var parts = name.Split('_');
-        if (parts.Length != 4 || parts[0] != "SEG" || parts[1].Length != 3 || !int.TryParse(parts[1].AsSpan(0, 2), out var set)
+        if (parts.Length is not (4 or 5) || parts[0] != "SEG" || parts[1].Length != 3 || !int.TryParse(parts[1].AsSpan(0, 2), out var set)
             || !uint.TryParse(parts[2], out var first) || !uint.TryParse(parts[3], out var last) || last < first) return null;
         var folder = Path.GetDirectoryName(path);
         if (folder is null) return null;
@@ -52,7 +60,8 @@ static class Disc
         var from = (long)first * Sector;
         var to = Math.Min(((long)last + 1) * Sector, all.Length);
         if (to <= from) { all.Dispose(); return null; }
-        return new Joined([(all, from, to - from)]);
+        var run = new Joined([(all, from, to - from)]);
+        return new SoundPick(run, SoundOf(path));   // always: Media Foundation alone picks the wrong one
     }
 
     /// <summary>Whether a path is a DVD: a folder or image (`.iso`) with VIDEO_TS\VIDEO_TS.IFO.</summary>
