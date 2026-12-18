@@ -196,6 +196,8 @@ const groupingSetNeedsValues = set => (set?.groupings ?? []).some(g => !g.off &&
 if (typeof action === 'function') {
   action('groupings.menu', { title: 'Grouping', hint: 'the grouping set of the active pane of pictures: which files are one stack, and which is on top',
     group: 'view', enabled: () => isFolderList(activePane ?? '') && !isGroupLocation(layout.state(activePane)?.location),
+    // On the ribbon its list under the button, as Bookmarks (frame actions.js bookmarks.menu; Foldex plan 19 3.11).
+    dropDownOnly: true, dropDown: () => groupingMenu(activePane),
     run: (params, ctx) => {
       const r = (ctx?.el ?? views.get(activePane)?.body ?? document.body).getBoundingClientRect();
       openMenu(r.left, ctx?.el ? r.bottom : r.top, groupingMenu(activePane));
