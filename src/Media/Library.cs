@@ -259,24 +259,46 @@ static class Library
     // ---------- A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3) ----------
 
     // A DVD's main title framed as a video is (its cells out of the VOBs, read in place in an image).
+    // Its main menu, where the disc's program first stops (docs/plans/27-PLAN-iso-and-dvd.md 3.5): a moving menu framed
+    // as a video is (4 to 6 seconds in, a shorter one near its middle), a still menu its picture; a disc without a
+    // menu its main title.
     static MediaStore.Thumb? DvdThumb(string path, int px)
     {
         var mem = MemoryKey(path, 0, 0, px);
         if (Thumbs.Get(mem) is { } kept) return kept;
-        if (Dvd.Disc.Read(path) is not { } info || Dvd.Ifo.MainTitle(info.Titles) is not { } main || Dvd.Disc.OpenTitle(path, main.Number) is not { } stream)
-            return null;
+        if (Dvd.Disc.Read(path) is not { } info) return null;
+        var menu = new Dvd.Vm(path, info).Start() is { Menu: true } m ? m : null;
+        Stream? stream = null;
+        if (menu?.Frame is null)
+        {
+            stream = menu is not null ? Dvd.Disc.OpenVirtual(menu.Path)
+                : Dvd.Ifo.MainTitle(info.Titles) is { } main ? Dvd.Disc.OpenTitle(path, main.Number) : null;
+            if (stream is null) return null;
+        }
         Interlocked.Increment(ref reads);
         MediaStore.Thumb made;
         using (stream)
             made = Reading.Decode(() =>
             {
-                using var bitmap = VideoFrame.Make(stream, "title.vob", px);
+                using var bitmap = stream is null ? Scaled(menu!.Frame!, px) : VideoFrame.Make(stream, "dvd.vob", px);
                 if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
                 var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
                 return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
             });
         Thumbs.Put(mem, made);
         return made;
+    }
+
+    // A still menu's picture at most `px` on its longer side.
+    static Bitmap Scaled(byte[] jpeg, int px)
+    {
+        using var source = new Bitmap(new MemoryStream(jpeg));
+        var f = Math.Min(1.0, (double)px / Math.Max(source.Width, source.Height));
+        var result = new Bitmap(Math.Max(1, (int)(source.Width * f)), Math.Max(1, (int)(source.Height * f)));
+        using var g = Graphics.FromImage(result);
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        g.DrawImage(source, 0, 0, result.Width, result.Height);
+        return result;
     }
 
     // A video inside a disc image: its frame read in place (a VOB is a gigabyte); anything else from its copy.

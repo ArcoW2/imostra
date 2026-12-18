@@ -30,7 +30,7 @@ place, by range, as a media server's are. A VOB, which is MPEG-2 in an MPEG
 program stream, is played through the `.mts` pipeline of plan 22: unpacked by Imostra, its picture decoded by
 Windows' MPEG-2 decoder and encoded to H.264 on the fly, its sound passed on as FLAC, fed to the page in MP4 pieces,
 so it winds both ways. A DVD, an image holding `VIDEO_TS` or a folder holding it, is also one tile in the pane, with
-a frame of its main title as thumbnail. A double-click in a tree opens it as a folder; in a pane without tree it
+a frame of its main menu as thumbnail. A double-click in a tree opens it as a folder; in a pane without tree it
 plays in full screen as a DVD: Imostra's own DVD player follows
 the disc's program (first play, menus, titles, chapters), draws the menu's buttons over its picture, and takes the
 arrow keys, Enter and the mouse to pick them.
@@ -47,7 +47,7 @@ arrow keys, Enter and the mouse to pick them.
 | Media inside | Files in a container thumbnailed, shown and played; videos in an image read in place by range | 3.3; 6.3 |
 | VOB played | MPEG-2 decoded and encoded to H.264; sound as FLAC; MP4 pieces; winding | 3.4; 6.4 |
 | VOB frame | A VOB's thumbnail, also of a file inside an image, read in place | 3.4; 6.4 |
-| DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main title's frame; double-click by pane, Open as folder | 3.5; 6.5 |
+| DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main menu's frame; double-click by pane, Open as folder | 3.5; 6.5 |
 | DVD titles | A title as one video of its cells; chapters on the control line, < and > | 3.6; 6.5 |
 | DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse; still menus | 3.7; 6.6 |
 
@@ -126,7 +126,9 @@ arrow keys, Enter and the mouse to pick them.
 ### 3.5 DVD tile
 
 - A DVD is an image or a folder whose `VIDEO_TS` holds `VIDEO_TS.IFO`. In the pane it is one tile with a DVD mark,
-  named by the image or folder; its thumbnail a frame of its main title (the longest title in the IFO).
+  named by the image or folder; its thumbnail a frame of its main menu (where the disc's program first stops), with
+  the bounds of a video's thumbnail: 4 to 6 seconds in, a menu shorter than that near its middle; a still menu its
+  picture. A disc without a menu: a frame of its main title (the longest title in the IFO), the same way.
 - A double-click (and Enter) on it in a tree (a pane whose shape is a tree) opens it as a folder, as any folder;
   in a pane without tree (list, grid) it plays in full screen as a DVD (3.6, 3.7).
 - Its right-click menu gains Open as folder, which walks into it in any pane.
@@ -222,8 +224,10 @@ None.
 
 - `Dvd/Disc.cs`: a DVD is a folder or `.iso` with `VIDEO_TS\VIDEO_TS.IFO`; its IFOs read and kept while unchanged.
   The page asks the host which folders in view are DVDs after the listing (`dvds`), and for one double-clicked before
-  it is known, so no listing waits on it. Its tile gets the main title's frame (`Library.DvdThumb`, the frame of a
-  title made of its cells) and a DVD mark.
+  it is known, so no listing waits on it. Its tile gets its main menu's frame (`Library.DvdThumb`: the VM started,
+  the menu run it stops at framed by `VideoFrame` as a video, 4 to 6 seconds in or near the middle; a still menu's
+  picture from `Still`; no menu: the main title's) and a DVD mark. Test copy: 1995 and 1996 show their still menus,
+  1997 its moving menu, 2000 (no menu) its title.
 - A double-click in a list or grid (ListView) plays it in full screen (6.6); in a tree pane the tree's own handling
   opens it as a folder. Its menu gains Open as folder (`dvd.openAsFolder`).
 - A title, or any run of cells, is one virtual VOB (`TITLE_nn.VOB`, `SEG_ssX_first_last.VOB` under the DVD's
