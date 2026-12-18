@@ -1,0 +1,168 @@
+# Plan 27: Containers as folders, their media played; a DVD played as a DVD, with its menu
+
+Status: not started; see Status.
+
+- 2026-12-18: draft.
+
+Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
+on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
+(`..\foldex\docs\plans\executed\45-PLAN-archives-as-folders.md`, `src\Shell\Archives.cs`), which Imostra's frame does
+not have yet.
+
+## 1. What the plan is about
+
+`\\Opslag\Photo\FILMS\EigenMedia (Gemonteerd)\1995-2000\iso` holds disc images (`.iso`) of DVDs. Imostra shows
+none of them: an `.iso` is no picture or video, so the pane passes it by, and what is inside it cannot be opened. Each
+is a DVD-Video disc: a `VIDEO_TS` folder with its titles (`VTS_xx_1.VOB` and on) and its menus (`VIDEO_TS.VOB`,
+`VTS_xx_0.VOB`). Its video is MPEG-2, which the page's player cannot play. Archives (zip, rar, 7z and the like) are
+files too. The user wants every such container opened as a folder and what is in it shown and played, and a DVD (an
+image, or a `VIDEO_TS` folder on disk) played as a whole DVD, with its menu.
+
+## 2. The solution, in brief
+
+Containers are folders, as in Foldex's plan 45, carried over whole: archives Windows opens are read through the
+shell, other types through 7-Zip when it is installed; walked into, in trees with an expander, read-only but for a
+zip. Disc images (`.iso`) Imostra reads itself (ISO 9660 and UDF), so every file in one is a stretch of the image.
+Pictures in a container are copied out to a temporary file and shown as files are; videos in an image are read in
+place, by range, as a media server's are. A VOB, which is MPEG-2 in an MPEG
+program stream, is played through the `.mts` pipeline of plan 22: unpacked by Imostra, its picture decoded by
+Windows' MPEG-2 decoder and encoded to H.264 on the fly, its sound passed on as FLAC, fed to the page in MP4 pieces,
+so it winds both ways. A DVD, an image holding `VIDEO_TS` or a folder holding it, is also one tile in the pane, with
+a frame of its main title as thumbnail. A double-click in a tree opens it as a folder; in a pane without tree it
+plays in full screen as a DVD: Imostra's own DVD player follows
+the disc's program (first play, menus, titles, chapters), draws the menu's buttons over its picture, and takes the
+arrow keys, Enter and the mouse to pick them.
+
+## Status
+
+### Built
+
+### Not yet built
+
+| Part | What | Waits for | Reference |
+|---|---|---|---|
+| Foldex 45 | Archives as folders carried over: the setting, shell archives, 7-Zip, preview, copy out, passwords | -- | 3.2 |
+| Image reader | ISO 9660 and UDF read by Imostra: the image's folders and files, each file a stretch of the image | -- | 3.1 |
+| Image as folder | An `.iso` a container as Foldex 45's, listed by the image reader, ahead of 7-Zip | Foldex 45; Image reader | 3.2 |
+| Media inside | Pictures in a container copied out and shown; videos in an image read in place by range | Foldex 45; Image reader | 3.3 |
+| VOB played | MPEG program stream unpacked; MPEG-2 decoded and encoded to H.264; sound as FLAC; MP4 pieces; winding | -- | 3.4 |
+| VOB frame | A VOB's thumbnail and the frame of plan 22 6.6, also of a file inside an image | Image reader | 3.4 |
+| DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main title's frame; double-click by pane, Open as folder | Image as folder | 3.5 |
+| DVD titles | Played in full screen without menu: the titles in the disc's order, chapters on the control line | VOB played; DVD tile | 3.6 |
+| DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse | DVD titles | 3.7 |
+| Tests | Unit tests and the test copy | -- | 3.9 |
+
+## 3. Details
+
+### 3.1 Image reader
+
+- Seen in the four images in `...\1995-2000\iso`: each has an ISO 9660 volume (sector 16)
+  and a UDF bridge (BEA01, NSR02, TEA01 at sectors 18 to 20), with `AUDIO_TS` and `VIDEO_TS` at the root. ISO 9660
+  is read first; UDF only for an image without it (UDF-only images, e.g. Blu-ray, are not seen here; they get the UDF
+  reader, `[not yet checked]` on a real one).
+- A file in either is one contiguous stretch (an extent) or a few: the reader gives each file's extents, so reading
+  a file is reading the image at an offset. No extraction, no temporary copy for that.
+- The image is read through the same source as plan 22's (`MtsFile.Source`: a file on disk or a share, by
+  position), off the window's thread.
+- Windows can mount an `.iso` as a drive (`Mount-DiskImage`), but that changes the machine (a drive letter for
+  every image opened), needs the image to stay mounted while it plays, and does not reach a UDF-only disc any better.
+  Foldex's way, 7-Zip's `7z.dll`, lists an image but gives no offsets: a VOB would be extracted whole (up to 1 GB per VOB file) before
+  it plays. So Imostra reads images itself.
+
+### 3.2 Containers as folders
+
+- Foldex's plan 45 carried over whole, as frame code (`Archives.cs` and its parts in `ShellListing.cs`, the pane and
+  the preview; listed in `FROM-FOLDEX.txt`): a container is a folder in lists and trees, with an expander, its size,
+  date and right-click menu the file's; double-click, Enter, Backspace, the path and history walk into and out of it
+  as with any folder. Types Windows opens as folders (zip, cab, rar, 7z, tar, gz and the like) through the shell; others
+  through 7-Zip's `7z.dll` when it is installed (here `C:\Program Files\7-Zip`), read-only. Copy out, a zip taking
+  copies in, the read-only mark in the pane's head, a preview extracting on a thread of its own, passwords: as Foldex 45
+  3.6 to 3.9.
+- Where Imostra differs: the setting Archives as folders is on by default (Foldex: off), as the user wants containers
+  opened; and an `.iso` is listed by Imostra's own image reader (3.1), ahead of 7-Zip, which would extract a VOB
+  whole. A path inside an image is the image's path plus the path inside it
+  (`...\iso\1996 Noorder Dierenpark Emmen.iso\VIDEO_TS`), listed past the shell and the folder cache, as `group:` is
+  (`MainForm.List`, marked Imostra).
+- What changes a file is greyed out inside a read-only container, as for a media server's items (plan 22 6.4).
+- The media server: Synology's lists the `iso` folder empty (seen with Browse on `32$11644`), as it does not index
+  images; so images are reached through the share (`\\Opslag\Photo\...`), not through the media server.
+
+### 3.3 Media inside
+
+- A picture in a container: copied out (in its listing's turn) to a temporary file kept for the session (Foldex 45's
+  extraction), then shown, thumbnailed and kept in the store as a file on disk is, under the container's path plus
+  the path inside.
+- A video in an image: read in place by range, through the stream server, as a media server's video is (plan 22
+  3.4); an `.mts` or `.mp4` plays as it does on disk. A video in an archive: compressed, so extracted first, then
+  played from the temporary file.
+
+### 3.4 VOB played
+
+- A VOB is an MPEG program stream: packs of 2048 bytes, a navigation pack at the start of each VOBU (0.4 to 1
+  second), MPEG-2 video, sound as AC-3, MPEG audio (MP2) or LPCM, subpictures (subtitles, menu buttons).
+- Seen: Windows decodes it here. `VideoFrame` read a frame of a 40 MB cut of `VTS_01_1.VOB` and of the menu
+  `VTS_01_0.VOB` of the 1997 image (720 x 576, through Media Foundation's MPEG program stream source). The decoder
+  is Microsoft's MPEG-2 Video Extension (Store), installed on this machine. Without it, Imostra says so and which
+  extension plays it.
+- The page cannot play MPEG-2, so the picture is decoded and encoded again: Imostra unpacks the program stream
+  (as it does MPEG-TS, `MpegTs.cs`), Media Foundation's MPEG-2 decoder gives frames, its H.264 encoder (the graphics
+  card's where there is one) makes them H.264, and `Fmp4` writes the MP4 pieces the page's player takes, as for an
+  `.mts`. DVD video is 720 x 576 or smaller, interlaced: it is deinterlaced before it is encoded (Media Foundation's
+  video processor), and its shape (4:3 or 16:9, from the IFO and the sequence header) goes into the MP4, so it is not
+  shown squeezed (the frame above came out 384 x 307, 5:4: not yet corrected).
+- Sound: AC-3 through Imostra's own decoder and LPCM as they are, both as FLAC (plan 22 6.2, 6.3); MP2 decoded by
+  Media Foundation, then FLAC.
+- Winding: a moment found through the VOBUs (each navigation pack has its time; the title's IFO has a time map), the
+  pieces made from there, as for an `.mts`. Speed of the encoding at DVD size: `[not yet checked]`.
+- A VOB's frame for its thumbnail: `VideoFrame` as plan 22 6.6, through a byte stream over the file's extents when it
+  is inside an image.
+
+### 3.5 DVD tile
+
+- A DVD is an image or a folder whose `VIDEO_TS` holds `VIDEO_TS.IFO`. In the pane it is one tile with a DVD mark,
+  named by the image or folder; its thumbnail a frame of its main title (the longest title in the IFO).
+- A double-click (and Enter) on it in a tree (a pane whose shape is a tree) opens it as a folder, as any folder;
+  in a pane without tree (list, grid) it plays in full screen as a DVD (3.6, 3.7).
+- Its right-click menu gains Open as folder, which walks into it in any pane.
+
+### 3.6 DVD titles
+
+- The IFOs give the titles, each title's chapters (parts of title), its cells and their times, and the VOBs they are
+  in (a title runs over `VTS_xx_1.VOB` to `VTS_xx_n.VOB` as one stream).
+- Without a menu (the menu part not built, or a disc without one), full screen plays the titles in the disc's order;
+  the control line shows the title's chapters as marks; keys go to the next and previous chapter and title.
+
+### 3.7 DVD menu
+
+- Imostra's own DVD player follows the disc's program: the first-play program, the menus' programs, the commands
+  before and after each program and cell, the general and system registers (the DVD-Video virtual machine). A
+  library for it (libdvdnav) is C and GPL; Windows' DVD navigator (`qdvd.dll`, DirectShow) is still there but draws
+  in a window of its own, outside the page, and whether it works with today's decoders is `[not yet checked]`. So it
+  is written in C# as the AC-3 decoder was, from the format as documented.
+- A menu: its picture is a VOB of the menu (moving, or a still), played as 3.4. Its buttons are in each navigation
+  pack (their places, the buttons next to them up, down, left and right, the command each runs, the colours of
+  selected and activated); their shapes are the subpicture (run-length coded, four colours from the program's
+  palette). The page draws them over the picture, the selected button in its colours.
+- The 1997 image's menu (`VTS_01_0.VOB`, 11.7 MB) shows four lines with two buttons each (seen in its frame).
+- Arrow keys move between buttons as the disc says, Enter runs the selected one; the mouse selects the button it is
+  over, a click runs it. Keys for the title menu and the root menu, and back.
+- Not in this plan: subtitles and a choice of sound tracks, angles, parental levels, region codes (home-made discs
+  have none of them). CSS encryption: not handled; a protected disc says so.
+
+### 3.8 Windows
+
+No new window. Full screen (floating) plays a DVD as it plays a video, with the menu drawn in it; the preview pane
+(docked or floating) shows a DVD's tile frame and plays its main title, without menu.
+
+### 3.9 Tests
+
+- Foldex 45's tests (`ArchivesTests`) carried over with it.
+- Unit: the image reader on a small image made in the test (ISO 9660 with a folder and files; a UDF one); the
+  program stream unpacked; the IFO read (titles, chapters, cells, times); the virtual machine's commands one by one;
+  the subpicture decoded.
+- Test copy: a zip and a 7z holding pictures, walked into, previewed, copied out; the four images in `...\1995-2000\iso`: listed as folders, a VOB played and wound, each played as a DVD
+  with its menu (the 1997 one with its four by two buttons), keys and mouse.
+
+## 4. Open questions
+
+None.
