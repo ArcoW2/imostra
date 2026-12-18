@@ -66,6 +66,35 @@ static class VideoFrame
         }
     }
 
+    /// <summary>The frame of a video read from a stream (a VOB inside a disc image, docs/plans/27-PLAN-iso-and-dvd.md
+    /// 3.4), `name` the name the source resolver goes by (its extension).</summary>
+    public static Bitmap? Make(Stream video, string name, int size)
+    {
+        if (!Started()) return null;
+        IntPtr stream = IntPtr.Zero;
+        object? source = null, resolver = null;
+        try
+        {
+            if (Dvd.Mf.MFCreateMFByteStreamOnStream(new Dvd.Mf.ComStream(video), out stream) < 0) return null;
+            if (Marshal.GetObjectForIUnknown(stream) is IMFAttributes named)
+            {
+                var origin = OriginName;
+                named.SetString(ref origin, "video" + MediaTypes.FormatOf(name));
+            }
+            if (MFCreateSourceResolver(out resolver) < 0 || resolver is not IMFSourceResolver r) return null;
+            if (r.CreateObjectFromByteStream(stream, null, 0x1 | 0x10, IntPtr.Zero, out _, out source) < 0 || source is null) return null;
+            return Frame(source, size);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or IOException) { return null; }
+        finally
+        {
+            if (source is IMFMediaSource m) m.Shutdown();
+            if (source is not null) Marshal.ReleaseComObject(source);
+            if (resolver is not null) Marshal.ReleaseComObject(resolver);
+            if (stream != IntPtr.Zero) Marshal.Release(stream);
+        }
+    }
+
     // At most this many samples are read to reach the frame wanted, from where the seek lands [chosen, not measured].
     // A seek can land past it (an MPEG-TS source seeks by an estimate: seen 0.7 s past on a server's .MTS), so it is
     // set this much earlier, then twice that, up to Backs times [chosen, not measured].

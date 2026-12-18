@@ -61,6 +61,8 @@ static partial class MediaServer
         [".ogv"] = "video/ogg", [".mkv"] = "video/webm",
         // Repacked while it plays (docs/plans/executed/22-PLAN-media-server.md 3.6).
         [".mts"] = "video/mp2t", [".m2ts"] = "video/mp2t",
+        // Made into H.264 while it plays (docs/plans/27-PLAN-iso-and-dvd.md 3.4).
+        [".vob"] = "video/mpeg",
     };
 
     /// <summary>Answers a request under <see cref="Prefix"/>; false when it is not one.</summary>
@@ -128,6 +130,8 @@ static partial class MediaServer
     static async Task<Answer> FileAnswer(string path, int width, int height)
     {
         if (!Path.IsPathFullyQualified(path)) return Answer.NotFound;
+        // A picture inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): shown from its copy.
+        if (Contained.Is(path) && await Contained.Local(path) is { } copy) path = copy;
         // Read ahead (plan 07) is asked before the file is: its drive pulled out or its share gone, what was read is
         // still shown (docs/plans/executed/07-PLAN-preload.md 3.8).
         async Task<bool> There() => await NetworkGuard.Reachable(path) && File.Exists(path);

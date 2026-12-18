@@ -54,7 +54,9 @@ static class Archives
     });
 
     /// <summary>Whether a file of this extension can be shown as a folder: a reader opens it (3.2).</summary>
-    public static bool Opens(string extension) => Types.Contains(extension) && (ShellOpens(extension) || SevenZip.Opens(extension));
+    // Imostra: a disc image (.iso) by Imostra's own reader, 7-Zip or not (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+    public static bool Opens(string extension) => Types.Contains(extension)
+        && (Imostra.Media.Disc.DiscImages.Opens(extension) || ShellOpens(extension) || SevenZip.Opens(extension));
 
     // ---------- The second reader, 7z.dll (3.9): the types the shell does not open, read-only ----------
 
@@ -77,7 +79,9 @@ static class Archives
         needsPassword = false;
         var stamp = File.GetLastWriteTimeUtc(archive);
         if (read.TryGetValue(archive, out var known) && known.Stamp == stamp) return known.Items;
-        var items = SevenZip.Items(archive, passwords.GetValueOrDefault(archive), out needsPassword);
+        // Imostra: a disc image listed by Imostra's own reader (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+        var items = Imostra.Media.Disc.DiscImages.Opens(Path.GetExtension(archive)) ? Imostra.Media.Disc.DiscImages.Items(archive)
+            : SevenZip.Items(archive, passwords.GetValueOrDefault(archive), out needsPassword);
         if (items is null) return null;
         if (read.Count >= 8) read.Clear();
         read[archive] = (stamp, items);
@@ -155,13 +159,22 @@ static class Archives
                 var to = Path.Combine(dir, item.Path[(inside.Length - Path.GetFileName(inside).Length)..]);
                 if (item.Folder) { Directory.CreateDirectory(to); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                if (!SevenZip.Extract(archive, item.Path, to, passwords.GetValueOrDefault(archive), out var needs))
+                if (!ExtractOne(archive, item.Path, to, out var needs))
                     return (null, needs ? $"{Path.GetFileName(archive)} wants a password" : $"{item.Path} could not be extracted");
             }
             if (under.All(i => i.Folder) || under.Any(i => i.Path.Length > inside.Length)) Directory.CreateDirectory(top);
             paths.Add(top);
         }
         return (paths, null);
+    }
+
+    // Imostra: one file out of an archive the shell does not read: a disc image by Imostra's own reader
+    // (docs/plans/27-PLAN-iso-and-dvd.md 3.2), any other by 7z.dll.
+    static bool ExtractOne(string archive, string inside, string target, out bool needsPassword)
+    {
+        needsPassword = false;
+        return Imostra.Media.Disc.DiscImages.Opens(Path.GetExtension(archive)) ? Imostra.Media.Disc.DiscImages.Extract(archive, inside, target)
+            : SevenZip.Extract(archive, inside, target, passwords.GetValueOrDefault(archive), out needsPassword);
     }
 
     /// <summary>Whether the item could not be extracted for want of a password, by 7z.dll (its last Extract).</summary>
@@ -186,7 +199,8 @@ static class Archives
     }
 
     /// <summary>Whether a location is at or under an archive whose types the shell reads (or not: the second reader).</summary>
-    public static bool ByShell(string archive) => ShellOpens(Path.GetExtension(archive));
+    // Imostra: a disc image never (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+    public static bool ByShell(string archive) => !Imostra.Media.Disc.DiscImages.Opens(Path.GetExtension(archive)) && ShellOpens(Path.GetExtension(archive));
 
     /// <summary>Whether a location is an item inside an archive (not the archive itself).</summary>
     public static bool Inside(string location) =>
@@ -217,7 +231,7 @@ static class Archives
         {
             // Read by 7z.dll (3.9), with the password given this session, if any (3.8).
             var target = Path.Combine(dir, Path.GetFileName(item.TrimEnd('\\')));
-            var ok = SevenZip.Extract(archive, item.TrimEnd('\\')[(archive.Length + 1)..], target, passwords.GetValueOrDefault(archive), out var wants);
+            var ok = ExtractOne(archive, item.TrimEnd('\\')[(archive.Length + 1)..], target, out var wants);
             WantedPassword = wants;
             return ok ? target : null;
         }

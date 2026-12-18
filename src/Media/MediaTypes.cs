@@ -98,6 +98,7 @@ static class MediaTypes
         map[".gif"] = Kind.Image;   // GIF always (the browser shows it, animated)
         foreach (var ext in videos.Select(Normal).Where(e => e.Length > 1))
             if (!map.ContainsKey(ext) && !NotVideo.Contains(ext)) map[ext] = Kind.Video;
+        map.TryAdd(".vob", Kind.Video);   // a DVD's video (docs/plans/27-PLAN-iso-and-dvd.md 3.4)
         // Music (docs/plans/executed/22-PLAN-media-server.md 3.5): the sounds the page plays (OwnPreview's).
         foreach (var ext in Frame.Shell.OwnPreview.SoundTypes) map.TryAdd(ext, Kind.Audio);
         return map;

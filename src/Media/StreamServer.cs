@@ -137,6 +137,14 @@ static class StreamServer
         if (request.QueryString["mts"] is { } op)
         {
             if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
+            // A VOB made into H.264 while it plays, read in place when it is inside a disc image
+            // (docs/plans/27-PLAN-iso-and-dvd.md 3.4).
+            if (Dvd.VobFile.Handles(file.Path))
+            {
+                var vob = file.Path;
+                await Dvd.VobFile.Serve(vob, () => Contained.OpenRead(vob) ?? File.OpenRead(vob), op, request, response);
+                return;
+            }
             await Mts.MtsFile.Serve(file.Path, op, request, response);
             return;
         }
@@ -147,8 +155,17 @@ static class StreamServer
             return;
         }
         if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
-        FileStream stream;
-        try { stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true); }
+        Stream stream;
+        try
+        {
+            // A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): in a disc image read in place, in an
+            // archive from its copy.
+            if (Contained.Is(file.Path))
+                stream = Contained.OpenRead(file.Path) ?? (await Contained.Local(file.Path) is { } copy
+                    ? new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true)
+                    : throw new IOException("not extracted"));
+            else stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { response.StatusCode = 404; return; }
         await using (stream)
         {

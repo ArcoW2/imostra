@@ -305,7 +305,9 @@ sealed class MtsFile
     abstract class Source : IDisposable
     {
         public static Source Of(string path) =>
-            path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? new Web(path) : new Disk(path);
+            path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? new Web(path)
+            // Inside a disc image: read in place (docs/plans/27-PLAN-iso-and-dvd.md 3.3).
+            : Contained.OpenRead(path) is { } inImage ? new Streamed(inImage) : new Disk(path);
         public abstract Task<long> Length();
         public abstract Task<byte[]> Read(long at, int count);
         public virtual void Dispose() { }
@@ -327,6 +329,25 @@ sealed class MtsFile
                 return got == count ? b : b[..got];
             }
             public override void Dispose() => handle.Dispose();
+        }
+
+        sealed class Streamed(Stream stream) : Source
+        {
+            public override Task<long> Length() => Task.FromResult(stream.Length);
+            public override async Task<byte[]> Read(long at, int count)
+            {
+                var b = new byte[count];
+                stream.Position = at;
+                var got = 0;
+                while (got < count)
+                {
+                    var n = await stream.ReadAsync(b.AsMemory(got));
+                    if (n == 0) break;
+                    got += n;
+                }
+                return got == count ? b : b[..got];
+            }
+            public override void Dispose() => stream.Dispose();
         }
 
         sealed class Web(string url) : Source

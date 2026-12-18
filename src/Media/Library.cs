@@ -225,6 +225,8 @@ static class Library
         // A media server's picture (docs/plans/executed/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
         // the item's lasting key in the central store.
         if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
+        // A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): made once a session, kept in memory.
+        if (Contained.Is(path)) return ContainedThumb(path, px);
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
@@ -248,6 +250,32 @@ static class Library
             var id = s.Upsert(path, size, changed, print ?? known?.Entry.Print);
             s.PutThumb(id, px, made);
         });
+        return made;
+    }
+
+    // ---------- A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3) ----------
+
+    // A video inside a disc image: its frame read in place (a VOB is a gigabyte); anything else from its copy.
+    static MediaStore.Thumb? ContainedThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        MediaStore.Thumb made;
+        if (MediaTypes.Of(path) == MediaTypes.Kind.Video && Contained.OpenRead(path) is { } stream)
+        {
+            Interlocked.Increment(ref reads);
+            using (stream)
+                made = Reading.Decode(() =>
+                {
+                    using var bitmap = VideoFrame.Make(stream, path, px);
+                    if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                    var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                    return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+                });
+        }
+        else if (Contained.LocalNow(path) is { } copy) made = Make(copy, px);
+        else return null;
+        Thumbs.Put(mem, made);
         return made;
     }
 

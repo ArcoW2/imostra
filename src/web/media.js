@@ -14,7 +14,7 @@
 let mediaTypes = Object.fromEntries([
   ...['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.ico', '.jxr', '.wdp']
     .map(e => [e, 'image']),
-  ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.3gp'].map(e => [e, 'video']),
+  ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.vob', '.3gp'].map(e => [e, 'video']),
 ]);
 let mediaTypesKnown = false;
 // The extensions whose Show is off in the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): a group of files
