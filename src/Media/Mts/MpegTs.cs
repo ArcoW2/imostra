@@ -17,6 +17,8 @@ sealed class MpegTs
     public int VideoPid { get; private set; } = -1;
     public int AudioPid { get; private set; } = -1;
     public int AudioType { get; private set; }
+    /// <summary>The program's picture is MPEG-1 or MPEG-2 (stream type 1 or 2: a Blu-ray or HDV recording), not H.264.</summary>
+    public bool Mpeg2Video { get; private set; }
 
     readonly int skip;   // the time code before each packet (192) or nothing
     int pmtPid = -1;
@@ -125,6 +127,7 @@ sealed class MpegTs
             var type = s[j];
             var pid = ((s[j + 1] & 0x1f) << 8) | s[j + 2];
             if (type == H264 && VideoPid < 0) VideoPid = pid;
+            else if (type is 1 or 2) Mpeg2Video = true;
             else if (type is Ac3 or Lpcm && AudioPid < 0) { AudioPid = pid; AudioType = type; }
             j += 5 + (((s[j + 3] & 0x0f) << 8) | s[j + 4]);
         }

@@ -5,6 +5,7 @@ Status: partly executed; see Status.
 - 2026-12-18: draft.
 - 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
 - 2026-12-18: partly executed: DVD tile, DVD titles, DVD menu.
+- 2026-12-19: partly executed: MPEG-2 TS.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -33,7 +34,10 @@ so it winds both ways. A DVD, an image holding `VIDEO_TS` or a folder holding it
 a frame of its main menu as thumbnail. A double-click in a tree opens it as a folder; in a pane without tree it
 plays in full screen as a DVD: Imostra's own DVD player follows
 the disc's program (first play, menus, titles, chapters), draws the menu's buttons over its picture, and takes the
-arrow keys, Enter and the mouse to pick them.
+arrow keys, Enter and the mouse to pick them. An `.m2ts` or `.mts` whose picture is MPEG-2 (a Blu-ray's, an HDV
+recording) is made into H.264 the same way. A Blu-ray (an image or folder holding `BDMV\index.bdmv`) is one tile with
+a BD mark and plays in full screen as a Blu-ray: its HDMV program (first playback, menus, titles), its menus' buttons
+drawn from their IG stream over the picture, keys and mouse as for a DVD; BD-J (Java) discs not.
 
 ## Status
 
@@ -50,11 +54,16 @@ arrow keys, Enter and the mouse to pick them.
 | DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main menu's frame; double-click by pane, Open as folder | 3.5; 6.5 |
 | DVD titles | A title as one video of its cells; chapters on the control line, < and > | 3.6; 6.5 |
 | DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse; still menus | 3.7; 6.6 |
+| MPEG-2 TS | An `.m2ts` or `.mts` with an MPEG-2 picture made into H.264 as a VOB is | 3.10; 6.7 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
+| Blu-ray tile | An image or folder holding `BDMV\index.bdmv` one tile, a BD mark, a frame; double-click plays it | -- | 3.11 |
+| Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a playlist as one video, its marks as chapters | -- | 3.12 |
+| Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | Blu-ray program | 3.12 |
+| Sequence change | A title whose MPEG-2 sequence header gains a display extension after its first GOP (the Stardance disc): Media Foundation's reader gives no picture after it | Open question 1 | 6.6 |
 | DVD in preview | The preview pane shows a DVD's tile frame and plays its main title, without menu | -- | 3.8 |
 | Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
 
@@ -173,9 +182,44 @@ No new window. Full screen (floating) plays a DVD as it plays a video, with the 
 - Test copy: a zip and a 7z holding pictures, walked into, previewed, copied out; the four images in `...\1995-2000\iso`: listed as folders, a VOB played and wound, each played as a DVD
   with its menu (the 1997 one with its four by two buttons), keys and mouse.
 
+### 3.10 MPEG-2 in a transport stream
+
+- An `.m2ts` or `.mts` whose program's picture is MPEG-2 (stream type 1 or 2) and not H.264 is not repacked by the
+  `.mts` pipeline but made into H.264 by `Dvd.VobFile`, Media Foundation reading it as a transport stream; the rest
+  (pieces, FLAC, winding) as for a VOB. The encoder's bit rate grows with the picture's size.
+
+### 3.11 Blu-ray tile
+
+- A Blu-ray is an image or a folder holding `BDMV\index.bdmv` (its `BDMV` folder is the Blu-ray as well, as a
+  `VIDEO_TS` is the DVD). In the pane one tile with a BD mark, as a DVD's; its thumbnail a frame of its first menu, else
+  of its longest playlist. A double-click in a pane without tree plays it in full screen; Open as folder walks into it.
+
+### 3.12 Blu-ray program and menu
+
+- `index.bdmv`: first playback, top menu and the titles, each an HDMV movie object (a BD-J object: the disc says it
+  cannot be played here). `MovieObject.bdmv`: the objects' navigation commands (12 bytes each: branch, compare, set;
+  play a playlist, jump and call objects and titles, set streams and buttons), run as the DVD's program is, with
+  4096 general registers and the player registers.
+- A playlist (`PLAYLIST\nnnnn.mpls`): its play items (a clip each, in and out times, still mode), its marks (the
+  chapters). Its clips (`STREAM\nnnnn.m2ts`) one after another as one video, served as any `.m2ts` (H.264 repacked,
+  MPEG-2 made into H.264).
+- A menu: the clip's IG stream (stream type 0x91): its interactive composition (pages, button groups, buttons with
+  their place, neighbours, states and commands), palettes (YCrCb) and objects (run-length pictures). The page's
+  buttons drawn as one picture over the menu's video or still, the selected one in its selected state; keys, Tab and
+  the mouse as for a DVD. Not built: effects and animations, button sounds, pop-up menus over a playing title.
+- Test discs on the share: `Pa en Ma Witter\2014 Hele jaar Pa Witter Blue Ray.iso` (HDMV menus: three menu clips with
+  an MPEG-2 still and an IG stream; the main clip H.264 and AC-3); `2011-12-24 Kerstmusical De Twinkels (BlueRay).iso`
+  and `2010-09 Weekend Loosduinen.iso` (no menu: one MPEG-2 clip).
+
 ## 4. Open questions
 
-None.
+1. The Stardance disc's title 2 (`2013 Stardance-Het Regenboog Mysterie.iso`, the Voorstelling button) plays black:
+   Media Foundation's MPEG reader gives the frames of the first GOP (0.36 to 0.84 s), reports a changed picture type
+   where the sequence header gains a display extension, and then gives no more frames while it reads on through the
+   file. A seek lands back at the start. Setting the output type again does not help. Ways out: (a) take the display
+   extensions out of the stream as it is read, so the picture's type never changes; (b) decode the MPEG-2 picture
+   ourselves with Windows' decoder as a transform (as `Still` does for still menus), the program stream unpacked by
+   Imostra, so the reader's demuxer is not used for the picture. Which one, or another?
 
 ## 6. As built
 
@@ -276,7 +320,19 @@ None.
   renumbered the first of its kind, the other sounds made padding, the same length. Test copy: pieces with sound 0
   and sound 1 of that disc differ; unit tests for SetSTN and a pack.
 - Not built: the action colours shown while a button runs; the navigation timer; parental levels; angles.
+- The Stardance disc's program runs right (its 30 s intro, the still menu with two buttons, Voorstelling to title 2,
+  4419 s), but title 2 plays black: see open question 1.
 - Test copy, on the share: 1997 moving menu with its 8 buttons, Tab, Shift+Tab and the arrows moving the highlight,
   the menu looping, a click on button 4 playing title 2, Backspace back to the menu; 1995 still menu with its 2
   buttons, Tab and Enter playing title 1 (28:55). Unit: `DvdMenuTests` (a PCI's buttons, a subpicture decoded, the
   VM's set, compare, goto, jump and chain end).
+
+### 6.7 MPEG-2 TS
+
+- `MpegTs` notes a program whose picture is MPEG-1 or MPEG-2; `MtsFile.IsMpeg2` (once a session per file) reads the
+  start of the file, and the stream server serves such a file through `Dvd.VobFile` with the name `video.m2ts`, so
+  Media Foundation reads it as a transport stream. `VobFile` takes the name for its readers; its encoder's bit rate is
+  4 Mbit/s at 720x576 and as much per pixel above that (chosen, not measured).
+- Test copy: the Twinkels Blu-ray's clip (`BDMV\STREAM\00000.m2ts`, MPEG-2 1920x1080 with AC-3) played from inside
+  the image on the share: 2958 s long, the time and the decoded frames going up at playing speed. Before: the player
+  said it could not open it.

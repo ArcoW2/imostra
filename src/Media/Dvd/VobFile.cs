@@ -22,19 +22,20 @@ sealed class VobFile
     // and the picture's bit rate: chosen, not measured.
     const long PieceTicks = 10 * MpegTs.Ticks;
     const long Back = 10_000_000;
-    const uint Bitrate = 4_000_000;
+    const uint Bitrate = 4_000_000;   // at DVD size (720x576); a larger picture gets as much per pixel (a Blu-ray's 1920x1080: 5 times)
     const int MaxBlock = 4608;
 
     static readonly ConcurrentDictionary<string, Task<VobFile>> opened = new(StringComparer.OrdinalIgnoreCase);
     static uint sequence;
 
     readonly Func<Stream> open;
+    readonly string name;   // the name Media Foundation goes by: its extension says the container
     int width, height, pixelWidth = 1, pixelHeight = 1, rateNum = 25, rateDen = 1;
     long end;   // the length in 90 kHz ticks
     Flac? sound;
     byte[] sps = [], pps = [], header = [];
 
-    VobFile(Func<Stream> open) => this.open = open;
+    VobFile(Func<Stream> open, string name) => (this.open, this.name) = (open, name);
 
     int Shown => width * pixelWidth / pixelHeight;
     internal string Mime => $"video/mp4; codecs=\"avc1.{sps[1]:x2}{sps[2]:x2}{sps[3]:x2}{(sound is null ? "" : ",flac")}\"";
@@ -45,11 +46,13 @@ sealed class VobFile
     /// <summary>Whether a path is played through here: a VOB.</summary>
     public static bool Handles(string path) => path.EndsWith(".vob", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Answers one of the player's requests for the video under `key`, its bytes from `open`.</summary>
-    public static async Task Serve(string key, Func<Stream> open, string op, HttpListenerRequest request, HttpListenerResponse response)
+    /// <summary>Answers one of the player's requests for the video under `key`, its bytes from `open`; `name` (as
+    /// `video.vob`, `video.m2ts`) tells Media Foundation the container.</summary>
+    public static async Task Serve(string key, Func<Stream> open, string op, HttpListenerRequest request, HttpListenerResponse response,
+        string name = "video.vob")
     {
         VobFile file;
-        try { file = await opened.GetOrAdd(key, _ => Task.Run(() => Open(open))); }
+        try { file = await opened.GetOrAdd(key, _ => Task.Run(() => Open(open, name))); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or COMException)
         {
             opened.TryRemove(key, out _);
@@ -91,11 +94,11 @@ sealed class VobFile
 
     /// <summary>Opens the video: its picture's size, shape and rate, its sound, its length, and the MP4 header (the
     /// parameter sets from encoding its first frame).</summary>
-    internal static VobFile Open(Func<Stream> open)
+    internal static VobFile Open(Func<Stream> open, string name = "video.vob")
     {
         if (!Started) throw new InvalidDataException("no Media Foundation");
-        var f = new VobFile(open);
-        using (var video = Reader.Of(open, FirstVideo))
+        var f = new VobFile(open, name);
+        using (var video = Reader.Of(open, FirstVideo, name))
         {
             var a = Attributes(video.Type);
             if (a.GetUINT64(FrameSize, out var wh) < 0) throw new InvalidDataException("no picture size");
@@ -117,7 +120,7 @@ sealed class VobFile
         }
         try
         {
-            using var audio = Reader.Of(open, FirstAudio);
+            using var audio = Reader.Of(open, FirstAudio, name);
             var a = Attributes(audio.Type);
             if (a.GetUINT32(AudioRate, out var rate) >= 0 && a.GetUINT32(AudioChannels, out var channels) >= 0 && channels is > 0 and <= 8)
                 f.sound = new Flac((int)rate, (int)channels, 16, false);
@@ -140,7 +143,7 @@ sealed class VobFile
         var video = new List<Sample>();
         long? start = null, stop = null;
         var ended = true;
-        using (var reader = Reader.Of(open, FirstVideo))
+        using (var reader = Reader.Of(open, FirstVideo, name))
         using (var encoder = new Encoder(width, height, rateNum, rateDen))
         {
             foreach (var (sample, time) in reader.From(from, frame / 2))
@@ -187,7 +190,7 @@ sealed class VobFile
         long at = -1;   // the sample index of pcm[0]
         try
         {
-            using var reader = Reader.Of(open, FirstAudio);
+            using var reader = Reader.Of(open, FirstAudio, name);
             foreach (var (sample, time) in reader.From(start, 0))
             {
                 try
@@ -257,7 +260,7 @@ sealed class VobFile
         Reader(Stream stream, IntPtr byteStream, IMFSourceReader reader, uint index, object type, long length) =>
             (this.stream, this.byteStream, this.reader, this.index, Type, Length) = (stream, byteStream, reader, index, type, length);
 
-        public static Reader Of(Func<Stream> open, uint index)
+        public static Reader Of(Func<Stream> open, uint index, string name)
         {
             var stream = open();
             IntPtr byteStream = IntPtr.Zero;
@@ -265,8 +268,8 @@ sealed class VobFile
             try
             {
                 if (MFCreateMFByteStreamOnStream(new ComStream(stream), out byteStream) < 0) throw new InvalidDataException("no byte stream");
-                // The name the source resolver goes by: an MPEG program stream.
-                if (Marshal.GetObjectForIUnknown(byteStream) is IMFAttributes named) named.SetString(OriginName, "video.vob");
+                // The name the source resolver goes by: an MPEG program stream (`.vob`) or transport stream (`.m2ts`).
+                if (Marshal.GetObjectForIUnknown(byteStream) is IMFAttributes named) named.SetString(OriginName, name);
                 if (MFCreateAttributes(out var attributes, 1) < 0) throw new InvalidDataException("no attributes");
                 if (index == FirstVideo) attributes.SetUINT32(AdvancedVideoProcessing, 1);
                 if (MFCreateSourceReaderFromByteStream(byteStream, attributes, out reader) < 0) throw new InvalidDataException("not readable");
@@ -363,7 +366,7 @@ sealed class VobFile
             mft = (IMFTransform)(Activator.CreateInstance(type) ?? throw new InvalidDataException("no H.264 encoder"));
             var output = NewType(Video, H264Format);
             var o = Attributes(output);
-            o.SetUINT32(AvgBitrate, Bitrate);
+            o.SetUINT32(AvgBitrate, (uint)Math.Max(Bitrate, (long)Bitrate * width * height / (720 * 576)));
             o.SetUINT64(FrameSize, Pair(width, height));
             o.SetUINT64(FrameRate, Pair(rateNum, rateDen));
             o.SetUINT64(PixelAspect, Pair(1, 1));

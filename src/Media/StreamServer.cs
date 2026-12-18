@@ -147,6 +147,13 @@ static class StreamServer
                     ?? Contained.OpenRead(vob) ?? File.OpenRead(vob), op, request, response);
                 return;
             }
+            // An .m2ts or .mts with an MPEG-2 picture (a Blu-ray's): made into H.264 as a VOB is (3.10).
+            if (!file.Path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && await Mts.MtsFile.IsMpeg2(file.Path))
+            {
+                var ts = file.Path;
+                await Dvd.VobFile.Serve(ts, () => Contained.OpenRead(ts) ?? File.OpenRead(ts), op, request, response, "video.m2ts");
+                return;
+            }
             await Mts.MtsFile.Serve(file.Path, op, request, response);
             return;
         }
