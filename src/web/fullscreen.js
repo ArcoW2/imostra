@@ -338,7 +338,7 @@ function dvdApply(d, m) {
     clearTimeout(d.still);
     d.seg = m;
     if (m.frame) dvdFrame(d, m);
-    else if (d.v instanceof HTMLVideoElement && d.url === m.url) { d.v.currentTime = 0; d.v.play().catch(() => { }); }
+    else if (d.v instanceof HTMLVideoElement && d.url === m.url) { d.v.currentTime = m.start ?? 0; d.v.play().catch(() => { }); }
     else dvdVideo(d, m);
   } else d.seg = { ...d.seg, selected: m.selected, overlay: m.overlay };
   dvdOverlay(d);
@@ -354,6 +354,8 @@ function dvdVideo(d, m) {
   playSource(v, m.url);
   const fit = () => { placeVideo(v, shown?.width || 1600, shown?.height || 900); dvdOverlay(d); };
   v.addEventListener('loadedmetadata', () => { if (shown?.el === v && v.videoWidth) { shown.width = v.videoWidth; shown.height = v.videoHeight; fit(); } });
+  // A title entered at a chapter: the run is the whole title, wound to the chapter.
+  if (m.start > 0) v.addEventListener('loadedmetadata', () => { v.currentTime = m.start; }, { once: true });
   v.addEventListener('error', () => note(`${name(d.item)}: cannot be played here`));
   for (const ev of ['play', 'pause']) v.addEventListener(ev, () => { if (shown?.el === v) $('paused').style.display = v.paused && !d.seg?.buttons ? 'block' : 'none'; });
   // Its end: held while the still is 255 (a menu waiting for a button), else after the still the program goes on.
@@ -401,7 +403,8 @@ function dvdFrame(d, m) {
   placeVideo(pic, w, h);
   stage.replaceChildren(pic, dvdOverlayImg(d));
   $('paused').style.display = 'none';
-  if (m.still !== 255) d.still = setTimeout(() => { if (dvd === d && d.v === pic) dvdDo('ended'); }, (m.still ?? 0) * 1000);
+  // Shown as long as the run plays by the disc (at least a second), then its still.
+  if (m.still !== 255) d.still = setTimeout(() => { if (dvd === d && d.v === pic) dvdDo('ended'); }, (Math.max(1, m.length ?? 0) + (m.still ?? 0)) * 1000);
 }
 
 // The buttons' picture over the video, its size and place; shown in a menu only.

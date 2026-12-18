@@ -2,10 +2,12 @@ namespace Imostra.Media.Dvd;
 
 /// <summary>What the page plays next (docs/plans/27-PLAN-iso-and-dvd.md 3.7): a run of cells of one program chain, read
 /// as one VOB (`Path`, a Disc.SegmentPath); the still after it (0 none, 1 to 254 seconds, 255 until a button is run);
-/// in a menu its buttons and the one selected; in a title its chapters' starts within the run. A run without sound (a
+/// in a menu its buttons and the one selected; in a title its chapters' starts within the run, and where in the run
+/// to start (`Start`, seconds: a title entered at a chapter is played as the whole run, wound to that chapter); its
+/// playing time by the disc (`Length`, seconds: how long a run shown as its picture stays before its still). A run without sound (a
 /// still menu) comes as its picture (`Frame`, JPEG): Media Foundation plays no such stream (Still).</summary>
 sealed record Segment(string Path, int Still, bool Menu, Highlight? Highlight, SubPicture? Picture, IReadOnlyList<uint> Palette,
-    int Width, int Height, bool Wide, IReadOnlyList<double> Chapters, byte[]? Frame);
+    int Width, int Height, bool Wide, IReadOnlyList<double> Chapters, byte[]? Frame, double Start = 0, double Length = 0);
 
 /// <summary>
 /// The DVD-Video virtual machine (docs/plans/27-PLAN-iso-and-dvd.md 3.7): the disc's program followed as a player
@@ -182,6 +184,17 @@ sealed class Vm(string dvd, Disc.Info info)
     Segment Run(int from)
     {
         var chain = pgc!;
+        // In a title the run also takes the cells before `from` that play straight into it, so the control line
+        // shows the whole title and a chapter chosen in a menu is a place in it.
+        var head = from;
+        if (domain == Domain.Title)
+            while (head > 1)
+            {
+                var p = chain.Cells[head - 2];
+                var c = chain.Cells[head - 1];
+                if (p.Command > 0 || p.StillTime > 0 || c.FirstSector != p.LastSector + 1 || c.BlockType == 1) break;
+                head--;
+            }
         var last = from;
         while (true)
         {
@@ -193,7 +206,7 @@ sealed class Vm(string dvd, Disc.Info info)
         }
         cell = from;
         runTo = last;
-        var first = chain.Cells[from - 1];
+        var first = chain.Cells[head - 1];
         var end = chain.Cells[last - 1];
         var menu = domain is Domain.VmgMenu or Domain.VtsMenu;
         var path = Disc.SegmentPath(dvd, domain == Domain.VmgMenu ? 0 : vts, menu, first.FirstSector, end.LastSector);
@@ -214,23 +227,18 @@ sealed class Vm(string dvd, Disc.Info info)
             if (hl.ForceSelect > 0) sprm[8] = (ushort)(hl.ForceSelect << 10);
             if (hl.Buttons.All(b => b.N != SelectedButton) && hl.Buttons.Count > 0) sprm[8] = 1 << 10;
         }
-        // A title's chapters that start in this run, from its start.
+        // A title's chapters that start in this run, and `from`, in seconds from the run's start.
+        double Into(int c)
+        {
+            var at = TimeSpan.Zero;
+            for (var i = head; i < c; i++) at += chain.Cells[i - 1].Time.Span;
+            return at.TotalSeconds;
+        }
         var chapters = new List<double>();
         if (domain == Domain.Title)
-        {
-            var before = TimeSpan.Zero;
-            for (var i = 1; i < from; i++) before += chain.Cells[i - 1].Time.Span;
-            var at = TimeSpan.Zero;
-            for (var p = 0; p < chain.ProgramMap.Count; p++)
-            {
-                var start = chain.ProgramMap[p];
-                if (start < from || start > last) continue;
-                at = TimeSpan.Zero;
-                for (var i = from; i < start; i++) at += chain.Cells[i - 1].Time.Span;
-                chapters.Add(at.TotalSeconds);
-            }
-        }
-        return new Segment(path, end.StillTime, menu, hl, sp, chain.Palette, w, h, wide, chapters, frame);
+            foreach (var start in chain.ProgramMap)
+                if (start >= head && start <= last) chapters.Add(Into(start));
+        return new Segment(path, end.StillTime, menu, hl, sp, chain.Palette, w, h, wide, chapters, frame, Into(from), Into(last + 1));
     }
 
     // ---------- Commands ----------

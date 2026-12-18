@@ -253,7 +253,9 @@ None.
 - A still menu (the 1995 and 1996 discs) has no sound, and Media Foundation's MPEG source opens no such stream (not
   the cell, the menu's whole VOB, nor the video alone as `.m2v`). `Dvd/Still.cs` takes its MPEG-2 video out of the
   program stream and decodes it with Windows' MPEG-2 decoder as a transform; the page shows the picture, the buttons
-  over it.
+  over it, for as long as the run plays by the disc (its cells' time), then its still.
+- A title entered at a chapter (from a menu) is played as the whole run of the title, wound to that chapter, so the
+  control line shows the whole title with its chapter marks and the place played in it.
 - Not built: the action colours shown while a button runs; the navigation timer; parental levels; angles.
 - Test copy, on the share: 1997 moving menu with its 8 buttons, Tab, Shift+Tab and the arrows moving the highlight,
   the menu looping, a click on button 4 playing title 2, Backspace back to the menu; 1995 still menu with its 2

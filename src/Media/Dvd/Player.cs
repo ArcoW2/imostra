@@ -95,6 +95,8 @@ static class Player
         answer["width"] = seg.Width;
         answer["height"] = seg.Height;
         answer["chapters"] = new JsonArray(seg.Chapters.Select(c => (JsonNode)c).ToArray());
+        answer["start"] = seg.Start;
+        answer["length"] = seg.Length;
         answer["wide"] = seg.Wide;
         if (changed && seg.Frame is { } frame) answer["frame"] = "data:image/jpeg;base64," + Convert.ToBase64String(frame);
         if (seg.Highlight is { } hl)
