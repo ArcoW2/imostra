@@ -18,11 +18,10 @@ namespace Imostra.Media.Dvd;
 /// </summary>
 sealed class VobFile
 {
-    // How long a piece is (in 90 kHz ticks), how far before a time a seek is set again when it landed past it, and the
-    // picture's bit rate: chosen, not measured.
+    // How long a piece is (in 90 kHz ticks), how far before a time a seek is first set again when it landed past it,
+    // and the picture's bit rate: chosen, not measured.
     const long PieceTicks = 10 * MpegTs.Ticks;
     const long Back = 10_000_000;
-    const int Backs = 3;
     const uint Bitrate = 4_000_000;
     const int MaxBlock = 4608;
 
@@ -302,7 +301,9 @@ sealed class VobFile
         }
 
         /// <summary>The samples from `from` (100 ns) on, those more than `slack` before it left out. A seek that lands
-        /// past it is set earlier (by Back, then twice that) and read forward.</summary>
+        /// past it is set earlier (by Back, then twice that, and so on) and read forward: the sound's seek can land far past
+        /// (seen on a title's sound after a cell change: a seek to 132 s, also to 131 s to 152 s, landing at 174 s), and
+        /// a piece without its sound never fills the player's buffer, so the player asks it again and again.</summary>
         public IEnumerable<(IMFSample Sample, long Time)> From(long from, long slack)
         {
             for (var round = 0; ; round++)
@@ -310,8 +311,15 @@ sealed class VobFile
                 var at = round == 0 ? from : Math.Max(0, from - (Back << (round - 1)));
                 if (at > 0 || round > 0) Seek(at);
                 var sample = Next(out var time);
+                // After a seek the sound's first block can come stamped near the start (seen: 0.03 s, 0.06 s), left
+                // from before it: not where the seek landed.
+                while (sample is not null && time < at - 2 * Back)
+                {
+                    Marshal.ReleaseComObject(sample);
+                    sample = Next(out time);
+                }
                 if (sample is null) yield break;
-                if (time > from + Math.Max(slack, 200_000) && at > 0 && round < Backs)
+                if (time > from + Math.Max(slack, 200_000) && at > 0)
                 {
                     Marshal.ReleaseComObject(sample);
                     continue;
