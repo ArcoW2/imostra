@@ -4,6 +4,7 @@ Status: partly executed; see Status.
 
 - 2026-12-18: draft.
 - 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
+- 2026-12-18: partly executed: DVD tile, DVD titles, DVD menu.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -46,15 +47,16 @@ arrow keys, Enter and the mouse to pick them.
 | Media inside | Files in a container thumbnailed, shown and played; videos in an image read in place by range | 3.3; 6.3 |
 | VOB played | MPEG-2 decoded and encoded to H.264; sound as FLAC; MP4 pieces; winding | 3.4; 6.4 |
 | VOB frame | A VOB's thumbnail, also of a file inside an image, read in place | 3.4; 6.4 |
+| DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main title's frame; double-click by pane, Open as folder | 3.5; 6.5 |
+| DVD titles | A title as one video of its cells; chapters on the control line, < and > | 3.6; 6.5 |
+| DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse; still menus | 3.7; 6.6 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main title's frame; double-click by pane, Open as folder | Image as folder | 3.5 |
-| DVD titles | Played in full screen without menu: the titles in the disc's order, chapters on the control line | VOB played; DVD tile | 3.6 |
-| DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse | DVD titles | 3.7 |
-| Tests | Unit tests and the test copy | -- | 3.9 |
+| DVD in preview | The preview pane shows a DVD's tile frame and plays its main title, without menu | -- | 3.8 |
+| Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
 
 ## 3. Details
 
@@ -148,8 +150,9 @@ arrow keys, Enter and the mouse to pick them.
   selected and activated); their shapes are the subpicture (run-length coded, four colours from the program's
   palette). The page draws them over the picture, the selected button in its colours.
 - The 1997 image's menu (`VTS_01_0.VOB`, 11.7 MB) shows four lines with two buttons each (seen in its frame).
-- Arrow keys move between buttons as the disc says, Enter runs the selected one; the mouse selects the button it is
-  over, a click runs it. Keys for the title menu and the root menu, and back.
+- Arrow keys move between buttons as the disc says; Tab and Shift+Tab go through the buttons in their order, round;
+  Enter or Space runs the selected one; the mouse selects the button it is over, a click runs it. Backspace goes to
+  the title set's menu (from a title: resumed after), Shift+Backspace to the disc's title menu.
 - Not in this plan: subtitles and a choice of sound tracks, angles, parental levels, region codes (home-made discs
   have none of them). CSS encryption: not handled; a protected disc says so.
 
@@ -214,3 +217,41 @@ None.
 - Speed: a 10-second piece took 835 to 943 ms on this machine (main profile, a 40 MB cut of `VTS_01_1.VOB`).
 - Test copy: `VTS_01_1.VOB` of the 1997 image played full screen from the share, inside the image: 374 s long, 4:3,
   wound to 200 s and playing on, sound heard by an analyser (RMS 0.064).
+
+### 6.5 DVD tile, DVD titles
+
+- `Dvd/Disc.cs`: a DVD is a folder or `.iso` with `VIDEO_TS\VIDEO_TS.IFO`; its IFOs read and kept while unchanged.
+  The page asks the host which folders in view are DVDs after the listing (`dvds`), and for one double-clicked before
+  it is known, so no listing waits on it. Its tile gets the main title's frame (`Library.DvdThumb`, the frame of a
+  title made of its cells) and a DVD mark.
+- A double-click in a list or grid (ListView) plays it in full screen (6.6); in a tree pane the tree's own handling
+  opens it as a folder. Its menu gains Open as folder (`dvd.openAsFolder`).
+- A title, or any run of cells, is one virtual VOB (`TITLE_nn.VOB`, `SEG_ssX_first_last.VOB` under the DVD's
+  `VIDEO_TS`), read by `Disc.OpenVirtual` out of the title set's VOBs and served by the stream server as any VOB.
+- Chapters: marks on the control line's position, `video.chapterNext` (`Shift+.`) and `video.chapterPrevious`
+  (`Shift+Comma`) in keys.json. Titles in the disc's order without a menu: as the disc's program says (the 2000 disc,
+  which has no menu, plays its one title); no player-made playlist.
+- Test copy: the four images in the `iso` folder show as DVD tiles with their title frames; the 1997 one's title 1
+  (6:14) played, title 2 (5:52) followed at its end; Open as folder walked into the image.
+
+### 6.6 DVD menu
+
+- `Dvd/Vm.cs`: the virtual machine. The command layouts (types 0 to 6, opcodes, compare and set operations, link
+  subinstructions) as dvd.sourceforge.net/dvdinfo/vmi.html documents them; the operand bit places, which that page
+  does not give, as players read them, checked by decoding the 1997 disc's program: first play -> VMGM chain 13 ->
+  the root menu of title set 1 -> its button chosen from GPRM15 -> the moving menu (11.52 s, looped by its cell
+  command LinkTopCell); a title ends with LinkTailPGC, CallSS VMGM chain 14, back in the menu. Types 4 to 6 are not
+  used on these discs and are not checked on a disc.
+- `Dvd/Nav.cs`: the PCI's buttons (place, neighbours, scheme, command) and the subpicture unit (run-length lines,
+  colours, contrasts) of the menu cell's first VOBU; the overlay drawn as a PNG with the selected button in its
+  scheme's colours. `Dvd/Player.cs`: one session per DVD opened; the page sends start, ended, key, select, activate,
+  menu; the host answers with the run to play, its still, buttons and overlay.
+- A still menu (the 1995 and 1996 discs) has no sound, and Media Foundation's MPEG source opens no such stream (not
+  the cell, the menu's whole VOB, nor the video alone as `.m2v`). `Dvd/Still.cs` takes its MPEG-2 video out of the
+  program stream and decodes it with Windows' MPEG-2 decoder as a transform; the page shows the picture, the buttons
+  over it.
+- Not built: the action colours shown while a button runs; the navigation timer; parental levels; angles.
+- Test copy, on the share: 1997 moving menu with its 8 buttons, Tab, Shift+Tab and the arrows moving the highlight,
+  the menu looping, a click on button 4 playing title 2, Backspace back to the menu; 1995 still menu with its 2
+  buttons, Tab and Enter playing title 1 (28:55). Unit: `DvdMenuTests` (a PCI's buttons, a subpicture decoded, the
+  VM's set, compare, goto, jump and chain end).
