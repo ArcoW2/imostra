@@ -201,7 +201,7 @@ function drawBar(bar, side, l, b) {
 function fillBar(el, bar, side) {
   const body = el.querySelector('.bar-body');
   const items = bar.kind === 'drives' ? drives.map(d => driveButton(d, bar))
-    : across(side) ? [pathBox()] : pathSegments(barLocation).map(s => segmentButton(s));
+    : across(side) ? [serverMarkHidden(), pathBox()] : pathSegments(barLocation).map(s => segmentButton(s));   // Imostra: the server mark
   body.replaceChildren(...items);
   if (bar.overflow === 'scroll') {
     body.classList.add('scrolls');
@@ -255,11 +255,31 @@ const ShellNames = () => ({ [ThisPC]: 'This PC', [Network]: 'Network', [RecycleB
 // Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4) by its folders' names from the server down,
 // as the host sends them after the listing (event locationTrail, media.js): [{ id, name }] by location, lower case.
 const LocationTrails = new Map();
-const MediaServerMark = 'Media server: ';
+const isServerLocation = id => !!id && !onDiskPath(id) && LocationTrails.has(id.toLowerCase());
+// A media server, as a mark before the path (not in its text): a server with three drives, their lights on.
+const MediaServerIcon = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'
+  + '<rect x="2.5" y="1.5" width="11" height="13" rx="1.5" fill="none" stroke="currentColor"/>'
+  + '<rect x="4" y="3.5" width="6" height="2" rx=".5" fill="currentColor" opacity=".5"/>'
+  + '<rect x="4" y="7" width="6" height="2" rx=".5" fill="currentColor" opacity=".5"/>'
+  + '<rect x="4" y="10.5" width="6" height="2" rx=".5" fill="currentColor" opacity=".5"/>'
+  + '<circle cx="11.6" cy="4.5" r="1" fill="#3fb950"/><circle cx="11.6" cy="8" r="1" fill="#d29922"/><circle cx="11.6" cy="11.5" r="1" fill="#3fb950"/></svg>';
+function serverMark() {
+  const mark = document.createElement('span');
+  mark.className = 'bar-server';
+  mark.title = 'Media server';
+  mark.innerHTML = MediaServerIcon;
+  return mark;
+}
+// In a path box's row: shown while the location is a media server's (showLocation).
+function serverMarkHidden() {
+  const mark = serverMark();
+  mark.hidden = !isServerLocation(barLocation);
+  return mark;
+}
 function shownLocation(id) {
   if (!id || onDiskPath(id)) return id ?? '';
   const trail = LocationTrails.get(id.toLowerCase());
-  if (trail) return MediaServerMark + trail.map(t => t.name).join('\\');   // Imostra
+  if (trail) return trail.map(t => t.name).join('\\');   // Imostra
   const name = nameOf(id);
   return name && name !== id ? name : ShellNames()[id] ?? id;
 }
@@ -279,7 +299,7 @@ function typedLocation(text) {
 function pathSegments(path) {
   // Imostra: a media server's folder: each of its folders from the server down, the server's marked as one.
   const trail = path && !onDiskPath(path) ? LocationTrails.get(path.toLowerCase()) : null;
-  if (trail) return trail.map((t, k) => ({ name: k ? t.name : MediaServerMark + t.name, id: t.id }));
+  if (trail) return trail.map((t, k) => ({ name: t.name, id: t.id, server: k === 0 }));
   if (!onDiskPath(path)) return path ? [{ name: shownLocation(path), id: path }] : [];
   const unc = path.startsWith('\\\\');
   const parts = path.split('\\').filter(x => x);
@@ -302,6 +322,7 @@ function segmentButton(s) {
   const button = document.createElement('button');
   button.className = 'bar-item segment';
   button.textContent = s.name;
+  if (s.server) button.prepend(serverMark());   // Imostra: a media server, marked
   button.dataset.label = s.id;
   button.title = s.id;
   button.addEventListener('click', () => { if (activePane) goTo(activePane, s.id); });
@@ -313,6 +334,7 @@ function showLocation(text) {
   barLocation = text ?? '';
   showFree();
   for (const input of document.querySelectorAll('.bar-path')) if (document.activeElement !== input) input.value = shownLocation(barLocation);
+  for (const mark of document.querySelectorAll('.bar-body > .bar-server')) mark.hidden = !isServerLocation(barLocation);   // Imostra
   let column = false;
   for (const el of document.querySelectorAll('.bar')) {
     if (el.bar.kind === 'path' && !across(el.dataset.side)) {

@@ -1077,12 +1077,16 @@ sealed class MainForm : Form
         Post(answer);
         // Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4): the names of its folders from the
         // server down, after the listing (a name may ask the server), so the path shows them (bars.js shownLocation).
+        // The shell does not always name the server itself at once: asked again a few times while a name is lacking.
         if (!tree && Imostra.Media.MediaServers.ContainerOf(location) is not null)
-            _ = StaWorker.Once("name", () => Imostra.Media.MediaServers.Trail(location)).ContinueWith(t =>
+            for (var attempt = 0; attempt < 4; attempt++)
             {
-                if (t.IsCompletedSuccessfully && t.Result is { } trail)
-                    BeginInvoke(() => Post(new JsonObject { ["event"] = "locationTrail", ["location"] = location, ["trail"] = trail }));
-            });
+                if (attempt > 0) await Task.Delay(1500);
+                var trail = await StaWorker.Once("name", () => Imostra.Media.MediaServers.Trail(location));
+                if (trail is null) break;
+                Post(new JsonObject { ["event"] = "locationTrail", ["location"] = location, ["trail"] = trail });
+                if (trail.All(t => t!["name"]!.GetValue<string>() != t["id"]!.GetValue<string>())) break;
+            }
     }
 
     // Entries for items by their parsing names (a scrap, plan 06 3.1), answered to the page's request.

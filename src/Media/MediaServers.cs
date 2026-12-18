@@ -52,7 +52,12 @@ static class MediaServers
         for (var k = 2; k <= parts.Length; k++)   // from the device on (parts[0] is This PC)
         {
             var id = string.Join('\\', parts[..k]);
-            var name = folderNames.GetOrAdd(id, Imostra.Frame.Shell.ShellListing.NameOf);
+            // A name the shell did not give (NameOf gives the id back) is not kept: asked again next time.
+            if (!folderNames.TryGetValue(id, out var name))
+            {
+                name = Imostra.Frame.Shell.ShellListing.NameOf(id);
+                if (name != id) folderNames[id] = name;
+            }
             trail.Add(new JsonObject { ["id"] = id, ["name"] = name });
         }
         return trail;

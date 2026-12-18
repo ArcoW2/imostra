@@ -55,7 +55,7 @@ page's player decodes itself.
 | Actions kept off | What changes a file (rotate, flip, date taken, rename, cut, delete, paste into it) greyed out for a server's items | 3.4; 6.4 |
 | Copied to disk | Copy and Paste: Windows fetches a server's items as files, in Imostra and in Explorer | 3.4; 6.4 |
 | Convert from a server | Convert reads a server's picture (fetched first) and writes it to a folder on disk | 3.4; 6.4 |
-| Path by name | The path shows a server's folder as "Media server: " and its folders' names | 3.4; 6.4 |
+| Path by name | The path shows a server's folder by its folders' names, a server icon before it | 3.4; 6.4 |
 
 ### Not yet built
 
@@ -125,9 +125,10 @@ page's player decodes itself.
   from there; a row with To Same folder, or a folder under its own, is skipped ("on a media server: choose a folder on
   disk under Folder"). Its name tokens use what the pane knows; the shell's values are not read for it (that asks the
   server per item).
-- The path shows a server's folder by name, from the server down, marked: `Media server: Opslag\Photo\<folder>`. The
-  names come from the shell after the listing (a name may ask the server), kept for the session; the pane's column of
-  folders shows the same parts.
+- The path shows a server's folder by name, from the server down: `Opslag\Photo\<folder>`, with a server icon (hint
+  "Media server") before the path box, outside its text; in the path as buttons the icon is on the server's button.
+  The names come from the shell after the listing (a name may ask the server), kept for the session. The shell does
+  not always name the server itself at once: asked again a few times while a name is lacking, not kept until given.
 
 ### 3.5 Music
 
@@ -296,7 +297,9 @@ None.
   `ConvertOps.Go` and `Preview` read that file, the results still name the item.
 - Path: `MediaServers.Trail` (names by location, kept); `MainForm` posts `locationTrail` after a media server folder's
   listing (marked Imostra); `media.js` `locationTrailCame` keeps it and hands it from the pane's page to the
-  window's; frame `bars.js` (marked Imostra) `LocationTrails` in `shownLocation` and `pathSegments`.
+  window's, and names a pane's head the shell left as an id; frame `bars.js` (marked Imostra) `LocationTrails` in
+  `shownLocation` and `pathSegments`, `serverMark` (an inline SVG, hint "Media server") before the path box and on
+  the server's segment; frame `app.css` `.bar-server`.
 - Tests: `MediaServersTests.AShellIdListArrayGivesItsOffsets`. Full suite 535 passed.
 - Test copy against Opslag via CDP, folder "2024-02-11 ...":
   - All selected: Copy on; Cut, Delete (all three), Rename, Rotate left, Flip horizontal, Correct orientation, Paste,
@@ -304,10 +307,11 @@ None.
   - Copy, then Paste in a folder on disk: the folder's 5 pictures written as `.jpg`, each at the server's size.
   - Convert to PNG: with Folder Same the row is skipped with its reason; with a folder on disk
     `IMG_20250211_124617.png` written.
-  - The path box: `Media server: Opslag\Photo\2024-02-11 verjaardag Ellen bij eetcafe West, Utrecht`.
+  - The path box: `Opslag\Photo\2024-02-11 verjaardag Ellen bij eetcafe West, Utrecht`, the server icon before it
+    (hint "Media server"). In one run the shell gave the server's own name only on a later ask; the retry covers it.
 - Not tested: pasting in Explorer and dragging to Explorer (Imostra may not drive the desktop).
-- Seen, not of this part: the pictures of that folder showed no thumbnails in this run (the host gave none); not
-  looked into.
+- Seen, not of this part: in one run the pictures of that folder showed no thumbnails (the host gave none); later
+  runs showed them. Not looked into.
 - Test copy via CDP, `2023.MTS` from Opslag and on disk in the preview: the sound measured through Web Audio (output
   at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
 - Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which

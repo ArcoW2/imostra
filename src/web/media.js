@@ -628,7 +628,14 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
 // A pane's own page gets it (it listed the folder) and hands it on to the window's page, whose bars show the path.
 function locationTrailCame(location, trail) {
   if (!location || !Array.isArray(trail) || typeof LocationTrails === 'undefined') return;
+  // A name the shell did not give (the id itself): the one a pane or the tree shows, when it has it.
+  trail = trail.map(t => t.name === t.id ? { ...t, name: nameOf(t.id) } : t);
   LocationTrails.set(location.toLowerCase(), trail);
+  // A pane whose folder the shell did not name in time (its id shown): the trail's last name in its head.
+  const last = trail.at(-1)?.name;
+  if (typeof views !== 'undefined' && last && last !== trail.at(-1).id)
+    for (const v of views.values())
+      if (v.location?.toLowerCase() === location.toLowerCase() && v.name === v.location) { v.name = last; headTitle(v.el, last, v.location); }
   if (typeof drawHeads === 'function') drawHeads();
   if (typeof PanePage !== 'undefined' && PanePage) return void toWindow({ kind: 'windowFn', fn: 'locationTrailCame', args: [location, trail] });
   if (typeof showLocation === 'function') showLocation(barLocation);
