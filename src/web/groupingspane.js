@@ -63,12 +63,10 @@ function drawSets() {
   list.replaceChildren(...groupings.sets.map(s => {
     const marks = [s.shipped ? 'shipped' : '', s.name === groupings.default ? 'default' : '', pane && (pane.set ?? groupings.default) === s.name ? 'this pane' : '']
       .filter(Boolean).join(', ');
-    const shown = el('input', { type: 'checkbox', checked: !isHidden(s.name),
-      title: 'Shown in the list: on, the drop-down and the menus list it; off, it is left out of them but keeps working where it is used' });
-    shown.addEventListener('click', e => e.stopPropagation());
-    shown.addEventListener('change', () => {
+    // Shown in the list (frame pane.js shownBox, as Foldex's Manage windows): off, left out of the drop-down list only.
+    const shown = shownBox(!isHidden(s.name), on => {
       unhide(s.name);
-      if (!shown.checked) groupings.hidden.push(s.name);
+      if (!on) groupings.hidden.push(s.name);
       save();
       draw();
     });

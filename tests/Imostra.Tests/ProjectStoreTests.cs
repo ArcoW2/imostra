@@ -39,6 +39,20 @@ public class ProjectStoreTests : IDisposable
         Assert.False(File.Exists(FilePath + ".tmp"));
     }
 
+    // Shown in the list: a project left out of the Projects menus and the tray kept as hidden: true through a save and a
+    // load; shown, no mark at all.
+    [Fact]
+    public void AProjectNotShownInTheListKeepsItsMark()
+    {
+        var s = Empty();
+        s.NewProject("Hidden").Hidden = true;
+        s.NewProject("Shown");
+        s.Save();
+        var back = ProjectStore.Load(FilePath);
+        Assert.Equal((true, false), (back.Get(1)!.Hidden, back.Get(2)!.Hidden));
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(File.ReadAllText(FilePath), "\"hidden\""));
+    }
+
     [Fact]
     public void TheOldStateLayoutBecomesProject1()
     {

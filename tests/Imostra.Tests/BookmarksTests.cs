@@ -55,6 +55,27 @@ public class BookmarksTests
         finally { Directory.Delete(dir, true); }
     }
 
+    // Shown in the list: an entry or a folder left out of the Bookmarks menu kept as hidden: true through a save and a
+    // load (and the page's From); shown, no mark at all.
+    [Fact]
+    public void AnEntryOrFolderNotShownInTheListKeepsItsMark()
+    {
+        var dir = TempDir();
+        try
+        {
+            Bookmarks.Save(dir, [
+                new Bookmark { Id = "g1", Group = "Work", Hidden = true, Items = [new Bookmark { Id = "x1", Location = @"C:\A", Hidden = true }] },
+                new Bookmark { Id = "x2", Location = @"D:\C" },
+            ]);
+            var back = Bookmarks.Load(dir)!;
+            Assert.Equal((true, true, false), (back[0].Hidden, back[0].Items![0].Hidden, back[1].Hidden));
+            var written = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, Bookmarks.FileName)), documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip })!;
+            Assert.Null(written["bookmarks"]![1]!["hidden"]);
+            Assert.True(Bookmark.From(JsonNode.Parse("""{ "folder": "F", "hidden": true, "items": [] }"""))!.Hidden);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void AnEmptyNameAndTheLocationsOwnNameAreNotKept()
     {

@@ -16,6 +16,9 @@ sealed class Bookmark
 {
     public string Id = "", Location = "";
     public bool Item, QuickAccess, Root;
+    /// <summary>Not shown in the list (Manage's Shown box): left out of the Bookmarks menu only, a folder with what it
+    /// holds; its keys and F1 keep it.</summary>
+    public bool Hidden;
     public string? Name, Icon, Key, KeyNew, Group;
     public List<Bookmark>? Items;
 
@@ -38,6 +41,7 @@ sealed class Bookmark
         {
             var g = new JsonObject { ["id"] = Id, ["folder"] = Group };
             if (QuickAccess) g["quickAccess"] = true;
+            if (Hidden) g["hidden"] = true;
             g["items"] = new JsonArray((Items ?? []).Select(i => (JsonNode)i.ToJson()).ToArray());
             return g;
         }
@@ -49,6 +53,7 @@ sealed class Bookmark
         if (!string.IsNullOrEmpty(Key)) o["key"] = Key;
         if (!string.IsNullOrEmpty(KeyNew)) o["keyNew"] = KeyNew;
         if (Root) o["root"] = true;
+        if (Hidden) o["hidden"] = true;
         return o;
     }
 
@@ -63,13 +68,13 @@ sealed class Bookmark
         if (o["folder"] is JsonValue f && f.TryGetValue<string>(out var group))
             return new()
             {
-                Id = Text("id") ?? "", Group = group, QuickAccess = Flag("quickAccess"),
+                Id = Text("id") ?? "", Group = group, QuickAccess = Flag("quickAccess"), Hidden = Flag("hidden"),
                 Items = o["items"] is JsonArray items ? items.Select(From).OfType<Bookmark>().ToList() : [],
             };
         if (o["location"]?.GetValue<string>() is not { } location || string.IsNullOrWhiteSpace(location)) return null;
         return new()
         {
-            Id = Text("id") ?? "", Location = location, Item = Flag("item"), QuickAccess = Flag("quickAccess"), Root = Flag("root"),
+            Id = Text("id") ?? "", Location = location, Item = Flag("item"), QuickAccess = Flag("quickAccess"), Root = Flag("root"), Hidden = Flag("hidden"),
             Name = Text("name"), Icon = Text("icon"), Key = Text("key"), KeyNew = Text("keyNew"),
         };
     }

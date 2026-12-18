@@ -104,6 +104,9 @@ static class PaneHosts
             case "clone":
                 app.ProjectCommand(null, "clone", new JsonObject { ["project"] = msg["project"]!.GetValue<int>(), ["name"] = msg["name"]?.GetValue<string>() ?? "" });
                 return true;
+            case "hidden":   // its Shown in the list box switched
+                app.ProjectCommand(null, "hidden", new JsonObject { ["project"] = msg["project"]!.GetValue<int>() });
+                return true;
             case "close":
                 app.CloseProjects(Ids(msg));
                 return true;
