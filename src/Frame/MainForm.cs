@@ -1075,6 +1075,14 @@ sealed class MainForm : Form
         };
         answer["hostMs"] = clock.ElapsedMilliseconds;
         Post(answer);
+        // Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4): the names of its folders from the
+        // server down, after the listing (a name may ask the server), so the path shows them (bars.js shownLocation).
+        if (!tree && Imostra.Media.MediaServers.ContainerOf(location) is not null)
+            _ = StaWorker.Once("name", () => Imostra.Media.MediaServers.Trail(location)).ContinueWith(t =>
+            {
+                if (t.IsCompletedSuccessfully && t.Result is { } trail)
+                    BeginInvoke(() => Post(new JsonObject { ["event"] = "locationTrail", ["location"] = location, ["trail"] = trail }));
+            });
     }
 
     // Entries for items by their parsing names (a scrap, plan 06 3.1), answered to the page's request.

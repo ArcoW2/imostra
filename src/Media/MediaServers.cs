@@ -38,6 +38,50 @@ static class MediaServers
     /// load http from another machine); null when there is none.</summary>
     public static string? Link(Item item) => item.Url is { } url ? StreamServer.Relay(url, item.Mime) : null;
 
+    // The names of a media server's folders by location, for the path (Trail); kept for the session.
+    static readonly ConcurrentDictionary<string, string> folderNames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A media server folder's path by name (3.4): the server's folder and each folder down to this one, as
+    /// { id, name } from the server on; null for a location that is no media server's. Asks the shell for names it does
+    /// not know yet (which may ask the server): off the window's thread.</summary>
+    public static JsonArray? Trail(string location)
+    {
+        if (ContainerOf(location) is null) return null;
+        var parts = location.Split('\\');
+        var trail = new JsonArray();
+        for (var k = 2; k <= parts.Length; k++)   // from the device on (parts[0] is This PC)
+        {
+            var id = string.Join('\\', parts[..k]);
+            var name = folderNames.GetOrAdd(id, Imostra.Frame.Shell.ShellListing.NameOf);
+            trail.Add(new JsonObject { ["id"] = id, ["name"] = name });
+        }
+        return trail;
+    }
+
+    // Items fetched to disk (LocalCopy): the file by listing id, for the session.
+    static readonly ConcurrentDictionary<string, string> localCopies = new();
+
+    /// <summary>A server's item as a file on disk, for what reads only files (Convert; 3.4): fetched once into Imostra's
+    /// folder in the temporary folder and kept for the session. Null when it is no server item seen in a listing, or the
+    /// server does not give it. Reads over the network: off the window's thread.</summary>
+    public static async Task<string?> LocalCopy(string id, CancellationToken cancel = default)
+    {
+        if (localCopies.TryGetValue(id, out var kept) && File.Exists(kept)) return kept;
+        if (Of(id) is not { Url: { } url } item) return null;
+        var dir = Path.Combine(Path.GetTempPath(), "Imostra", "server");
+        var path = Path.Combine(dir, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16] + item.Ext);
+        try
+        {
+            Directory.CreateDirectory(dir);
+            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
+            response.EnsureSuccessStatusCode();
+            await using (var file = File.Create(path + ".part")) await response.Content.CopyToAsync(file, cancel);
+            File.Move(path + ".part", path, true);
+            return localCopies[id] = path;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>Whether a shell parsing name is a media server's single item.</summary>
     public static bool IsItem(string parsing) => parsing.StartsWith("dlna-playsingle://", StringComparison.OrdinalIgnoreCase);
 

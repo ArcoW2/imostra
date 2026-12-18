@@ -252,8 +252,14 @@ function pathBox() {
 // by its name as the panes show it, not its parsing name ("::{20D04FE0-...}").
 const onDiskPath = id => /^[A-Za-z]:|^\\\\/.test(id ?? '');
 const ShellNames = () => ({ [ThisPC]: 'This PC', [Network]: 'Network', [RecycleBin]: 'Recycle Bin' });
+// Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4) by its folders' names from the server down,
+// as the host sends them after the listing (event locationTrail, media.js): [{ id, name }] by location, lower case.
+const LocationTrails = new Map();
+const MediaServerMark = 'Media server: ';
 function shownLocation(id) {
   if (!id || onDiskPath(id)) return id ?? '';
+  const trail = LocationTrails.get(id.toLowerCase());
+  if (trail) return MediaServerMark + trail.map(t => t.name).join('\\');   // Imostra
   const name = nameOf(id);
   return name && name !== id ? name : ShellNames()[id] ?? id;
 }
@@ -271,6 +277,9 @@ function typedLocation(text) {
 // The folders of a path, each with the path to go there: the path in a column, a pane's head (plan 29 3.1). A drive
 // is `C:` (for `C:\`), a share `\\server\share`; a location not on disk one part, by its name.
 function pathSegments(path) {
+  // Imostra: a media server's folder: each of its folders from the server down, the server's marked as one.
+  const trail = path && !onDiskPath(path) ? LocationTrails.get(path.toLowerCase()) : null;
+  if (trail) return trail.map((t, k) => ({ name: k ? t.name : MediaServerMark + t.name, id: t.id }));
   if (!onDiskPath(path)) return path ? [{ name: shownLocation(path), id: path }] : [];
   const unc = path.startsWith('\\\\');
   const parts = path.split('\\').filter(x => x);

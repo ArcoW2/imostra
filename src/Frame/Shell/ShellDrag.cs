@@ -39,8 +39,8 @@ static class ShellDrag
     }
 
     // From the items' shell array first; for items of different folders, where that may fail, a data object of the
-    // absolute ID lists (docs/plans/06 3.4).
-    static (IntPtr Data, string Source) DataObject(IntPtr[] pidls)
+    // absolute ID lists (docs/plans/06 3.4). Imostra: internal, for ShellClipboard.Put (a media server's items).
+    internal static (IntPtr Data, string Source) DataObject(IntPtr[] pidls)
     {
         try
         {

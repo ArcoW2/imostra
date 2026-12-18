@@ -59,6 +59,8 @@ async function openDateChange() {
 // Whether the active pane has a picture or video selected.
 const dateChangeEnabled = () => {
   const v = activeView();
+  // Not a media server's item: its file cannot be written (docs/plans/22-PLAN-media-server.md 3.4).
+  if (typeof anyOnServer === 'function' && anyOnServer()) return false;
   return !!v && !(v instanceof PreviewView) && (isPaged(v) || dateChangeTargets(v).files.length > 0);
 };
 

@@ -21,15 +21,20 @@ function convertOwnType(name, types) {
 // A group's file as Of a group's type list names it: RAW for every RAW, else its extension (JPG, HEIC).
 const convertKindLabel = name => mediaKind(name) === 'raw' ? 'RAW' : extOf(name).slice(1).toUpperCase();
 
+// A file's name with its extension: a media server's item has none in its name, the server gives it (`ext`;
+// docs/plans/22-PLAN-media-server.md 3.4).
+const convertName = x => x.server && !extOf(x.name) ? x.name + (x.ext ?? '') : x.name;
+
 // What to convert of the active pane: per selected picture its files (itself, and a stack's other pictures: its RAW,
-// a burst's shots); folders, videos and other files counted as left out.
+// a burst's shots); folders, videos and other files counted as left out. A media server's picture counts too: read
+// from the server, written to a folder on disk (convertRows).
 function convertTargets(v) {
   const find = id => v.entries.find(x => same(x.id, id)) ?? v.all?.find(x => same(x.id, id));
   const items = [];
   let others = 0;
   for (const id of v.ids?.() ?? []) {
     const x = find(id);
-    if (!x || x.folder || !['image', 'raw'].includes(mediaKind(x.name))) { others++; continue; }
+    if (!x || x.folder || !['image', 'raw'].includes(mediaKind(convertName(x)))) { others++; continue; }
     const files = [x, ...(v.mediaStacks?.get(x.id) ?? []).map(find).filter(f => f && ['image', 'raw'].includes(mediaKind(f.name)))];
     items.push({ x, files });
   }
@@ -50,17 +55,21 @@ async function convertRows(t, s, types, check) {
   let index = 0;
   for (const { files } of t.items)
     for (const f of pick(files)) {
-      const raw = mediaKind(f.name) === 'raw';
+      const fname = convertName(f);
+      const raw = mediaKind(fname) === 'raw';
       const own = f.id.replace(/\\[^\\]*$/, '');
-      const row = { source: f.id, name: f.name, raw };
-      const type = s.type ?? convertOwnType(f.name, types);
+      const row = { source: f.id, name: fname, raw };
+      const type = s.type ?? convertOwnType(fname, types);
       rows.push(row);
       if (!type) { row.skip = raw ? 'a RAW is not written as a RAW: choose a type under To' : 'Imostra does not write this type'; continue; }
+      // A media server's picture has no folder on disk: only a folder given in full takes it (not Same, not one under
+      // its own folder).
+      if (f.server && !(s.folder != null && convertRooted(s.folder))) { row.skip = 'on a media server: choose a folder on disk under Folder'; continue; }
       const ext = types.find(x => x.name === type).ext;
       const folder = s.folder == null ? own : convertRooted(s.folder) ? s.folder.replace(/\\+$/, '') : `${own}\\${s.folder.replace(/^\\+|\\+$/g, '')}`;
       // Filename Same: its own name; its own extension as written when it fits the type (PICT3807.JPG stays .JPG).
       let name = s.file != null ? expandTokens(s.file, renameItem(f), index, { syntax: 'dollar', step: 1 })
-        : (ConvertFits[type] ?? [ext]).includes(extOf(f.name)) ? f.name : splitName(f.name).base;
+        : (ConvertFits[type] ?? [ext]).includes(extOf(fname)) ? fname : splitName(fname).base;
       index++;
       // An extension typed that does not fit the type: the type's added, said under File (3.2).
       const typed = extOf(name);
@@ -106,9 +115,10 @@ async function openConvert() {
   await askPropList();
   const wanted = [TakenProp, 'System.Author', 'System.Title', 'System.Photo.CameraModel', 'System.Image.Dimensions'];
   const files = t.items.flatMap(i => i.files);
-  const lacking = files.filter(x => wanted.some(n => !(x.props && n in x.props)));
+  // Not a media server's: the shell would ask the server per item, slowly; its tokens give what is known.
+  const lacking = files.filter(x => !x.server && wanted.some(n => !(x.props && n in x.props)));
   const propsRead = lacking.length ? v.askProps(lacking, wanted) : null;
-  const groupKinds = [...new Set(t.items.filter(i => i.files.length > 1).flatMap(i => i.files.map(f => convertKindLabel(f.name))))];
+  const groupKinds = [...new Set(t.items.filter(i => i.files.length > 1).flatMap(i => i.files.map(f => convertKindLabel(convertName(f)))))];
   const n = t.items.length;
   await dialogWindow(`Convert ${n} picture${n > 1 ? 's' : ''}`, {
     what: 'convert', types, quality: info.quality ?? 90, others: t.others, groupKinds,

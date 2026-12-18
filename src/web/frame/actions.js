@@ -44,6 +44,11 @@ function runAction(name, params = [], ctx = {}) {
 
 const anySelected = () => selectedIds().length > 0;
 const onDisk = () => selectedIds().length > 0 && selectedIds().every(id => /^[A-Za-z]:\\|^\\\\/.test(id));
+// Imostra: a media server's items (docs/plans/22-PLAN-media-server.md 3.4; the listing marks them `server`): no file
+// that can be changed or deleted, only read; Copy takes them (to paste as files), Delete does not.
+const serverEntry = id => (activeView()?.entries ?? []).find(x => x.id === id)?.server === true;
+const anyOnServer = () => selectedIds().some(serverEntry);
+const allOnServer = () => selectedIds().length > 0 && selectedIds().every(serverEntry);
 
 // Open is a switch for a folder: open (expanded in its tree) or not; a file has no open state.
 action('item.open', { title: 'Open', hint: 'a folder open or closed in its tree', group: 'items',
@@ -67,17 +72,18 @@ async function deleteItems(permanent) {
     post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true });
 }
 action('item.delete', { title: 'Delete', hint: 'to the Recycle Bin; in a scrap: out of the scrap, the files stay; a quick access shortcut: off the list',
-  enabled: anySelected, run: () => {
+  enabled: () => anySelected() && !anyOnServer(), run: () => {   // Imostra: not a media server's item
     // A shortcut in a tree's Quick access area: off the list, nothing on disk (plan 23 3.4).
     const shortcut = activeView() instanceof TreeView && activeView().quickAccessShortcut();
     if (shortcut) return removeBookmark(shortcut.bm);   // a quick access folder holding something asks (plan 27 3.6)
     return inScrap() ? activeView().takeOut(selectedIds()) : deleteItems(false);
   } });
 action('item.deleteDisk', { title: 'Delete from disk', hint: 'to the Recycle Bin, also in a scrap (and out of it)', group: 'items',
-  enabled: anySelected, run: () => deleteItems(false) });
+  enabled: () => anySelected() && !anyOnServer(), run: () => deleteItems(false) });   // Imostra: not a media server's item
 action('item.deletePermanent', { title: 'Delete permanently', hint: 'not to the Recycle Bin, after a question; also in a scrap', group: 'items',
-  enabled: anySelected, run: () => deleteItems(true) });
-action('item.copy', { title: 'Copy', group: 'items', enabled: onDisk, run: () => post({ op: 'clipboard', kind: 'copy', ids: selectedIds() }) });
+  enabled: () => anySelected() && !anyOnServer(), run: () => deleteItems(true) });   // Imostra: not a media server's item
+// Imostra: a media server's items too: pasted, Windows fetches them as files (ShellClipboard.Put).
+action('item.copy', { title: 'Copy', group: 'items', enabled: () => onDisk() || allOnServer(), run: () => post({ op: 'clipboard', kind: 'copy', ids: selectedIds() }) });
 action('item.cut', { title: 'Cut', group: 'items', enabled: onDisk, run: () => post({ op: 'clipboard', kind: 'cut', ids: selectedIds() }) });
 // Onto a scrap: the files on the clipboard become its entries, nothing is copied (plan 06 3.5).
 action('item.paste', { title: 'Paste', group: 'items', enabled: () => !!currentFolder() || inScrap(), run: () => {

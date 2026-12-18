@@ -623,6 +623,18 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   });
 }
 
+// A media server folder's names from the server down (docs/plans/22-PLAN-media-server.md 3.4; MainForm after a
+// listing): the path bars and the pane heads show them (bars.js shownLocation, pathSegments).
+// A pane's own page gets it (it listed the folder) and hands it on to the window's page, whose bars show the path.
+function locationTrailCame(location, trail) {
+  if (!location || !Array.isArray(trail) || typeof LocationTrails === 'undefined') return;
+  LocationTrails.set(location.toLowerCase(), trail);
+  if (typeof drawHeads === 'function') drawHeads();
+  if (typeof PanePage !== 'undefined' && PanePage) return void toWindow({ kind: 'windowFn', fn: 'locationTrailCame', args: [location, trail] });
+  if (typeof showLocation === 'function') showLocation(barLocation);
+}
+events.locationTrail = m => locationTrailCame(m.location, m.trail);
+
 // After a rename or move: a group's pane whose picture got another name goes to it under the new name (3.5, 3.10);
 // the pane of pictures rebuilds its stacks from the new names as it reads its folder again (passes).
 const frameFileOp = events.fileOp;

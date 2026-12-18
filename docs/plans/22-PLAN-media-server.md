@@ -8,6 +8,8 @@ Status: partly executed; see Status.
 - 2026-12-15: partly executed: `.mts` and `.m2ts` repacked while they play, of a server and on disk, wound both ways;
   LPCM sound passed on as FLAC.
 - 2026-12-15: partly executed: Imostra's own AC-3 decoder.
+- 2026-12-18: partly executed: what changes a file greyed out for a server's items; Copy and Paste fetch them as
+  files; Convert reads them; the path shows a server's folder by name.
 
 Builds on the shell listing (`src/Frame/Shell/ShellListing.cs`), the pane's filter (`src/web/media.js`
 `ListView.prototype.passes`), the own preview (`src/web/frame/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -50,12 +52,15 @@ page's player decodes itself.
 | Local music | Audio files on disk shown in the pane and played as music | 3.5; 6.1 |
 | MTS played | An `.mts`/`.m2ts` video, of a server or on disk, repacked into MP4 pieces while it plays; winds both ways | 3.6; 6.2 |
 | MTS sound | AC-3 decoded by Imostra's own decoder, LPCM taken as it is; both passed on as FLAC | 3.6; 6.2; 6.3 |
+| Actions kept off | What changes a file (rotate, flip, date taken, rename, cut, delete, paste into it) greyed out for a server's items | 3.4; 6.4 |
+| Copied to disk | Copy and Paste: Windows fetches a server's items as files, in Imostra and in Explorer | 3.4; 6.4 |
+| Convert from a server | Convert reads a server's picture (fetched first) and writes it to a folder on disk | 3.4; 6.4 |
+| Path by name | The path shows a server's folder as "Media server: " and its folders' names | 3.4; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Actions kept off | Rotate, move, delete, date taken, convert not offered for a media server's items | -- | 3.4 |
 | Video thumbnails | A server video's thumbnail | -- | 3.3 |
 
 ## 3. Details
@@ -109,8 +114,20 @@ page's player decodes itself.
 - The preview takes an id `pidl:n` (what the shell gives a media server's item) to the host, which knows its address;
   the preview's title is the item's title from the server.
 - Opslag's home videos are MPEG-TS (`.mts`, `video/mpeg`), which WebView2 does not play; 3.6 makes them playable.
-- What does not work as for a local file: rotating, moving, deleting, date taken, convert. Those actions should not
-  be offered for a media server's items; not built (Not yet built, Actions kept off).
+- A server's item is read only: a media server lets programs browse and stream, not write. So what changes a file
+  is greyed out for its items: rotate, flip, correct orientation, date taken, rename, cut, delete; Paste into a
+  server's folder too. Edit info leaves them out (it counts them as others).
+- Copy works: the shell's own items go on the clipboard (as a drag gives them), and a paste fetches them as files:
+  Explorer does that itself, Imostra's Paste reads the items' ID lists and copies them with Windows' copy, its
+  progress included. Checked first with the shell: `CopyHere` of `IMG_20250211_124617` gave
+  `IMG_20250211_124617.jpg`, the whole file (2714165 bytes). No Download action of its own.
+- Convert works, but not to the same place: the picture is fetched to a file in Imostra's temporary folder and read
+  from there; a row with To Same folder, or a folder under its own, is skipped ("on a media server: choose a folder on
+  disk under Folder"). Its name tokens use what the pane knows; the shell's values are not read for it (that asks the
+  server per item).
+- The path shows a server's folder by name, from the server down, marked: `Media server: Opslag\Photo\<folder>`. The
+  names come from the shell after the listing (a name may ask the server), kept for the session; the pane's column of
+  folders shows the same parts.
 
 ### 3.5 Music
 
@@ -263,6 +280,34 @@ None.
   Not compared with Windows: coupling with dither; layouts 1/0, 1+1, 3/0, 2/1, 3/1, 2/2; 44.1 and 32 kHz.
 - Speed (`tools/ac3-reference` `speed`, Release, one thread): stereo 1.99 ms per second of sound (`2023.MTS`), 5.1 at
   448 kbps 4.8 ms per second.
+
+### 6.4 Read only, copied, converted, the path by name (2026-12-18)
+
+- Greyed out: frame `actions.js` (marked Imostra) `anyOnServer` / `allOnServer` from the entries' `server`: Delete,
+  Delete from disk, Delete permanently off; Copy on for items all of a server. `datechange.js`: Date taken off (a
+  paged pane enabled it whatever was selected). Rotate, flip, rename, cut, copy path, paste, Edit info were off
+  already (they go by a path on disk or a name with an extension).
+- Copy and Paste: frame `ShellClipboard.cs` (marked Imostra): `Put` gives items that are tokens (`Native.IsToken`) the
+  shell's data object (`ShellDrag.DataObject`, made internal) with Preferred DropEffect copy, through
+  `OleSetClipboard`; cut refused. `Take` reads "Shell IDList Array" (`CidaOffsets`, `ILCombine`,
+  `Native.IdOfIdList`) when there is no file list, always as a copy; the paste then runs through `FileOps` as any copy.
+- Convert: `convert.js` `convertName` (the server's `ext` added), a server row without a full folder skipped, no
+  values read for it. `MediaServers.LocalCopy` fetches an item to `%TEMP%\Imostra\server` once per session;
+  `ConvertOps.Go` and `Preview` read that file, the results still name the item.
+- Path: `MediaServers.Trail` (names by location, kept); `MainForm` posts `locationTrail` after a media server folder's
+  listing (marked Imostra); `media.js` `locationTrailCame` keeps it and hands it from the pane's page to the
+  window's; frame `bars.js` (marked Imostra) `LocationTrails` in `shownLocation` and `pathSegments`.
+- Tests: `MediaServersTests.AShellIdListArrayGivesItsOffsets`. Full suite 535 passed.
+- Test copy against Opslag via CDP, folder "2024-02-11 ...":
+  - All selected: Copy on; Cut, Delete (all three), Rename, Rotate left, Flip horizontal, Correct orientation, Paste,
+    Copy path off; Date taken off after the fix; Convert on.
+  - Copy, then Paste in a folder on disk: the folder's 5 pictures written as `.jpg`, each at the server's size.
+  - Convert to PNG: with Folder Same the row is skipped with its reason; with a folder on disk
+    `IMG_20250211_124617.png` written.
+  - The path box: `Media server: Opslag\Photo\2024-02-11 verjaardag Ellen bij eetcafe West, Utrecht`.
+- Not tested: pasting in Explorer and dragging to Explorer (Imostra may not drive the desktop).
+- Seen, not of this part: the pictures of that folder showed no thumbnails in this run (the host gave none); not
+  looked into.
 - Test copy via CDP, `2023.MTS` from Opslag and on disk in the preview: the sound measured through Web Audio (output
   at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
 - Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which

@@ -80,4 +80,21 @@ public class MediaServersTests
         Assert.Equal("audio", MediaServers.KindOf(null, ".flac"));
         Assert.Null(MediaServers.KindOf("text/plain", ".txt"));
     }
+
+    // A media server's items pasted (3.4): the clipboard's Shell IDList Array read as the parent's offset and each item's;
+    // what is no such array gives none.
+    [Fact]
+    public void AShellIdListArrayGivesItsOffsets()
+    {
+        // Two items: count 2, three offsets (parent, item 1, item 2), then the ID lists (each ending in a 2-byte zero).
+        var cida = new byte[16 + 6];
+        BitConverter.GetBytes(2u).CopyTo(cida, 0);
+        BitConverter.GetBytes(16).CopyTo(cida, 4);
+        BitConverter.GetBytes(18).CopyTo(cida, 8);
+        BitConverter.GetBytes(20).CopyTo(cida, 12);
+        Assert.Equal([16, 18, 20], Imostra.Frame.Shell.ShellClipboard.CidaOffsets(cida));
+        Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([1, 0, 0, 0, 4, 0, 0, 0]));   // an offset into the header
+        Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([9, 0, 0, 0, 0, 0, 0, 0]));   // more items than room
+        Assert.Empty(Imostra.Frame.Shell.ShellClipboard.CidaOffsets([]));
+    }
 }
