@@ -59,7 +59,9 @@ function mediaPairs(view) {
   for (const x of view.all) {
     if (x.folder || x.up) continue;
     (byName.get(keyOf(x)) ?? byName.set(keyOf(x), []).get(keyOf(x))).push(x);
-    if (mediaKind(x.name)) media.push(x);
+    // A media server's item is named by its title, without the extension: grouped as its kind's file (plan 22 3.4).
+    if (x.server && x.ext && !mediaKind(x.name)) media.push({ ...x, name: x.name + x.ext });
+    else if (mediaKind(x.name)) media.push(x);
   }
   // The stacks the pane's grouping set makes (docs/plans/executed/26-PLAN-grouping-sets.md 3.6): a burst as the host found it,
   // the main pictures' values as the host gave them (3.4).
@@ -625,6 +627,34 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
 
 // A media server folder's names from the server down (docs/plans/22-PLAN-media-server.md 3.4; MainForm after a
 // listing): the path bars and the pane heads show them (bars.js shownLocation, pathSegments).
+// A media server's items the server described late (MainForm after a listing, plan 22 3.4): their kind, extension and
+// size in the pane's items, which shows them again (thumbnails asked anew: the size is in their stamp).
+events.serverDescribed = m => {
+  const v = views.get(m.channel);
+  if (!v || !same(v.location ?? '', m.location ?? '') || !m.entries) return;
+  let changed = false;
+  for (const x of v.all ?? v.entries ?? []) {
+    const d = m.entries[x.id];
+    if (d) { Object.assign(x, d); changed = true; }
+  }
+  if (changed) v.searchChanged();
+};
+
+// A media server's pictures' own details (date taken, camera) come with their thumbnails (plan 22 3.3): a pane that
+// tells bursts among them asks again once its thumbnails stop coming, so the server's date gives way to them.
+const frameThumbsEvent = events.thumbs;
+events.thumbs = function (m) {
+  frameThumbsEvent.call(this, m);
+  const v = views.get(m.channel);
+  if (!v?.mediaBurstPictures || !(v.all ?? []).some(x => x.server)) return;
+  clearTimeout(v.serverBurstsTimer);
+  v.serverBurstsTimer = setTimeout(() => {
+    if (views.get(v.id) !== v || !v.mediaBurstPictures) return;
+    v.burstsKey = null;
+    askBursts(v, v.mediaBurstPictures);
+  }, 1500);   // [chosen, not measured]
+};
+
 // A pane's own page gets it (it listed the folder) and hands it on to the window's page, whose bars show the path.
 function locationTrailCame(location, trail) {
   if (!location || !Array.isArray(trail) || typeof LocationTrails === 'undefined') return;
@@ -735,6 +765,7 @@ addEventListener('DOMContentLoaded', () => {
 // burst's other shots with theirs), sidecars not among them (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.1).
 function screenItem(v, x) {
   const item = { id: x.id, kind: screenKind(x), changed: x.modified };
+  if (x.server) item.name = x.name;   // a media server's item: its id is a token (docs/plans/22-PLAN-media-server.md 3.4)
   const byId = new Map(v.all.map(y => [y.id.toLowerCase(), y]));
   const stack = (v.mediaStacks?.get(x.id) ?? []).map(id => byId.get(id.toLowerCase())).filter(y => y && itemKind(y));
   if (stack.length) item.stack = stack.map(y => ({ id: y.id, kind: screenKind(y), changed: y.modified }));

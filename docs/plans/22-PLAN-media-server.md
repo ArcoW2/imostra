@@ -10,6 +10,8 @@ Status: partly executed; see Status.
 - 2026-12-15: partly executed: Imostra's own AC-3 decoder.
 - 2026-12-18: partly executed: what changes a file greyed out for a server's items; Copy and Paste fetch them as
   files; Convert reads them; the path shows a server's folder by name.
+- 2026-12-18: partly executed: items described later; requests capped; thumbnails and details kept in the central
+  store; bursts of a server's pictures.
 
 Builds on the shell listing (`src/Frame/Shell/ShellListing.cs`), the pane's filter (`src/web/media.js`
 `ListView.prototype.passes`), the own preview (`src/web/frame/previewpane.js`), full screen (`src/Media/MediaServer.cs`,
@@ -56,6 +58,10 @@ page's player decodes itself.
 | Copied to disk | Copy and Paste: Windows fetches a server's items as files, in Imostra and in Explorer | 3.4; 6.4 |
 | Convert from a server | Convert reads a server's picture (fetched first) and writes it to a folder on disk | 3.4; 6.4 |
 | Path by name | The path shows a server's folder by its folders' names, a server icon before it | 3.4; 6.4 |
+| Described later | Items the server did not describe while listed asked for again, the pane told | 3.1; 6.5 |
+| Requests capped | At most two requests to one server machine at a time (setting) | 3.1; 6.5 |
+| Kept thumbnails and details | One fetch per picture: thumbnails and details, kept in the central store | 3.3; 6.5 |
+| Server bursts | Bursts of a server's pictures from their details, the server's date until then | 3.3; 6.5 |
 
 ### Not yet built
 
@@ -75,7 +81,16 @@ page's player decodes itself.
   address the server serves an item at, so the server is asked anyway, once per listing.
 - The pane's filter passes every item with `server`, whatever it is. The page takes an entry's kind from `mediaKind`
   when its name has no extension (`itemKind`, media.js), for the video mark and full screen.
-- No RAW pairs, bursts or sidecars under a media server: the server gives one item per file.
+- No RAW pairs or sidecars under a media server: the server gives one item per file. Its pictures are grouped by the
+  pane's grouping set as files of their kind (their title and the server's extension), so a Same burst grouping
+  stacks their bursts (3.3).
+- The server is not always found or does not always answer while a folder is listed (seen when Imostra started on
+  a server's folder). The items it did not describe are asked for again after the listing, a few times after a wait
+  (2, 5, 15 and 30 seconds [chosen, not measured]), the server looked for anew; each one described is told to the
+  pane, which shows it with its thumbnail, preview and full screen. No Refresh is needed.
+- At most two requests go to one server machine at a time (setting `mediaServerRequests`, 1 to 8) [chosen, not
+  measured]: listings, thumbnails, details and fetched copies wait their turn, so a large folder does not flood the
+  server. What plays (preview, full screen) is not held back.
 
 ### 3.2 Server address
 
@@ -94,7 +109,8 @@ page's player decodes itself.
   multicast blocked). SSDP is asked first; the named descriptions are read when it gives none for the device, and the
   one whose `UDN` is the device's is used.
 - The device's control address is found once per device and kept; one not found is asked again after a minute
-  [chosen, not measured]. An item's address is kept by its listing id. All of it on the listing's thread, never the
+  [chosen, not measured], or at once when a listing's undescribed items are asked for again (3.1). An item's address
+  is kept by its listing id. All of it on the listing's thread, never the
   window's (Nothing waits on the disk).
 - Browsing the server directly could replace the shell listing too (By Artist took 85570 ms through the shell);
   whether that is faster is `[not yet checked]`.
@@ -103,7 +119,15 @@ page's player decodes itself.
 
 - Opslag gives one `res` per item and no `upnp:albumArtURI` (seen in Browse answers for a photo, a video and a song).
   A picture's thumbnail is therefore made from the picture itself: fetched, turned upright by its EXIF orientation,
-  made small; kept in memory only, not in a media store (it is no file).
+  made small. Opslag serves only the whole picture (about 7 MB from a camera), so one fetch makes all of it at once:
+  the thumbnail at each size and the picture's own details (date taken with its fraction, camera, size).
+- They are kept in the central media store under the item's lasting key (`dlna:<device>/<object id>`; the listing's
+  ids last only while Imostra runs), with the server's size as its stamp, so the next session shows them without
+  fetching. A fetch that fails is tried again once; nothing is kept for it, so it is asked again later.
+- Bursts are told from those details, as for files on disk. While a picture's details are not read yet, what the
+  server says stands in: its date (to the second, no fraction) and its size, no camera, so all count as of one
+  camera; the pane's burst settings (seconds, same second) decide. The pane asks for its bursts again when its
+  thumbnails have come in.
 - A video's thumbnail would need a frame of it; not built.
 
 ### 3.4 Preview and full screen
@@ -112,7 +136,7 @@ page's player decodes itself.
   request on to the server, the player's range included. The server's own address cannot be used: Imostra's pages are
   https, and Chromium does not load http from another machine in them (mixed content; localhost is allowed).
 - The preview takes an id `pidl:n` (what the shell gives a media server's item) to the host, which knows its address;
-  the preview's title is the item's title from the server.
+  the preview's title is the item's title from the server, and full screen names it by that title too.
 - Opslag's home videos are MPEG-TS (`.mts`, `video/mpeg`), which WebView2 does not play; 3.6 makes them playable.
 - A server's item is read only: a media server lets programs browse and stream, not write. So what changes a file
   is greyed out for its items: rotate, flip, correct orientation, date taken, rename, cut, delete; Paste into a
@@ -311,7 +335,35 @@ None.
     (hint "Media server"). In one run the shell gave the server's own name only on a later ask; the retry covers it.
 - Not tested: pasting in Explorer and dragging to Explorer (Imostra may not drive the desktop).
 - Seen, not of this part: in one run the pictures of that folder showed no thumbnails (the host gave none); later
-  runs showed them. Not looked into.
+  runs showed them. The cause is in 6.5.
+
+### 6.5 Described later, requests capped, kept details, bursts (2026-12-18)
+
+- Found first: on a start with a server's folder restored, its items came without kind and size (the server's
+  Browse gave nothing for that listing), so no thumbnail, preview or full screen until the folder was listed again;
+  a Refresh within the minute a device not found is kept gave nothing either. And each thumbnail fetched the whole
+  picture, many at once; those that failed were kept as having none.
+- `MediaServers`: `undescribed` and `Redescribe` (a device not found looked for anew); `Fill`. `MainForm` (marked
+  Imostra) asks again after the listing and posts `serverDescribed`; `media.js` merges it into the pane's items.
+- `Gated` with a `SemaphoreSlim` per server host (`mediaServerRequests`, default 2) around Browse, the description,
+  each picture's fetch and `LocalCopy`.
+- `Details`: one fetch (in the server's turn, tried twice), decoded in `Reading.Decode`: `Made` gives the thumbnails
+  at every size and `Exif` (DateTimeOriginal, SubSecTimeOriginal, Make, Model, size). `ParseBrowse` keeps `dc:date`
+  and `resolution`; `ServerDetails` makes them the stand-in. `Library.ServerThumb`, `ServerRead` (one fetch however
+  many ask), `ServerProps` (in `Props`); `MediaStore.KeyOf` keeps a `dlna:` key as it is.
+- Page: `mediaPairs` takes a server item as its title plus its extension; `events.thumbs` asks the bursts again once
+  the thumbnails stop coming; full screen names a server item by its title (`screenItem`, `fullscreen.js`,
+  `fullscreenzoom.js`).
+- Tests: `MediaServersTests.WhatTheServerSaysStandsInForAPicturesDetails`, `APicturesOwnDetailsComeFromItsExif`,
+  `AServerItemsKeyIsKeptAsItIs`, the Browse test with date and resolution. Full suite 538 passed.
+- Test copy against Opslag:
+  - Started with "2025-02-24 Weekend weg ..." restored: its 3 pictures described, thumbnails shown.
+  - Their details: Panasonic DMC-LX15, taken 08:54:20.714, 08:54:22.834 and 08:54:24.955, 5472 x 3648. With the
+    burst setting of 0.2 seconds they are no burst (about 2.1 seconds apart).
+  - The keys `dlna:uuid:001132e0-.../32$@167811` to `...167813` in the central store; after a restart the thumbnails
+    came from it.
+  - "2025-02-23 Weekend weg ...": 61 items, thumbnails 9 after 10 s, 36 after 30 s, all 61 after 60 s, none empty.
+- Not tested live: the asking again of undescribed items (the server answered in every run since); a fetch failing.
 - Test copy via CDP, `2023.MTS` from Opslag and on disk in the preview: the sound measured through Web Audio (output
   at gain 0) has a level (RMS 0.02 to 0.08 over 6 s, and after winding to 40 s); the player decodes it as FLAC.
 - Full suite: 486 passed, 1 failed: `SidecarTests.EveryFieldGoesToTheSidecarAndComesBackTheRawUntouched`, which

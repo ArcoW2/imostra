@@ -320,7 +320,8 @@ function readAhead() {
   for (const url of [...ahead.keys()]) if (!want.has(url) && url !== current()?.url) ahead.delete(url);
 }
 
-const name = item => item.id.slice(item.id.lastIndexOf('\\') + 1);
+// A media server's item (an id `pidl:n`, docs/plans/22-PLAN-media-server.md 3.4): the name the pane shows it by.
+const name = item => item.name ?? item.id.slice(item.id.lastIndexOf('\\') + 1);
 
 // `how`: 'enter' (Enter, a double-click) or 'escape'; full screen from Explorer shows Imostra only on Enter
 // (docs/plans/executed/23-PLAN-open-from-explorer.md 3.11).

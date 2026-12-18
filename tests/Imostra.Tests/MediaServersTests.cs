@@ -39,7 +39,7 @@ public class MediaServersTests
             <item id="26$8$@8" parentID="26$8" restricted="1"><dc:title>A song</dc:title><upnp:class>object.item.audioItem.musicTrack</upnp:class>
             <upnp:album>An album</upnp:album><upnp:artist>A player</upnp:artist><dc:creator>A player</dc:creator><upnp:originalTrackNumber>5</upnp:originalTrackNumber>
             <res protocolInfo="http-get:*:audio/mpeg:*" size="3215695" duration="0:03:20.000">http://10.0.0.5:50002/m/NDLNA/8.mp3</res></item>
-            <item id="32$@9" parentID="32$7" restricted="1"><dc:title>IMG_1</dc:title><upnp:class>object.item.imageItem.photo</upnp:class>
+            <item id="32$@9" parentID="32$7" restricted="1"><dc:title>IMG_1</dc:title><upnp:class>object.item.imageItem.photo</upnp:class><dc:date>2025-02-24T08:54:20</dc:date>
             <res protocolInfo="http-get:*:image/jpeg:*" resolution="4000x1800" size="2714165">http://10.0.0.5:50002/p/NDLNA/9.jpg</res></item>
             <item id="99" parentID="1" restricted="1"><dc:title>A text</dc:title><res protocolInfo="http-get:*:text/plain:*">http://10.0.0.5:50002/t/99.txt</res></item>
             </DIDL-Lite>
@@ -56,6 +56,58 @@ public class MediaServersTests
         Assert.Equal(("audio", ".mp3", "audio/mpeg", "http://10.0.0.5:50002/m/NDLNA/8.mp3", 3215695L), (song.Kind, song.Ext, song.Mime, song.Url, song.Size));
         Assert.Equal(("An album", "A player", 5, "A song"), (song.Album, song.Artist, song.Track, song.Title));
         Assert.Equal(("image", ".jpg"), (items[1].Item.Kind, items[1].Item.Ext));
+        Assert.Equal(("2025-02-24T08:54:20", "4000x1800"), (items[1].Item.Date, items[1].Item.Resolution));
+    }
+
+    // A picture whose own details are not read yet (3.3): the server's date to the second and its size; no camera, so
+    // every such picture is of one camera.
+    [Fact]
+    public void WhatTheServerSaysStandsInForAPicturesDetails()
+    {
+        var item = new MediaServers.Item("image", ".jpg", "image/jpeg", "http://x/9.jpg", 1, null, null, null, Date: "2025-02-24T08:54:20", Resolution: "4000x1800");
+        var p = MediaServers.ServerDetails(item);
+        Assert.Equal(new DateTimeOffset(new DateTime(2025, 2, 24, 8, 54, 20, DateTimeKind.Local)).ToUnixTimeMilliseconds(), p[Bursts.Taken].Raw);
+        Assert.True(p[Bursts.Taken].Date);
+        Assert.Equal((4000d, 1800d), (p[Bursts.Width].Raw!.Value, p[Bursts.Height].Raw!.Value));
+        Assert.False(p.ContainsKey(Bursts.Make));
+        Assert.False(p.ContainsKey(SubSec.Name));
+        Assert.Empty(MediaServers.ServerDetails(item with { Date = null, Resolution = "odd" }));
+    }
+
+    // A fetched picture's own details (3.3): date taken with its fraction, camera, size; each name there, a lacking one
+    // without a value.
+    [Fact]
+    public void APicturesOwnDetailsComeFromItsExif()
+    {
+        using var picture = new System.Drawing.Bitmap(30, 20);
+        void Tag(int id, string text)
+        {
+            var item = (System.Drawing.Imaging.PropertyItem)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(System.Drawing.Imaging.PropertyItem));
+            item.Id = id;
+            item.Type = 2;   // ASCII
+            item.Value = System.Text.Encoding.ASCII.GetBytes(text + "\0");
+            item.Len = item.Value.Length;
+            picture.SetPropertyItem(item);
+        }
+        Tag(0x010F, "Panasonic");
+        Tag(0x9003, "2025:02:24 08:54:20");
+        Tag(0x9291, "714");
+        var p = MediaServers.Exif(picture);
+        Assert.Equal("Panasonic", p[Bursts.Make].Shown);
+        Assert.Equal((null, null), (p[Bursts.Model].Shown, p[Bursts.Model].Raw));   // none: kept as none
+        Assert.Equal(new DateTimeOffset(new DateTime(2025, 2, 24, 8, 54, 20, DateTimeKind.Local)).ToUnixTimeMilliseconds(), p[Bursts.Taken].Raw);
+        Assert.Equal(0.714, p[SubSec.Name].Raw);
+        Assert.Equal((30d, 20d), (p[Bursts.Width].Raw!.Value, p[Bursts.Height].Raw!.Value));
+    }
+
+    // A server item's lasting key: its device and object id, never taken for a path by the store.
+    [Fact]
+    public void AServerItemsKeyIsKeptAsItIs()
+    {
+        var key = MediaServers.KeyOf("uuid:abc", "32$@9");
+        Assert.Equal("dlna:uuid:abc/32$@9", key);
+        Assert.True(MediaServers.IsKey(key));
+        Assert.False(MediaServers.IsKey(@"C:\photos\a.jpg"));
     }
 
     [Fact]

@@ -222,16 +222,9 @@ static class Library
     /// making one needs an STA thread.</summary>
     public static MediaStore.Thumb? Thumb(string path, int px)
     {
-        // A media server's picture (docs/plans/22-PLAN-media-server.md 3.3): made from what the server serves, kept in
-        // memory only (no store: it is no file).
-        if (MediaServers.Of(path) is { } served)
-        {
-            var key = MemoryKey(path, served.Size ?? 0, 0, px);
-            if (Thumbs.Get(key) is { } kept) return kept;
-            var thumb = Reading.Decode(() => MediaServers.Thumb(served, px));
-            if (thumb is not null) Thumbs.Put(key, thumb);
-            return thumb;
-        }
+        // A media server's picture (docs/plans/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
+        // the item's lasting key in the central store.
+        if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
@@ -256,6 +249,75 @@ static class Library
             s.PutThumb(id, px, made);
         });
         return made;
+    }
+
+    // ---------- A media server's pictures (docs/plans/22-PLAN-media-server.md 3.3) ----------
+
+    // The central store's entry of a server item as the server gives it now (its size; it has no date), or null.
+    static MediaStore.Entry? ServerEntry(MediaServers.Item item) =>
+        item.Key is { } key && Central.Find(key) is { } e && e.Fits(item.Size ?? 0, 0) ? e : null;
+
+    // A server picture fetched once for all that is asked of it meanwhile (its thumbnails at each size, its details).
+    static readonly ConcurrentDictionary<string, Lazy<MediaServers.Read?>> serverReads = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A server picture read: fetched (once, however many ask), its thumbnails and details kept in memory and in
+    /// the central store under its key. Null when the server did not give it: nothing kept, so it is asked again.</summary>
+    static MediaServers.Read? ServerRead(MediaServers.Item item)
+    {
+        var key = item.Key ?? item.Url ?? "";
+        var lazy = serverReads.GetOrAdd(key, _ => new Lazy<MediaServers.Read?>(() => MediaServers.Details(item)));
+        try
+        {
+            var read = lazy.Value;
+            if (read is null || item.Key is null) return read;
+            var size = item.Size ?? 0;
+            foreach (var (px, thumb) in read.Thumbs) Thumbs.Put(MemoryKey(item.Key, size, 0, px), thumb);
+            Infos.Put(MemoryKey(item.Key, size, 0), read.Props);
+            Interlocked.Increment(ref reads);
+            Writer.Do(Central, s =>
+            {
+                var id = s.Upsert(item.Key, size, 0, null);
+                foreach (var (px, thumb) in read.Thumbs) s.PutThumb(id, px, thumb);
+                foreach (var (name, (shown, raw, date)) in read.Props) s.PutProp(id, name, shown, raw, date);
+            });
+            return read;
+        }
+        finally { serverReads.TryRemove(new KeyValuePair<string, Lazy<MediaServers.Read?>>(key, lazy)); }
+    }
+
+    static MediaStore.Thumb? ServerThumb(MediaServers.Item item, int px)
+    {
+        var key = item.Key ?? item.Url ?? "";
+        var mem = MemoryKey(key, item.Size ?? 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        if (ServerEntry(item) is { } e && Central.GetThumb(e.Id, px) is { } stored)
+        {
+            Thumbs.Put(mem, stored);
+            Writer.Do(Central, s => s.Touch(e.Id));
+            return stored;
+        }
+        return ServerRead(item)?.Thumbs.GetValueOrDefault(px);
+    }
+
+    /// <summary>A server picture's values of `names`: its own details as kept (memory, the central store), else what
+    /// the server says of it (its date and size) while they are not read; nothing is fetched for them here (its
+    /// thumbnail's fetch reads them).</summary>
+    static JsonObject ServerProps(MediaServers.Item item, IReadOnlyList<string> names)
+    {
+        var have = item.Key is { } key ? Infos.Get(MemoryKey(key, item.Size ?? 0, 0)) : null;
+        if (have is null && ServerEntry(item) is { } e && Central.GetProps(e.Id) is { Count: > 0 } stored)
+        {
+            have = stored;
+            Infos.Put(MemoryKey(item.Key!, item.Size ?? 0, 0), have);
+        }
+        have ??= MediaServers.ServerDetails(item);
+        var o = new JsonObject();
+        foreach (var name in names)
+        {
+            if (!have.TryGetValue(name, out var v) || v.Shown is null && v.Raw is null) continue;
+            o[name] = v.Date ? new JsonArray(v.Shown, v.Raw, true) : new JsonArray(v.Shown, v.Raw);
+        }
+        return o;
     }
 
     // Its drive pulled out or its share gone (docs/plans/executed/07-PLAN-preload.md 3.8): the thumbnail as the store has it for
@@ -319,6 +381,11 @@ static class Library
         var haves = new Dictionary<string, Dictionary<string, (string? Shown, double? Raw, bool Date)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)
         {
+            if (MediaServers.Of(id) is { } served)   // a media server's item (docs/plans/22-PLAN-media-server.md 3.3)
+            {
+                result[id] = ServerProps(served, names);
+                continue;
+            }
             FileInfo info;
             try { info = new FileInfo(id); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { missing.Add(id); continue; }

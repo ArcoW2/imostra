@@ -172,7 +172,7 @@ function infoValues(item, number, count, props, place, view) {
   const maker = shown('System.Photo.CameraManufacturer'), model = shown('System.Photo.CameraModel');
   const camera = model && maker && model.toLowerCase().startsWith(maker.toLowerCase().split(' ')[0]) ? model : join([maker, model], ' ');
   return {
-    name: item.id.slice(item.id.lastIndexOf('\\') + 1),
+    name: item.name ?? item.id.slice(item.id.lastIndexOf('\\') + 1),
     path: item.id,
     number: count ? `${number} / ${count}` : '',
     taken: shown('System.Photo.DateTaken'),

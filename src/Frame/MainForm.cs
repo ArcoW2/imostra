@@ -1077,6 +1077,29 @@ sealed class MainForm : Form
         Post(answer);
         // Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4): the names of its folders from the
         // server down, after the listing (a name may ask the server), so the path shows them (bars.js shownLocation).
+        // Imostra: a media server's items the server did not describe (it was not found or did not answer): asked again
+        // a few times after a wait, each one described told to the pane (docs/plans/22-PLAN-media-server.md 3.4).
+        if (!tree && Imostra.Media.MediaServers.ContainerOf(location) is not null)
+        {
+            var lacking = r.Entries.OfType<JsonObject>()
+                .Where(e => e["server"]?.GetValue<bool>() == true && e["mediaKind"] is null)
+                .Select(e => e["id"]!.GetValue<string>()).ToList();
+            if (lacking.Count > 0) _ = Redescribe(lacking);
+        }
+        async Task Redescribe(List<string> lacking)
+        {
+            foreach (var seconds in new[] { 2, 5, 15, 30 })   // [chosen, not measured]
+            {
+                await Task.Delay(TimeSpan.FromSeconds(seconds));
+                if (IsDisposed) return;
+                var got = await Task.Run(() => Imostra.Media.MediaServers.Redescribe(location, lacking, CancellationToken.None));
+                if (got is null) return;
+                if (got.Count > 0)
+                    Post(new JsonObject { ["event"] = "serverDescribed", ["channel"] = channel, ["location"] = location, ["entries"] = got });
+                lacking.RemoveAll(got.ContainsKey);
+                if (lacking.Count == 0) return;
+            }
+        }
         // The shell does not always name the server itself at once: asked again a few times while a name is lacking.
         if (!tree && Imostra.Media.MediaServers.ContainerOf(location) is not null)
             for (var attempt = 0; attempt < 4; attempt++)
