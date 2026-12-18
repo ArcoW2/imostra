@@ -46,8 +46,9 @@ function videoTime(s) {
 }
 
 // `audio`: music (docs/plans/executed/22-PLAN-media-server.md 3.5): no turning, mirroring or picture menu; back and forward
-// 5 s also while paused (no frames).
-function videoLine(video, host, { layout, id, audio = false } = {}) {
+// 5 s also while paused (no frames). `chapters`: a DVD title's chapters, their start in seconds (docs/plans/27-PLAN-iso-and-dvd.md
+// 3.6): marks on the position, and chapterNext / chapterPrevious.
+function videoLine(video, host, { layout, id, audio = false, chapters = [] } = {}) {
   const v = video;
   const off = new AbortController(), opt = { signal: off.signal };
   const look = { turn: 0, mirror: false, brightness: 100, contrast: 100 };
@@ -81,6 +82,10 @@ function videoLine(video, host, { layout, id, audio = false } = {}) {
   let dragging = false;
   pos.addEventListener('pointerdown', () => { dragging = true; }, opt);
   pos.addEventListener('pointerup', () => { dragging = false; }, opt);
+  // The chapters' marks over the position, placed once its length is known.
+  const track = node('span', 'vl-track');
+  const marks = chapters.filter(c => c > 0).map(c => Object.assign(node('span', 'vl-chapter'), { title: `Chapter ${chapters.indexOf(c) + 1}: ${videoTime(c)}` }));
+  track.append(pos, ...marks);
   const time = node('span', 'vl-time', '0:00 / 0:00');
   const speed = node('button', 'vl-button vl-speed vl-extra', '1x');
   speed.type = 'button';
@@ -95,7 +100,7 @@ function videoLine(video, host, { layout, id, audio = false } = {}) {
   const more = button('more', 'More', b => popup(b, moreMenu), 'vl-more');
   const sound = button('sound', 'Sound off', () => mute());
   const volume = button('down', 'Volume', b => popup(b, volumeMenu), 'vl-small');
-  el.append(play, back, fwd, pos, time, speed, ...(audio ? [] : [left, right, mirror, picture]), more, sound, volume);
+  el.append(play, back, fwd, track, time, speed, ...(audio ? [] : [left, right, mirror, picture]), more, sound, volume);
   host.append(el);
 
   // ---------- Playing ----------
@@ -104,6 +109,17 @@ function videoLine(video, host, { layout, id, audio = false } = {}) {
     if (v.paused || v.ended) v.play().catch(() => {}); else v.pause();
   }
   function mute() { v.muted = !v.muted; }
+
+  // The next chapter's start; the previous one's (this one's start when more than 3 s in [chosen, not measured]).
+  function chapterNext() {
+    const t = chapters.find(c => c > v.currentTime + 0.5);
+    if (t != null) { aim = null; v.currentTime = t; }
+  }
+  function chapterPrevious() {
+    const t = chapters.findLast(c => c < v.currentTime - 3) ?? 0;
+    aim = null;
+    v.currentTime = t;
+  }
 
   // Paused: one frame back or on. Playing: 5 s, each press on from where the previous one aimed (3.6), so quick
   // presses add up.
@@ -292,6 +308,8 @@ function videoLine(video, host, { layout, id, audio = false } = {}) {
     sound.title = v.muted ? 'Sound on' : 'Sound off';
     speed.textContent = `${v.playbackRate}x`;
     if (Number.isFinite(v.duration)) pos.max = v.duration;
+    if (Number.isFinite(v.duration) && v.duration > 0)
+      chapters.filter(c => c > 0).forEach((c, i) => { marks[i].style.left = `${Math.min(100, c / v.duration * 100)}%`; });
     if (!dragging) pos.value = aim ?? v.currentTime;
     time.textContent = `${videoTime(aim ?? v.currentTime)} / ${videoTime(v.duration)}`;
     el.classList.toggle('paused', paused);
@@ -340,7 +358,7 @@ function videoLine(video, host, { layout, id, audio = false } = {}) {
   if (keptLook?.turn) layout?.();
   update();
   shown();
-  return { el, playPause, back: () => step(-1), forward: () => step(1), mute, turned: () => look.turn % 180 !== 0, dispose };
+  return { el, playPause, back: () => step(-1), forward: () => step(1), mute, chapterNext, chapterPrevious, turned: () => look.turn % 180 !== 0, dispose };
 }
 
 // ---------- Keys (full screen: it has no keys.js) ----------
@@ -362,5 +380,5 @@ function videoKeyStroke(e) {
 function videoKeyOp(map, stroke) {
   const call = stroke && map?.[stroke];
   const name = Array.isArray(call) ? call[0] : call;
-  return typeof name === 'string' && /^video\.(playPause|back|forward|mute)$/.test(name) ? name.slice(6) : null;
+  return typeof name === 'string' && /^video\.(playPause|back|forward|mute|chapterNext|chapterPrevious)$/.test(name) ? name.slice(6) : null;
 }

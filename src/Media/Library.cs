@@ -227,6 +227,9 @@ static class Library
         if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
         // A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): made once a session, kept in memory.
         if (Contained.Is(path)) return ContainedThumb(path, px);
+        // A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5): a frame of its main title. Only asked of a folder or image the
+        // page found a DVD.
+        if (MediaTypes.Of(path) == MediaTypes.Kind.None && Dvd.Disc.Is(path)) return DvdThumb(path, px);
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
@@ -254,6 +257,27 @@ static class Library
     }
 
     // ---------- A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3) ----------
+
+    // A DVD's main title framed as a video is (its cells out of the VOBs, read in place in an image).
+    static MediaStore.Thumb? DvdThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        if (Dvd.Disc.Read(path) is not { } info || Dvd.Ifo.MainTitle(info.Titles) is not { } main || Dvd.Disc.OpenTitle(path, main.Number) is not { } stream)
+            return null;
+        Interlocked.Increment(ref reads);
+        MediaStore.Thumb made;
+        using (stream)
+            made = Reading.Decode(() =>
+            {
+                using var bitmap = VideoFrame.Make(stream, "title.vob", px);
+                if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+            });
+        Thumbs.Put(mem, made);
+        return made;
+    }
 
     // A video inside a disc image: its frame read in place (a VOB is a gigabyte); anything else from its copy.
     static MediaStore.Thumb? ContainedThumb(string path, int px)

@@ -245,7 +245,10 @@ function show(i, s = 0) {
     placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
     // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
-    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio' });
+    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio',
+      chapters: item.chapters ?? [] });
+    // A DVD's title (docs/plans/27-PLAN-iso-and-dvd.md 3.6): at its end the next title plays.
+    if (item.chapters && index < items.length - 1) v.addEventListener('ended', () => { if (shown?.el === v) show(index + 1); });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();

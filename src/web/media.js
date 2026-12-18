@@ -507,6 +507,76 @@ addEventListener('DOMContentLoaded', () => {
   companionsOf = (view, item) => isGroupLocation(view?.location) || view instanceof ScrapView ? [] : frameCompanions(view, item);
 });
 
+// ---------- DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6) ----------
+
+// A folder or disc image holding VIDEO_TS\VIDEO_TS.IFO is a DVD: the host says which, for the folders in view after the
+// listing (nothing waits on it), and for one double-clicked before it is known. Kept for the session.
+const dvdKnown = new Map();   // id in lower case -> true, false, or the promise of the answer
+const isDvd = x => x?.folder && dvdKnown.get(x.id.toLowerCase()) === true;
+function askDvds(view, items) {
+  const ids = items.filter(x => x.folder && !x.up && !x.server && isDiskPath(x.id) && !dvdKnown.has(x.id.toLowerCase())).map(x => x.id);
+  if (!ids.length) return Promise.resolve();
+  const asked = askHost({ op: 'dvds', ids }).then(m => {
+    const found = new Set((m.dvds ?? []).map(id => id.toLowerCase()));
+    for (const id of ids) dvdKnown.set(id.toLowerCase(), found.has(id.toLowerCase()));
+    for (const x of view.entries ?? []) if (found.has(x.id.toLowerCase())) x.dvd = true;
+    if (found.size && views.get(view.id) === view) { view.thumbsAsked = null; view.render(); }
+  });
+  for (const id of ids) dvdKnown.set(id.toLowerCase(), asked);
+  return asked;
+}
+
+// Open as folder: the focused DVD walked into, in any pane.
+if (typeof action === 'function') action('dvd.openAsFolder', { title: 'Open as folder', group: 'items',
+  hint: "the focused DVD's files (VIDEO_TS), as a folder's, instead of playing it",
+  enabled: () => !!activePane && !!layout.state(activePane)?.focus, run: () => goTo(activePane, layout.state(activePane).focus) });
+if (typeof PageActions !== 'undefined') PageActions.add('dvd.openAsFolder');
+
+// A DVD played in full screen (3.6): its titles in the disc's order, each a video the host makes of its cells.
+async function playDvd(paneId, item) {
+  const m = await askHost({ op: 'dvdTitles', path: item.id });
+  if (!m.titles?.length) return status(`${item.name}: no title on this DVD could be read.`, true);
+  const items = m.titles.map(t => ({ id: t.id, kind: 'video', name: `${item.name} - title ${t.number}`, chapters: t.chapters }));
+  post({ op: 'fullScreen', pane: paneId, index: 0, items });
+}
+
+addEventListener('DOMContentLoaded', () => {
+  // Its tile: the frame of its main title (thumbs.js asks a DVD's thumbnail as a file's), a DVD mark.
+  const before = ListView.prototype.renderThumbs;
+  ListView.prototype.renderThumbs = function () {
+    before.call(this);
+    const shown = [...this.rows.querySelectorAll('.thumb')].map(el => this.entries[+el.dataset.index]).filter(Boolean);
+    askDvds(this, shown);
+    for (const el of this.rows.querySelectorAll('.thumb')) {
+      const x = this.entries[+el.dataset.index];
+      if (!isDvd(x)) continue;
+      const pic = el.querySelector('.thumb-pic');
+      let bar = pic.querySelector('.thumb-marks');
+      if (!bar) pic.append(bar = Object.assign(document.createElement('div'), { className: 'thumb-marks' }));
+      bar.append(Object.assign(document.createElement('span'), { className: 'thumb-mark dvd', textContent: 'DVD', title: 'A DVD: double-click plays it; Open as folder shows its files' }));
+    }
+  };
+  // A double-click (or Enter) on it in a pane without tree plays it; in a tree it opens as a folder (the tree's own).
+  const frameExecute = execute;
+  execute = function (paneId, item) {
+    const v = views.get(paneId);
+    if (!item?.folder || item.up || item.openAsFolder || !(v instanceof ListView) || !isDiskPath(item.id) || item.server)
+      return frameExecute(paneId, item);
+    const known = dvdKnown.get(item.id.toLowerCase());
+    if (known === false) return frameExecute(paneId, item);
+    if (known === true) return void playDvd(paneId, item);
+    (known ?? askDvds(v, [item])).then(() => isDvd(item) ? playDvd(paneId, item) : frameExecute(paneId, item));
+  };
+  // Its menu (Windows' menu, in its Imostra part): Open as folder, which walks into it in any pane.
+  const frameItemMenu = itemMenu;
+  itemMenu = msg => {
+    const id = msg?.ids?.length === 1 ? msg.ids[0] : null;
+    if (id && dvdKnown.get(id.toLowerCase()) === true)
+      msg = { ...msg, imostraOwn: [{ label: 'Open as folder', action: 'dvd.openAsFolder' }, ...msg.imostraOwn ?? []] };
+    return frameItemMenu(msg);
+  };
+});
+
 // ---------- Show individual images (3.6) ----------
 
 // A stack's menu (Windows' menu, in its Imostra part): Show individual images. Asked in the page that has the pane's
