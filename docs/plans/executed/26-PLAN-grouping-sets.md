@@ -4,6 +4,7 @@ Status: executed; see Status and As built.
 
 - 2026-12-17: draft.
 - 2026-12-17: executed.
+- 2026-12-18: executed: what a burst is, per Same burst line (6.6).
 
 Builds on plan 12 (stacks, `group:` and `burst:`, the child pane, the burst icon), plan 20 (the quality score, 3.7,
 and the prints) and plan 25 (full screen through a stack). Modelled on Foldex's colouring sets (`..\foldex`,
@@ -51,6 +52,7 @@ delete) takes the stacks the set makes.
 | Elsewhere | Explorer (`ExplorerShow.Steps`), `group:` and `burst:` (`Groups.cs`), the pictures bursts are told among | 3.9; 6.2 |
 | Old setting | `rawWithJpegOnce` carried into the user's set, its row gone from Settings | 3.8; 6.1 |
 | Plan 12 | its Status and As built put right | 3.10 |
+| Burst rule | a Same burst line says what a burst is (seconds, camera, size, same second); the settings gone | 3.2; 6.6 |
 | Tests | unit, Jint, the test copy | 3.11; 6.4 |
 
 ### Not yet built
@@ -76,8 +78,10 @@ turned round by not, brackets around a part. Unlike a filter's line, most tests 
 they belong together.
 
 - **Same name**: the two files' names without extension are the same (in one folder; in a scrap, per folder).
-- **Same burst**: the two are shots of one burst (plan 12 3.2: one camera, each within the setting's time of the one
-  before).
+- **Same burst**: the two are shots of one burst. The line says what a burst is: at most so many seconds between
+  shots (0.2 by default), of one camera (on), of one picture size (on), and shots without a fraction of a second in
+  the same whole second as one burst (on). Only what differs from the default is written in the file. Lines with the
+  same rule share the host's bursts; each rule is asked for apart.
 - **Name by regular expression**: an expression on the file name; two files are joined when it matches both and gives
   the same text. With capture groups, their texts together; without, the whole match. Case is ignored.
   `(\d{4})-?(\d{2})-?(\d{2})` joins every file with the same date in its name: one stack per day. A file the
@@ -292,4 +296,28 @@ None.
   `\\Opslag\Arco\Foto\Ministeck\Sem`, `Sem foto.jpg` (289 x 462) is a resized copy of `2012-07-25 16.45.55-1.jpg`
   (1840 x 3264) with its date taken and camera: it was a burst of 2 shots, now each is apart. `BurstTests`
   `ShotsOfAnotherSizeAreNoBurst`; `stacktest` (B2 turned a quarter) keeps B1, B2, B3 as one burst.
+
+### 6.6 What a burst is, per Same burst line (2026-12-18)
+
+- Asked for: a burst's gap set in the grouping, not by a setting; the defaults as before (one size, one camera, 0.2
+  seconds). The settings `burstSeconds` and `burstSameSecond` are gone (Settings > Media > Files, `defaults/settings.json`);
+  a value kept in a user's settings is no longer read.
+- Line fields `seconds` (0.01 to 60), `sameSize`, `sameCamera`, `sameSecond`; absent: the default. Page
+  `groupingBurstRule`, `groupingBurstKey`, `groupingBurstRules`; host `Bursts.Rule` (`Of`, `Default`),
+  `Groupings.BurstRules`, `Clean` keeping what differs from the default.
+- `burstOf(id, rule)` on both sides: a Same burst line looks a file up in the bursts of its own rule; a burst's order
+  taken by the grouping's first Same burst line. `media.js askBursts` asks the host once per rule (op `bursts` with the
+  rule's fields); `view.mediaBursts` a map by rule. `Groups.StackFiles` the same per rule; an old `burst:` location
+  without a set goes by the default rule.
+- Manage groupings: a Same burst line shows "Between shots ... seconds at most", "Shots of: one camera, one picture
+  size", "Shots in the same second as one burst"; the line's text says its rule ("Same burst: 2.5 s, one camera, one
+  size").
+- Tests: `BurstTests.TheRuleMayLetCamerasAndSizesTogether`, `ALinesRuleWithItsDefaults`;
+  `GroupingsTests.ABurstLineHasItsOwnRule` (page and host), `TheFileKeepsABurstLinesRule`. Full suite: 541 of 542
+  passed; the one failure (`RawOrientationTests`, SQLite "unable to open database file") passed alone.
+- Test copy: a set "Bursts 2.5" (one Same burst line at 2.5 seconds) on the media server's "2025-02-24 Weekend weg
+  ..." (3 shots about 2.1 seconds apart): one stack, "3 shots"; with Standard (0.2 seconds) three pictures apart.
+  Manage groupings showed the line's fields.
+- Seen with it (plan 22): a media server's items stood in the pane even when behind a stack's face; now hidden as
+  other files are.
 

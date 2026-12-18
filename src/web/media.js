@@ -59,15 +59,19 @@ function mediaPairs(view) {
   for (const x of view.all) {
     if (x.folder || x.up) continue;
     (byName.get(keyOf(x)) ?? byName.set(keyOf(x), []).get(keyOf(x))).push(x);
-    if (mediaKind(x.name)) media.push(x);
+    // A media server's item is named by its title, without the extension: grouped as its kind's file (plan 22 3.4).
+    if (x.server && x.ext && !mediaKind(x.name)) media.push({ ...x, name: x.name + x.ext });
+    else if (mediaKind(x.name)) media.push(x);
   }
   // The stacks the pane's grouping set makes (docs/plans/executed/26-PLAN-grouping-sets.md 3.6): a burst as the host found it,
   // the main pictures' values as the host gave them (3.4).
   const set = paneGroupingSet(view.id);
   const burstAt = new Map();
-  (view.mediaBursts ?? []).forEach((b, n) => b.forEach((id, at) => burstAt.set(id.toLowerCase(), { n, at })));
+  // By rule (a Same burst line's, groupings.js groupingBurstRule): its bursts as the host told them.
+  for (const [rule, found] of view.mediaBursts ?? new Map())
+    found.forEach((b, n) => b.forEach((id, at) => burstAt.set(`${rule}|${id.toLowerCase()}`, { n, at })));
   const opts = {
-    kindOf: mediaKind, keyOf, burstOf: id => burstAt.get(id.toLowerCase()) ?? null, bursts: showsBursts(view.id),
+    kindOf: mediaKind, keyOf, burstOf: (id, rule) => burstAt.get(`${rule}|${id.toLowerCase()}`) ?? null, bursts: showsBursts(view.id),
     valuesOf: ids => groupValuesOf(view, ids),
   };
   const made = groupingStacks(set, media, opts);
@@ -154,16 +158,17 @@ ListView.prototype.render = function (...args) {
 // Bursts as one stack in a pane: when its grouping set has a Same burst grouping on (docs/plans/executed/26-PLAN-grouping-sets.md
 // 6.5; there is no switch of its own any more).
 const showsBursts = id => groupingSetHasBursts(paneGroupingSet(id));
-const burstSettings = () => ({ seconds: Number(settings.burstSeconds ?? 0.2) || 0.2, sameSecond: settings.burstSameSecond !== false });
-// The host tells which of the pane's pictures are bursts (from their date taken and camera, read in the background);
-// asked again when its pictures or the settings change; the pane shown again with them.
+// The host tells which of the pane's pictures are bursts (from their date taken, camera and size, read in the
+// background), once per rule of the pane's set's Same burst lines; asked again when its pictures or the rules change;
+// the pane shown again with them.
 function askBursts(view, ids) {
-  const key = JSON.stringify([ids, burstSettings()]);
+  const rules = groupingBurstRules(paneGroupingSet(view.id));
+  const key = JSON.stringify([ids, rules]);
   if (view.burstsKey === key) return;
   view.burstsKey = key;
-  askHost({ op: 'bursts', ids, ...burstSettings() }).then(m => {
+  Promise.all(rules.map(rule => askHost({ op: 'bursts', ids, ...rule }).then(m => [groupingBurstKey(rule), m.bursts ?? []]))).then(found => {
     if (view.burstsKey !== key) return;
-    view.mediaBursts = m.bursts ?? [];
+    view.mediaBursts = new Map(found);
     if (showsBursts(view.id)) view.searchChanged();
   });
 }
@@ -203,8 +208,8 @@ ListView.prototype.passes = function () {
     kindsAsked.add(extOf(x.name));
     post({ op: 'findKind', path: x.id });
   }
-  // A media server's items: all of them, whatever they are (plan 22 3.1).
-  return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
+  // A media server's items: all of them, whatever they are (plan 22 3.1), but for those behind a stack's face.
+  return x => frame(x) && (x.up || x.folder || (x.server ? !hidden.has(x.id) : !!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
 
 // Whether an item stands in a list by the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): its group has a
@@ -623,6 +628,53 @@ if (!(typeof PanePage !== 'undefined' && PanePage)) {
   });
 }
 
+// A media server folder's names from the server down (docs/plans/22-PLAN-media-server.md 3.4; MainForm after a
+// listing): the path bars and the pane heads show them (bars.js shownLocation, pathSegments).
+// A media server's items the server described late (MainForm after a listing, plan 22 3.4): their kind, extension and
+// size in the pane's items, which shows them again (thumbnails asked anew: the size is in their stamp).
+events.serverDescribed = m => {
+  const v = views.get(m.channel);
+  if (!v || !same(v.location ?? '', m.location ?? '') || !m.entries) return;
+  let changed = false;
+  for (const x of v.all ?? v.entries ?? []) {
+    const d = m.entries[x.id];
+    if (d) { Object.assign(x, d); changed = true; }
+  }
+  if (changed) v.searchChanged();
+};
+
+// A media server's pictures' own details (date taken, camera) come with their thumbnails (plan 22 3.3): a pane that
+// tells bursts among them asks again once its thumbnails stop coming, so the server's date gives way to them.
+const frameThumbsEvent = events.thumbs;
+events.thumbs = function (m) {
+  frameThumbsEvent.call(this, m);
+  const v = views.get(m.channel);
+  if (!v?.mediaBurstPictures || !(v.all ?? []).some(x => x.server)) return;
+  clearTimeout(v.serverBurstsTimer);
+  v.serverBurstsTimer = setTimeout(() => {
+    if (views.get(v.id) !== v || !v.mediaBurstPictures) return;
+    v.burstsKey = null;
+    askBursts(v, v.mediaBurstPictures);
+  }, 1500);   // [chosen, not measured]
+};
+
+// A pane's own page gets it (it listed the folder) and hands it on to the window's page, whose bars show the path.
+function locationTrailCame(location, trail) {
+  if (!location || !Array.isArray(trail) || typeof LocationTrails === 'undefined') return;
+  // A name the shell did not give (the id itself): the one a pane or the tree shows, when it has it.
+  trail = trail.map(t => t.name === t.id ? { ...t, name: nameOf(t.id) } : t);
+  LocationTrails.set(location.toLowerCase(), trail);
+  // A pane whose folder the shell did not name in time (its id shown): the trail's last name in its head.
+  const last = trail.at(-1)?.name;
+  if (typeof views !== 'undefined' && last && last !== trail.at(-1).id)
+    for (const v of views.values())
+      if (v.location?.toLowerCase() === location.toLowerCase() && v.name === v.location) { v.name = last; headTitle(v.el, last, v.location); }
+  if (typeof drawHeads === 'function') drawHeads();
+  if (typeof PanePage !== 'undefined' && PanePage) return void toWindow({ kind: 'windowFn', fn: 'locationTrailCame', args: [location, trail] });
+  if (typeof showLocation === 'function') showLocation(barLocation);
+}
+events.locationTrail = m => locationTrailCame(m.location, m.trail);
+
 // After a rename or move: a group's pane whose picture got another name goes to it under the new name (3.5, 3.10);
 // the pane of pictures rebuilds its stacks from the new names as it reads its folder again (passes).
 const frameFileOp = events.fileOp;
@@ -716,6 +768,7 @@ addEventListener('DOMContentLoaded', () => {
 // burst's other shots with theirs), sidecars not among them (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.1).
 function screenItem(v, x) {
   const item = { id: x.id, kind: screenKind(x), changed: x.modified };
+  if (x.server) item.name = x.name;   // a media server's item: its id is a token (docs/plans/22-PLAN-media-server.md 3.4)
   const byId = new Map(v.all.map(y => [y.id.toLowerCase(), y]));
   const stack = (v.mediaStacks?.get(x.id) ?? []).map(id => byId.get(id.toLowerCase())).filter(y => y && itemKind(y));
   if (stack.length) item.stack = stack.map(y => ({ id: y.id, kind: screenKind(y), changed: y.modified }));

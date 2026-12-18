@@ -126,16 +126,27 @@ static class ConvertOps
         var replaced = new List<string>();
         try
         {
+            // A media server's pictures fetched first, to files in the temporary folder that are read in their place
+            // (docs/plans/22-PLAN-media-server.md 3.4); the results still name the item.
+            var local = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (source, _, _) in jobs)
+            {
+                if (run.Cancel.IsCancellationRequested) break;
+                if (local.ContainsKey(source) || MediaServers.Of(source) is null) continue;
+                run.Current = "fetching from the media server";
+                local[source] = await MediaServers.LocalCopy(source, run.Cancel.Token);
+            }
+            string? Read(string source) => local.TryGetValue(source, out var file) ? file : source;
             // The place names first, as Nominatim allows (one a second; Places.Find waits), kept for the run (3.6).
             var places = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             if (how.Place is not null && how.Information != "none")
             {
                 var values = (await Task.Run(() => SettingsFile.Load(AppHost.DataDir)))["values"];
                 var online = Places.Online(values);
-                foreach (var (source, _, _) in jobs)
+                foreach (var (source0, _, _) in jobs)
                 {
                     if (run.Cancel.IsCancellationRequested) break;
-                    if (places.ContainsKey(source)) continue;
+                    if (Read(source0) is not { } source || places.ContainsKey(source)) continue;
                     run.Current = $"place name of {Path.GetFileName(source)}";
                     var at = await Task.Run(() => Converting.Position(source));
                     places[source] = at is { } p ? await Places.Find(p.Lat, p.Lon, online) : null;
@@ -153,10 +164,11 @@ static class ConvertOps
                         var dest = dest0;
                         var there = File.Exists(dest);
                         if (there && ifThere == "number") { dest = Numbered(dest); there = false; }
-                        if (there && ifThere == "skip") result["skipped"] = $"{Path.GetFileName(dest)} is there already";
+                        if (Read(source) is not { } file) result["error"] = "the media server did not give the picture";
+                        else if (there && ifThere == "skip") result["skipped"] = $"{Path.GetFileName(dest)} is there already";
                         else
                         {
-                            var done = Converting.Write(new Converting.Job(source, dest, there && ifThere == "replace"), how,
+                            var done = Converting.Write(new Converting.Job(file, dest, there && ifThere == "replace"), how,
                                 s => places.GetValueOrDefault(s));
                             result["written"] = new JsonArray([.. done.Written.Select(w => (JsonNode)w)]);
                             if (there && done.Error is null) { result["replaced"] = true; replaced.Add(dest); }
@@ -238,6 +250,10 @@ static class ConvertOps
         {
             if (asked != Volatile.Read(ref previewAsked)) return new JsonObject { ["stale"] = true };
             var source = msg["source"]?.GetValue<string>() ?? "";
+            // A media server's picture: from its file fetched (docs/plans/22-PLAN-media-server.md 3.4).
+            if (MediaServers.Of(source) is not null)
+                source = await MediaServers.LocalCopy(source) ?? "";
+            if (source.Length == 0) return new JsonObject { ["why"] = "the media server did not give the picture" };
             var how = Converting.How.From(msg["how"] as JsonObject ?? new JsonObject());
             var preview = RawOrientation.IsRaw(source) && (how.Raw == "preview" || how.Raw == "both" && msg["part"]?.GetValue<string>() == "preview");
             return await StaWorker.Once("convert preview", () =>

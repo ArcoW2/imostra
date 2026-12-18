@@ -319,6 +319,30 @@ function drawGrouping(set, g) {
       showKey();
       rows.push(el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: regex ? 'Expression' : 'Extensions' }), text), key);
     }
+    // What a burst is, for this line (groupings.js groupingBurstRule): a field at its default is not written.
+    if (line.test === 'burst') {
+      const rule = groupingBurstRule(line);
+      const setRule = (field, value) => change(() => {
+        if (value === GroupingBurstDefault[field]) delete line[field];
+        else line[field] = value;
+      });
+      const seconds = el('input', { type: 'number', className: 'gp-weight gp-seconds', min: GroupingBurstSeconds[0], max: GroupingBurstSeconds[1],
+        step: 0.05, value: rule.seconds, disabled: ro, title: 'At most this long between two shots of one burst (seconds)' });
+      seconds.addEventListener('change', () => setRule('seconds', groupingBurstRule({ seconds: seconds.value }).seconds));
+      const check = (field, text, hint) => {
+        const box = el('input', { type: 'checkbox', checked: rule[field], disabled: ro });
+        box.addEventListener('change', () => setRule(field, box.checked));
+        return el('label', { className: 'fl-check', title: hint }, box, ` ${text}`);
+      };
+      rows.push(
+        el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: 'Between shots' }), seconds,
+          el('span', { className: 'fl-note', textContent: 'seconds at most' })),
+        el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: 'Shots of' }),
+          check('sameCamera', 'one camera', 'Only the shots of one camera (make and model) are one burst'),
+          check('sameSize', 'one picture size', 'Only shots of one picture size (either way round) are one burst: a resized or cropped copy is none')),
+        el('div', { className: 'fl-row' }, el('span', { className: 'cs-caption', textContent: '' }),
+          check('sameSecond', 'Shots in the same second as one burst', 'For pictures whose date taken has no fraction of a second: those of the same whole second are one burst; off, such pictures are never in one')));
+    }
     editor.replaceChildren(...rows);
   }
 
@@ -360,7 +384,10 @@ function drawGrouping(set, g) {
   showProblem();
 }
 // A line as text: its test and what it needs ("Only these extensions: raw .jpg").
-const lineText = line => GroupingTestTitles[line.test] + (['regex', 'extensions'].includes(line.test) ? `: ${line.text || '...'}` : '');
+const lineText = line => GroupingTestTitles[line.test] + (['regex', 'extensions'].includes(line.test) ? `: ${line.text || '...'}`
+  : line.test === 'burst' ? `: ${burstRuleText(groupingBurstRule(line))}` : '');
+// A burst's rule as text ("0.2 s, one camera, one size").
+const burstRuleText = r => [`${r.seconds} s`, r.sameCamera && 'one camera', r.sameSize && 'one size', !r.sameSecond && 'not by the second'].filter(Boolean).join(', ');
 let chosenLine = 0;
 
 // The line between the parts dragged: the sets' part wider or narrower; where it is, kept with the pane.

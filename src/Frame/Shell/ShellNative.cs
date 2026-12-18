@@ -377,6 +377,22 @@ static class Native
         }
     }
 
+    // Imostra: whether an id is a token (an item without a path that leads back to it: a media server's, the Recycle
+    // Bin's).
+    public static bool IsToken(string id) => Tokens.ContainsKey(id);
+
+    // Imostra: the id of an absolute ID list read from the clipboard (ShellClipboard.Take, a media server's items copied):
+    // its parsing name, or a token as a listing gives it.
+    public static string IdOfIdList(IntPtr pidl)
+    {
+        SHCreateItemFromIDList(pidl, IidIShellItem, out var item);
+        try { return IdOf(item); }
+        finally { Marshal.ReleaseComObject(item); }
+    }
+
+    [DllImport("shell32.dll")]
+    public static extern IntPtr ILCombine(IntPtr pidl1, IntPtr pidl2);   // Imostra: for IdOfIdList's callers
+
     [DllImport("shell32.dll", PreserveSig = false)]
     static extern void SHCreateItemFromIDList(IntPtr pidl, in Guid riid, out IShellItem ppv);
 

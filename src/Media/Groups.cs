@@ -39,15 +39,19 @@ static class Groups
         if (set is null) return (Files(path), false);
         var files = Directory.EnumerateFiles(folder, "*", new EnumerationOptions { IgnoreInaccessible = true })
             .Where(f => MediaTypes.Of(f) != MediaTypes.Kind.None).Order(StringComparer.OrdinalIgnoreCase).ToList();
-        var burstAt = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
+        // The bursts by each rule of the set's Same burst lines (their own seconds, camera, size).
+        var burstAt = new Dictionary<(Bursts.Rule, string), (int, int)>();
         if (bursts)
         {
-            var (seconds, same) = BurstSettings;
-            var found = Bursts.Of(Groupings.BurstPictures(set, files), seconds, same);
-            for (var n = 0; n < found.Count; n++)
-                for (var at = 0; at < found[n].Count; at++) burstAt[found[n][at]] = (n, at);
+            var pictures = Groupings.BurstPictures(set, files);
+            foreach (var rule in Groupings.BurstRules(set))
+            {
+                var found = Bursts.Of(pictures, rule);
+                for (var n = 0; n < found.Count; n++)
+                    for (var at = 0; at < found[n].Count; at++) burstAt[(rule, found[n][at].ToLowerInvariant())] = (n, at);
+            }
         }
-        var stack = Groupings.Stacks(set, files, id => burstAt.TryGetValue(id, out var b) ? b : null, bursts)
+        var stack = Groupings.Stacks(set, files, (id, rule) => burstAt.TryGetValue((rule, id.ToLowerInvariant()), out var b) ? b : null, bursts)
             .FirstOrDefault(st => string.Equals(st.Face, path, StringComparison.OrdinalIgnoreCase)
                 || st.Behind.Any(b => string.Equals(b, path, StringComparison.OrdinalIgnoreCase)));
         if (stack is null) return (Files(path), false);
@@ -57,17 +61,14 @@ static class Groups
         return (members, stack.Shots > 0);
     }
 
-    /// <summary>The burst settings the page gave last (Settings > Media > Files), for a `burst:` location.</summary>
-    public static (double Seconds, bool SameSecond) BurstSettings { get; set; } = (0.2, true);
-
-    // A burst's files: each shot's same-name files, the shots in the order taken; the picture's group when in no burst.
+    // A burst's files (a `burst:` location kept from before grouping sets): each shot's same-name files, the shots in
+    // the order taken, by the default rule; the picture's group when in no burst.
     static (IReadOnlyList<string> Files, bool Burst) BurstFiles(string path)
     {
         var folder = Path.GetDirectoryName(path);
         if (folder is null || !Directory.Exists(folder)) return ([], false);
         var stem = Path.GetFileNameWithoutExtension(path);
-        var (seconds, same) = BurstSettings;
-        var burst = Bursts.Of(Bursts.Pictures(folder), seconds, same)
+        var burst = Bursts.Of(Bursts.Pictures(folder), Bursts.Rule.Default)
             .FirstOrDefault(b => b.Any(id => string.Equals(Path.GetFileNameWithoutExtension(id), stem, StringComparison.OrdinalIgnoreCase)));
         return burst is null ? (Files(path), false) : (burst.SelectMany(Files).ToList(), true);
     }

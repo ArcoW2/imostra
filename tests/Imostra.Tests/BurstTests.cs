@@ -11,8 +11,8 @@ public class BurstTests
 {
     const double T = 1_219_082_579_000;   // a whole second, ms since 1970
     static Bursts.Shot S(string id, double second, double? fraction, string camera = "A") => new(id, camera, T + second * 1000, fraction);
-    static string[][] Find(Bursts.Shot[] shots, double seconds = 0.2, bool same = true) =>
-        Bursts.Find(shots, seconds, same).Select(b => b.ToArray()).ToArray();
+    static string[][] Find(Bursts.Shot[] shots, double seconds = 0.2, bool same = true, bool sameSize = true, bool sameCamera = true) =>
+        Bursts.Find(shots, new Bursts.Rule(seconds, sameSize, sameCamera, same)).Select(b => b.ToArray()).ToArray();
 
     [Fact]
     public void AChainOfShotsEachWithinTheTimeIsOneBurstLongerThanItFromFirstToLast() =>
@@ -29,6 +29,29 @@ public class BurstTests
     [Fact]
     public void TwoCamerasAtTheSameTimeAreTwoBursts() =>
         Assert.Equal(2, Find([S("a", 0, 0.0, "A"), S("b", 0, 0.1, "A"), S("c", 0, 0.0, "B"), S("d", 0, 0.1, "B")]).Length);
+
+    // A grouping's rule without One camera or One picture size: those do not keep shots apart.
+    [Fact]
+    public void TheRuleMayLetCamerasAndSizesTogether()
+    {
+        Bursts.Shot[] cameras = [S("a", 0, 0.0, "A"), S("b", 0, 0.1, "B")];
+        Assert.Empty(Find(cameras));
+        Assert.Equal([["a", "b"]], Find(cameras, sameCamera: false));
+        Bursts.Shot[] sizes = [S("a", 0, 0.0) with { Size = "1840x3264" }, S("b", 0, 0.1) with { Size = "289x462" }];
+        Assert.Empty(Find(sizes));
+        Assert.Equal([["a", "b"]], Find(sizes, sameSize: false));
+    }
+
+    // A Same burst line's fields: a field not there or not right is its default; seconds kept within its bounds.
+    [Fact]
+    public void ALinesRuleWithItsDefaults()
+    {
+        Assert.Equal(Bursts.Rule.Default, Bursts.Rule.Of(System.Text.Json.Nodes.JsonNode.Parse("""{ "test": "burst" }""")));
+        Assert.Equal(new Bursts.Rule(2.5, false, true, false),
+            Bursts.Rule.Of(System.Text.Json.Nodes.JsonNode.Parse("""{ "seconds": 2.5, "sameSize": false, "sameCamera": "x", "sameSecond": false }""")));
+        Assert.Equal(Bursts.Rule.Most, Bursts.Rule.Of(System.Text.Json.Nodes.JsonNode.Parse("""{ "seconds": 1000 }""")).Seconds);
+        Assert.Equal(Bursts.Rule.Default.Seconds, Bursts.Rule.Of(System.Text.Json.Nodes.JsonNode.Parse("""{ "seconds": -1 }""")).Seconds);
+    }
 
     [Fact]
     public void WholeSecondsOnlyTheSameSecondIsOneBurstWhenTheSettingIsOn()
@@ -70,10 +93,10 @@ public class BurstTests
     {
         const string folder = @"D:\prive\_TestImg\burst";
         if (!Directory.Exists(folder)) return;
-        var found = await StaWorker.Once("test", () => Bursts.Of(Bursts.Pictures(folder), 0.2, true));
+        var found = await StaWorker.Once("test", () => Bursts.Of(Bursts.Pictures(folder), Bursts.Rule.Default));
         Assert.Equal([["B1.jpg", "B2.jpg", "B3.jpg"], ["S1.jpg", "S2.jpg"]], found.Select(b => b.Select(Path.GetFileName).ToArray()).OrderBy(b => b[0]).ToArray());
         // 0.1 s between shots, the same second off: none.
-        Assert.Empty(await StaWorker.Once("test", () => Bursts.Of(Bursts.Pictures(folder), 0.1, false)));
+        Assert.Empty(await StaWorker.Once("test", () => Bursts.Of(Bursts.Pictures(folder), new Bursts.Rule(0.1, SameSecond: false))));
     }
 
     [Fact]

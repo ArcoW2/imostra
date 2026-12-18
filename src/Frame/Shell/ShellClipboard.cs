@@ -17,6 +17,9 @@ static class ShellClipboard
     public static string? Put(IReadOnlyList<string> ids, bool cut)
     {
         if (ids.Count == 0) return "nothing selected";
+        // Imostra: items without a path (a media server's, docs/plans/22-PLAN-media-server.md 3.4) copied as the shell's
+        // own items; never cut.
+        if (ids.All(id => Native.IsToken(id))) return cut ? "a media server's items can be copied, not cut" : PutShellItems(ids);
         if (ids.Any(id => !Path.IsPathFullyQualified(id))) return "only files and folders on disk can go on the clipboard";
         var files = new StringCollection();
         files.AddRange([.. ids]);
@@ -67,10 +70,89 @@ static class ShellClipboard
         return source;
     }
 
-    /// <summary>The files on the clipboard, and whether they were cut.</summary>
+    // Imostra: a media server's items on the clipboard (docs/plans/22-PLAN-media-server.md 3.4). They have no path, so
+    // the shell's own data object goes there, as a drag gives it, with "copy" as its drop effect: Explorer pastes them
+    // as files (it fetches them from the server), and so does Imostra's Paste, which reads their ID lists (Take) and
+    // copies them with Windows' copy (FileOps), its progress included.
+    const string IdListFormat = "Shell IDList Array";
+
+    static string? PutShellItems(IReadOnlyList<string> ids)
+    {
+        IntPtr[] pidls;
+        try { pidls = Native.IdLists(ids); }
+        catch (Exception ex) when (ex is COMException or ArgumentException) { return ex.Message; }
+        try
+        {
+            var (data, _) = ShellDrag.DataObject(pidls);
+            if (data == IntPtr.Zero) return "the shell made no data object for these items";
+            try
+            {
+                try
+                {
+                    var com = (System.Runtime.InteropServices.ComTypes.IDataObject)Marshal.GetObjectForIUnknown(data);
+                    var format = new System.Runtime.InteropServices.ComTypes.FORMATETC
+                    {
+                        cfFormat = unchecked((short)DataFormats.GetFormat(DropEffect).Id), dwAspect = System.Runtime.InteropServices.ComTypes.DVASPECT.DVASPECT_CONTENT,
+                        lindex = -1, tymed = System.Runtime.InteropServices.ComTypes.TYMED.TYMED_HGLOBAL,
+                    };
+                    var global = Marshal.AllocHGlobal(4);
+                    Marshal.WriteInt32(global, 1);
+                    var medium = new System.Runtime.InteropServices.ComTypes.STGMEDIUM { tymed = System.Runtime.InteropServices.ComTypes.TYMED.TYMED_HGLOBAL, unionmember = global };
+                    com.SetData(ref format, ref medium, true);
+                }
+                catch (COMException) { }   // no drop effect: a paste copies anyway
+                var hr = OleSetClipboard(data);
+                return hr < 0 ? $"the clipboard refused the items (0x{hr:X8})" : null;
+            }
+            finally { Marshal.Release(data); }
+        }
+        finally { Native.FreeIdLists(pidls); }
+    }
+
+    [DllImport("ole32.dll")]
+    static extern int OleSetClipboard(IntPtr pDataObj);
+
+    // The ids of the shell items on the clipboard as ID lists (a CIDA: a count, the offsets of the parent folder's ID
+    // list and of each item's, relative to it): a media server's items copied here or in Explorer.
+    static List<string> ShellItems()
+    {
+        if (Clipboard.GetDataObject()?.GetData(IdListFormat) is not MemoryStream stream) return [];
+        var bytes = stream.ToArray();
+        var offsets = CidaOffsets(bytes);
+        if (offsets.Count < 2) return [];
+        var ids = new List<string>();
+        var block = Marshal.AllocHGlobal(bytes.Length);
+        try
+        {
+            Marshal.Copy(bytes, 0, block, bytes.Length);
+            foreach (var offset in offsets.Skip(1))
+            {
+                var pidl = Native.ILCombine(block + offsets[0], block + offset);
+                if (pidl == IntPtr.Zero) continue;
+                try { ids.Add(Native.IdOfIdList(pidl)); }
+                catch (COMException) { }
+                finally { Marshal.FreeCoTaskMem(pidl); }
+            }
+        }
+        finally { Marshal.FreeHGlobal(block); }
+        return ids;
+    }
+
+    /// <summary>The offsets in a CIDA (Shell IDList Array): the parent's first, then each item's; empty when it is not one.</summary>
+    internal static List<int> CidaOffsets(byte[] cida)
+    {
+        if (cida.Length < 8) return [];
+        var count = BitConverter.ToUInt32(cida, 0);
+        if (count == 0 || count > (cida.Length - 4) / 4 - 1) return [];
+        var offsets = Enumerable.Range(0, (int)count + 1).Select(i => BitConverter.ToInt32(cida, 4 + 4 * i)).ToList();
+        return offsets.All(o => o >= 4 + 4 * (count + 1) && o + 2 <= cida.Length) ? offsets : [];
+    }
+
+    /// <summary>The files on the clipboard, and whether they were cut. Imostra: shell items without a path (a media
+    /// server's) by their ids, always copied.</summary>
     public static (List<string> Files, bool Move) Take()
     {
-        if (!Clipboard.ContainsFileDropList()) return ([], false);
+        if (!Clipboard.ContainsFileDropList()) return (ShellItems(), false);
         var files = Clipboard.GetFileDropList().Cast<string>().ToList();
         var move = Clipboard.GetDataObject()?.GetData(DropEffect) is MemoryStream effect && effect.Length >= 4
             && (BitConverter.ToInt32(effect.ToArray(), 0) & 2) != 0;

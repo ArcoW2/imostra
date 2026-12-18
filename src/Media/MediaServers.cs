@@ -18,7 +18,41 @@ namespace Imostra.Media;
 static class MediaServers
 {
     /// <summary>A media server item as the page gets it: what it is and where the server serves it.</summary>
-    public sealed record Item(string Kind, string Ext, string Mime, string? Url, long? Size, string? Album, string? Artist, int? Track, string? Title = null);
+    /// `Date` and `Resolution` as the server gives them (its date to the second, "w x h"), the stand-in for a picture's own
+    /// details until they are read; `Key` the item's lasting name in the media store (KeyOf), set by Describe.
+    public sealed record Item(string Kind, string Ext, string Mime, string? Url, long? Size, string? Album, string? Artist, int? Track,
+        string? Title = null, string? Date = null, string? Resolution = null, string? Key = null);
+
+    /// <summary>A server item's lasting name in the media store (3.3): its device and object id, which stay while the
+    /// listing's ids do not; never a path on disk.</summary>
+    public static string KeyOf(string device, string objectId) => $"{KeyPrefix}{device}/{objectId}";
+    public const string KeyPrefix = "dlna:";
+    public static bool IsKey(string path) => path.StartsWith(KeyPrefix, StringComparison.OrdinalIgnoreCase);
+
+    // At most this many requests to one server machine at a time (setting mediaServerRequests, 1 to 8) [chosen, not
+    // measured]: listings, thumbnails, details and fetched copies wait their turn; what plays is not held back.
+    const int RequestsDefault = 2;
+    static readonly Lazy<int> maxRequests = new(() =>
+    {
+        try
+        {
+            return SettingsFile.Load(AppHost.DataDir)["values"]?["mediaServerRequests"] is JsonValue v && v.TryGetValue<double>(out var n)
+                ? Math.Clamp((int)n, 1, 8) : RequestsDefault;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException) { return RequestsDefault; }
+    });
+    static readonly ConcurrentDictionary<string, SemaphoreSlim> gates = new(StringComparer.OrdinalIgnoreCase);
+    static SemaphoreSlim GateOf(string url) =>
+        gates.GetOrAdd(Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : url, _ => new SemaphoreSlim(maxRequests.Value));
+
+    // A request to a server, in its turn.
+    static T Gated<T>(string url, CancellationToken cancel, Func<T> work)
+    {
+        var gate = GateOf(url);
+        gate.Wait(cancel);
+        try { return work(); }
+        finally { gate.Release(); }
+    }
 
     // The SSDP answer awaited this long [chosen, not measured]; a device not found is asked again after NotFoundMs.
     const int SsdpMs = 2500, NotFoundMs = 60_000;
@@ -37,6 +71,61 @@ static class MediaServers
     /// <summary>The address a page loads an item at: the server's, passed on by the stream server (an https page may not
     /// load http from another machine); null when there is none.</summary>
     public static string? Link(Item item) => item.Url is { } url ? StreamServer.Relay(url, item.Mime) : null;
+
+    // The names of a media server's folders by location, for the path (Trail); kept for the session.
+    static readonly ConcurrentDictionary<string, string> folderNames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A media server folder's path by name (3.4): the server's folder and each folder down to this one, as
+    /// { id, name } from the server on; null for a location that is no media server's. Asks the shell for names it does
+    /// not know yet (which may ask the server): off the window's thread.</summary>
+    public static JsonArray? Trail(string location)
+    {
+        if (ContainerOf(location) is null) return null;
+        var parts = location.Split('\\');
+        var trail = new JsonArray();
+        for (var k = 2; k <= parts.Length; k++)   // from the device on (parts[0] is This PC)
+        {
+            var id = string.Join('\\', parts[..k]);
+            // A name the shell did not give (NameOf gives the id back) is not kept: asked again next time.
+            if (!folderNames.TryGetValue(id, out var name))
+            {
+                name = Imostra.Frame.Shell.ShellListing.NameOf(id);
+                if (name != id) folderNames[id] = name;
+            }
+            trail.Add(new JsonObject { ["id"] = id, ["name"] = name });
+        }
+        return trail;
+    }
+
+    // Items fetched to disk (LocalCopy): the file by listing id, for the session.
+    static readonly ConcurrentDictionary<string, string> localCopies = new();
+
+    /// <summary>A server's item as a file on disk, for what reads only files (Convert; 3.4): fetched once into Imostra's
+    /// folder in the temporary folder and kept for the session. Null when it is no server item seen in a listing, or the
+    /// server does not give it. Reads over the network: off the window's thread.</summary>
+    public static async Task<string?> LocalCopy(string id, CancellationToken cancel = default)
+    {
+        if (localCopies.TryGetValue(id, out var kept) && File.Exists(kept)) return kept;
+        if (Of(id) is not { Url: { } url } item) return null;
+        var dir = Path.Combine(Path.GetTempPath(), "Imostra", "server");
+        var path = Path.Combine(dir, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16] + item.Ext);
+        var gate = GateOf(url);
+        try
+        {
+            Directory.CreateDirectory(dir);
+            await gate.WaitAsync(cancel);
+            try
+            {
+                using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
+                response.EnsureSuccessStatusCode();
+                await using (var file = File.Create(path + ".part")) await response.Content.CopyToAsync(file, cancel);
+            }
+            finally { gate.Release(); }
+            File.Move(path + ".part", path, true);
+            return localCopies[id] = path;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException) { return null; }
+    }
 
     /// <summary>Whether a shell parsing name is a media server's single item.</summary>
     public static bool IsItem(string parsing) => parsing.StartsWith("dlna-playsingle://", StringComparison.OrdinalIgnoreCase);
@@ -65,13 +154,53 @@ static class MediaServers
         {
             for (var start = 0; !cancel.IsCancellationRequested; start += Page)
             {
-                var (got, total) = Browse(control, container, "BrowseDirectChildren", start, cancel);
-                foreach (var (id, item) in got) found[id] = item;
+                var page = start;
+                var (got, total) = Gated(control, cancel, () => Browse(control, container, "BrowseDirectChildren", page, cancel));
+                foreach (var (id, item) in got) found[id] = item with { Key = KeyOf(device, id) };
                 if (got.Count == 0 || start + Page >= total) break;
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException or InvalidOperationException) { }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Xml.XmlException or InvalidOperationException) { }
         return found;
+    }
+
+    // Items of a listing the server did not describe (it was not found or did not answer): their device and object id
+    // by listing id, until Redescribe gets them.
+    static readonly ConcurrentDictionary<string, (string Device, string Object)> undescribed = new();
+
+    /// <summary>The listing's items the server did not describe, asked again (3.4): the server looked for anew when it was
+    /// not found. Each described one's fields as Describe gives them, by listing id; null for no media server folder.
+    /// Reads over the network: off the window's thread.</summary>
+    public static JsonObject? Redescribe(string location, IReadOnlyList<string> ids, CancellationToken cancel)
+    {
+        if (ContainerOf(location) is not { } c) return null;
+        var result = new JsonObject();
+        var wanted = ids.Where(undescribed.ContainsKey).ToList();
+        if (wanted.Count == 0) return result;
+        if (devices.TryGetValue(c.Device, out var known) && known.Control is null) devices.TryRemove(c.Device, out _);
+        var served = Children(c.Device, c.Object, cancel);
+        foreach (var id in wanted)
+        {
+            if (!undescribed.TryGetValue(id, out var at) || at.Device != c.Device || !served.TryGetValue(at.Object, out var item)) continue;
+            var entry = new JsonObject();
+            Fill(entry, item);
+            items[id] = item;
+            undescribed.TryRemove(id, out _);
+            result[id] = entry;
+        }
+        return result;
+    }
+
+    // An entry given what its item is.
+    static void Fill(JsonObject entry, Item item)
+    {
+        entry["mediaKind"] = item.Kind;
+        entry["ext"] = item.Ext;
+        entry["mime"] = item.Mime;
+        if (item.Size is { } size) entry["size"] = size;
+        if (item.Album is not null) entry["album"] = item.Album;
+        if (item.Artist is not null) entry["artist"] = item.Artist;
+        if (item.Track is not null) entry["track"] = item.Track;
     }
 
     /// <summary>A listing's entry of a media server item given what it is (`mediaKind`, `ext`, `mime`, `size` and the
@@ -86,48 +215,123 @@ static class MediaServers
         if (!IsItem(parsing) || Parse(parsing) is not { } at) return;
         entry["server"] = true;
         served ??= ContainerOf(location) is { } c && c.Device == at.Device ? Children(c.Device, c.Object, cancel) : [];
-        if (!served.TryGetValue(at.Object, out var item)) return;
-        entry["mediaKind"] = item.Kind;
-        entry["ext"] = item.Ext;
-        entry["mime"] = item.Mime;
-        if (item.Size is { } size) entry["size"] = size;
-        if (item.Album is not null) entry["album"] = item.Album;
-        if (item.Artist is not null) entry["artist"] = item.Artist;
-        if (item.Track is not null) entry["track"] = item.Track;
-        items[entry["id"]!.GetValue<string>()] = item;
+        var id = entry["id"]!.GetValue<string>();
+        if (!served.TryGetValue(at.Object, out var item))
+        {
+            undescribed[id] = at;   // asked again after the listing (Redescribe)
+            return;
+        }
+        Fill(entry, item);
+        items[id] = item;
+        undescribed.TryRemove(id, out _);
     }
 
-    /// <summary>A picture of the server made small (`px` its longer side), turned upright by its EXIF orientation; null for
-    /// what is no picture or cannot be read. Reads over the network: off the window's thread.</summary>
-    internal static MediaStore.Thumb? Thumb(Item item, int px)
+    /// <summary>What one fetch of a server's picture gives (3.3): its thumbnail at each of Thumbnails.Sizes and its own
+    /// details (date taken with its fraction, camera, size) as the media store keeps property values.</summary>
+    internal sealed record Read(Dictionary<int, MediaStore.Thumb> Thumbs, Dictionary<string, (string? Shown, double? Raw, bool Date)> Props);
+
+    // A fetch that failed is tried this many times in all [chosen, not measured].
+    const int Tries = 2;
+
+    /// <summary>A server's picture fetched once, in its turn (Gated), and made into its thumbnails and details; null for
+    /// what is no picture, or what the server did not give after Tries. Reads over the network: off the window's thread.</summary>
+    internal static Read? Details(Item item)
     {
         if (item.Kind != "image" || item.Url is null) return null;
-        try
+        for (var attempt = 1; attempt <= Tries; attempt++)
         {
-            using var stream = new MemoryStream(http.GetByteArrayAsync(item.Url).GetAwaiter().GetResult());
-            using var source = System.Drawing.Image.FromStream(stream, false, false);
-            const int OrientationTag = 0x0112;
-            if (source.PropertyIdList.Contains(OrientationTag) && source.GetPropertyItem(OrientationTag)?.Value is { Length: > 0 } o)
-                source.RotateFlip(o[0] switch
-                {
-                    2 => System.Drawing.RotateFlipType.RotateNoneFlipX, 3 => System.Drawing.RotateFlipType.Rotate180FlipNone,
-                    4 => System.Drawing.RotateFlipType.Rotate180FlipX, 5 => System.Drawing.RotateFlipType.Rotate90FlipX,
-                    6 => System.Drawing.RotateFlipType.Rotate90FlipNone, 7 => System.Drawing.RotateFlipType.Rotate270FlipX,
-                    8 => System.Drawing.RotateFlipType.Rotate270FlipNone, _ => System.Drawing.RotateFlipType.RotateNoneFlipNone,
-                });
-            var scale = Math.Min(1.0, (double)px / Math.Max(source.Width, source.Height));
-            var (w, h) = (Math.Max(1, (int)Math.Round(source.Width * scale)), Math.Max(1, (int)Math.Round(source.Height * scale)));
-            using var bitmap = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            using (var g = System.Drawing.Graphics.FromImage(bitmap))
+            try
             {
-                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                g.DrawImage(source, 0, 0, w, h);
+                var bytes = Gated(item.Url, CancellationToken.None, () => http.GetByteArrayAsync(item.Url).GetAwaiter().GetResult());
+                return Reading.Decode(() => Made(bytes));   // the fetch in the server's turn, the decode in a core's
             }
-            var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
-            return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", w, h, data);
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
+            catch (Exception ex) when (ex is ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException) { return null; }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or ArgumentException or OutOfMemoryException or System.Runtime.InteropServices.ExternalException)
-        { return null; }
+        return null;
+    }
+
+    // The thumbnails and details of a picture's bytes.
+    static Read Made(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        using var source = System.Drawing.Image.FromStream(stream, false, false);
+        var props = Exif(source);
+        var thumbs = new Dictionary<int, MediaStore.Thumb>();
+        Upright(source);
+        foreach (var px in Frame.Shell.Thumbnails.Sizes) thumbs[px] = Small(source, px);
+        return new Read(thumbs, props);
+    }
+
+    // EXIF tags read for the details.
+    const int MakeTag = 0x010F, ModelTag = 0x0110, TakenTag = 0x9003, SubSecTag = 0x9291;
+
+    /// <summary>A picture's own details as Bursts reads them (Bursts.Taken, Make, Model, Width, Height; SubSec.Name),
+    /// each name present (no value: none), so they are not asked for again. Its date taken as Windows gives it: the
+    /// camera's local time, as ms since 1970.</summary>
+    internal static Dictionary<string, (string? Shown, double? Raw, bool Date)> Exif(System.Drawing.Image source)
+    {
+        string? Ascii(int tag) => source.PropertyIdList.Contains(tag) && source.GetPropertyItem(tag)?.Value is { } v
+            ? Encoding.ASCII.GetString(v).TrimEnd('\0', ' ') is { Length: > 0 } s ? s : null : null;
+        var props = new Dictionary<string, (string?, double?, bool)>(StringComparer.Ordinal)
+        {
+            [Bursts.Make] = (Ascii(MakeTag), null, false),
+            [Bursts.Model] = (Ascii(ModelTag), null, false),
+            [Bursts.Width] = (source.Width.ToString(CultureInfo.InvariantCulture), source.Width, false),
+            [Bursts.Height] = (source.Height.ToString(CultureInfo.InvariantCulture), source.Height, false),
+            [Bursts.Taken] = (null, null, false),
+            [SubSec.Name] = (null, null, false),
+        };
+        if (Ascii(TakenTag) is { } taken && DateTime.TryParseExact(taken, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at))
+            props[Bursts.Taken] = (at.ToString("g", CultureInfo.CurrentCulture), new DateTimeOffset(at).ToUnixTimeMilliseconds(), true);
+        if (Ascii(SubSecTag) is { } sub && sub.All(char.IsAsciiDigit)
+            && double.TryParse("0." + sub, NumberStyles.Float, CultureInfo.InvariantCulture, out var fraction))
+            props[SubSec.Name] = (fraction.ToString(CultureInfo.InvariantCulture), fraction, false);
+        return props;
+    }
+
+    /// <summary>The details the server itself gives, for while the picture's own are not read: its date (to the
+    /// second, no fraction) and size; no camera, so all its pictures count as of one camera.</summary>
+    internal static Dictionary<string, (string? Shown, double? Raw, bool Date)> ServerDetails(Item item)
+    {
+        var props = new Dictionary<string, (string?, double?, bool)>(StringComparer.Ordinal);
+        if (item.Date is { } d && DateTime.TryParse(d, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at))
+            props[Bursts.Taken] = (at.ToString("g", CultureInfo.CurrentCulture), new DateTimeOffset(at).ToUnixTimeMilliseconds(), true);
+        if (item.Resolution?.Split('x') is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
+        {
+            props[Bursts.Width] = (width.ToString(CultureInfo.InvariantCulture), width, false);
+            props[Bursts.Height] = (height.ToString(CultureInfo.InvariantCulture), height, false);
+        }
+        return props;
+    }
+
+    // A picture turned upright by its EXIF orientation.
+    static void Upright(System.Drawing.Image source)
+    {
+        const int OrientationTag = 0x0112;
+        if (source.PropertyIdList.Contains(OrientationTag) && source.GetPropertyItem(OrientationTag)?.Value is { Length: > 0 } o)
+            source.RotateFlip(o[0] switch
+            {
+                2 => System.Drawing.RotateFlipType.RotateNoneFlipX, 3 => System.Drawing.RotateFlipType.Rotate180FlipNone,
+                4 => System.Drawing.RotateFlipType.Rotate180FlipX, 5 => System.Drawing.RotateFlipType.Rotate90FlipX,
+                6 => System.Drawing.RotateFlipType.Rotate90FlipNone, 7 => System.Drawing.RotateFlipType.Rotate270FlipX,
+                8 => System.Drawing.RotateFlipType.Rotate270FlipNone, _ => System.Drawing.RotateFlipType.RotateNoneFlipNone,
+            });
+    }
+
+    // A picture made small: `px` its longer side.
+    static MediaStore.Thumb Small(System.Drawing.Image source, int px)
+    {
+        var scale = Math.Min(1.0, (double)px / Math.Max(source.Width, source.Height));
+        var (w, h) = (Math.Max(1, (int)Math.Round(source.Width * scale)), Math.Max(1, (int)Math.Round(source.Height * scale)));
+        using var bitmap = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = System.Drawing.Graphics.FromImage(bitmap))
+        {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.DrawImage(source, 0, 0, w, h);
+        }
+        var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+        return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", w, h, data);
     }
 
     /// <summary>The device uuid and container id of a media server folder's shell path
@@ -193,7 +397,8 @@ static class MediaServers
             if (kind is null) continue;
             var size = long.TryParse((string?)res.Attribute("size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var b) ? b : (long?)null;
             list.Add((id, new Item(kind, ext, mime, url, size, Text("album"), Text("artist") ?? Text("creator"),
-                int.TryParse(Text("originalTrackNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null, Text("title"))));
+                int.TryParse(Text("originalTrackNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null, Text("title"),
+                Text("date"), (string?)res.Attribute("resolution"))));
         }
         return (list, total);
     }
@@ -255,7 +460,7 @@ static class MediaServers
     {
         try
         {
-            var xml = http.GetStringAsync(location).GetAwaiter().GetResult();
+            var xml = Gated(location, CancellationToken.None, () => http.GetStringAsync(location).GetAwaiter().GetResult());
             return ParseDescription(xml, location);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Xml.XmlException or UriFormatException or InvalidOperationException)

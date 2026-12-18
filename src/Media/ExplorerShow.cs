@@ -176,7 +176,7 @@ static class ExplorerShow
         }
         media.Sort((a, b) => StrCmpLogicalW(Path.GetFileName(a.Path), Path.GetFileName(b.Path)));
         var changed = media.ToDictionary(f => f.Path, f => f.Changed, StringComparer.OrdinalIgnoreCase);
-        var stacks = Groupings.Stacks(set, [.. media.Select(f => f.Path)], _ => null, bursts: false);
+        var stacks = Groupings.Stacks(set, [.. media.Select(f => f.Path)], (_, _) => null, bursts: false);
         var behind = stacks.SelectMany(st => st.Behind).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var byFace = stacks.ToDictionary(st => st.Face, StringComparer.OrdinalIgnoreCase);
         var steps = new List<Step>();

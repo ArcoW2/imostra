@@ -255,6 +255,10 @@ body.bars-changing .bar-body, body.bars-changing .line-more { pointer-events: no
   flex: 1;
   min-width: 40px;
 }
+/* Imostra: a media server's location marked before its path (bars.js serverMark; docs/plans/22-PLAN-media-server.md 3.4). */
+.bar-server { display: inline-flex; align-items: center; flex: none; margin: 0 4px 0 2px; color: var(--fg-dim); }
+.bar-server[hidden] { display: none; }
+.segment > .bar-server { margin: 0 4px 0 0; vertical-align: middle; }
 
 /* Imostra: removed search (the search bar). */
 

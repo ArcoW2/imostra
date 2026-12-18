@@ -496,10 +496,8 @@ static class MediaOps
             case "bursts":
             {
                 var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
-                var seconds = msg["seconds"]?.GetValue<double>() is { } s and > 0 ? s : 0.2;
-                var same = msg["sameSecond"]?.GetValue<bool>() != false;
-                Groups.BurstSettings = (seconds, same);
-                _ = StaWorker.Once("bursts", () => Bursts.Of(ids, seconds, same)).ContinueWith(t => window.BeginInvoke(() => post(new JsonObject
+                var rule = Bursts.Rule.Of(msg);   // the Same burst line's (web/groupings.js groupingBurstRule)
+                _ = StaWorker.Once("bursts", () => Bursts.Of(ids, rule)).ContinueWith(t => window.BeginInvoke(() => post(new JsonObject
                 {
                     ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
                     ["bursts"] = t.IsCompletedSuccessfully ? new JsonArray([.. t.Result.Select(b => (JsonNode)new JsonArray([.. b.Select(id => (JsonNode)id)]))]) : new JsonArray(),
