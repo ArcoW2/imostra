@@ -10,7 +10,8 @@ namespace Imostra.Media;
 /// full screen from Explorer (ExplorerShow.cs).
 ///
 /// The file (3.1, 3.8), as Foldex's colouring.json (Foldex src/ColouringFile.cs): the sets in order, each { name, key,
-/// groupings }; a grouping { name, off, lines, choices }; a line { join, open, close, not, test, text }; a choice
+/// groupings }; a grouping { name, off, lines, choices }; a line { join, open, close, not, test, text }, a Same burst
+/// line with its rule (seconds, sameSize, sameCamera, sameSecond; Bursts.Rule) where it is not the default; a choice
 /// { kind, weight, list }. And the set new panes get (default). The one in defaults is shipped: its sets always there,
 /// read-only, new with every version; a groupings.json in the data folder holds your own sets and the default, written
 /// through a temporary file. Anything not right in it is left out.
@@ -109,6 +110,15 @@ static class Groupings
             if (Count(line["close"], 9) is > 0 and var close) kept["close"] = close;
             if (line["not"]?.GetValueKind() == JsonValueKind.True) kept["not"] = true;
             if (Text(line["text"]) is { } text) kept["text"] = text;
+            // A Same burst line's rule: what differs from the default only.
+            if (test == "burst")
+            {
+                var rule = Bursts.Rule.Of(line);
+                if (rule.Seconds != Bursts.Rule.Default.Seconds) kept["seconds"] = rule.Seconds;
+                if (!rule.SameSize) kept["sameSize"] = false;
+                if (!rule.SameCamera) kept["sameCamera"] = false;
+                if (!rule.SameSecond) kept["sameSecond"] = false;
+            }
             lines.Add(kept);
         }
         var choices = new JsonArray();
@@ -178,12 +188,18 @@ static class Groupings
         public int Shots, Order;
     }
 
-    sealed record Line(string Join, int Open, int Close, bool Not, string Test, string Text, Regex? Re, List<string> Tokens);
+    sealed record Line(string Join, int Open, int Close, bool Not, string Test, string Text, Regex? Re, List<string> Tokens, Bursts.Rule? Rule);
 
-    /// <summary>The stacks a set makes of `files` (media files, in order). `burstOf`: the burst a file is in and its
-    /// place (null: none); `bursts`: whether groupings with a Same burst line take part. Choices that need values from
-    /// the files count for nothing here: the extension list and the order decide.</summary>
-    public static List<Stack> Stacks(JsonObject? set, IReadOnlyList<string> files, Func<string, (int N, int At)?> burstOf, bool bursts)
+    /// <summary>The rules of a set's Same burst lines (of groupings that are on), each once.</summary>
+    public static List<Bursts.Rule> BurstRules(JsonObject? set) =>
+        (set?["groupings"] as JsonArray ?? []).OfType<JsonObject>().Where(g => g["off"]?.GetValueKind() != JsonValueKind.True)
+            .SelectMany(g => (g["lines"] as JsonArray ?? []).OfType<JsonObject>().Where(l => Text(l["test"]) == "burst"))
+            .Select(Bursts.Rule.Of).Distinct().ToList();
+
+    /// <summary>The stacks a set makes of `files` (media files, in order). `burstOf`: the burst a file is in by a rule
+    /// and its place (null: none); `bursts`: whether groupings with a Same burst line take part. Choices that need values
+    /// from the files count for nothing here: the extension list and the order decide.</summary>
+    public static List<Stack> Stacks(JsonObject? set, IReadOnlyList<string> files, Func<string, Bursts.Rule, (int N, int At)?> burstOf, bool bursts)
     {
         var units = files.Select((f, i) => new Unit { Face = f, Ids = [f], Order = i }).ToList();
         foreach (var g in set?["groupings"] as JsonArray ?? [])
@@ -208,7 +224,7 @@ static class Groupings
                 && (o["lines"] as JsonArray ?? []).Any(l => Text(l?["test"]) == "burst")) break;
             before.Add(g?.DeepClone());
         }
-        var behind = Stacks(new JsonObject { ["groupings"] = before }, files, _ => null, false)
+        var behind = Stacks(new JsonObject { ["groupings"] = before }, files, (_, _) => null, false)
             .SelectMany(s => s.Behind).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return files.Where(f => MediaTypes.Of(f) is MediaTypes.Kind.Image or MediaTypes.Kind.Raw && !behind.Contains(f)).ToList();
     }
@@ -235,7 +251,8 @@ static class Groupings
             }
             var tokens = test == "extensions" ? TokensOf(text) : [];
             if (test == "extensions" && tokens.Count == 0) return null;
-            var line = new Line(Text(o["join"]) == "or" ? "or" : "and", Count(o["open"], 9), Count(o["close"], 9), o["not"]?.GetValueKind() == JsonValueKind.True, test, text, re, tokens);
+            var line = new Line(Text(o["join"]) == "or" ? "or" : "and", Count(o["open"], 9), Count(o["close"], 9), o["not"]?.GetValueKind() == JsonValueKind.True, test, text, re, tokens,
+                test == "burst" ? Bursts.Rule.Of(o) : null);
             depth += line.Open - line.Close;
             if (depth < 0 || !Tests.Contains(test)) return null;
             lines.Add(line);
@@ -292,12 +309,14 @@ static class Groupings
         return Or();
     }
 
-    static List<Unit> Join(List<Unit> units, List<Line> lines, JsonArray choices, bool burstLine, Func<string, (int N, int At)?> burstOf)
+    static List<Unit> Join(List<Unit> units, List<Line> lines, JsonArray choices, bool burstLine, Func<string, Bursts.Rule, (int N, int At)?> burstOf)
     {
+        // A burst's order taken: by its grouping's first Same burst line.
+        var rule = lines.FirstOrDefault(l => l.Rule is not null)?.Rule ?? Bursts.Rule.Default;
         string? KeyOf(Unit u, Line l) => l.Test switch
         {
             "name" => Path.Combine(Path.GetDirectoryName(u.Face) ?? "", Path.GetFileNameWithoutExtension(u.Face)).ToLowerInvariant(),
-            "burst" => burstOf(u.Face) is { } b ? "b" + b.N : null,
+            "burst" => burstOf(u.Face, l.Rule!) is { } b ? "b" + b.N : null,
             "regex" => RegexKey(l.Re!, Path.GetFileName(u.Face)),
             _ => null,
         };
@@ -324,7 +343,7 @@ static class Groupings
             var members = group.Select(i => units[i]).ToList();
             if (members.Count == 1) { output.Add(members[0]); continue; }
             members = burstLine
-                ? members.OrderBy(u => burstOf(u.Face)?.At ?? 0).ThenBy(u => u.Order).ToList()
+                ? members.OrderBy(u => burstOf(u.Face, rule)?.At ?? 0).ThenBy(u => u.Order).ToList()
                 : members.OrderBy(u => u.Order).ToList();
             var main = Main(members, choices);
             output.Add(new Unit

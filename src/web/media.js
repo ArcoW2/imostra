@@ -67,9 +67,11 @@ function mediaPairs(view) {
   // the main pictures' values as the host gave them (3.4).
   const set = paneGroupingSet(view.id);
   const burstAt = new Map();
-  (view.mediaBursts ?? []).forEach((b, n) => b.forEach((id, at) => burstAt.set(id.toLowerCase(), { n, at })));
+  // By rule (a Same burst line's, groupings.js groupingBurstRule): its bursts as the host told them.
+  for (const [rule, found] of view.mediaBursts ?? new Map())
+    found.forEach((b, n) => b.forEach((id, at) => burstAt.set(`${rule}|${id.toLowerCase()}`, { n, at })));
   const opts = {
-    kindOf: mediaKind, keyOf, burstOf: id => burstAt.get(id.toLowerCase()) ?? null, bursts: showsBursts(view.id),
+    kindOf: mediaKind, keyOf, burstOf: (id, rule) => burstAt.get(`${rule}|${id.toLowerCase()}`) ?? null, bursts: showsBursts(view.id),
     valuesOf: ids => groupValuesOf(view, ids),
   };
   const made = groupingStacks(set, media, opts);
@@ -156,16 +158,17 @@ ListView.prototype.render = function (...args) {
 // Bursts as one stack in a pane: when its grouping set has a Same burst grouping on (docs/plans/executed/26-PLAN-grouping-sets.md
 // 6.5; there is no switch of its own any more).
 const showsBursts = id => groupingSetHasBursts(paneGroupingSet(id));
-const burstSettings = () => ({ seconds: Number(settings.burstSeconds ?? 0.2) || 0.2, sameSecond: settings.burstSameSecond !== false });
-// The host tells which of the pane's pictures are bursts (from their date taken and camera, read in the background);
-// asked again when its pictures or the settings change; the pane shown again with them.
+// The host tells which of the pane's pictures are bursts (from their date taken, camera and size, read in the
+// background), once per rule of the pane's set's Same burst lines; asked again when its pictures or the rules change;
+// the pane shown again with them.
 function askBursts(view, ids) {
-  const key = JSON.stringify([ids, burstSettings()]);
+  const rules = groupingBurstRules(paneGroupingSet(view.id));
+  const key = JSON.stringify([ids, rules]);
   if (view.burstsKey === key) return;
   view.burstsKey = key;
-  askHost({ op: 'bursts', ids, ...burstSettings() }).then(m => {
+  Promise.all(rules.map(rule => askHost({ op: 'bursts', ids, ...rule }).then(m => [groupingBurstKey(rule), m.bursts ?? []]))).then(found => {
     if (view.burstsKey !== key) return;
-    view.mediaBursts = m.bursts ?? [];
+    view.mediaBursts = new Map(found);
     if (showsBursts(view.id)) view.searchChanged();
   });
 }
@@ -205,8 +208,8 @@ ListView.prototype.passes = function () {
     kindsAsked.add(extOf(x.name));
     post({ op: 'findKind', path: x.id });
   }
-  // A media server's items: all of them, whatever they are (plan 22 3.1).
-  return x => frame(x) && (x.up || x.folder || x.server || (!!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
+  // A media server's items: all of them, whatever they are (plan 22 3.1), but for those behind a stack's face.
+  return x => frame(x) && (x.up || x.folder || (x.server ? !hidden.has(x.id) : !!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
 
 // Whether an item stands in a list by the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): its group has a

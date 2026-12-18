@@ -126,7 +126,8 @@ page's player decodes itself.
   fetching. A fetch that fails is tried again once; nothing is kept for it, so it is asked again later.
 - Bursts are told from those details, as for files on disk. While a picture's details are not read yet, what the
   server says stands in: its date (to the second, no fraction) and its size, no camera, so all count as of one
-  camera; the pane's burst settings (seconds, same second) decide. The pane asks for its bursts again when its
+  camera; the Same burst line's rule decides (plan 26 3.2). A server's pictures behind a stack's face are hidden as
+  other files are. The pane asks for its bursts again when its
   thumbnails have come in.
 - A video's thumbnail would need a frame of it; not built.
 

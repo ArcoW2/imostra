@@ -130,11 +130,7 @@ const SETTING_ROWS = [
   { tab: 'Media', group: 'Duplicates', name: 'rawKeep', kind: 'choice', title: 'Of a RAW with its JPEG, keep',
     options: [['both', 'Both'], ['raw', 'The RAW'], ['picture', 'The JPEG (or PNG, HEIC)']],
     hint: 'What remains of a shot when duplicates are removed or folded, unless a folder says otherwise (its menu, RAW and JPEG). Where a folder keeps its RAWs is found by looking: a subfolder named as in rawSubfolders, a pair of base folders in rawBases (settings file), else beside the JPEGs.' },
-  // Imostra: bursts (docs/plans/executed/12-PLAN-accompanying-images.md 3.2).
-  { tab: 'Media', group: 'Files', name: 'burstSeconds', kind: 'range', range: [0.05, 2, 0.05], unit: ' s', title: 'Time between the shots of a burst',
-    hint: 'A shot taken at most this long after the one before, by the same camera, is in its burst; a longer gap starts a new one. For pictures that keep the fraction of a second they were taken.' },
-  { tab: 'Media', group: 'Files', name: 'burstSameSecond', kind: 'toggle', title: 'Shots in the same second as one burst',
-    hint: 'For pictures that keep only the whole second they were taken: the shots of one camera in the same second are one burst. Off: such pictures are never in a burst.' },
+  // Imostra: what a burst is: each grouping's Same burst line says it (Manage groupings; groupings.js groupingBurstRule).
   // Imostra: where a RAW's changes go (docs/plans/executed/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
   { tab: 'Media', group: 'Files', name: 'rawChanges', kind: 'choice', title: 'RAW changes',
     options: [['xmp', 'In a .xmp sidecar'], ['raw', 'In the RAW itself']],

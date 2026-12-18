@@ -34,8 +34,6 @@
   "turnBmp": "image",
   "turnRaw": "sidecar",
   "turnHeic": "orientation",
-  "burstSeconds": 0.2,            // bursts (plan 12 3.2): at most this long (s) between two shots of one burst
-  "burstSameSecond": true,        // pictures with whole seconds only: the same second is one burst
   // The duplicate engine (docs/plans/20-PLAN-duplicate-engine.md 3.10, 3.14, 3.15)
   "dupeLevel": 85,                // how alike pictures must be to be grouped, 0 to 100 (%); a folder can have its own
   "dupeSimilarName": false,       // group only pictures with a similar name

@@ -45,7 +45,7 @@ public class GroupingsTests
     static string CsStacks(string set, string[] names, string[][]? bursts = null, bool burstsOn = true)
     {
         bursts ??= [];
-        (int N, int At)? BurstOf(string id)
+        (int N, int At)? BurstOf(string id, Bursts.Rule rule)
         {
             for (var n = 0; n < bursts.Length; n++) { var at = Array.IndexOf(bursts[n], Path.GetFileName(id)); if (at >= 0) return (n, at); }
             return null;
@@ -109,6 +109,44 @@ public class GroupingsTests
         var later = RawThenBursts.TrimEnd(']') + """, { "lines": [{ "test": "regex", "text": "jpg" }] }]""";
         Assert.Equal("B2.jpg: B2.cr2, B1.jpg, B1.cr2, C.jpg", JsStacks(later, names, bursts));
         Assert.Equal("B2.jpg: B2.cr2, B1.jpg, B1.cr2, C.jpg", CsStacks(later, names, [["B2.jpg", "B1.jpg"]]));
+    }
+
+    // Each Same burst line says what a burst is (its rule); the page and the host read it alike, and a line asks for
+    // the bursts of its own rule.
+    [Fact]
+    public void ABurstLineHasItsOwnRule()
+    {
+        const string set = """[{ "lines": [{ "test": "burst", "seconds": 2.5, "sameSize": false }] }, { "lines": [{ "test": "burst" }] }, { "off": true, "lines": [{ "test": "burst", "seconds": 9 }] }]""";
+        var e = Js();
+        Assert.Equal("2.5|011 | 0.2|111", e.Evaluate($$"""groupingBurstRules({ groupings: {{set}} }).map(groupingBurstKey).join(' | ')""").ToString());
+        Assert.Equal([new Bursts.Rule(2.5, SameSize: false), Bursts.Rule.Default], Groupings.BurstRules(Set(set)));
+        // Each line by its rule: the files in a burst of the first rule only make that grouping's stack.
+        string[] names = ["A.jpg", "B.jpg", "C.jpg"];
+        var js = Js();
+        js.Execute($$"""
+            var files = [{ id: 'A.jpg', name: 'A.jpg' }, { id: 'B.jpg', name: 'B.jpg' }, { id: 'C.jpg', name: 'C.jpg' }];
+            var burstOf = (id, rule) => rule === '2.5|011' && id !== 'C.jpg' ? { n: 0, at: id === 'A.jpg' ? 0 : 1 } : null;
+            var got = groupingStacks({ groupings: {{set}} }, files, { kindOf, keyOf, burstOf, bursts: true, valuesOf: () => null })
+              .map(s => s.face + ': ' + s.behind.join(', ')).join(' | ');
+            """);
+        Assert.Equal("A.jpg: B.jpg", js.Evaluate("got").ToString());
+        var cs = Groupings.Stacks(Set(set), names.Select(n => Folder + n).ToList(),
+            (id, rule) => rule == new Bursts.Rule(2.5, SameSize: false) && !id.EndsWith("C.jpg") ? (0, id.EndsWith("A.jpg") ? 0 : 1) : null, true);
+        Assert.Equal("A.jpg: B.jpg", string.Join(" | ", cs.Select(s => $"{Path.GetFileName(s.Face)}: {string.Join(", ", s.Behind.Select(Path.GetFileName))}")));
+    }
+
+    // The file keeps a Same burst line's rule where it is not the default, and nothing of it on other lines.
+    [Fact]
+    public void TheFileKeepsABurstLinesRule()
+    {
+        var clean = Groupings.Clean(JsonNode.Parse("""
+            { "sets": [{ "name": "s", "groupings": [{ "lines": [
+              { "test": "burst", "seconds": 0.2, "sameSize": true, "sameCamera": false },
+              { "join": "and", "test": "name", "seconds": 3 }] }] }] }
+            """));
+        var lines = clean["sets"]![0]!["groupings"]![0]!["lines"]!.AsArray();
+        Assert.Equal("""{"join":"and","test":"burst","sameCamera":false}""", lines[0]!.ToJsonString());
+        Assert.Equal("""{"join":"and","test":"name"}""", lines[1]!.ToJsonString());
     }
 
     [Fact]

@@ -5,8 +5,9 @@
 //
 // A set: { name, groupings: [grouping] }. A grouping: { name, off, lines: [line], choices: [choice] }.
 // A line: { join: 'and' | 'or', open, close, not, test, text }, test one of GroupingTests; text the expression
-// (regex) or the list of extensions (extensions). A choice: { kind, weight, list }, kind one of GroupingChoices, weight
-// 1 to 10, list the extensions of an extension list.
+// (regex) or the list of extensions (extensions). A Same burst line holds what a burst is (groupingBurstRule):
+// seconds, sameSize, sameCamera, sameSecond; a field not there is its default. A choice: { kind, weight, list }, kind
+// one of GroupingChoices, weight 1 to 10, list the extensions of an extension list.
 
 const GroupingTests = ['name', 'burst', 'regex', 'extensions'];
 const GroupingTestTitles = { name: 'Same name', burst: 'Same burst', regex: 'Name by regular expression', extensions: 'Only these extensions' };
@@ -17,6 +18,28 @@ const GroupingChoiceTitles = { quality: 'Best quality', similar: 'Similarity', p
 const GroupingFamilies = { raw: ['raw'], pictures: ['image', 'raw'], videos: ['video'] };
 // The choices whose scores come from the host (3.4); the extension list needs none.
 const GroupingValueChoices = new Set(['quality', 'similar', 'pixels', 'compression']);
+
+// What a burst is, as a Same burst line says (the host's Bursts.Rule): shots at most `seconds` apart; of one picture
+// size (sameSize) and one camera (sameCamera); shots with no fraction of a second in the same whole second one burst
+// (sameSecond). Defaults: 0.2 seconds, all on.
+const GroupingBurstDefault = { seconds: 0.2, sameSize: true, sameCamera: true, sameSecond: true };
+const GroupingBurstSeconds = [0.01, 60];
+function groupingBurstRule(line) {
+  const s = Number(line?.seconds);
+  return {
+    seconds: Number.isFinite(s) && s > 0 ? Math.min(GroupingBurstSeconds[1], Math.max(GroupingBurstSeconds[0], s)) : GroupingBurstDefault.seconds,
+    sameSize: line?.sameSize !== false, sameCamera: line?.sameCamera !== false, sameSecond: line?.sameSecond !== false,
+  };
+}
+// A rule's key: lines with the same rule share the host's bursts.
+const groupingBurstKey = rule => `${rule.seconds}|${+rule.sameSize}${+rule.sameCamera}${+rule.sameSecond}`;
+// The rules of a set's Same burst lines (of groupings that are on), each once.
+function groupingBurstRules(set) {
+  const rules = new Map();
+  for (const g of set?.groupings ?? [])
+    if (!g.off) for (const l of g.lines ?? []) if (l.test === 'burst') { const r = groupingBurstRule(l); rules.set(groupingBurstKey(r), r); }
+  return [...rules.values()];
+}
 
 const groupingExt = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i).toLowerCase() : ''; };
 const newGroupingLine = (join = 'and') => ({ join, open: 0, close: 0, not: false, test: 'name', text: '' });
@@ -90,7 +113,8 @@ function groupingProblem(g) {
 // The stacks a set makes of `files` ([{ id, name }], media files only, in the pane's order). `opts`:
 // - kindOf(name): a file's kind ('image', 'raw', 'video', ...);
 // - keyOf(file): its name's key (the name without extension; in a scrap with its folder);
-// - burstOf(id): { n, at } the burst it is in and its place there (the order taken), or null;
+// - burstOf(id, key): { n, at } the burst it is in by the rule of that key (groupingBurstKey) and its place there (the
+//   order taken), or null;
 // - bursts: whether groupings with a Same burst line take part (the bursts known: the host told them, 6.5);
 // - valuesOf(ids): for a stack's members, their scores from the host per choice ({ id: { quality, ... } }, each 0 to
 //   1), or null while not known.
@@ -113,10 +137,11 @@ function groupingJoin(units, g, gi, burstLine, opts) {
   const lines = g.lines;
   const res = lines.map(l => l.test === 'regex' ? new RegExp(l.text, 'i') : null);
   const tokens = lines.map(l => l.test === 'extensions' ? groupingTokens(l.text) : null);
+  const rules = lines.map(l => l.test === 'burst' ? groupingBurstKey(groupingBurstRule(l)) : null);
   const keyOf = (u, k) => {
     const line = lines[k], f = u.face;
     if (line.test === 'name') return opts.keyOf(f);
-    if (line.test === 'burst') { const b = opts.burstOf(f.id); return b ? `b${b.n}` : null; }
+    if (line.test === 'burst') { const b = opts.burstOf(f.id, rules[k]); return b ? `b${b.n}` : null; }
     if (line.test === 'regex') { res[k].lastIndex = 0; return groupingRegexKey(res[k], f.name); }
     return null;
   };
@@ -146,7 +171,8 @@ function groupingJoin(units, g, gi, burstLine, opts) {
   for (const members of groups.values()) {
     if (members.length === 1) { out.push(members[0]); continue; }
     // The members' order: a burst's in the order taken, else the pane's.
-    if (burstLine) members.sort((a, b) => (opts.burstOf(a.face.id)?.at ?? 0) - (opts.burstOf(b.face.id)?.at ?? 0) || a.order - b.order);
+    const rule = rules.find(r => r != null);   // a burst's order taken: by its grouping's first Same burst line
+    if (burstLine) members.sort((a, b) => (opts.burstOf(a.face.id, rule)?.at ?? 0) - (opts.burstOf(b.face.id, rule)?.at ?? 0) || a.order - b.order);
     else members.sort((a, b) => a.order - b.order);
     const main = groupingMain(members, g.choices ?? [], opts);
     const rest = members.filter(u => u !== main);
