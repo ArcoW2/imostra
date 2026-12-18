@@ -85,7 +85,10 @@ function mtsPlay(v, url) {
         if (!live(s)) break;
         const behind = v.currentTime - MtsBehind;
         if (behind > 0 && s.sb.buffered.length && s.sb.buffered.start(0) < behind) await remove(s, 0, behind);
-        if (buf.byteLength) await append(s, buf);
+        // Each piece a coded frame group of its own (abort() starts one; a piece starts on a key frame): appended as
+        // one run, Chrome stopped decoding every second piece after its first frames, the sound playing on (seen on
+        // DVD titles: a piece fine alone and after the one before it, but not once the one after it came).
+        if (buf.byteLength) { if (s.sb.updating) await wait(s); s.sb.abort(); await append(s, buf); }
         if (next === 'end') {
           s.atEnd = true;
           if (s.ms.readyState === 'open' && !s.sb.updating) s.ms.endOfStream();

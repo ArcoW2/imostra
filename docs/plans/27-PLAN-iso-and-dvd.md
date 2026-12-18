@@ -220,6 +220,12 @@ None.
 - Test copy: `VTS_01_1.VOB` of the 1997 image played full screen from the share, inside the image: 374 s long, 4:3,
   wound to 200 s and playing on, sound heard by an analyser (RMS 0.064).
 
+- Stalls (picture still, sound on): each piece appended as a coded frame group of its own (`abort()` before the
+  append, mtsplayer.js), as Chrome stopped decoding every second piece when they came as one run; the sound's seek
+  stepped further back until it lands before the time (a seek after a cell change landed 40 s on, so the piece had no
+  sound and was asked again and again). Test copy: two discs, from the share and from local disk, played without a
+  stall to 106 s and 170 s.
+
 ### 6.5 DVD tile, DVD titles
 
 - `Dvd/Disc.cs`: a DVD is a folder or `.iso` with `VIDEO_TS\VIDEO_TS.IFO`; its IFOs read and kept while unchanged.
