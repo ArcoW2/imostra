@@ -1,8 +1,9 @@
 # Plan 27: Containers as folders, their media played; a DVD played as a DVD, with its menu
 
-Status: not started; see Status.
+Status: partly executed; see Status.
 
 - 2026-12-18: draft.
+- 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -37,16 +38,19 @@ arrow keys, Enter and the mouse to pick them.
 
 ### Built
 
+| Part | What | Reference |
+|---|---|---|
+| Foldex 45 | Archives as folders carried over: the setting, shell archives, 7-Zip, preview, copy out, passwords | 3.2; 6.1 |
+| Image reader | ISO 9660, Joliet and UDF read by Imostra: the image's folders and files, each file a stretch of the image | 3.1; 6.2 |
+| Image as folder | An `.iso` a container as Foldex 45's, listed and copied out by the image reader, ahead of 7-Zip | 3.2; 6.3 |
+| Media inside | Files in a container thumbnailed, shown and played; videos in an image read in place by range | 3.3; 6.3 |
+| VOB played | MPEG-2 decoded and encoded to H.264; sound as FLAC; MP4 pieces; winding | 3.4; 6.4 |
+| VOB frame | A VOB's thumbnail, also of a file inside an image, read in place | 3.4; 6.4 |
+
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Foldex 45 | Archives as folders carried over: the setting, shell archives, 7-Zip, preview, copy out, passwords | -- | 3.2 |
-| Image reader | ISO 9660 and UDF read by Imostra: the image's folders and files, each file a stretch of the image | -- | 3.1 |
-| Image as folder | An `.iso` a container as Foldex 45's, listed by the image reader, ahead of 7-Zip | Foldex 45; Image reader | 3.2 |
-| Media inside | Pictures in a container copied out and shown; videos in an image read in place by range | Foldex 45; Image reader | 3.3 |
-| VOB played | MPEG program stream unpacked; MPEG-2 decoded and encoded to H.264; sound as FLAC; MP4 pieces; winding | -- | 3.4 |
-| VOB frame | A VOB's thumbnail and the frame of plan 22 6.6, also of a file inside an image | Image reader | 3.4 |
 | DVD tile | A DVD (image or folder holding `VIDEO_TS`) one tile, a DVD mark, its main title's frame; double-click by pane, Open as folder | Image as folder | 3.5 |
 | DVD titles | Played in full screen without menu: the titles in the disc's order, chapters on the control line | VOB played; DVD tile | 3.6 |
 | DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse | DVD titles | 3.7 |
@@ -166,3 +170,47 @@ No new window. Full screen (floating) plays a DVD as it plays a video, with the 
 ## 4. Open questions
 
 None.
+
+## 6. As built
+
+### 6.1 Foldex 45
+
+- `Archives.cs` and `SevenZip.cs` copied from Foldex at 03600ea into `src/Frame/Shell`, listed in `FROM-FOLDEX.txt`;
+  the rest of Foldex 45 (listing, preview, actions, columns, the page) applied as one diff, the hunks that did not
+  apply put in by hand. Foldex's folder sizes and macros are not in Imostra, so their hunks were left out.
+- `archivesAsFolders` is on by default in Imostra.
+- `ArchivesTests` carried over.
+
+### 6.2 Image reader
+
+- `src/Media/Disc/DiscImage.cs`: ISO 9660 (with Joliet names when there), UDF for an image without ISO 9660. Each file is a list of extents;
+  `OpenRead` gives a seekable stream over them.
+- `src/Media/Dvd/Ifo.cs`: VMG and VTS IFOs read (titles, the main title, PGCs, cells, commands, palette, time maps),
+  for 3.5 to 3.7.
+- Tested on images made in the test (`DiscImageTests`, `IfoTests`) and on the four images in `...\1995-2000\iso`
+  (all PAL 4:3 720 x 576, AC-3 two channels; the 1997 one has four titles and a menu with pre-commands).
+
+### 6.3 Image as folder, media inside
+
+- `Archives.cs` (marked Imostra) sends an `.iso` to `DiscImages` (listing, copying out) before the shell or 7-Zip;
+  `DiscImages` keeps a few images read, by path and date.
+- `Contained` (src/Media): a file inside a container is read in place when it is in an image (`OpenRead`), else
+  copied out once a session (`Local`). Thumbnails (`Library`), full screen pictures (`MediaServer`), the stream
+  server and the `.mts` source go through it. A video in an image is framed in place (`VideoFrame.Make(Stream)`).
+- The group pane lists a contained file's same-stem files from the container's own listing (`Groups.List`); for a
+  zip (read by the shell) not yet.
+- Test copy: the four images listed as folders, `VIDEO_TS` of the 1997 image walked into, the VOBs' thumbnails made
+  from inside the image on the share.
+
+### 6.4 VOB played
+
+- Not unpacked by Imostra: Media Foundation's source reader reads the VOB (over a byte stream, so in place inside an
+  image), decodes MPEG-2 and deinterlaces it (advanced video processing, NV12), and gives its sound as 16-bit PCM.
+  The picture comes out 768 x 576 (square pixels), so 4:3 shows unsqueezed.
+- Windows' H.264 encoder in baseline profile (no B frames, so decode order is display order); sound as FLAC; `Fmp4`
+  pieces of 10 seconds [chosen, not measured], each from a new encoder so it starts on an IDR frame; served with the
+  `.mts` protocol (`?mts=info|init|piece`), so `mtsplayer.js` plays it. Bitrate 4 Mbit/s [chosen, not measured].
+- Winding: the reader's seek, backed off when it lands past the moment.
+- Speed: a 10-second piece took 835 to 943 ms on this machine (main profile, a 40 MB cut of `VTS_01_1.VOB`).
+- Test copy: `VTS_01_1.VOB` of the 1997 image played full screen from the share, inside the image: 374 s long, 4:3,
+  wound to 200 s and playing on, sound heard by an analyser (RMS 0.064).
