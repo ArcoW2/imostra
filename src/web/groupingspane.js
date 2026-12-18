@@ -37,7 +37,10 @@ const askText = (title, value) => askWindowPage({ what: 'text', title, value });
 const askYes = async title => !!await askWindowPage({ what: 'yes', title });
 
 // Written: every set not shipped, and the default; the window's page sends it on to the host.
-function save() { toWindow({ kind: 'save', groupings: { sets: groupings.sets.filter(s => !s.shipped), default: groupings.default } }); }
+function save() { toWindow({ kind: 'save', groupings: { sets: groupings.sets.filter(s => !s.shipped), default: groupings.default, hidden: groupings.hidden ?? [] } }); }
+// Shown in the drop-down list (Grouping on the ribbon, the pane head's menu): not among the hidden names.
+const isHidden = name => (groupings.hidden ?? []).some(n => n.toLowerCase() === name.toLowerCase());
+const unhide = name => { groupings.hidden = (groupings.hidden ?? []).filter(n => n.toLowerCase() !== name.toLowerCase()); };
 // A change of the set chosen (not a shipped one), written and drawn.
 function change(edit, redraw = true) {
   const set = setNamed(chosenSet);
@@ -60,8 +63,17 @@ function drawSets() {
   list.replaceChildren(...groupings.sets.map(s => {
     const marks = [s.shipped ? 'shipped' : '', s.name === groupings.default ? 'default' : '', pane && (pane.set ?? groupings.default) === s.name ? 'this pane' : '']
       .filter(Boolean).join(', ');
-    const row = el('div', { className: 'cs-row cs-setrow' + (s.name === chosenSet ? ' selected' : '') },
-      el('span', { className: 'cs-name', textContent: s.name + (marks ? ` (${marks})` : '') }));
+    const shown = el('input', { type: 'checkbox', checked: !isHidden(s.name),
+      title: 'Shown in the list: on, the drop-down and the menus list it; off, it is left out of them but keeps working where it is used' });
+    shown.addEventListener('click', e => e.stopPropagation());
+    shown.addEventListener('change', () => {
+      unhide(s.name);
+      if (!shown.checked) groupings.hidden.push(s.name);
+      save();
+      draw();
+    });
+    const row = el('div', { className: 'cs-row cs-setrow' + (s.name === chosenSet ? ' selected' : '') + (isHidden(s.name) ? ' cs-hidden' : '') },
+      shown, el('span', { className: 'cs-name', textContent: s.name + (marks ? ` (${marks})` : '') }));
     row.addEventListener('click', () => { chosenSet = s.name; chosenGrouping = 0; draw(); });
     return row;
   }));
@@ -93,6 +105,7 @@ function drawSets() {
     button('Delete', 'The set chosen gone; the panes using it use the default', async () => {
       if (!await askYes(`Delete the grouping set ${set.name}?`)) return;
       groupings.sets = groupings.sets.filter(s => s !== set);
+      unhide(set.name);
       if (groupings.default === set.name) groupings.default = groupings.sets[0]?.name ?? null;
       chosenSet = groupings.default;
       save();
@@ -141,6 +154,7 @@ function drawSetName(set) {
       return;
     }
     if (groupings.default === set.name) groupings.default = name;
+    if (isHidden(set.name)) { unhide(set.name); groupings.hidden.push(name); }
     toWindow({ kind: 'renamed', from: set.name, to: name });
     set.name = name;
     chosenSet = name;

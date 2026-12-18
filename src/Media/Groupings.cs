@@ -25,9 +25,9 @@ static class Groupings
 
     // ---------- The file ----------
 
-    /// <summary>{ sets: [{ name, key, shipped, groupings }], default }: the shipped sets first, marked `shipped`, then
-    /// yours; a set of yours with a shipped set's name is yours. The default: yours once you have the file, else the
-    /// shipped one's.</summary>
+    /// <summary>{ sets: [{ name, key, shipped, groupings }], default, hidden? }: the shipped sets first, marked `shipped`,
+    /// then yours; a set of yours with a shipped set's name is yours. The default: yours once you have the file, else the
+    /// shipped one's. Hidden: the names of the sets left out of the drop-down list (yours only).</summary>
     public static JsonObject Load(string dataDir, string defaultsPath)
     {
         var shipped = Clean(Read(defaultsPath));
@@ -52,7 +52,9 @@ static class Groupings
             mine["sets"]!.AsArray().Remove(set);
             sets.Add(set);
         }
-        return new JsonObject { ["sets"] = sets, ["default"] = mine["default"]?.DeepClone() };
+        var all = new JsonObject { ["sets"] = sets, ["default"] = mine["default"]?.DeepClone() };
+        if (mine["hidden"] is JsonArray hidden) all["hidden"] = hidden.DeepClone();
+        return all;
     }
 
     static JsonNode? Read(string path)
@@ -77,7 +79,18 @@ static class Groupings
         }
         var chosen = Text(root?["default"]);
         var known = new HashSet<string>(names.Concat(others ?? []), StringComparer.OrdinalIgnoreCase);
-        return new JsonObject { ["sets"] = sets, ["default"] = chosen is not null && known.Contains(chosen) ? chosen : null };
+        var result = new JsonObject { ["sets"] = sets, ["default"] = chosen is not null && known.Contains(chosen) ? chosen : null };
+        if (Hidden(root, known) is { Count: > 0 } hidden) result["hidden"] = hidden;
+        return result;
+    }
+
+    // The sets left out of the drop-down list (Grouping on the ribbon, the pane head's menu), by name: shipped sets and
+    // yours alike, so one list (a shipped set is not written); names of no set dropped. Still used where in use.
+    static JsonArray Hidden(JsonNode? root, HashSet<string> known)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return new JsonArray([.. (root?["hidden"] as JsonArray ?? []).Select(Text)
+            .Where(n => n is not null && known.Contains(n) && seen.Add(n)).Select(n => (JsonNode)JsonValue.Create(n)!)]);
     }
 
     static string? Text(JsonNode? n) => n?.GetValueKind() == JsonValueKind.String ? n.GetValue<string>() : null;
@@ -111,7 +124,7 @@ static class Groupings
         return result;
     }
 
-    /// <summary>Yours written: the sets not marked shipped, and the default; returned as Load gives it.</summary>
+    /// <summary>Yours written: the sets not marked shipped, the default and the hidden names; returned as Load gives it.</summary>
     public static JsonObject Save(string dataDir, JsonNode groupings, string defaultsPath)
     {
         var shippedNames = Clean(Read(defaultsPath))["sets"]!.AsArray().Select(s => s!["name"]!.GetValue<string>()).ToList();
@@ -119,6 +132,7 @@ static class Groupings
         {
             ["sets"] = new JsonArray([.. (groupings["sets"] as JsonArray ?? []).Where(s => s?["shipped"]?.GetValueKind() != JsonValueKind.True).Select(s => s!.DeepClone())]),
             ["default"] = groupings["default"]?.DeepClone(),
+            ["hidden"] = groupings["hidden"]?.DeepClone(),
         };
         var clean = Clean(own, shippedNames);
         var path = Path.Combine(dataDir, Name);

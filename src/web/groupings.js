@@ -190,6 +190,13 @@ const groupingSetHasBursts = set =>(set?.groupings ?? []).some(g => !g.off && (g
 // Whether a set's stacks need the host's values (3.4).
 const groupingSetNeedsValues = set => (set?.groupings ?? []).some(g => !g.off && (g.choices ?? []).some(c => GroupingValueChoices.has(c.kind)));
 
+// The sets the drop-down list shows (Grouping on the ribbon, the pane head's menu): those not hidden (Manage groupings'
+// Shown box off). A pane using a hidden set keeps it; only the list leaves it out.
+const groupingSetsShown = all => {
+  const hidden = new Set((all?.hidden ?? []).map(n => n.toLowerCase()));
+  return (all?.sets ?? []).filter(s => !hidden.has(s.name.toLowerCase()));
+};
+
 // Home > Filter > Grouping (docs/plans/executed/26-PLAN-grouping-sets.md 3.5): the active pane's grouping set, and Manage
 // groupings; the menu and the window are media.js's. Each part only where its file is loaded (the tests and the pages
 // without actions load this file too).

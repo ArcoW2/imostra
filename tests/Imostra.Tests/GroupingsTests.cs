@@ -179,4 +179,21 @@ public class GroupingsTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void AHiddenSetIsKeptByNameShippedOrYoursAndLeftOutOfTheMenuOnly()
+    {
+        var dir = Directory.CreateTempSubdirectory("imostra-groupings").FullName;
+        try
+        {
+            var shipped = Path.Combine(AppHost.DefaultsDir, Groupings.Name);
+            var all = Groupings.Save(dir, JsonNode.Parse("""
+                { "sets": [{ "name": "Mine", "groupings": [] }], "default": "Mine", "hidden": ["Standard", "mine", "Gone", "Standard"] }
+                """)!, shipped);
+            Assert.Equal("Standard, mine", string.Join(", ", all["hidden"]!.AsArray().Select(n => n!.GetValue<string>())));
+            Assert.Equal("", Js().Evaluate($"groupingSetsShown({all.ToJsonString()}).map(s => s.name).join()").ToString());
+            Assert.Equal("Mine", Js().Evaluate("groupingSetsShown({ sets: [{ name: 'Standard' }, { name: 'Mine' }], hidden: ['standard'] }).map(s => s.name).join()").ToString());
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }

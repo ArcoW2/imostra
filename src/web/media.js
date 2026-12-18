@@ -931,7 +931,7 @@ function groupingMenu(id) {
   const name = layout.pane(id)?.grouping;
   const current = name === '' ? '' : (groupingSetNamed(name) ?? groupingSetNamed(groupingSets.default))?.name ?? '';
   return [
-    ...groupingSets.sets.map(s => ({ label: s.name + (s.name === groupingSets.default ? ' (default)' : ''), checked: s.name === current,
+    ...groupingSetsShown(groupingSets).map(s => ({ label: s.name + (s.name === groupingSets.default ? ' (default)' : ''), checked: s.name === current,
       run: () => setPaneGrouping(id, s.name) })),
     { label: 'None: every file apart', checked: current === '', run: () => setPaneGrouping(id, '') },
     '-',
