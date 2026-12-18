@@ -72,7 +72,8 @@ function drawSets() {
     });
     const row = el('div', { className: 'cs-row cs-setrow' + (s.name === chosenSet ? ' selected' : '') + (isHidden(s.name) ? ' cs-hidden' : '') },
       shown, el('span', { className: 'cs-name', textContent: s.name + (marks ? ` (${marks})` : '') }));
-    row.addEventListener('click', () => { chosenSet = s.name; chosenGrouping = 0; draw(); });
+    // A double click: the cursor into the set's name (frame pane.js editBeside; a shipped set's is read-only).
+    row.addEventListener('click', e => { chosenSet = s.name; chosenGrouping = 0; draw(); editBeside(e, '.gp-setname'); });
     return row;
   }));
   const own = groupings.sets.filter(s => !s.shipped);
@@ -181,7 +182,7 @@ function drawSet() {
     on.addEventListener('change', () => change(() => { if (on.checked) delete g.off; else g.off = true; }));
     const row = el('div', { className: 'cs-row' + (k === chosenGrouping ? ' selected' : '') + (g.off ? ' gp-row-off' : '') + (groupingProblem(g) ? ' gp-row-wrong' : '') },
       on, el('span', { className: 'cs-name', textContent: g.name || `Grouping ${k + 1}` }));
-    row.addEventListener('click', () => { if (k !== chosenGrouping) chosenLine = 0; chosenGrouping = k; drawSet(); });
+    row.addEventListener('click', e => { if (k !== chosenGrouping) chosenLine = 0; chosenGrouping = k; drawSet(); editBeside(e, '.gp-grouping .fl-name'); });
     return row;
   }));
   manageEl.querySelector('.cs-set .up').disabled = !set || set.shipped || chosenGrouping <= 0;
@@ -251,6 +252,8 @@ function drawGrouping(set, g) {
   const brackets = closing => [[0, ' '], [1, '('], [2, '(('], [3, '(((']].map(([v, t]) => [String(v), closing ? t.replaceAll('(', ')') : t]);
   list.replaceChildren(...g.lines.map((line, k) => {
     const row = el('div', { className: 'cs-row fl-linerow' + (k === chosenLine ? ' selected' : '') });
+    // A double click on the line (not on one of its fields): the cursor into the line's editor under the list.
+    row.addEventListener('click', e => { if (!e.target.closest('select, input, button')) editBeside(e, '.fl-editor :is(select, input):not([disabled])'); });
     row.addEventListener('mousedown', e => {
       if (e.target.closest('select, input, button') || k === chosenLine) return;
       chosenLine = k;

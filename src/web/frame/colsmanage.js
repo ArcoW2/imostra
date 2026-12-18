@@ -129,6 +129,9 @@ function drawSets() {
       managed = s.name;
       chosenColumn = 0;
       drawManage();
+      // Imostra: a double click opens Rename..., this copy's edit of a set (Foldex's later one edits the name in place,
+      // its double click there: pane.js editBeside).
+      if (e.detail === 2 && e.button === 0) [...manageEl.querySelectorAll('.cs-setbuttons button')].find(b => b.textContent === 'Rename...' && !b.disabled)?.click();
     });
     rows.push(row);
   });
