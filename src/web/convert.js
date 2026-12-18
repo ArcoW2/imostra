@@ -22,7 +22,7 @@ function convertOwnType(name, types) {
 const convertKindLabel = name => mediaKind(name) === 'raw' ? 'RAW' : extOf(name).slice(1).toUpperCase();
 
 // A file's name with its extension: a media server's item has none in its name, the server gives it (`ext`;
-// docs/plans/22-PLAN-media-server.md 3.4).
+// docs/plans/executed/22-PLAN-media-server.md 3.4).
 const convertName = x => x.server && !extOf(x.name) ? x.name + (x.ext ?? '') : x.name;
 
 // What to convert of the active pane: per selected picture its files (itself, and a stack's other pictures: its RAW,

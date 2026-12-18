@@ -7,7 +7,7 @@ namespace Imostra.Media.Mts;
 readonly record struct Sample(long Time, int Duration, byte[] Data, bool Key, int Offset = 0);
 
 /// <summary>
-/// Fragmented MP4 for the page's Media Source (docs/plans/22-PLAN-media-server.md 3.6): a header (`ftyp`, `moov` with
+/// Fragmented MP4 for the page's Media Source (docs/plans/executed/22-PLAN-media-server.md 3.6): a header (`ftyp`, `moov` with
 /// H.264 as `avc1` and the sound as FLAC, `fLaC`) and pieces (`moof` + `mdat` per track). Track 1 the picture at
 /// 90 kHz, track 2 the sound at its own rate.
 /// </summary>

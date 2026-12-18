@@ -127,7 +127,7 @@ static class ConvertOps
         try
         {
             // A media server's pictures fetched first, to files in the temporary folder that are read in their place
-            // (docs/plans/22-PLAN-media-server.md 3.4); the results still name the item.
+            // (docs/plans/executed/22-PLAN-media-server.md 3.4); the results still name the item.
             var local = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             foreach (var (source, _, _) in jobs)
             {
@@ -250,7 +250,7 @@ static class ConvertOps
         {
             if (asked != Volatile.Read(ref previewAsked)) return new JsonObject { ["stale"] = true };
             var source = msg["source"]?.GetValue<string>() ?? "";
-            // A media server's picture: from its file fetched (docs/plans/22-PLAN-media-server.md 3.4).
+            // A media server's picture: from its file fetched (docs/plans/executed/22-PLAN-media-server.md 3.4).
             if (MediaServers.Of(source) is not null)
                 source = await MediaServers.LocalCopy(source) ?? "";
             if (source.Length == 0) return new JsonObject { ["why"] = "the media server did not give the picture" };

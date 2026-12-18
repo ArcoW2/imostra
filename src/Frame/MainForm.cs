@@ -849,7 +849,7 @@ sealed class MainForm : Form
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
                 }
                 // Imostra: a media server's picture, video or music: shown from where the server serves it
-                // (docs/plans/22-PLAN-media-server.md 3.4).
+                // (docs/plans/executed/22-PLAN-media-server.md 3.4).
                 if (Imostra.Media.MediaServers.Of(path) is { } media && Imostra.Media.MediaServers.Link(media) is { } served)
                 {
                     PreviewOf(pane).Unload();
@@ -1075,10 +1075,10 @@ sealed class MainForm : Form
         };
         answer["hostMs"] = clock.ElapsedMilliseconds;
         Post(answer);
-        // Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4): the names of its folders from the
+        // Imostra: a media server's folder (docs/plans/executed/22-PLAN-media-server.md 3.4): the names of its folders from the
         // server down, after the listing (a name may ask the server), so the path shows them (bars.js shownLocation).
         // Imostra: a media server's items the server did not describe (it was not found or did not answer): asked again
-        // a few times after a wait, each one described told to the pane (docs/plans/22-PLAN-media-server.md 3.4).
+        // a few times after a wait, each one described told to the pane (docs/plans/executed/22-PLAN-media-server.md 3.4).
         if (!tree && Imostra.Media.MediaServers.ContainerOf(location) is not null)
         {
             var lacking = r.Entries.OfType<JsonObject>()

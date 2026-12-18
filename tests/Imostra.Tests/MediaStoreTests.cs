@@ -291,7 +291,7 @@ public class MediaTypesTests
         Assert.Equal(MediaTypes.Kind.Image, MediaTypes.Of("a.gif"));
         Assert.Equal(MediaTypes.Kind.Video, MediaTypes.Of("a.mp4"));
         Assert.Equal(MediaTypes.Kind.None, MediaTypes.Of("a.txt"));
-        Assert.Equal(MediaTypes.Kind.Audio, MediaTypes.Of("a.mp3"));   // music (docs/plans/22-PLAN-media-server.md 3.5)
+        Assert.Equal(MediaTypes.Kind.Audio, MediaTypes.Of("a.mp3"));   // music (docs/plans/executed/22-PLAN-media-server.md 3.5)
     }
 
     [Fact]

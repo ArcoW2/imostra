@@ -1,5 +1,5 @@
 'use strict';
-// An .mts or .m2ts video (docs/plans/22-PLAN-media-server.md 3.6): WebView2 plays neither MPEG-TS nor (everywhere)
+// An .mts or .m2ts video (docs/plans/executed/22-PLAN-media-server.md 3.6): WebView2 plays neither MPEG-TS nor (everywhere)
 // AC-3, so the host repacks it while it plays (src/Media/Mts/MtsFile.cs) and the player is fed through Media Source:
 // the header, then pieces from where it plays on. Winding outside what is loaded asks for the pieces from there;
 // what lies far behind is removed, so a long video does not fill the player's memory.

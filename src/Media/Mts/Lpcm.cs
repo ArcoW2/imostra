@@ -1,7 +1,7 @@
 namespace Imostra.Media.Mts;
 
 /// <summary>
-/// AVCHD's LPCM sound (HDMV LPCM, stream type 0x80; docs/plans/22-PLAN-media-server.md 3.6): each unit a 4-byte header
+/// AVCHD's LPCM sound (HDMV LPCM, stream type 0x80; docs/plans/executed/22-PLAN-media-server.md 3.6): each unit a 4-byte header
 /// (the payload size; the channels and the rate; the bits per sample) and big-endian samples, the channels stored as
 /// an even number. Taken as it is, into FLAC's channel order.
 /// </summary>

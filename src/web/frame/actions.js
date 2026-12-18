@@ -44,7 +44,7 @@ function runAction(name, params = [], ctx = {}) {
 
 const anySelected = () => selectedIds().length > 0;
 const onDisk = () => selectedIds().length > 0 && selectedIds().every(id => /^[A-Za-z]:\\|^\\\\/.test(id));
-// Imostra: a media server's items (docs/plans/22-PLAN-media-server.md 3.4; the listing marks them `server`): no file
+// Imostra: a media server's items (docs/plans/executed/22-PLAN-media-server.md 3.4; the listing marks them `server`): no file
 // that can be changed or deleted, only read; Copy takes them (to paste as files), Delete does not.
 const serverEntry = id => (activeView()?.entries ?? []).find(x => x.id === id)?.server === true;
 const anyOnServer = () => selectedIds().some(serverEntry);

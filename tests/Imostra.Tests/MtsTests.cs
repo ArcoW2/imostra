@@ -3,7 +3,7 @@ using Imostra.Media.Mts;
 
 namespace Imostra.Tests;
 
-// An .mts repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6): FLAC frames, LPCM, and a small MPEG-TS
+// An .mts repacked while it plays (docs/plans/executed/22-PLAN-media-server.md 3.6): FLAC frames, LPCM, and a small MPEG-TS
 // made here (192-byte packets as AVCHD's, H.264 with an I frame every 12, LPCM sound) read into MP4 pieces.
 public class MtsTests
 {

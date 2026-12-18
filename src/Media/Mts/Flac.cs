@@ -1,7 +1,7 @@
 namespace Imostra.Media.Mts;
 
 /// <summary>
-/// Samples as FLAC (docs/plans/22-PLAN-media-server.md 3.6), the form the page's player decodes itself, PCM not being
+/// Samples as FLAC (docs/plans/executed/22-PLAN-media-server.md 3.6), the form the page's player decodes itself, PCM not being
 /// one it takes: each frame's subframes uncompressed (verbatim), so nothing is computed but two checksums. Frames of a
 /// fixed size are numbered by frame (AC-3: 1536 samples), others by their first sample (LPCM).
 /// </summary>

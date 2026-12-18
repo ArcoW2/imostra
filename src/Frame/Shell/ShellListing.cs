@@ -333,7 +333,7 @@ static class ShellListing
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             else if (fsInfo is not null) OwnColumns(entry, fsInfo, folder);
-            // Imostra: a media server's item: what it is and where the server serves it (docs/plans/22-PLAN-media-server.md).
+            // Imostra: a media server's item: what it is and where the server serves it (docs/plans/executed/22-PLAN-media-server.md).
             else if (!folder && fsInfo is null) Imostra.Media.MediaServers.Describe(location, item, entry, ref served, cancel);
             batcher.Add(entry);
             Marshal.ReleaseComObject(item);

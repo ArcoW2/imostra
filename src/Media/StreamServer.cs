@@ -42,7 +42,7 @@ static class StreamServer
         return $"{r}{id}/{Uri.EscapeDataString(Path.GetFileName(path))}";
     }
 
-    /// <summary>The link a player or picture reads a media server's item at (docs/plans/22-PLAN-media-server.md 3.4): the
+    /// <summary>The link a player or picture reads a media server's item at (docs/plans/executed/22-PLAN-media-server.md 3.4): the
     /// server's own address is http on another machine, which a page of Imostra's (https) may not load (mixed content);
     /// this server passes the requests on, ranges included. Null when the server cannot start.</summary>
     public static string? Relay(string url, string type)
@@ -133,7 +133,7 @@ static class StreamServer
             response.AddHeader("Access-Control-Allow-Origin", origin);
             response.AddHeader("Vary", "Origin");
         }
-        // An .mts or .m2ts repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        // An .mts or .m2ts repacked while it plays (docs/plans/executed/22-PLAN-media-server.md 3.6).
         if (request.QueryString["mts"] is { } op)
         {
             if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }

@@ -45,7 +45,7 @@ function videoTime(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-// `audio`: music (docs/plans/22-PLAN-media-server.md 3.5): no turning, mirroring or picture menu; back and forward
+// `audio`: music (docs/plans/executed/22-PLAN-media-server.md 3.5): no turning, mirroring or picture menu; back and forward
 // 5 s also while paused (no frames).
 function videoLine(video, host, { layout, id, audio = false } = {}) {
   const v = video;

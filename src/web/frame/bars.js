@@ -252,7 +252,7 @@ function pathBox() {
 // by its name as the panes show it, not its parsing name ("::{20D04FE0-...}").
 const onDiskPath = id => /^[A-Za-z]:|^\\\\/.test(id ?? '');
 const ShellNames = () => ({ [ThisPC]: 'This PC', [Network]: 'Network', [RecycleBin]: 'Recycle Bin' });
-// Imostra: a media server's folder (docs/plans/22-PLAN-media-server.md 3.4) by its folders' names from the server down,
+// Imostra: a media server's folder (docs/plans/executed/22-PLAN-media-server.md 3.4) by its folders' names from the server down,
 // as the host sends them after the listing (event locationTrail, media.js): [{ id, name }] by location, lower case.
 const LocationTrails = new Map();
 const isServerLocation = id => !!id && !onDiskPath(id) && LocationTrails.has(id.toLowerCase());

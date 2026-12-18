@@ -28,7 +28,7 @@ static class OwnPreview
     {
         [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".webm"] = "video/webm", [".ogv"] = "video/ogg", [".mov"] = "video/quicktime",
         [".mkv"] = "video/x-matroska",
-        // Imostra: repacked while it plays (docs/plans/22-PLAN-media-server.md 3.6).
+        // Imostra: repacked while it plays (docs/plans/executed/22-PLAN-media-server.md 3.6).
         [".mts"] = "video/mp2t", [".m2ts"] = "video/mp2t",
     };
     static readonly Dictionary<string, string> Sounds = new(StringComparer.OrdinalIgnoreCase)
@@ -36,7 +36,7 @@ static class OwnPreview
         [".mp3"] = "audio/mpeg", [".wav"] = "audio/wav", [".ogg"] = "audio/ogg", [".oga"] = "audio/ogg", [".opus"] = "audio/ogg",
         [".m4a"] = "audio/mp4", [".aac"] = "audio/aac", [".flac"] = "audio/flac", [".weba"] = "audio/webm",
     };
-    // Imostra: the sounds the page plays, Imostra's music (docs/plans/22-PLAN-media-server.md 3.5).
+    // Imostra: the sounds the page plays, Imostra's music (docs/plans/executed/22-PLAN-media-server.md 3.5).
     public static IEnumerable<string> SoundTypes => Sounds.Keys;
     static readonly HashSet<string> Markdowns = new(StringComparer.OrdinalIgnoreCase) { ".md", ".markdown", ".mdown", ".mkd" };
     static readonly HashSet<string> Htmls = new(StringComparer.OrdinalIgnoreCase) { ".html", ".htm", ".xhtml" };
