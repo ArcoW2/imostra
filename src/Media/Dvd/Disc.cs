@@ -4,7 +4,8 @@ using Imostra.Media.Disc;
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6): a disc image or a folder whose VIDEO_TS holds VIDEO_TS.IFO. Its
+/// A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6): a disc image or a folder whose VIDEO_TS holds VIDEO_TS.IFO (or,
+/// without IFOs, the VOBs of its titles: Loose). Its
 /// files read (from the folder, or in place from the image), its titles from the IFOs, and a title's video as one
 /// stream: its cells, in order, out of the title set's VOBs (VTS_xx_1.VOB on, one stream of sectors). Off the window's
 /// thread: everything here reads the disk or a share.
@@ -64,16 +65,43 @@ static class Disc
         return new SoundPick(run, SoundOf(path));   // always: Media Foundation alone picks the wrong one
     }
 
-    /// <summary>Whether a path is a DVD: a folder or image (`.iso`) with VIDEO_TS\VIDEO_TS.IFO.</summary>
+    /// <summary>The DVD a path names: the folder or image itself, or the one holding it when the path is its VIDEO_TS
+    /// (a VIDEO_TS folder plays as its DVD, 3.5).</summary>
+    public static string Root(string path)
+    {
+        var trimmed = path.TrimEnd('\\');
+        return Path.GetFileName(trimmed).Equals("VIDEO_TS", StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(trimmed) is { Length: > 0 } up
+            ? up : path;
+    }
+
+    /// <summary>Whether a path is a DVD (or its VIDEO_TS): a folder or image (`.iso`) whose VIDEO_TS holds VIDEO_TS.IFO,
+    /// or without IFOs the VOBs of a first title set (VTS_01_1.VOB, Loose).</summary>
     public static bool Is(string path)
+    {
+        var dvd = Root(path);
+        return Has(dvd, "VIDEO_TS.IFO") || Has(dvd, "VTS_01_1.VOB");
+    }
+
+    // Whether the DVD's VIDEO_TS holds a file of that name.
+    static bool Has(string dvd, string name)
     {
         try
         {
-            if (DiscImages.Opens(Path.GetExtension(path)) && File.Exists(path))
-                return DiscImages.Of(path)?.Find(@"VIDEO_TS\VIDEO_TS.IFO") is { Folder: false };
-            return File.Exists(Path.Combine(path, "VIDEO_TS", "VIDEO_TS.IFO"));
+            if (DiscImages.Opens(Path.GetExtension(dvd)) && File.Exists(dvd))
+                return DiscImages.Of(dvd)?.Find(@"VIDEO_TS\" + name) is { Folder: false };
+            return File.Exists(Path.Combine(dvd, "VIDEO_TS", name));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+    }
+
+    /// <summary>A DVD without IFOs (only VOBs, 3.6): each title set's titles (VTS_xx_1.VOB on) as one run, the sets in
+    /// their order (from 01, up to the first one missing); its menus are not played (without IFOs there are no
+    /// buttons' commands). Empty when there are none.</summary>
+    public static IReadOnlyList<string> Loose(string dvd)
+    {
+        var runs = new List<string>();
+        for (var set = 1; set <= 99 && Has(dvd, $"VTS_{set:00}_1.VOB"); set++) runs.Add(SegmentPath(dvd, set, false, 0, uint.MaxValue));
+        return runs;
     }
 
     /// <summary>A file of the DVD's VIDEO_TS (`VTS_01_1.VOB`) as a seekable stream; null when it is not there.</summary>

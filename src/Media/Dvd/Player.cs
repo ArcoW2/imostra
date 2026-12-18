@@ -11,11 +11,18 @@ namespace Imostra.Media.Dvd;
 /// </summary>
 static class Player
 {
-    sealed class Session(Vm vm)
+    // A DVD with IFOs runs its program (Vm); one without plays its title sets' runs in order (Disc.Loose, `Next` the
+    // one after the run playing).
+    sealed class Session(Vm? vm, IReadOnlyList<string>? loose = null)
     {
-        public Vm Vm { get; } = vm;
+        public Vm? Vm { get; } = vm;
+        public IReadOnlyList<string>? Loose { get; } = loose;
+        public int Next;
         public Segment? Now;
         public readonly object Gate = new();
+
+        public Segment? NextLoose() =>
+            Loose is { } runs && Next < runs.Count ? new Segment(runs[Next++], 0, false, null, null, [], 720, 576, false, [], null) : null;
     }
 
     static readonly ConcurrentDictionary<string, Session> sessions = new();
@@ -28,12 +35,13 @@ static class Player
         var what = msg["do"]?.GetValue<string>() ?? "";
         if (what == "start")
         {
-            var path = msg["path"]?.GetValue<string>() ?? "";
-            if (Disc.Read(path) is not { } info) return new JsonObject { ["error"] = "This DVD cannot be read." };
-            var session = new Session(new Vm(path, info));
+            var path = Disc.Root(msg["path"]?.GetValue<string>() ?? "");
+            var session = Disc.Read(path) is { } info ? new Session(new Vm(path, info))
+                : Disc.Loose(path) is { Count: > 0 } runs ? new Session(null, runs) : null;
+            if (session is null) return new JsonObject { ["error"] = "This DVD cannot be read." };
             var id = Interlocked.Increment(ref lastId).ToString(System.Globalization.CultureInfo.InvariantCulture);
             sessions[id] = session;
-            lock (session.Gate) return Answer(id, session, session.Now = session.Vm.Start(), true);
+            lock (session.Gate) return Answer(id, session, session.Now = session.Vm?.Start() ?? session.NextLoose(), true);
         }
         var key = msg["session"]?.GetValue<string>() ?? "";
         if (!sessions.TryGetValue(key, out var s)) return new JsonObject { ["error"] = "This DVD is no longer open." };
@@ -46,25 +54,25 @@ static class Player
             switch (what)
             {
                 case "ended":
-                    next = s.Vm.Ended();
+                    next = s.Vm is { } vm ? vm.Ended() : s.NextLoose();
                     moved = true;
                     break;
-                case "menu":
+                case "menu" when s.Vm is not null:
                     next = s.Vm.Menu(msg["title"]?.GetValue<bool>() == true);
                     moved = next is not null;
                     break;
                 case "select" when hl is not null:
-                    next = s.Vm.Select(msg["button"]?.GetValue<int>() ?? 0, hl);
+                    next = s.Vm!.Select(msg["button"]?.GetValue<int>() ?? 0, hl);
                     moved = next is not null;
                     break;
                 case "activate" when hl is not null:
-                    if (msg["button"]?.GetValue<int>() is int b && b > 0) s.Vm.Select(b, hl with { Buttons = hl.Buttons.Select(x => x with { Auto = false }).ToList() });
-                    next = s.Vm.Activate(hl);
-                    moved = next is not null || s.Vm.Now == Vm.Domain.Stopped;
+                    if (msg["button"]?.GetValue<int>() is int b && b > 0) s.Vm!.Select(b, hl with { Buttons = hl.Buttons.Select(x => x with { Auto = false }).ToList() });
+                    next = s.Vm!.Activate(hl);
+                    moved = next is not null || s.Vm!.Now == Vm.Domain.Stopped;
                     break;
                 case "key" when hl is not null:
                 {
-                    var current = hl.Buttons.FirstOrDefault(x => x.N == s.Vm.SelectedButton);
+                    var current = hl.Buttons.FirstOrDefault(x => x.N == s.Vm!.SelectedButton);
                     var count = hl.Buttons.Count;
                     var to = (msg["key"]?.GetValue<string>(), current) switch
                     {
@@ -73,7 +81,7 @@ static class Player
                         ("next", { } c) => c.N % count + 1, ("previous", { } c) => (c.N + count - 2) % count + 1,
                         _ => 1,
                     };
-                    next = s.Vm.Select(to, hl);
+                    next = s.Vm!.Select(to, hl);
                     moved = next is not null;
                     break;
                 }
@@ -87,7 +95,7 @@ static class Player
     // picture; `stop` when the program ended.
     static JsonObject Answer(string id, Session s, Segment? seg, bool changed)
     {
-        var answer = new JsonObject { ["session"] = id, ["changed"] = changed, ["domain"] = s.Vm.Now.ToString() };
+        var answer = new JsonObject { ["session"] = id, ["changed"] = changed, ["domain"] = (s.Vm?.Now ?? Vm.Domain.Title).ToString() };
         if (seg is null) { answer["stop"] = true; return answer; }
         answer["url"] = StreamServer.Link(seg.Path, "video/mpeg");
         answer["still"] = seg.Still;
@@ -105,9 +113,9 @@ static class Player
             {
                 ["n"] = b.N, ["x0"] = b.X0, ["y0"] = b.Y0, ["x1"] = b.X1, ["y1"] = b.Y1,
             }).ToArray());
-            answer["selected"] = s.Vm.SelectedButton;
+            answer["selected"] = s.Vm!.SelectedButton;
             if (seg.Picture is { } sp)
-                answer["overlay"] = "data:image/png;base64," + Convert.ToBase64String(Nav.Overlay(sp, hl, s.Vm.SelectedButton, false, seg.Palette, seg.Width, seg.Height));
+                answer["overlay"] = "data:image/png;base64," + Convert.ToBase64String(Nav.Overlay(sp, hl, s.Vm!.SelectedButton, false, seg.Palette, seg.Width, seg.Height));
         }
         return answer;
     }

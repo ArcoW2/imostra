@@ -266,13 +266,16 @@ static class Library
     {
         var mem = MemoryKey(path, 0, 0, px);
         if (Thumbs.Get(mem) is { } kept) return kept;
-        if (Dvd.Disc.Read(path) is not { } info) return null;
-        var menu = new Dvd.Vm(path, info).Start() is { Menu: true } m ? m : null;
+        // Its VIDEO_TS: the DVD's; a DVD without IFOs: its first title set's titles.
+        var dvd = Dvd.Disc.Root(path);
+        var info = Dvd.Disc.Read(dvd);
+        var menu = info is not null && new Dvd.Vm(dvd, info).Start() is { Menu: true } m ? m : null;
         Stream? stream = null;
         if (menu?.Frame is null)
         {
             stream = menu is not null ? Dvd.Disc.OpenVirtual(menu.Path)
-                : Dvd.Ifo.MainTitle(info.Titles) is { } main ? Dvd.Disc.OpenTitle(path, main.Number) : null;
+                : info is null ? Dvd.Disc.Loose(dvd) is { Count: > 0 } runs ? Dvd.Disc.OpenVirtual(runs[0]) : null
+                : Dvd.Ifo.MainTitle(info.Titles) is { } main ? Dvd.Disc.OpenTitle(dvd, main.Number) : null;
             if (stream is null) return null;
         }
         Interlocked.Increment(ref reads);

@@ -151,4 +151,33 @@ public class DvdMenuTests
         Assert.Null(vm.Ended());
         Assert.Equal(Vm.Domain.Stopped, vm.Now);
     }
+
+    [Fact]
+    public void AVideoTsFolderIsItsDvdAndOneWithoutIfosPlaysItsTitleSetsInOrder()
+    {
+        var dvd = Directory.CreateTempSubdirectory("imostra-loose").FullName;
+        try
+        {
+            var ts = Directory.CreateDirectory(Path.Combine(dvd, "VIDEO_TS")).FullName;
+            Assert.Equal(dvd, Disc.Root(ts));
+            Assert.Equal(dvd, Disc.Root(ts + @"\"));
+            Assert.Equal(@"D:\x\a.iso", Disc.Root(@"D:\x\a.iso\VIDEO_TS"));
+            Assert.Equal(dvd, Disc.Root(dvd));
+            Assert.False(Disc.Is(dvd));
+
+            foreach (var name in new[] { "VIDEO_TS.VOB", "VTS_01_0.VOB", "VTS_01_1.VOB", "VTS_01_2.VOB", "VTS_02_1.VOB", "VTS_04_1.VOB" })
+                File.WriteAllBytes(Path.Combine(ts, name), new byte[4096]);
+            Assert.True(Disc.Is(dvd));
+            Assert.True(Disc.Is(ts));
+            Assert.Null(Disc.Read(dvd));
+
+            var runs = Disc.Loose(dvd);   // sets 01 and 02; 04 past the missing 03
+            Assert.Equal(2, runs.Count);
+            Assert.EndsWith(@"VIDEO_TS\SEG_01T_0_4294967295.VOB", runs[0]);
+            Assert.EndsWith(@"VIDEO_TS\SEG_02T_0_4294967295.VOB", runs[1]);
+            using var s = Disc.OpenVirtual(runs[0])!;
+            Assert.Equal(8192, s.Length);   // VTS_01_1 and VTS_01_2 joined, the menu's VTS_01_0 not
+        }
+        finally { Directory.Delete(dvd, true); }
+    }
 }

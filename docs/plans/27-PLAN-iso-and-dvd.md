@@ -125,7 +125,8 @@ arrow keys, Enter and the mouse to pick them.
 
 ### 3.5 DVD tile
 
-- A DVD is an image or a folder whose `VIDEO_TS` holds `VIDEO_TS.IFO`. In the pane it is one tile with a DVD mark,
+- A DVD is an image or a folder whose `VIDEO_TS` holds `VIDEO_TS.IFO`, or without IFOs the VOBs of its titles; its
+  `VIDEO_TS` folder is the DVD as well. In the pane it is one tile with a DVD mark,
   named by the image or folder; its thumbnail a frame of its main menu (where the disc's program first stops), with
   the bounds of a video's thumbnail: 4 to 6 seconds in, a menu shorter than that near its middle; a still menu its
   picture. A disc without a menu: a frame of its main title (the longest title in the IFO), the same way.
@@ -243,6 +244,12 @@ None.
   which has no menu, plays its one title); no player-made playlist.
 - Test copy: the four images in the `iso` folder show as DVD tiles with their title frames; the 1997 one's title 1
   (6:14) played, title 2 (5:52) followed at its end; Open as folder walked into the image.
+- A `VIDEO_TS` folder is its DVD (`Disc.Root`): its tile has the DVD mark and plays the DVD on a double-click, so a
+  DVD walked into still plays from there (the user's ask). A DVD without IFOs (only VOBs, as `Concert Le Shaddai` on
+  the share) is a DVD too, its folder and its `VIDEO_TS`: `Disc.Loose` plays each title set's titles (`VTS_xx_1.VOB`
+  on) as one run, the sets in order, no menu and no chapter marks (without IFOs there are no buttons' commands and no
+  cells). Test copy: Le Shaddai's `VIDEO_TS` played from the share (768x576, 3856 s); unit test on a folder of empty
+  VOBs.
 
 ### 6.6 DVD menu
 
