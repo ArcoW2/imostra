@@ -21,6 +21,7 @@ sealed class ProjectStore
         public string Name = "";
         public DateTime Used;
         public DateTime? Created;
+        public bool Hidden;              // not shown in the list: left out of the Projects menus and the tray only (Manage's Shown box)
         public List<Window> Windows = [];
     }
 
@@ -71,6 +72,7 @@ sealed class ProjectStore
                 Name = po["name"]?.GetValue<string>() ?? "",
                 Used = Time(po["used"]),
                 Created = po["created"] is null ? null : Time(po["created"]),
+                Hidden = po["hidden"]?.GetValueKind() == JsonValueKind.True,
             };
             foreach (var wn in po["windows"]?.AsArray() ?? [])
             {
@@ -103,15 +105,17 @@ sealed class ProjectStore
         {
             ["nextProject"] = nextProject,
             ["nextWindow"] = nextWindow,
-            ["projects"] = new JsonArray(Projects.Select(p => (JsonNode?)new JsonObject
+            ["projects"] = new JsonArray(Projects.Select(p =>
             {
-                ["id"] = p.Id, ["name"] = p.Name, ["used"] = p.Used.ToString("o"), ["created"] = p.Created?.ToString("o"),
-                ["windows"] = new JsonArray(p.Windows.Select(w => (JsonNode?)new JsonObject
+                var o = new JsonObject { ["id"] = p.Id, ["name"] = p.Name, ["used"] = p.Used.ToString("o"), ["created"] = p.Created?.ToString("o") };
+                if (p.Hidden) o["hidden"] = true;   // absent when shown
+                o["windows"] = new JsonArray(p.Windows.Select(w => (JsonNode?)new JsonObject
                 {
                     ["key"] = w.Key, ["open"] = w.Open, ["session"] = w.Session?.DeepClone(),
                     ["bounds"] = w.Bounds is null ? null : new JsonArray(w.Bounds.Select(v => (JsonNode?)v).ToArray()),
                     ["maximized"] = w.Maximized, ["desktop"] = w.Desktop, ["used"] = w.Used.ToString("o"),
-                }).ToArray()),
+                }).ToArray());
+                return (JsonNode?)o;
             }).ToArray()),
         };
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

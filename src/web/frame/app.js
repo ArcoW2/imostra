@@ -245,7 +245,8 @@ const shownName = x => settings.showExtensions === false && x.folder === false &
 const PaneCan = { tree: ['docked', 'floating'], list: ['docked', 'floating'], scrap: ['docked', 'floating'], preview: ['docked', 'floating'], log: ['docked', 'floating'],
   bookmarks: ['docked', 'floating'], columnsets: ['docked', 'floating'], palette: ['docked', 'floating'],
   settings: ['docked', 'floating'], projects: ['docked', 'floating'],
-  editinfo: ['docked', 'floating'] };   // Imostra: the Edit info pane (media.js EditInfoView)
+  editinfo: ['docked', 'floating'],   // Imostra: the Edit info pane (media.js EditInfoView)
+  groupings: ['docked', 'floating'] };   // Imostra: Manage groupings (media.js GroupingsView; docs/plans/executed/26-PLAN-grouping-sets.md 3.7)
 const canFloat = id => (PaneCan[layout.pane(id)?.kind] ?? ['docked']).includes('floating')
   && (views.get(id) instanceof PreviewView || isPaged(views.get(id)));
 
@@ -257,6 +258,7 @@ function makeView(id) {
   return kind === 'tree' ? new TreeView(id) : kind === 'log' ? new LogView(id) : kind === 'bookmarks' ? new BookmarksView(id)
     : kind === 'columnsets' ? new ColumnSetsView(id) : kind === 'palette' ? new PaletteView(id)
     : kind === 'editinfo' ? new EditInfoView(id)   // Imostra (media.js)
+    : kind === 'groupings' ? new GroupingsView(id)   // Imostra (media.js)
     : kind === 'settings' ? new SettingsView(id) : kind === 'projects' ? new ProjectsView(id)
     : kind === 'preview' ? (layout.pane(id).info ? new InfoView(id) : new PreviewView(id))
     : kind === 'scrap' ? new ScrapView(id) : new ListView(id);
@@ -3068,9 +3070,9 @@ class ProjectsView extends HostPageView {
 
 // Opened again it comes forward; opened after it was closed, where it was last (docked at its place, or floating where
 // its window was, kept with the window's layout); the first time floating beside the window.
-const OnePanes = new Set(['bookmarks', 'columnsets', 'palette', 'settings', 'projects', 'editinfo']);   // Imostra: editinfo; macros removed
+const OnePanes = new Set(['bookmarks', 'columnsets', 'palette', 'settings', 'projects', 'editinfo', 'groupings']);   // Imostra: editinfo, groupings; macros removed
 // The first size of a floating one, when the default (narrow, beside the window) is too small for it: CSS px.
-const FirstSizes = { columnsets: [980, 620], settings: [760, 620], projects: [900, 600] };
+const FirstSizes = { columnsets: [980, 620], settings: [760, 620], projects: [900, 600], groupings: [980, 680] };   // Imostra: groupings
 const paneHomes = {};   // kind -> where it was when last closed: { floating, place, bounds }
 const paneOfKind = kind => [...views.values()].find(v => layout.pane(v.id)?.kind === kind) ?? null;
 function openOnePane(kind) {

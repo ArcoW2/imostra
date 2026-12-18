@@ -783,6 +783,7 @@ sealed class AppHost : ApplicationContext
                 ["open"] = p.Windows.Any(w => open.Contains(w.Key)),
                 ["used"] = p.Used == DateTime.MinValue ? null : p.Used.ToString("o"),
                 ["created"] = p.Created?.ToString("o"),
+                ["hidden"] = p.Hidden,   // not shown in the list: the menus leave it out (projectmenu.js), Manage dims it
                 ["panes"] = new JsonArray(panes.Select(t => (JsonNode?)new JsonObject
                 {
                     ["depth"] = t.Depth, ["id"] = t.Id, ["name"] = t.Name,
@@ -823,6 +824,9 @@ sealed class AppHost : ApplicationContext
                 break;
             case "clone":   // a copy of its windows, closed
                 if (projects.Get(Id()) is { } source) projects.Clone(source, Name());
+                break;
+            case "hidden":   // Shown in the list switched (Manage projects): the menus and the tray only
+                if (projects.Get(Id()) is { } toggled) toggled.Hidden = !toggled.Hidden;
                 break;
         }
         ProjectsChanged();

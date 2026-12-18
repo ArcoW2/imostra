@@ -246,11 +246,7 @@ for (const [name, title, hint] of [
   ['flip.vertical', 'Flip vertical', 'the selected pictures mirrored top to bottom, without loss; the dates kept'],
   ['orientation.correct', 'Correct orientation', "the pixels of the selected pictures turned as their orientation tag says, the tag set to normal: right in programs that ignore the tag"],
 ]) action(name, { title, hint, group: 'items', enabled: () => turnEnabled(), run: () => turnSelected(name) });
-// Imostra: bursts as one stack in the active pane of pictures, or each shot apart (docs/plans/executed/12-PLAN-accompanying-images.md
-// 3.6; media.js setPaneBursts): the same switch as the burst icon in its head.
-action('bursts.toggle', { title: 'Group bursts', hint: 'in the active pane of pictures: the shots of a burst as one stack (the first taken on top), or each shot apart',
-  group: 'view', enabled: () => isFolderList(activePane ?? ''), checked: () => !!activePane && showsBursts(activePane),
-  run: () => setPaneBursts(activePane, !showsBursts(activePane)) });
+// Imostra: Group bursts removed: a pane's grouping set says whether bursts are one stack (docs/plans/executed/26-PLAN-grouping-sets.md 6.5).
 // Imostra: a stack's files in the child pane at the right (docs/plans/executed/12-PLAN-accompanying-images.md 3.6; media.js showIndividual).
 // Imostra: the Group pane (docs/plans/17-PLAN-group-pane.md 3.3; media.js): one list pane without a parent that shows the
 // group of the item focused in the active pane of pictures; opened and closed as the global preview.

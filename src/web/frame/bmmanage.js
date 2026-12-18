@@ -64,16 +64,17 @@ function bookmarkIcon(b) {
   return img;
 }
 
-// The rows shown on the tab: { b, depth, parent } in list order, what a closed folder holds left out.
+// The rows shown on the tab: { b, depth, parent, hidden } in list order, what a closed folder holds left out. hidden:
+// not in the Bookmarks menu, by its own Shown box or in a folder that is not.
 function manageRows() {
   const quick = bmManage.tab === 'quick', rows = [];
-  const walk = (list, depth, parent) => {
+  const walk = (list, depth, parent, under) => {
     for (const b of list) {
-      rows.push({ b, depth, parent });
-      if (isGroup(b) && !bmManage.closed.has(b.id)) walk(b.items ?? [], depth + 1, b.id);
+      rows.push({ b, depth, parent, hidden: under || !!b.hidden });
+      if (isGroup(b) && !bmManage.closed.has(b.id)) walk(b.items ?? [], depth + 1, b.id, under || !!b.hidden);
     }
   };
-  walk(bookmarks.filter(b => !!b.quickAccess === quick), 0, null);
+  walk(bookmarks.filter(b => !!b.quickAccess === quick), 0, null, false);
   return rows;
 }
 
@@ -171,17 +172,20 @@ function drawBookmarkManage() {
   to.title = quick ? 'Move or copy the selected entry to Bookmarks (Space: move)' : 'Move or copy the selected entry to Quick access (Space: move)';
   const box = el.querySelector('.bm-rows');
   bmManage.at = Math.max(0, Math.min(bmManage.at, rows.length - 1));
-  box.replaceChildren(...rows.map(({ b, depth }, k) => {
+  box.replaceChildren(...rows.map(({ b, depth, hidden }, k) => {
     const row = document.createElement('div');
     row.className = 'bm-row' + (k === bmManage.at ? ' selected' : '') + (!isGroup(b) && bookmarkMissing(b.location) ? ' missing' : '')
-      + (isGroup(b) ? ' bm-group' : '');
+      + (isGroup(b) ? ' bm-group' : '') + (!quick && hidden ? ' cs-hidden' : '');
     row.dataset.i = k;
     const name = Object.assign(document.createElement('span'), { className: 'bm-cell bm-name' });
     name.style.paddingLeft = `${8 + depth * 16}px`;
     const handle = Object.assign(document.createElement('span'), { className: 'bm-handle', title: 'Drag to move it: between rows, or onto a folder' });
     // A folder's expander; a bookmark keeps the room, so the names line up.
     const twisty = Object.assign(document.createElement('span'), { className: 'bm-twisty' + (isGroup(b) && b.items?.length ? bmManage.closed.has(b.id) ? ' shut' : ' open' : '') });
-    name.append(handle, twisty, bookmarkIcon(b), Object.assign(document.createElement('span'), { textContent: bookmarkName(b) }));
+    // Shown in the list (pane.js shownBox), on the Bookmarks tab only: off, the entry (a folder with what it holds) is
+    // left out of the Bookmarks menu; its keys, F1 and the Quick access area keep it.
+    const shown = quick ? [] : [shownBox(!b.hidden, on => changeBookmark(b.id, x => { if (on) delete x.hidden; else x.hidden = true; }))];
+    name.append(...shown, handle, twisty, bookmarkIcon(b), Object.assign(document.createElement('span'), { className: 'cs-name', textContent: bookmarkName(b) }));
     const place = isGroup(b) ? '' : folderPath(b.location);
     const where = Object.assign(document.createElement('span'), { className: 'bm-cell bm-where', textContent: place, title: place });
     row.append(name, where);

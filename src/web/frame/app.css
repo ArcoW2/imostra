@@ -1396,6 +1396,10 @@ dialog.pick-column { width: 26em; }
 .cs-row:hover .bm-handle, .cs-row.selected .bm-handle { opacity: 1; }
 .cs-setrow { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cs-setrow .cs-name { overflow: hidden; text-overflow: ellipsis; }
+/* Shown in the list (pane.js shownBox): the box at a row's start; a row not shown in the drop-downs and menus dimmed,
+   as a colouring switched off (.co-off). The same in every Manage window's list. */
+input.cs-showbox { flex: none; margin: 0 2px 0 0; vertical-align: middle; }
+.cs-hidden .cs-name { opacity: .55; }
 .cs-colrow { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .cs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 26px; }
 /* A column's two lines: the grip, Shown and the title, how wide the pane shows it (dimmed); its grip again, then under

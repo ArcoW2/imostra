@@ -90,6 +90,32 @@ addEventListener('contextmenu', e => {
   toWindow({ kind: 'menuAsk', x: e.clientX, y: e.clientY });
 });
 
+// Shown in the list: the box at the start of a row of a Manage window's list (filters, colouring, bookmarks, macros;
+// projects and profiles draw their own with this title). Checked, the item is in the drop-down lists and the menus;
+// off, it is left out of them only (stored as `hidden`), and keeps working where it is used. A click on the box
+// changes only the box: it does not choose the row or start a drag. `set` gets whether it is shown now.
+const ShownInListTitle = 'Shown in the list: on, the drop-down and the menus list it; off, it is left out of them but keeps working where it is used';
+function shownBox(shown, set) {
+  const box = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'cs-showbox', checked: shown, title: ShownInListTitle });
+  box.draggable = false;
+  for (const kind of ['click', 'mousedown', 'dblclick']) box.addEventListener(kind, e => e.stopPropagation());
+  box.addEventListener('mousedown', e => e.preventDefault());   // the keyboard stays in the list (its Space, arrows)
+  box.addEventListener('change', () => set(box.checked));
+  return box;
+}
+
+// A double click on a row of a Manage window's list whose item is edited beside it (no Edit form of its own: filters,
+// colouring, column sets): the cursor into that item's first field, as an Edit form would open (Bookmarks' double
+// click). Called from the row's click after it is drawn again: a press draws the rows anew, so the browser's dblclick,
+// which wants one element pressed twice, does not come; the click's count does. `field`: the field or its selector.
+function editBeside(e, field) {
+  if (e.detail !== 2 || e.button !== 0) return;
+  const box = typeof field === 'string' ? document.querySelector(field) : field;
+  if (!box || box.disabled) return;
+  box.focus();
+  box.select?.();
+}
+
 // Ready once every script of the page has run (the pane's own comes after this one; deferred scripts run before
 // DOMContentLoaded, while the page is already "interactive"): a message before that would find no handler.
 if (document.readyState !== 'complete') addEventListener('DOMContentLoaded', () => toWindow({ kind: 'ready' }));

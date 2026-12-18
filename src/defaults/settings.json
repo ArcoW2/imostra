@@ -44,7 +44,7 @@
   "rawKeep": "both",              // of a RAW with its JPEG keep "both", "raw" or "picture"
   "rawSubfolders": ".RAW; RAW",   // the names of a folder's subfolder of RAWs, tried in order ("; " between)
   "rawBases": "",                 // parallel trees: "D:\\Photos>E:\\Raw" (pictures under the first, their RAWs at the same path under the second; "|" between pairs)
-  "rawWithJpegOnce": true,        // a RAW with a JPEG or PNG of the same name shown once, as that one, with a RAW mark
+  "rawWithJpegOnce": true,        // replaced by the grouping sets (groupings.json): read once, off giving your own set without its RAW grouping
   "explorerProject": 0,            // the project for files and folders from Explorer (docs/plans/executed/23-PLAN-open-from-explorer.md 3.6): its id; 0 the window used last
   "explorerFollow": false,         // while a file from Explorer shows in full screen, that window goes to its folder and its cursor follows
   "mediaServers": "",             // media servers the network search (SSDP) does not find: their description addresses ("http://192.168.1.10:50001/desc/device.xml"), "; " between

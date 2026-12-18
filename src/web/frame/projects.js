@@ -1,7 +1,7 @@
 // From Foldex src/web/projects.js at d7e916d; plan numbers in it are Foldex's plans.
 'use strict';
 // The Manage projects window's page (projects.html; ProjectsForm hosts it), docs/plans/executed/15-PLAN-projects.md 3.7, as
-// LexPen's: every project in one list with a checkbox, its name, open or closed, its panes' folders, created and last
+// LexPen's: every project in one list with whether it is shown in the list (the Projects menus, the tray), a checkbox, its name, open or closed, its panes' folders, created and last
 // used; a row unfolds to show its window's panes as a tree. A search filters on name and folders; the list sorts by
 // name, created or last used (View menu or the column headers; the setting projectsSort). The menus (Project, Select,
 // View; menu.js) and the buttons act on the checked projects that are shown; the host does the work (AppHost: open,
@@ -94,15 +94,20 @@ function marked(text, ws) {
 
 function rowHtml(p, ws) {
   const unfolded = view.unfolded.has(p.id);
-  const cls = ['pv-row', 'pv-grid', view.checked.has(p.id) && 'pv-checked', view.focus === p.id && 'pv-focus', unfolded && 'pv-unfolded'].filter(Boolean).join(' ');
+  const cls = ['pv-row', 'pv-grid', 'pj-grid', view.checked.has(p.id) && 'pv-checked', view.focus === p.id && 'pv-focus', unfolded && 'pv-unfolded',
+    p.hidden && 'cs-hidden'].filter(Boolean).join(' ');
   const folders = p.folders;
   const name = view.renaming === p.id
     ? `<input class="pv-rename" value="${escapeHtml(p.name)}" placeholder="Empty: Project ${p.id}" spellcheck="false">`
     : marked(p.display, ws);
   let html = `<div class="${cls}" data-id="${p.id}">` +
+    // Shown in the list (as pane.js shownBox, drawn here; not the checking box after it): off, the project is left out
+    // of the Projects menus and the tray only.
+    `<span class="pv-shown"><input type="checkbox" class="pv-shown-box" tabindex="-1"${p.hidden ? '' : ' checked'}${view.busy ? ' disabled' : ''} ` +
+    `title="${escapeHtml(ShownInListTitle)}"></span>` +
     `<button class="pv-fold" tabindex="-1" title="Its panes (Right / Left)"></button>` +
     `<input type="checkbox" class="pv-check" tabindex="-1"${view.checked.has(p.id) ? ' checked' : ''}>` +
-    `<span class="pv-name${p.name ? '' : ' pv-unnamed'}" title="${escapeHtml(p.display)}">${name}</span>` +
+    `<span class="pv-name cs-name${p.name ? '' : ' pv-unnamed'}" title="${escapeHtml(p.display)}">${name}</span>` +
     `<span class="pv-state${p.open ? ' pv-open-now' : ''}">${p.open ? 'open' : 'closed'}</span>` +
     `<span class="pv-folders" title="${escapeHtml(folders.join('\n'))}">${marked(folders.join('; ') || '(no folder)', ws)}</span>` +
     `<span class="pv-date">${dateText(p.created, false)}</span>` +
@@ -295,6 +300,8 @@ view.el.addEventListener('click', e => {
   if (!row || e.target.closest('.pv-rename')) return;
   const id = +row.dataset.id;
   if (e.target.closest('.pv-fold')) { view.focus = id; return fold([id], !view.unfolded.has(id)); }
+  // Its Shown in the list box: switched for that row only (not checked, not focused); drawn again from the list.
+  if (e.target.closest('.pv-shown-box')) { e.preventDefault(); return busy(() => host('hidden', { project: id })); }
   if (e.target.closest('.pv-check')) { e.preventDefault(); return toggle(id, e.shiftKey); }
   // A click on the name of the row that has the focus: rename.
   if (e.target.closest('.pv-name') && view.focus === id && !e.shiftKey && !e.ctrlKey) {
@@ -308,7 +315,7 @@ view.el.addEventListener('click', e => {
 view.el.addEventListener('dblclick', e => {
   clearTimeout(view.renameTimer);
   const row = e.target.closest('.pv-row');
-  if (!row || e.target.closest('.pv-check, .pv-fold, .pv-rename')) return;
+  if (!row || e.target.closest('.pv-check, .pv-fold, .pv-rename, .pv-shown-box')) return;
   host('open', { projects: [+row.dataset.id] });
 });
 view.el.addEventListener('keydown', e => {

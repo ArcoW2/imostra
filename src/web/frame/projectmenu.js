@@ -46,7 +46,9 @@ function projectMenuItems(list) {
       ],
     };
   };
-  // As LexPen's: Manage, New, Rename, then the projects.
+  // As LexPen's: Manage, New, Rename, then the projects; one not shown in the list (Manage projects' Shown box) left out
+  // here only (the ribbon's list and the bottom bar's menu both come here).
+  const shown = list.filter(p => !p.hidden);
   return [
     { label: 'Manage projects...', run: () => openOnePane('projects') },
     { label: 'New project...', run: async () => {
@@ -54,8 +56,8 @@ function projectMenuItems(list) {
       if (name !== null) projectCommand('new', { name });
     } },
     { label: 'Rename this project...', enabled: !!mine, run: renameProject },
-    '-',
-    ...list.map(projectItem),
+    ...(shown.length ? ['-'] : []),
+    ...shown.map(projectItem),
   ];
 }
 

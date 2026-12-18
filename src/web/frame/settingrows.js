@@ -113,8 +113,8 @@ const SETTING_ROWS = [
     hint: 'The thumbnails shown lately, kept in memory; when Windows runs short of memory, they are let go anyway.' },
   { tab: 'App', group: 'Memory', name: 'mediaInfoMemoryMB', kind: 'range', range: [4, 1024, 4], unit: ' MB', title: 'Information in memory',
     hint: 'The information of the files shown lately (dimensions, dates, camera), kept in memory.' },
-  { tab: 'Media', group: 'Files', name: 'rawWithJpegOnce', kind: 'toggle', title: 'A RAW with its JPEG once',
-    hint: 'A RAW with a JPEG or PNG of the same name is shown once, as that one, with a RAW mark; copying, moving, deleting or renaming it takes the RAW along. Off: both are shown, each on its own.' },
+  // Imostra: A RAW with its JPEG once (rawWithJpegOnce) is now a grouping of the grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md
+  // 3.8): Home > Filter > Grouping, Manage groupings.
   // Imostra: media servers the network search does not find (docs/plans/22-PLAN-media-server.md 3.2).
   { tab: 'Media', group: 'Files', name: 'mediaServers', kind: 'text', title: 'Media servers',
     hint: 'Media servers (DLNA) are found on the network by themselves. One that is not (on another subnet): its description address, such as http://192.168.1.10:50001/desc/device.xml; several with "; " between.' },

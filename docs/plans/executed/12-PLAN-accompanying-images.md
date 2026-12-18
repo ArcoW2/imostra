@@ -50,7 +50,7 @@ same way.
 | Following the focus | a list child of the media pane shows the focused picture's group | 3.4; 6.1 |
 | Bursts | the other pictures of the burst a picture belongs to: shots each within the setting's time of the one before | 3.2; 6.2 |
 | Settings | Settings > Media > Files: the time between two shots of one burst; shots in the same whole second as one burst | 3.2; 6.2 |
-| Stacks | a picture's same-name files always one stack; a burst one stack when the pane's burst icon says so | 3.6; 6.2 |
+| Stacks | a RAW behind its JPEG or PNG of the same name one stack; a burst one stack when the pane's burst icon says so | 3.6; 6.2 |
 | Burst icon | in the media pane's header and Home > Filter, Group bursts: bursts as one stack or each shot apart; per pane, kept with the layout | 3.6; 6.2 |
 | Sidecars along | a picture's sidecars go with it on copy, move, delete, rename, drag, in every pane | 3.7; 6.2 |
 | The group's pane | an ordinary files pane: views, preview, full screen through the group, file operations; the address box its folder | 3.5; 6.3 |
@@ -292,6 +292,10 @@ None.
   B3 0.15 s apart with fractions, S1 and S2 in one whole second without, L1 alone, a sidecar B1.xmp). In the test
   copy, that folder: each shot apart with the icon off; Group bursts on: B1 with "3 shots", S1 with "2 shots", L1
   alone, the icon lit; B1 focused: the child pane at `burst:` showing B1.jpg, B1.xmp, B2.jpg, B3.jpg.
+- Same-name stacks were built for a RAW behind its JPEG or PNG only, not for every file of one name as 3.6 meant.
+  Plan 26 (grouping sets) makes what is joined, and which file is on top, the user's choice.
+- The burst icon and Group bursts were removed by plan 26 (6.5): the pane's grouping set says whether bursts are one
+  stack. A burst's shots also have one picture size since (a resized copy keeps its original's date taken).
 
 ### 6.3 The group's pane, Show individual images, renaming
 

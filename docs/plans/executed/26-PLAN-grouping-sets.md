@@ -1,8 +1,9 @@
 # Plan 26: grouping sets: pictures joined into stacks by rules, the main picture by weighted choices
 
-Status: not started; see Status.
+Status: executed; see Status and As built.
 
 - 2026-12-17: draft.
+- 2026-12-17: executed.
 
 Builds on plan 12 (stacks, `group:` and `burst:`, the child pane, the burst icon), plan 20 (the quality score, 3.7,
 and the prints) and plan 25 (full screen through a stack). Modelled on Foldex's colouring sets (`..\foldex`,
@@ -39,23 +40,23 @@ delete) takes the stacks the set makes.
 
 | Part | What | Reference |
 |---|---|---|
+| Grouping file | `groupings.json`: the sets, each its ordered groupings; shipped sets beside the user's | 3.1; 3.8; 6.1 |
+| Lines | same name, burst, name by regular expression, only these extensions; and, or, not, brackets | 3.2; 6.1 |
+| Joining | the stacks a grouping makes: files joined through each other | 3.2; 6.1 |
+| Main picture | best quality, similarity, most pixels, least compression, extension list; weights; the total | 3.3; 6.1 |
+| Values | the host's values per file for the choices that need them, in the background | 3.4; 6.2 |
+| Set per pane | a pane uses a set; a default for new panes and for Explorer; the burst icon over the set | 3.5; 6.3 |
+| Stacks | `mediaPairs` builds the stacks from the pane's set, groupings nested in order | 3.6; 6.2 |
+| Manage groupings | the window (docked or floating): sets, groupings, a grouping's lines and choices | 3.7; 6.3 |
+| Elsewhere | Explorer (`ExplorerShow.Steps`), `group:` and `burst:` (`Groups.cs`), the pictures bursts are told among | 3.9; 6.2 |
+| Old setting | `rawWithJpegOnce` carried into the user's set, its row gone from Settings | 3.8; 6.1 |
+| Plan 12 | its Status and As built put right | 3.10 |
+| Tests | unit, Jint, the test copy | 3.11; 6.4 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Grouping file | `groupings.json`: the sets, each its ordered groupings; shipped sets beside the user's | -- | 3.1; 3.8 |
-| Lines | same name, burst, name by regular expression, only these extensions; and, or, not, brackets | -- | 3.2 |
-| Joining | the stacks a grouping makes: files joined through each other | -- | 3.2 |
-| Main picture | best quality, similarity, most pixels, least compression, extension list; weights; the total | -- | 3.3 |
-| Values | the host's values per file for the choices that need them, in the background | -- | 3.4 |
-| Set per pane | a pane uses a set; a default for new panes and for Explorer; the burst icon over the set | -- | 3.5 |
-| Stacks | `mediaPairs` builds the stacks from the pane's set, groupings nested in order | -- | 3.6 |
-| Manage groupings | the window (docked or floating): sets, groupings, a grouping's lines and choices | -- | 3.7 |
-| Elsewhere | Explorer (`ExplorerShow.Steps`), `group:` and `burst:` (`Groups.cs`), `Bursts.Pictures` | -- | 3.9 |
-| Old setting | `rawWithJpegOnce` carried into the user's set and removed | -- | 3.8 |
-| Plan 12 | its Status and As built put right | -- | 3.10 |
-| Tests | unit, Jint, the test copy | -- | 3.11 |
 
 ## 3. Details
 
@@ -80,7 +81,8 @@ they belong together.
 - **Name by regular expression**: an expression on the file name; two files are joined when it matches both and gives
   the same text. With capture groups, their texts together; without, the whole match. Case is ignored.
   `(\d{4})-?(\d{2})-?(\d{2})` joins every file with the same date in its name: one stack per day. A file the
-  expression does not match is not joined by that line.
+  expression does not match is not joined by that line. With alternatives (`a(\d)|(\d)b`), only the groups that took
+  part count, so both give the same number.
 - **Only these extensions**: two files are joined only when both their extensions are in the list, so only those
   extensions join each other (RAW with JPG: `RAW .jpg`; a PNG of the same name stays apart). The list may hold
   families: "RAW" (every RAW extension Imostra knows), "Pictures", "Videos".
@@ -90,7 +92,10 @@ each other: a joined with b and b with c makes a, b and c one stack. Examples:
 
 - RAW with its JPEG: Same name and Only these extensions `RAW .jpg .jpeg .jpe .png`.
 - Live Photos: Same name and Only these extensions `.heic .mov`.
-- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and not Only these extensions `RAW`.
+- One per day, not the RAWs: Name by `(\d{4})-?(\d{2})-?(\d{2})` and Only these extensions `.jpg .png .heic`.
+
+Only these extensions with not means "not both in the list": it does not keep a file out. To keep RAWs out, list the
+other extensions.
 
 Rules for the lines, checked in Manage groupings (3.7):
 
@@ -179,7 +184,8 @@ A stack nested from an earlier grouping (3.6) takes part as its main picture.
      `.jpg .jpeg .jpe .png`.
   2. "Bursts": Same burst; main picture by the extension list empty, so the shot first taken is on top, as now.
 - `rawWithJpegOnce` off in the user's settings: a copy of Standard with grouping 1 off is made for the user and made
-  the default. The setting is then removed from Settings and `settings.json`.
+  the default. The setting's row goes from Settings; in `settings.json` it stays, read once for this, so a settings
+  file that has it is not reported as wrong.
 
 ### 3.9 Elsewhere
 
@@ -214,3 +220,76 @@ A stack nested from an earlier grouping (3.6) takes part as its main picture.
 ## 4. Open questions
 
 None.
+
+## 6. As built
+
+### 6.1 The engine and the file
+
+- `src/web/groupings.js` (the page) and `src/Media/Groupings.cs` (the host) join alike: the key lines (same name,
+  burst, expression) put units in buckets, each pair in a bucket is tested with the grouping's expression, joined
+  pairs are merged (union-find). Groupings run in order; a stack made before is one unit, tested by its main picture.
+  `GroupingsTests` runs every case through both.
+- An expression with alternatives (`a(\d)|b(\d)`): the key is the text of the groups that took part, so the
+  alternatives meet. Found while testing; both engines.
+- A grouping whose expression holds with every key line false is wrong (`groupingProblem`): marked in Manage
+  groupings, and it joins nothing.
+- A stack has shots only when a Same burst line made it: a later grouping that takes a burst along makes a stack
+  without them (its pane head reads "<name> (n files)", not "Burst of").
+- Standard now joins a JPG with a PNG of one name too (`80x128 Wit`), the JPG on top.
+- `Groupings.Load` merges the shipped file with the user's, as Foldex's `ColouringFile.cs`; `CarryOver` makes
+  "Standard (RAW apart)" when `rawWithJpegOnce` is off and the user has no `groupings.json` yet.
+
+### 6.2 The stacks, values, elsewhere
+
+- `media.js mediaPairs` runs `groupingStacks` with the pane's set and keeps the shape plan 12 left (hidden files,
+  `mediaStacks`, `mediaBurstTops`, sidecars), so full screen, `PairOps` and rename did not change.
+- Values: the op `groupValues` (`src/Media/GroupValues.cs`) scores a stack's members from the media store's prints:
+  quality by plan 20's `DupeBest.Ranked`, pixels, compression, similarity summed over the pairs; each spread over 0
+  to 1. The page asks once per stack and draws again when they come. The host itself ignores the value choices: it
+  uses the extension list and the order, so a stack picked by values can show another main picture in Explorer.
+- `group:` and `burst:` carry the set (`|<set name>`); `Groups.StackFiles` makes the same stack on the host and lists
+  it with its sidecars. Without the set, the old same-name listing.
+- From Explorer: the default set only (not the following pane's).
+- Bursts are told among the pictures not behind a main picture of a grouping before the first Same burst grouping
+  (`groupingBurstPictures`, `Groupings.BurstPictures`), on the page and in `Groups.cs`. `Bursts.Pictures` stays for
+  the legacy `burst:` without a set.
+
+### 6.3 Per pane and Manage groupings
+
+- A pane's set is `pane.grouping` in the layout: missing is the default, `''` none. Chosen in the pane's head menu
+  (Grouping) and with Home > Filter > Grouping (action `groupings.menu`, key tip G), both ending in "Manage
+  groupings...". The burst icon is shown only when the set has a Same burst grouping.
+- Manage groupings (`groupingspane.html`, `groupingspane.js`; the pane kind `groupings`, `media.js GroupingsView`):
+  docked or floating, one of it as Manage column sets. Shipped sets read-only (Copy to change). Set buttons New, Copy,
+  Delete, Default, This pane; the set's name at the top of the right part, edited in place (no Rename button); groupings New, Copy, Delete, Copy to..., up and down, on or off. A grouping's lines
+  laid out as Foldex's Manage colouring (`filterlines.js drawLineRows`, its `.fl-*` styles copied into the page): a
+  list, each line And/Or, indented per open bracket, its brackets, a Not toggle and its text; Add, Remove, up and down;
+  the chosen line edited in a framed box under it (its test, the expression or extensions, what the expression gives
+  for the pane's focused file). Under a hard line, "Main picture: which file of the stack is on top": the choices,
+  each ticked or not with its weight.
+  Every change is written at once (`groupingsSave`) and every window's panes make their stacks again.
+- Settings > Media > Files lost "A RAW with its JPEG once"; no "Manage groupings..." row there (Settings rows hold
+  values only); it is opened from the pane's head menu, Home > Filter and the action `groupings.manage` (F1).
+
+### 6.4 Tests
+
+- Unit and Jint (`GroupingsTests`): the cases of 3.11 through both engines, nesting, the weighted choices, wrong
+  groupings, the shipped file with the carry-over, the burst pictures. `FileTypesTests`: Explorer's steps with the
+  Standard set. Full suite green apart from `SidecarTests`, which fails now and then in parallel runs only (also
+  before this plan).
+- The test copy: `\\Opslag\Arco\Foto\Ministeck`: `80x128 Wit.jpg` with the PNG behind it, the child pane listing both.
+  `D:\prive\_TestImg\stacktest`, bursts on: B1 with B2 and B3, PICT3807 with its MRW, S1 with S2, as before. A folder
+  of dated names with a copy of Standard plus "Per day" (`^(\d{8})_`, most pixels): one stack per day, the values
+  asked of the host. Manage groupings floating and docked.
+
+### 6.5 After use: no burst switch, bursts of one size
+
+- The burst icon in a pane's head and Home > Filter > Group bursts (`bursts.toggle`) are gone: a pane shows bursts
+  as one stack when its grouping set has a Same burst grouping that is on. So Standard, whose Bursts grouping is on,
+  joins bursts in every pane using it; a set without it (or with it off) shows each shot apart. `pane.bursts` in a
+  kept layout is ignored.
+- `Bursts.Find`: the shots of one burst have one picture size (width and height either way round). In
+  `\\Opslag\Arco\Foto\Ministeck\Sem`, `Sem foto.jpg` (289 x 462) is a resized copy of `2012-07-25 16.45.55-1.jpg`
+  (1840 x 3264) with its date taken and camera: it was a burst of 2 shots, now each is apart. `BurstTests`
+  `ShotsOfAnotherSizeAreNoBurst`; `stacktest` (B2 turned a quarter) keeps B1, B2, B3 as one burst.
+

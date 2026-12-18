@@ -223,12 +223,16 @@ async function openBookmark(b, how = 'here') {
 
 const inBookmarks = f => !!bookmarkAt(f, false);
 
+// Not shown in the list (Manage's Shown box): left out of this menu only, a folder with what it holds; its keys, F1 and
+// the Quick access area keep it.
+const shownBookmarks = list => (list ?? []).filter(b => !b.hidden);
+
 function bookmarkMenuItem(b) {
   // A folder (plan 27 3.2): a submenu with what it holds (greyed out when empty); its right-click Rename... and Remove.
-  if (isGroup(b)) return {
-    label: b.folder, icon: bookmarkIcon(b), items: (b.items ?? []).map(bookmarkMenuItem), enabled: !!b.items?.length,
-    context: bookmarkGroupMenu(b.id),
-  };
+  if (isGroup(b)) {
+    const items = shownBookmarks(b.items).map(bookmarkMenuItem);
+    return { label: b.folder, icon: bookmarkIcon(b), items, enabled: !!items.length, context: bookmarkGroupMenu(b.id) };
+  }
   const missing = bookmarkMissing(b.location);
   return {
     label: missing ? `${bookmarkName(b)} (not there)` : bookmarkName(b), title: folderPath(b.location), icon: bookmarkIcon(b),
@@ -247,7 +251,7 @@ function bookmarkMenuItem(b) {
 
 function bookmarksMenu() {
   const current = currentFolder();
-  const items = menuBookmarks().map(bookmarkMenuItem);
+  const items = shownBookmarks(menuBookmarks()).map(bookmarkMenuItem);
   return [
     ...items,
     ...(items.length ? ['-'] : []),
@@ -477,6 +481,7 @@ async function editChecked(old, b, fields, place = null) {
   if (b.key) entry.key = b.key;
   if (b.keyNew) entry.keyNew = b.keyNew;
   if (b.root) entry.root = true;
+  if (old?.hidden) entry.hidden = true;   // not shown in the list (Manage's Shown box): still not
   // Its keys taken from every other bookmark that had them, at any depth.
   const tree = copyBookmarks();
   for (const { b: x } of bookmarkPlaces(tree))

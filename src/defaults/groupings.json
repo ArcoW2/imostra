@@ -1,0 +1,26 @@
+// The shipped grouping sets (docs/plans/executed/26-PLAN-grouping-sets.md 3.8): always there beside your own, read-only (copy one
+// to change it). Your own sets and the default are in groupings.json in the data folder, written by Manage groupings.
+// A grouping's lines are joined as a filter's (and, or, not, brackets); its choices pick the picture on top.
+{
+  "sets": [
+    {
+      "name": "Standard",
+      "groupings": [
+        {
+          "name": "RAW with its JPEG",
+          "lines": [
+            { "join": "and", "test": "name" },
+            { "join": "and", "test": "extensions", "text": "raw .jpg .jpeg .jpe .png" }
+          ],
+          "choices": [ { "kind": "extensions", "weight": 1, "list": ".jpg .jpeg .jpe .png" } ]
+        },
+        {
+          "name": "Bursts",
+          "lines": [ { "join": "and", "test": "burst" } ],
+          "choices": []
+        }
+      ]
+    }
+  ],
+  "default": "Standard"
+}
