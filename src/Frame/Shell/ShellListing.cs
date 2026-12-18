@@ -31,6 +31,12 @@ static class ShellListing
         var batcher = new Batcher(batch);
         try
         {
+            // At or in an archive Windows' shell does not open: read by 7z.dll (docs/plans/executed/45-PLAN-archives-as-folders.md 3.9).
+            if (Archives.ArchiveOf(location) is { } archive && !Archives.ByShell(archive))
+            {
+                var (entries, error, password) = Archives.ListBySevenZip(location, foldersOnly, tree);
+                return new Result(entries, error, false, clock.ElapsedMilliseconds, password ? "password" : "7-zip");
+            }
             if (Path.IsPathFullyQualified(location) && Directory.Exists(location))
             {
                 var icons = new Stopwatch();
@@ -132,11 +138,14 @@ static class ShellListing
     static void ListFolder(string path, Stopwatch icons, Batcher batcher, CancellationToken cancel, bool foldersOnly, bool tree)
     {
         var dir = new DirectoryInfo(path);
-        foreach (var info in foldersOnly ? dir.EnumerateDirectories("*", All) : dir.EnumerateFileSystemInfos("*", All))
+        foreach (var info in foldersOnly && !Archives.On ? dir.EnumerateDirectories("*", All) : dir.EnumerateFileSystemInfos("*", All))
         {
             if (cancel.IsCancellationRequested) return;
             var folder = (info.Attributes & FileAttributes.Directory) != 0;
+            var archive = Archives.Is(info);
+            if (foldersOnly && !folder && !archive) continue;
             var entry = DiskEntry(info, icons);
+            if (archive) Archives.Mark(entry, foldersOnly, tree);
             if (folder && (foldersOnly || tree))
             {
                 var (subs, files) = Contents(info.FullName, tree && !foldersOnly);
@@ -186,7 +195,10 @@ static class ShellListing
             try
             {
                 FileSystemInfo info = Directory.Exists(id) ? new DirectoryInfo(id) : new FileInfo(id);
-                if (info.Exists) entries.Add(DiskEntry(info));
+                if (!info.Exists) continue;
+                var entry = DiskEntry(info);
+                if (Archives.Is(info)) Archives.Mark(entry, false, false);
+                entries.Add(entry);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         }
@@ -274,10 +286,11 @@ static class ShellListing
         var items = (IEnumShellItems)Marshal.GetObjectForIUnknown(ptr);
         Marshal.Release(ptr);
         Dictionary<string, Imostra.Media.MediaServers.Item>? served = null;   // Imostra: a media server's items (plan 22)
+        var inArchive = Archives.ArchiveOf(location) is not null;   // its items previewed from a copy (plan 45 3.7)
         while (!cancel.IsCancellationRequested && items.Next(1, out var item, out var fetched) == 0 && fetched == 1)
         {
             item.GetAttributes(Native.SfgaoFolder | Native.SfgaoFileSystem | Native.SfgaoStream | Native.SfgaoHidden | Native.SfgaoLink
-                | (foldersOnly || tree ? Native.SfgaoHasSubfolder : 0), out var attrs);
+                | (foldersOnly || tree ? Native.SfgaoHasSubfolder : 0) | (inArchive ? Native.SfgaoCanRename | Native.SfgaoCanDelete : 0), out var attrs);
             // A zip file is a folder and a stream to the shell: Imostra shows it as a file.
             var folder = (attrs & Native.SfgaoFolder) != 0 && (attrs & Native.SfgaoStream) == 0;
             if (foldersOnly && !folder)
@@ -319,6 +332,20 @@ static class ShellListing
                 // Whether a shell folder has files is not known without listing it: it may, so it gets an expander.
                 ["files"] = folder && tree && !foldersOnly ? true : null,
             };
+            if (inArchive)
+            {
+                // An item in an archive: its unpacked size and date as the shell has them (plan 45 6.6).
+                entry["inArchive"] = true;
+                // What the shell lets be done with it (3.6): a zip's items deleted, not renamed; a 7z's neither.
+                entry["canDelete"] = (attrs & Native.SfgaoCanDelete) != 0;
+                entry["canRename"] = (attrs & Native.SfgaoCanRename) != 0;
+                var id0 = entry["id"]!.GetValue<string>();
+                if (ShellProps.Values([id0], ["System.Size", "System.DateModified"])[id0] is JsonObject props)
+                {
+                    if (!folder && props["System.Size"]?[1]?.GetValue<double>() is double bytes) entry["size"] = (long)bytes;
+                    if (props["System.DateModified"]?[1]?.GetValue<double>() is double ms) entry["modified"] = (long)ms;
+                }
+            }
             // A drive in This PC: its total and free size (plan 11 3.1); a file system item: the own columns.
             var id = entry["id"]!.GetValue<string>();
             if (id.Length == 3 && id[1] == ':' && id[2] == '\\')
@@ -368,6 +395,7 @@ static class ShellListing
     /// <summary>The name a location is shown by ("This PC", "Recycle Bin", or the folder's own name).</summary>
     public static string NameOf(string location)
     {
+        if (Archives.ArchiveOf(location) is { } archive && !Archives.ByShell(archive)) return Path.GetFileName(location.TrimEnd('\\'));   // 3.9
         try { return Native.DisplayName(Native.Item(location), Sigdn.NormalDisplay); }
         catch (Exception ex) when (ex is COMException or ArgumentException or IOException or UnauthorizedAccessException) { return location; }
     }

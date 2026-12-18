@@ -322,6 +322,7 @@ function paneElement(id, kind, title) {
   el.innerHTML = '<div class="head"><span class="connector" title="Drag onto another pane to follow it"></span>' +
     '<button class="pin" title="Pin: stop following the parent"></button><span class="pane-name" hidden></span><span class="title"></span>' +
     '<button class="filtered" hidden><svg viewBox="0 0 16 16"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z"/></svg></button>' +
+    '<span class="read-only" title="Read-only archive" hidden><svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg></span>' +
     '<span class="marks"></span></div>' +
     '<div class="body" tabindex="0"><div class="rows"></div></div>';
   el.querySelector('.title').textContent = title;
@@ -961,6 +962,12 @@ class TreeView {
   // Some items of a folder open in the tree changed on disk, and the host says which (by name): only those asked
   // again; one made or gone is put in or taken out where it belongs, one changed gets its new values; the rest stays
   // as it is. Without ids (the host lost track, or too many): read again.
+  // Every folder read here, read again (the setting archivesAsFolders changed, plan 45 3.1).
+  rereadAll() {
+    if (this.root) this.reread(null);
+    for (const list of this.places.values()) for (const n of list) if (n.children && !n.qa && !n.bmGroup) this.reread(n);
+  }
+
   patch(n, told) {
     const at = n ? n.id : this.root;
     if (!at) return;
@@ -1140,6 +1147,7 @@ class TreeView {
           // Two shortcuts with the same name side by side: the folder each is in, dimmed after it (plan 23 3.4).
           if (n.bm && !n.bmGroup && n.parent.children.some(c => c !== n && !c.bmGroup && c.name.toLowerCase() === n.name.toLowerCase()))
             name.after(Object.assign(document.createElement('span'), { className: 'qa-where', textContent: folderParent(n.id) }));
+          if (n.archive) name.after(archiveMark());
           if (n.link && k === 0) cell.append(linkMark());
         } else columnValue(cell, k, n.qa || n.up ? '' : columnText(n, c.id));
         row.append(cell);
@@ -1486,7 +1494,7 @@ class TreeView {
   // Fit columns (plan 28 3.6; `which` as fittedWidths): as a list's, the first column counting each row's indent,
   // expander and icon.
   fitColumns(which = 'all') {
-    const marks = (n, measure) => n.depth * 14 + 12 + iconSize + 12 + (n.link ? measure.measureText(' link').width : 0);
+    const marks = (n, measure) => n.depth * 14 + 12 + iconSize + 12 + (n.link ? measure.measureText(' link').width : 0) + (n.archive ? ArchiveMarkWidth : 0);
     if (!fitViewColumns(this, this.flat.slice(0, 5000), marks, which)) return;
     this.drawHeader();
     this.render();
@@ -1707,7 +1715,7 @@ class ListView {
 
   // Fit columns (plan 28 3.6; `which` as fittedWidths): the first column counting the icon and a link's mark.
   fitColumns(which = 'all') {
-    const marks = (x, measure) => iconSize + 14 + (x.link ? measure.measureText(' link').width : 0);
+    const marks = (x, measure) => iconSize + 14 + (x.link ? measure.measureText(' link').width : 0) + (x.archive ? ArchiveMarkWidth : 0);
     if (!fitViewColumns(this, this.entries.slice(0, 5000), marks, which)) return;
     this.drawHeader();
     this.render();
@@ -1858,6 +1866,7 @@ class ListView {
       const name = document.createElement('span');
       name.className = 'name';
       name.textContent = shownName(x);
+      if (x.archive) name.append(archiveMark());
       tile.append(iconImage(x, missing, 48), name);
       nodes.push(tile);
     }
@@ -2103,11 +2112,13 @@ class ListView {
     // Imostra: not readable, or read again while found not there: whether it and the folders above it are there.
     if (isDiskPath(this.location) && (m.error || isUnavailable(this.location))) checkAvailable();
     this.take(m.entries, first);
+    this.el.querySelector('.head .read-only').hidden = !m.readOnly;   // a read-only archive (plan 45 3.6)
     // A link that may not be listed itself shows its target's contents (plan 05 3.1).
     headTitle(this.el, m.target ? `${m.name} -> ${m.target}` : m.name, m.target ? null : this.location);
     this.name = m.name;
     if (m.denied) this.message = 'denied';
     else if (m.error) this.message = m.error;
+    this.wantsPassword = m.kind === 'password';   // an archive read by 7-Zip (plan 45 3.8)
     this.render();
     window.__spike.lists.push({ location: m.location, count: this.entries.length, enumMs: m.enumMs });
     if (m.error) status(`${m.name}: ${m.error}`, true);
@@ -2164,6 +2175,9 @@ class ListView {
         // machine or share (Windows' own prompt), then read again.
         if (this.message === 'denied') msg.textContent = 'This machine or share wants you to log on.';
         button('Log on...', () => askHost({ op: 'netLogon', path: this.location }).then(m => { if (m.ok) this.refresh(); }));
+      } else if (this.wantsPassword) {
+        // An archive that wants a password (plan 45 3.8): asked as a share's log-on, then read again.
+        button('Password...', () => askHost({ op: 'archivePassword', path: this.location }).then(m => { if (m.ok) this.refresh(); }));
       }
       // Every error: read again (F5), a share that did not answer tried again at once.
       button('Try again', () => this.refresh());
@@ -2202,6 +2216,7 @@ class ListView {
           name.className = 'name';
           name.textContent = shownName(x);
           cell.append(name);
+          if (x.archive) cell.append(archiveMark());
           if (x.link && k === 0) cell.append(linkMark());
         } else columnValue(cell, k, columnText(x, c.id));
         row.append(cell);
@@ -2307,7 +2322,7 @@ class ListView {
     for (const x of this.entries) {
       if (!this.selected.has(x.id)) continue;
       n++;
-      if (!x.folder) total += x.size ?? 0;
+      if (!x.folder || x.archive) total += x.size ?? 0;
     }
     status(`${n} selected: ${formatSize(total)}`, false, 'verbose');
   }
@@ -2683,6 +2698,8 @@ class PreviewView {
     if (m.kind === 'copy' && typeof m.text === 'string') { post({ op: 'copyText', text: m.text }); status('The text is copied.'); }
     if (m.kind === 'showAll' && this.path) this.ask({ all: true });
     if (m.kind === 'download' && this.path) this.ask({ download: true });
+    if (m.kind === 'extract' && this.path) { this.message('Extracting...'); this.ask({ extract: true }); }   // Show preview (plan 45 3.7)
+    if (m.kind === 'extractPassword' && this.path) { this.message('Extracting...'); this.ask({ extract: true, password: true }); }   // 3.8
     if (m.kind === 'close') closePane(this.id);   // Esc in the preview, docked or floating
     if (m.kind === 'status') status(m.text, m.warn);   // its find bar's word (previewfind.js)
     if (m.kind === 'viewer') this.choose(m.id);   // the bar's drop-down (plan 33 3.1)
@@ -2752,7 +2769,7 @@ class PreviewView {
   // preview settings; xtra: Show all, Download and preview.
   ask(extra = {}) {
     post({ op: 'preview', pane: this.id, path: this.path, rect: this.rect(), top: previewBarTop(), textKB: this.textKB ?? settings.previewTextKB ?? 256,
-      kept: settings.previewViewers ?? {}, ...extra });
+      kept: settings.previewViewers ?? {}, archiveKB: settings.archivePreviewKB ?? 100, ...extra });
   }
 
   show(path) {
@@ -2760,10 +2777,11 @@ class PreviewView {
     this.viewers = [];
     this.viewer = null;
     const x = path && itemShown(path, views.get(layout.pane(this.id).source));
-    // A folder on disk: its summary (plan 04 3.1); a place that is no folder on disk (This PC): nothing.
+    // A folder on disk: its summary (plan 04 3.1); a place that is no folder on disk (This PC): nothing; a folder
+    // inside an archive: nothing either (it has no folder on disk to sum up).
     // Imostra: a media server's item (an id `pidl:n`, docs/plans/executed/22-PLAN-media-server.md 3.4): the host knows where the
     // server serves it.
-    if (!path || !isDiskPath(path) && !x?.server && !/^pidl:/.test(path)) {
+    if (!path || !isDiskPath(path) && !x?.server && !/^pidl:/.test(path) || x?.inArchive && x.folder) {
       this.path = null;
       post({ op: 'previewClose', pane: this.id });
       this.message(path ? x?.folder ? 'A folder.' : '' : 'Select a file to preview it.');
@@ -2771,9 +2789,12 @@ class PreviewView {
     }
     this.path = path;
     if (layout.pane(this.id).fixed) layout.pane(this.id).path = path;   // F3's: its item kept with the layout
-    frontCutTitle(this.el.querySelector('.title'), x?.name ?? path);   // Imostra: cut at its front, the name kept
-    this.channel.retitle(x?.name ?? path);   // floating: its window's title bar shows it too
-    this.message('');
+    // A file inside an archive (plan 45 3.7): named by its whole path, the archive's and the one inside it.
+    const title = x?.inArchive ? path : x?.name ?? path;
+    frontCutTitle(this.el.querySelector('.title'), title);   // Imostra: cut at its front, the name kept
+    this.el.querySelector('.title').title = x?.inArchive ? path : '';
+    this.channel.retitle(title);   // floating: its window's title bar shows it too
+    this.message(x?.inArchive ? 'Extracting...' : '');
     if (this.away && !this.channel.floating) return;   // a tab not shown: when it is (the ResizeObserver)
     this.ask();
   }
@@ -4630,6 +4651,19 @@ function followNow(id, item) {
 
 // Imostra: removed macros (macroItemOf).
 
+// Locations in an archive that takes no changes, as their listings said (plan 45 3.6): nothing pasted or made there.
+const readOnlyAt = new Map();
+const readOnlyFolder = folder => !!folder && readOnlyAt.get(folder.toLowerCase()) === true;
+
+// The items an action works on, as the active pane has them (their entries: inArchive, canDelete, canRename).
+function selectedEntries() {
+  const v = activeView(), ids = selectedIds();
+  if (v instanceof ListView) return v.entries.filter(x => ids.some(id => same(id, x.id)));
+  if (v instanceof TreeView) return ids.map(id => v.node(id)).filter(Boolean);
+  return [];
+}
+const inArchiveItem = x => !!x?.inArchive;
+
 // The folder new things go into: the list's folder, the tree's focused folder; only folders on disk.
 function currentFolder() {
   const v = activeView();
@@ -4659,7 +4693,10 @@ function setSetting(name, value) {
 // What follows a change of settings, here, in the settings window or in settings.json by hand.
 function settingsChanged(before) {
   applyTheme();
-  if (before.showHidden !== settings.showHidden) {
+  if (before.archivesAsFolders !== settings.archivesAsFolders) {
+    // An archive goes from file to folder or back (plan 45 3.1): every folder shown read again.
+    for (const v of views.values()) if (!isPaged(v)) if (v instanceof TreeView) v.rereadAll(); else if (v instanceof ListView) v.refresh();
+  } else if (before.showHidden !== settings.showHidden) {
     for (const v of views.values()) if (layout.pane(v.id)?.hidden === undefined && !isPaged(v)) if (v instanceof TreeView) v.flatten(); else v.refresh();
   } else if (before.treeExpanders !== settings.treeExpanders || before.showExtensions !== settings.showExtensions
     || before.sizeFormat !== settings.sizeFormat || before.dateFormat !== settings.dateFormat) {
@@ -4802,6 +4839,7 @@ const events = {
     const l = listeners.get(m.channel);
     if (!l || l.req !== m.req) return;   // an answer for a location left already
     listeners.delete(m.channel);
+    readOnlyAt.set(m.location?.toLowerCase(), !!m.readOnly);
     l.onDone(m);
     // Imostra: from the folder cache, which does not look at the drive: whether it is there (checkAvailable).
     if (l.cached && isDiskPath(m.location)) checkAvailable();

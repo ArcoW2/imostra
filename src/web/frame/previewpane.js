@@ -271,7 +271,12 @@ const VIEWERS = {
   folder: o => folderSummary(o),
   properties: o => properties(o),
   locked: o => properties(o, `This file cannot be read: ${o.error}`),
-  placeholder: o => properties(o, 'This file is in the cloud, not on this PC: previewing it would download it.', true),
+  placeholder: o => properties(o, 'This file is in the cloud, not on this PC: previewing it would download it.', { label: 'Download and preview', kind: 'download' }),
+  // A file inside an archive larger than the size previewed at once (docs/plans/executed/45-PLAN-archives-as-folders.md 3.7).
+  archived: o => properties(o, 'This file is in an archive, and larger than the size set to preview at once.', { label: 'Show preview', kind: 'extract' }),
+  // One that could not be extracted without asking: most likely protected by a password (plan 45 3.8).
+  protected: o => properties(o, 'This file could not be extracted from the archive without asking: it may be protected by a password.',
+    { label: 'Extract with password...', kind: 'extractPassword' }),
 };
 
 function media(o, kind, content = null) {   // Imostra: content
@@ -649,13 +654,14 @@ function folderSummary(o) {
   return list;
 }
 
-// Properties (3.1, anything else; a locked file with why, a cloud file with Download and preview).
-function properties(o, note, download) {
+// Properties (3.1, anything else; a locked file with why, a cloud file with Download and preview, a large file in an
+// archive with Show preview): `button` { label, kind }, the kind told to the window on a click.
+function properties(o, note, button) {
   const list = el('div', 'info-list');
   if (note) list.append(el('div', 'own-note', note));
-  if (download) {
-    const b = el('button', 'pv-button', 'Download and preview');
-    b.addEventListener('click', () => toWindow({ kind: 'download' }));
+  if (button) {
+    const b = el('button', 'pv-button', button.label);
+    b.addEventListener('click', () => toWindow({ kind: button.kind }));
     list.append(b);
   }
   list.append(el('div', 'info-group', o.name));

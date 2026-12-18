@@ -525,3 +525,7 @@ tests/Imostra.Tests/obj/Imostra.Tests.csproj.nuget.g.props <- tests/Foldex.Tests
 tests/Imostra.Tests/obj/Imostra.Tests.csproj.nuget.g.targets <- tests/Foldex.Tests/obj/Imostra.Tests.csproj.nuget.g.targets
 tests/Imostra.Tests/obj/project.assets.json <- tests/Foldex.Tests/obj/project.assets.json
 tests/Imostra.Tests/obj/project.nuget.cache <- tests/Foldex.Tests/obj/project.nuget.cache
+# Foldex plan 45 (archives as folders) carried over at Foldex commit 03600ea (Imostra plan 27 3.2): Archives.cs and
+# SevenZip.cs whole, its changes to the files above by hand. frame-diff compares from d7e916d, so it lists these two always.
+src/Frame/Shell/Archives.cs <- src/Shell/Archives.cs
+src/Frame/Shell/SevenZip.cs <- src/Shell/SevenZip.cs

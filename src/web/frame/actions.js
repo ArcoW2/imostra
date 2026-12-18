@@ -44,6 +44,12 @@ function runAction(name, params = [], ctx = {}) {
 
 const anySelected = () => selectedIds().length > 0;
 const onDisk = () => selectedIds().length > 0 && selectedIds().every(id => /^[A-Za-z]:\\|^\\\\/.test(id));
+// Inside an archive (Foldex docs/plans/executed/45-PLAN-archives-as-folders.md 3.6) only what the shell allows: an item it says
+// cannot be deleted greys Delete, nothing in an archive is cut (a drag or a paste out of it copies), nothing is pasted
+// or made in a read-only one.
+const deletable = () => anySelected() && !selectedEntries().some(x => inArchiveItem(x) && x.canDelete === false);
+const cuttable = () => onDisk() && !selectedEntries().some(inArchiveItem);
+const canMakeHere = () => !!currentFolder() && !readOnlyFolder(currentFolder());
 // Imostra: a media server's items (docs/plans/executed/22-PLAN-media-server.md 3.4; the listing marks them `server`): no file
 // that can be changed or deleted, only read; Copy takes them (to paste as files), Delete does not.
 const serverEntry = id => (activeView()?.entries ?? []).find(x => x.id === id)?.server === true;
@@ -72,21 +78,21 @@ async function deleteItems(permanent) {
     post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true });
 }
 action('item.delete', { title: 'Delete', hint: 'to the Recycle Bin; in a scrap: out of the scrap, the files stay; a quick access shortcut: off the list',
-  enabled: () => anySelected() && !anyOnServer(), run: () => {   // Imostra: not a media server's item
+  enabled: () => deletable() && !anyOnServer(), run: () => {   // Imostra: not a media server's item
     // A shortcut in a tree's Quick access area: off the list, nothing on disk (plan 23 3.4).
     const shortcut = activeView() instanceof TreeView && activeView().quickAccessShortcut();
     if (shortcut) return removeBookmark(shortcut.bm);   // a quick access folder holding something asks (plan 27 3.6)
     return inScrap() ? activeView().takeOut(selectedIds()) : deleteItems(false);
   } });
 action('item.deleteDisk', { title: 'Delete from disk', hint: 'to the Recycle Bin, also in a scrap (and out of it)', group: 'items',
-  enabled: () => anySelected() && !anyOnServer(), run: () => deleteItems(false) });   // Imostra: not a media server's item
+  enabled: () => deletable() && !anyOnServer(), run: () => deleteItems(false) });   // Imostra: not a media server's item
 action('item.deletePermanent', { title: 'Delete permanently', hint: 'not to the Recycle Bin, after a question; also in a scrap', group: 'items',
-  enabled: () => anySelected() && !anyOnServer(), run: () => deleteItems(true) });   // Imostra: not a media server's item
+  enabled: () => deletable() && !anyOnServer(), run: () => deleteItems(true) });   // Imostra: not a media server's item
 // Imostra: a media server's items too: pasted, Windows fetches them as files (ShellClipboard.Put).
 action('item.copy', { title: 'Copy', group: 'items', enabled: () => onDisk() || allOnServer(), run: () => post({ op: 'clipboard', kind: 'copy', ids: selectedIds() }) });
-action('item.cut', { title: 'Cut', group: 'items', enabled: onDisk, run: () => post({ op: 'clipboard', kind: 'cut', ids: selectedIds() }) });
+action('item.cut', { title: 'Cut', group: 'items', enabled: cuttable, run: () => post({ op: 'clipboard', kind: 'cut', ids: selectedIds() }) });
 // Onto a scrap: the files on the clipboard become its entries, nothing is copied (plan 06 3.5).
-action('item.paste', { title: 'Paste', group: 'items', enabled: () => !!currentFolder() || inScrap(), run: () => {
+action('item.paste', { title: 'Paste', group: 'items', enabled: () => canMakeHere() || inScrap(), run: () => {
   if (!inScrap()) return post({ op: 'paste', target: currentFolder() });
   const scrap = activeView();
   askHost({ op: 'scrapPaste' }).then(m => {
@@ -129,13 +135,14 @@ action('scrap.clear', { title: 'Clear scrap', hint: 'every item out of the scrap
 
 // New folder and file (rename.js): made by Windows, then renamed in place.
 action('folder.new', { title: 'New folder', hint: 'in the folder of the active pane, then its name in place', group: 'folders',
-  enabled: () => !!currentFolder(), run: () => newItem('folder') });
+  enabled: canMakeHere, run: () => newItem('folder') });
 // Imostra: no New file (a picture viewer makes no text files); Foldex's action file.new left out.
 // One item: its name in place (rename.js); more selected: the Rename dialog for them all (renamedialog.js).
 // A quick access shortcut: its name in Imostra, the folder on disk keeps its own (plan 26 3.10).
 const renameShortcut = () => activeView() instanceof TreeView && activeView().quickAccessShortcut();
 action('item.rename', { title: 'Rename', hint: "the focused item's name in place (Enter renames, Esc cancels); with more selected, the Rename dialog; a quick access shortcut: its name in Imostra", group: 'items',
-  enabled: () => !!renameShortcut() || !!focusedItem() && /^[A-Za-z]:\\|^\\\\/.test(focusedItem().id), run: () => {
+  enabled: () => !!renameShortcut() || !!focusedItem() && /^[A-Za-z]:\\|^\\\\/.test(focusedItem().id)
+    && (activeView() instanceof TreeView ? activeView().node(focusedItem().id) : focusedItem())?.canRename !== false, run: () => {
     const shortcut = renameShortcut();
     if (shortcut) return renameBookmarkInPlace(activeView(), shortcut);
     const ids = selectedIds();

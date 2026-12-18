@@ -11,7 +11,7 @@ namespace Imostra.Frame.Shell;
 static class ShellDrag
 {
     /// <summary>The drop effect the target chose (copy 1, move 2, link 4; 0: none), or an error.</summary>
-    public static (uint Effect, string? Error, string Source) Start(IWin32Window owner, IReadOnlyList<string> ids)
+    public static (uint Effect, string? Error, string Source) Start(IWin32Window owner, IReadOnlyList<string> ids, bool copyOnly = false)
     {
         // The page reports the drag start a moment later; when the button is up by then, no drag (it would never end).
         if (!DropSource.ButtonDown()) return (0, "the mouse button was released before the drag started", "");
@@ -25,8 +25,10 @@ static class ShellDrag
             var dropSource = Marshal.GetComInterfaceForObject<DropSource, IDropSource>(new DropSource());
             try
             {
+                // Items inside an archive are only ever copied out, whatever keys are held (plan 45 3.6).
+                var inArchive = copyOnly || ids.Any(id => Archives.ArchiveOf(id) is { } a && !id.Equals(a, StringComparison.OrdinalIgnoreCase));
                 var hr = Native.SHDoDragDrop(owner.Handle, data, dropSource,
-                    Native.DropEffectCopy | Native.DropEffectMove | Native.DropEffectLink, out var effect);
+                    inArchive ? Native.DropEffectCopy : Native.DropEffectCopy | Native.DropEffectMove | Native.DropEffectLink, out var effect);
                 return hr < 0 ? (0, $"the drag failed (0x{hr:X8})", source) : (effect, null, source);
             }
             finally
