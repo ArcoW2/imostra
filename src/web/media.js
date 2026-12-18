@@ -930,9 +930,11 @@ function setPaneGrouping(id, name) {
 function groupingMenu(id) {
   const name = layout.pane(id)?.grouping;
   const current = name === '' ? '' : (groupingSetNamed(name) ?? groupingSetNamed(groupingSets.default))?.name ?? '';
+  const sets = groupingSetsShown(groupingSets).map(s => ({ label: s.name + (s.name === groupingSets.default ? ' (default)' : ''), checked: s.name === current,
+    run: () => setPaneGrouping(id, s.name) }));
   return [
-    ...groupingSetsShown(groupingSets).map(s => ({ label: s.name + (s.name === groupingSets.default ? ' (default)' : ''), checked: s.name === current,
-      run: () => setPaneGrouping(id, s.name) })),
+    ...sets,
+    ...(sets.length ? ['-'] : []),   // None apart from the sets
     { label: 'None: every file apart', checked: current === '', run: () => setPaneGrouping(id, '') },
     '-',
     { label: 'Manage groupings...', run: () => openGroupings(id) },
