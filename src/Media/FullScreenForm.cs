@@ -321,6 +321,19 @@ sealed class FullScreenForm : Form
             case "details":
                 if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);
                 break;
+            // A DVD played as a DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.7): its program in the host, off this thread.
+            case "dvd":
+            {
+                var req = msg["req"]?.DeepClone();
+                _ = Task.Run(() => Dvd.Player.Handle(msg)).ContinueWith(t => BeginInvoke(() =>
+                {
+                    var answer = t.IsCompletedSuccessfully ? t.Result : new JsonObject { ["error"] = t.Exception?.InnerException?.Message ?? "failed" };
+                    answer["event"] = "answer";
+                    answer["req"] = req;
+                    Send(answer);
+                }), TaskScheduler.Default);
+                break;
+            }
             case "locations":
                 if (msg["ids"] is JsonArray ids) _ = Locations(ids.Select(n => n?.GetValue<string>()).OfType<string>().ToList());
                 break;
@@ -541,26 +554,13 @@ static class MediaOps
                     msg["map"]?.GetValue<bool>() == true);
                 return true;
             }
-            // DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6): which folders and images are DVDs, a DVD's titles; off the
-            // window's thread.
+            // DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5): which folders and images are DVDs; off the window's thread.
             case "dvds":
             {
                 var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
                 _ = Task.Run(() => new JsonArray(ids.Where(Dvd.Disc.Is).Select(id => (JsonNode)id).ToArray()))
                     .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
                         ["dvds"] = t.IsCompletedSuccessfully ? t.Result : new JsonArray() })), TaskScheduler.Default);
-                return true;
-            }
-            case "dvdTitles":
-            {
-                var path = msg["path"]?.GetValue<string>() ?? "";
-                _ = Task.Run(() => Dvd.Disc.Read(path) is { } info ? new JsonArray(info.Titles.Select(t => (JsonNode)new JsonObject
-                    {
-                        ["id"] = Dvd.Disc.TitlePath(path, t.Number), ["number"] = t.Number, ["seconds"] = t.Duration.TotalSeconds,
-                        ["chapters"] = new JsonArray(t.Chapters.Select(c => (JsonNode)c.TotalSeconds).ToArray()),
-                    }).ToArray()) : null)
-                    .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
-                        ["titles"] = t.IsCompletedSuccessfully ? t.Result : null })), TaskScheduler.Default);
                 return true;
             }
             // Esc twice in the window (media.js): closed as its close button does.

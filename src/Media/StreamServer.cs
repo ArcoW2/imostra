@@ -142,8 +142,8 @@ static class StreamServer
             if (Dvd.VobFile.Handles(file.Path))
             {
                 var vob = file.Path;
-                // A DVD's title (Disc.TitlePath, 3.6): its cells out of the title set's VOBs, as one stream.
-                await Dvd.VobFile.Serve(vob, () => (Dvd.Disc.OfTitlePath(vob) is var (dvd, title) ? Dvd.Disc.OpenTitle(dvd, title) : null)
+                // A DVD's title or run of cells (Disc.TitlePath, SegmentPath; 3.6, 3.7): out of its VOBs, as one stream.
+                await Dvd.VobFile.Serve(vob, () => Dvd.Disc.OpenVirtual(vob)
                     ?? Contained.OpenRead(vob) ?? File.OpenRead(vob), op, request, response);
                 return;
             }

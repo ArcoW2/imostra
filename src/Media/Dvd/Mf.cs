@@ -51,6 +51,21 @@ static class Mf
 
     public static IMFAttributes Attributes(object o) => (IMFAttributes)o;
 
+    // Transforms found by what they take (a still menu's MPEG-2, docs/plans/27-PLAN-iso-and-dvd.md 3.7).
+    public static readonly Guid VideoDecoderCategory = new("d6c02d4b-6833-45b4-971a-05a4b04bab91");
+    public static readonly Guid Mpeg2Video = new("e06d8026-db46-11cf-b4d1-00805f6cbbea");
+    [StructLayout(LayoutKind.Sequential)] public struct TypeInfo { public Guid Major, Sub; }
+    [DllImport("mfplat.dll")] public static extern int MFTEnumEx(Guid category, uint flags, ref TypeInfo input, IntPtr output, out IntPtr activates, out uint count);
+
+    [ComImport, Guid("7fee9e9a-4a89-47a6-899c-b6a53a70fb67"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IMFActivate
+    {
+        void A01(); void A02(); void A03(); void A04(); void A05(); void A06(); void A07(); void A08(); void A09(); void A10();
+        void A11(); void A12(); void A13(); void A14(); void A15(); void A16(); void A17(); void A18(); void A19(); void A20();
+        void A21(); void A22(); void A23(); void A24(); void A25(); void A26(); void A27(); void A28(); void A29(); void A30();
+        [PreserveSig] int ActivateObject([MarshalAs(UnmanagedType.LPStruct)] Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+    }
+
     public static object NewType(Guid major, Guid sub)
     {
         if (MFCreateMediaType(out var t) < 0) throw new COMException("MFCreateMediaType");
@@ -68,7 +83,9 @@ static class Mf
         void GetItem(); void GetItemType(); void CompareItem(); void Compare();
         [PreserveSig] int GetUINT32([MarshalAs(UnmanagedType.LPStruct)] Guid key, out uint value);
         [PreserveSig] int GetUINT64([MarshalAs(UnmanagedType.LPStruct)] Guid key, out ulong value);
-        void GetDouble(); void GetGUID(); void GetStringLength(); void GetString(); void GetAllocatedString();
+        void GetDouble();
+        [PreserveSig] int GetGUID([MarshalAs(UnmanagedType.LPStruct)] Guid key, out Guid value);
+        void GetStringLength(); void GetString(); void GetAllocatedString();
         [PreserveSig] int GetBlobSize([MarshalAs(UnmanagedType.LPStruct)] Guid key, out int size);
         [PreserveSig] int GetBlob([MarshalAs(UnmanagedType.LPStruct)] Guid key, [Out] byte[] buffer, int size, out int got);
         void GetAllocatedBlob(); void GetUnknown(); void SetItem(); void DeleteItem(); void DeleteAllItems();
@@ -125,7 +142,8 @@ static class Mf
         void GetStreamLimits(); void GetStreamCount(); void GetStreamIDs(); void GetInputStreamInfo();
         [PreserveSig] int GetOutputStreamInfo(uint stream, out OutputStreamInfo info);
         void GetAttributes(); void GetInputStreamAttributes(); void GetOutputStreamAttributes(); void DeleteInputStream();
-        void AddInputStreams(); void GetInputAvailableType(); void GetOutputAvailableType();
+        void AddInputStreams(); void GetInputAvailableType();
+        [PreserveSig] int GetOutputAvailableType(uint stream, uint index, [MarshalAs(UnmanagedType.IUnknown)] out object type);
         [PreserveSig] int SetInputType(uint stream, [MarshalAs(UnmanagedType.IUnknown)] object type, uint flags);
         [PreserveSig] int SetOutputType(uint stream, [MarshalAs(UnmanagedType.IUnknown)] object type, uint flags);
         void GetInputCurrentType();

@@ -532,12 +532,10 @@ if (typeof action === 'function') action('dvd.openAsFolder', { title: 'Open as f
   enabled: () => !!activePane && !!layout.state(activePane)?.focus, run: () => goTo(activePane, layout.state(activePane).focus) });
 if (typeof PageActions !== 'undefined') PageActions.add('dvd.openAsFolder');
 
-// A DVD played in full screen (3.6): its titles in the disc's order, each a video the host makes of its cells.
-async function playDvd(paneId, item) {
-  const m = await askHost({ op: 'dvdTitles', path: item.id });
-  if (!m.titles?.length) return status(`${item.name}: no title on this DVD could be read.`, true);
-  const items = m.titles.map(t => ({ id: t.id, kind: 'video', name: `${item.name} - title ${t.number}`, chapters: t.chapters }));
-  post({ op: 'fullScreen', pane: paneId, index: 0, items });
+// A DVD played in full screen as a DVD (3.7): the disc's program, its menus and titles; run by the host, shown and
+// steered in full screen (fullscreen.js dvdOpen).
+function playDvd(paneId, item) {
+  post({ op: 'fullScreen', pane: paneId, index: 0, items: [{ id: item.id, kind: 'video', dvd: true, name: item.name, changed: item.modified }] });
 }
 
 addEventListener('DOMContentLoaded', () => {
@@ -564,7 +562,7 @@ addEventListener('DOMContentLoaded', () => {
       return frameExecute(paneId, item);
     const known = dvdKnown.get(item.id.toLowerCase());
     if (known === false) return frameExecute(paneId, item);
-    if (known === true) return void playDvd(paneId, item);
+    if (known === true) return playDvd(paneId, item);
     (known ?? askDvds(v, [item])).then(() => isDvd(item) ? playDvd(paneId, item) : frameExecute(paneId, item));
   };
   // Its menu (Windows' menu, in its Imostra part): Open as folder, which walks into it in any pane.

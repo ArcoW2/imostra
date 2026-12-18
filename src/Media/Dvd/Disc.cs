@@ -28,6 +28,33 @@ static class Disc
         return (Path.GetDirectoryName(folder)!, title);
     }
 
+    /// <summary>The name of a run of sectors of a DVD's VOBs as one video (`SEG_01M_5_5714.VOB`, 3.7): of the video
+    /// manager's menus (set 0), a title set's menus (M) or its titles (T); read by OpenVirtual.</summary>
+    public static string SegmentPath(string dvd, int set, bool menu, uint first, uint last) =>
+        Path.Combine(dvd.TrimEnd('\\'), "VIDEO_TS", $"SEG_{set:00}{(menu ? 'M' : 'T')}_{first}_{last}.VOB");
+
+    /// <summary>A TitlePath or SegmentPath read; null for any other path.</summary>
+    public static Stream? OpenVirtual(string path)
+    {
+        if (OfTitlePath(path) is var (d, title)) return OpenTitle(d, title);
+        var name = Path.GetFileNameWithoutExtension(path);
+        var parts = name.Split('_');
+        if (parts.Length != 4 || parts[0] != "SEG" || parts[1].Length != 3 || !int.TryParse(parts[1].AsSpan(0, 2), out var set)
+            || !uint.TryParse(parts[2], out var first) || !uint.TryParse(parts[3], out var last) || last < first) return null;
+        var folder = Path.GetDirectoryName(path);
+        if (folder is null) return null;
+        var dvd = Path.GetDirectoryName(folder)!;
+        var vobs = new List<Stream>();
+        if (parts[1][2] == 'M') { if (Open(dvd, set == 0 ? "VIDEO_TS.VOB" : $"VTS_{set:00}_0.VOB") is { } m) vobs.Add(m); }
+        else for (var n = 1; n <= 9 && Open(dvd, $"VTS_{set:00}_{n}.VOB") is { } s; n++) vobs.Add(s);
+        if (vobs.Count == 0) return null;
+        var all = new Joined(vobs.Select(v => (v, 0L, v.Length)).ToList());
+        var from = (long)first * Sector;
+        var to = Math.Min(((long)last + 1) * Sector, all.Length);
+        if (to <= from) { all.Dispose(); return null; }
+        return new Joined([(all, from, to - from)]);
+    }
+
     /// <summary>Whether a path is a DVD: a folder or image (`.iso`) with VIDEO_TS\VIDEO_TS.IFO.</summary>
     public static bool Is(string path)
     {
