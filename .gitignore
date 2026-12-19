@@ -434,3 +434,6 @@ FodyWeavers.xsd
 # release/: the release notes are tracked (the Visual Studio rule [Rr]elease/ above would skip the folder);
 # its own .gitignore keeps the build output and the downloads out
 !/release/
+
+# ffmpeg, fetched by tools/fetch-ffmpeg.ps1 (docs/plans/executed/28-PLAN-ffmpeg.md 3.1)
+src/lib/ffmpeg/

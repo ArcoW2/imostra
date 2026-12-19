@@ -9,15 +9,27 @@
 const MtsAhead = 30;
 const MtsBehind = 30;
 
-// A DVD's VOB the same way: the host makes its MPEG-2 into H.264 (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4, VobFile.cs).
+// Every other video the page's player does not play the same way: ffmpeg in the host makes it H.264 and FLAC
+// (docs/plans/executed/28-PLAN-ffmpeg.md 3.2, 3.3; src/Media/Ff/Transcoded.cs): a DVD's VOB, AVI (DV tapes), Windows Media,
+// MPEG (camcorders' .mpg and .mod), and the like.
 function isMts(url) {
-  try { return /\.(mts|m2ts|vob)$/i.test(new URL(url).pathname); } catch { return false; }
+  try {
+    return /\.(mts|m2ts|m2t|ts|vob|mpg|mpeg|mpe|m2v|mp2v|mod|tod|avi|dv|dif|asf|wmv|wm|dvr-ms|wtv|flv|3gp|3gpp|3g2|3gp2|rm|rmvb|mxf|ogv)$/i
+      .test(new URL(url).pathname);
+  } catch { return false; }
 }
 
-// The player's source: an .mts through Media Source, anything else as it is.
+// The player's source: a video it cannot play through Media Source, anything else as it is. One it was given as it
+// is and then could not play (a codec in an MP4, MOV or MKV it does not have) goes through Media Source after all.
 function playSource(v, url) {
-  if (isMts(url) && window.MediaSource) mtsPlay(v, url);
-  else v.src = url;
+  v.playSourceUrl = url;
+  if (isMts(url) && window.MediaSource) { mtsPlay(v, url); return; }
+  v.src = url;
+  if (!window.MediaSource) return;
+  v.addEventListener('error', () => {
+    // MEDIA_ERR_DECODE (3) or MEDIA_ERR_SRC_NOT_SUPPORTED (4), on this source still.
+    if (v.playSourceUrl === url && v.error && v.error.code >= 3) mtsPlay(v, url);
+  }, { once: true });
 }
 
 function mtsPlay(v, url) {

@@ -1,11 +1,9 @@
-using Microsoft.Win32;
-
 namespace Imostra.Media;
 
 /// <summary>
 /// The file types Imostra shows (docs/plans/01-PLAN-foundation.md 3.5): an image type with a Windows Imaging Component
-/// decoder, a video type Media Foundation plays, GIF, a RAW type with a codec installed. Built once from the codecs
-/// present (the registry), so a type without a codec is not shown. Over them the file types list
+/// decoder, a video type ffmpeg reads (docs/plans/executed/28-PLAN-ffmpeg.md 3.5), GIF, a RAW type with a codec installed. Built
+/// once from the codecs present, so an image type without a codec is not shown. Over them the file types list
 /// (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3, FileTypes): your own extensions with their kind (an Automatic one once
 /// its kind is found), the known kinds every grouping goes by; and the extensions you set Show off for, which only the
 /// panes' filter and full screen's list from Explorer use (<see cref="Hidden"/>).
@@ -104,7 +102,7 @@ static class MediaTypes
         return map;
     }
 
-    // Media Foundation also plays sound only: not shown.
+    // Sound-only types, never shown as video (an own extension may still name one).
     static readonly HashSet<string> NotVideo = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".wav", ".wma", ".aac", ".m4a", ".flac", ".ac3", ".ec3", ".adts", ".amr", ".3ga", ".opus", ".mka", ".sami", ".smi",
@@ -194,20 +192,21 @@ static class MediaTypes
         int GetFileExtensions(uint size, IntPtr text, out uint actual);   // text: `size` UTF-16 characters
     }
 
-    // Media Foundation's byte stream handlers: HKLM\SOFTWARE\Microsoft\Windows Media Foundation\ByteStreamHandlers, one
-    // key per extension (and per MIME type, left out).
-    static IEnumerable<string> VideoExtensions()
-    {
-        var list = new List<string>();
-        foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
-            try
-            {
-                using var handlers = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows Media Foundation\ByteStreamHandlers");
-                if (handlers is not null) list.AddRange(handlers.GetSubKeyNames().Where(n => n.StartsWith('.')));
-            }
-            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
-        return list;
-    }
+    // The video containers ffmpeg's build reads (docs/plans/executed/28-PLAN-ffmpeg.md 3.5), shipped with Imostra, so the same on
+    // every PC. Fixed here, not taken from ffmpeg's demuxers: those name no extension for MPEG program and transport
+    // streams and ASF (found by their content), and give `.mod` to tracker music; the file is always opened by content.
+    internal static readonly string[] VideoContainers =
+    [
+        ".mp4", ".m4v", ".mp4v", ".mov", ".qt", ".3gp", ".3gpp", ".3g2", ".3gp2", ".f4v",
+        ".mkv", ".mk3d", ".webm",
+        ".avi", ".dv", ".dif",
+        ".asf", ".wmv", ".wm", ".dvr-ms", ".wtv",
+        ".mpg", ".mpeg", ".mpe", ".m2v", ".mp2v", ".vob", ".mod", ".tod",
+        ".ts", ".m2t", ".m2ts", ".mts",
+        ".flv", ".ogv", ".mxf", ".rm", ".rmvb",
+    ];
+
+    static IEnumerable<string> VideoExtensions() => VideoContainers;
 
     /// <summary>The page's list: { ".jpg": "image", ".mp4": "video", ".nef": "raw", ... }; an own extension whose kind
     /// is not found yet "auto", one nothing can show "other" (listed as a plain file).</summary>

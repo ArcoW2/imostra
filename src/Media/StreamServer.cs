@@ -137,24 +137,22 @@ static class StreamServer
         if (request.QueryString["mts"] is { } op)
         {
             if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
-            // A VOB made into H.264 while it plays, read in place when it is inside a disc image
-            // (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4).
-            if (Dvd.VobFile.Handles(file.Path))
+            var path = file.Path;
+            var http = path.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+            // An .mts or .m2ts with H.264: repacked as it is (plan 22). One with an MPEG-2 picture (a Blu-ray's,
+            // docs/plans/executed/27-PLAN-iso-and-dvd.md 3.10) and every other video the page cannot play goes through
+            // ffmpeg (docs/plans/executed/28-PLAN-ffmpeg.md 3.2, 3.3).
+            if (Path.GetExtension(path).ToLowerInvariant() is ".mts" or ".m2ts" && (http || !await Mts.MtsFile.IsMpeg2(path)))
             {
-                var vob = file.Path;
-                // A DVD's title or run of cells (Disc.TitlePath, SegmentPath; 3.6, 3.7): out of its VOBs, as one stream.
-                await Dvd.VobFile.Serve(vob, () => Dvd.Disc.OpenVirtual(vob)
-                    ?? Contained.OpenRead(vob) ?? File.OpenRead(vob), op, request, response);
+                await Mts.MtsFile.Serve(path, op, request, response);
                 return;
             }
-            // An .m2ts or .mts with an MPEG-2 picture (a Blu-ray's): made into H.264 as a VOB is (3.10).
-            if (!file.Path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && await Mts.MtsFile.IsMpeg2(file.Path))
-            {
-                var ts = file.Path;
-                await Dvd.VobFile.Serve(ts, () => Contained.OpenRead(ts) ?? File.OpenRead(ts), op, request, response, "video.m2ts");
-                return;
-            }
-            await Mts.MtsFile.Serve(file.Path, op, request, response);
+            // A VOB, read in place when it is inside a disc image; a DVD's title or run of cells (Disc.TitlePath,
+            // SegmentPath) out of its VOBs as one stream, with the sound the DVD's program chose (27 3.6, 3.7).
+            Func<Ff.Input> open = http ? () => Ff.Input.Of(path)
+                : () => Ff.Input.Of(Dvd.Disc.OpenVirtual(path) ?? Contained.OpenRead(path) ?? File.OpenRead(path));
+            var sound = Dvd.Disc.IsSegment(path) ? Dvd.Disc.SoundOf(path) : -1;
+            await Ff.Transcoded.Serve(path, open, op, request, response, sound);
             return;
         }
         if (file.Path.StartsWith("http://", StringComparison.OrdinalIgnoreCase))

@@ -94,8 +94,7 @@ static class Ig
     });
 
     /// <summary>A clip's first picture as JPEG (a still menu's); null when it cannot be read. An MPEG-2 picture (PID
-    /// 0x1011) is decoded as a DVD's still menu is (Dvd.Still); Media Foundation's reader gives no frame of such a short
-    /// clip without sound. Another as a video is framed.
+    /// 0x1011) is decoded as a DVD's still menu is (Dvd.Still); another as a video is framed.
     /// `Wide`: 16:9 (an MPEG-2 picture's aspect code 3; any other picture by its size).</summary>
     public static (byte[] Jpeg, bool Wide)? Frame(string bd, string clip)
     {

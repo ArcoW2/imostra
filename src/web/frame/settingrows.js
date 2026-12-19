@@ -176,6 +176,9 @@ const SETTING_ROWS = [
     hint: 'Digits 0 to 9 go to a zoom level: 0 the picture\'s own size, 1 fitted to the screen, 2 to 9 each this much larger than the one before. + and - zoom by this much too.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenWheelPercent', kind: 'range', range: [1, 100, 1], unit: '%', title: 'Wheel zoom',
     hint: 'A notch of the wheel zooms this much, around the point under the mouse. A drag with the right button zooms in on a region (Esc cancels it); with the left button it moves the picture.' },
+  // Imostra: the encoder for videos the player cannot play as they are (docs/plans/executed/28-PLAN-ffmpeg.md 3.8).
+  { tab: 'Media', group: 'Full screen', name: 'videoEncoderCard', kind: 'toggle', title: 'Graphics card encodes videos',
+    hint: 'A video the player cannot play as it is (a DVD, AVI, MPG, MOD) is made H.264 while it plays. On: by the graphics card\'s encoder (NVIDIA, Intel or AMD) when one opens; else, and when off, by OpenH264. Takes effect at the next start of Imostra.' },
   { tab: 'Media', group: 'Full screen', name: 'fullScreenPixels', kind: 'choice', title: 'Pixels zoomed in',
     options: [['smooth', 'Smooth: each pixel blended into its neighbours'], ['squares', 'Squares: each pixel a square of its colour']],
     hint: 'Past 100%. At 100% and below a picture is always scaled smoothly. P in full screen switches it.' },

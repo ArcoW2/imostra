@@ -42,14 +42,20 @@ static partial class MediaServer
     static string Turned(string path) => turns.TryGetValue(path, out var n) ? $"&v={n}" : "";
 
     /// <summary>The URL of a file itself (full screen): the browser shows what it can (JPEG, PNG, GIF, WebP, AVIF, BMP,
-    /// SVG, MP4, WebM); other types are decoded by Windows at the size asked. A video the browser plays comes from the
-    /// stream server (docs/plans/21-PLAN-video-streaming.md 3.4).</summary>
+    /// SVG, MP4, WebM); other types are decoded by Windows at the size asked. A video comes from the stream server
+    /// (docs/plans/21-PLAN-video-streaming.md 3.4), one the browser does not play made H.264 there by ffmpeg
+    /// (docs/plans/executed/28-PLAN-ffmpeg.md 3.3).</summary>
     public static string FileUrl(string path, int width, int height) =>
         // Music from the stream server too (docs/plans/executed/22-PLAN-media-server.md 3.5).
         MediaTypes.Of(path) == MediaTypes.Kind.Audio ? OwnPreview.UrlOf(path)
-        : BrowserTypes.TryGetValue(MediaTypes.FormatOf(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal)
-            && StreamServer.Link(path, type) is { } link ? link
+        : VideoType(path) is { } type && StreamServer.Link(path, type) is { } link ? link
         : $"https://{WebFiles.Host}{Prefix}file?w={width}&h={height}{Turned(path)}&p={Uri.EscapeDataString(path)}";
+
+    // A video's content type: the browser's for one it plays, else MPEG's (made H.264 by ffmpeg, plan 28 3.3); null
+    // for anything else.
+    static string? VideoType(string path) =>
+        BrowserTypes.TryGetValue(MediaTypes.FormatOf(path), out var type) && type.StartsWith("video/", StringComparison.Ordinal) ? type
+        : MediaTypes.Of(path) == MediaTypes.Kind.Video ? "video/mpeg" : null;
 
     /// <summary>Types the browser shows itself, with their content type.</summary>
     public static readonly Dictionary<string, string> BrowserTypes = new(StringComparer.OrdinalIgnoreCase)

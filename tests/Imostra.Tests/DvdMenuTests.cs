@@ -117,29 +117,6 @@ public class DvdMenuTests
     }
 
     [Fact]
-    public void APacksSoundIsKeptAsTheFirstAndTheOthersMadePadding()
-    {
-        var pack = new byte[2048];
-        byte[] header = [0, 0, 1, 0xBA, 0x44, 0, 4, 0, 4, 1, 1, 0x89, 0xC3, 0xF8];   // stuffing 0
-        header.CopyTo(pack, 0);
-        int Pes(int at, byte id, byte sub)
-        {
-            byte[] pes = [0, 0, 1, id, 0, 20, 0x81, 0x80, 5, 0x21, 0, 1, 0, 1, sub, 1, 0, 1];
-            pes.CopyTo(pack, at);
-            return at + 6 + 20;
-        }
-        var second = Pes(14, 0xBD, 0x80);
-        var third = Pes(second, 0xBD, 0x81);
-        Pes(third, 0xC1, 0);
-
-        SoundPick.Pick(pack, 1);
-
-        Assert.Equal(0xBE, pack[14 + 3]);                         // sound 0: padding
-        Assert.Equal((0xBD, 0x80), (pack[second + 3], pack[second + 14]));   // sound 1: now the first AC-3
-        Assert.Equal(0xC0, pack[third + 3]);                      // MPEG sound 1: the first MPEG sound
-    }
-
-    [Fact]
     public void AfterTheLastCellTheChainsNextIsPlayedAndTheProgramStopsWithoutOne()
     {
         var menu = Chain([0x2004000000000002 /* LinkPGCN 2 */]);

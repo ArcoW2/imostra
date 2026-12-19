@@ -61,9 +61,12 @@ static class Disc
         var from = (long)first * Sector;
         var to = Math.Min(((long)last + 1) * Sector, all.Length);
         if (to <= from) { all.Dispose(); return null; }
-        var run = new Joined([(all, from, to - from)]);
-        return new SoundPick(run, SoundOf(path));   // always: Media Foundation alone picks the wrong one
+        return new Joined([(all, from, to - from)]);
     }
+
+    /// <summary>Whether a path is a SegmentPath: its sound is the one SoundOf names (the first when it names none).</summary>
+    public static bool IsSegment(string path) =>
+        Path.GetFileName(path).StartsWith("SEG_", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".VOB", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The DVD a path names: the folder or image itself, or the one holding it when the path is its VIDEO_TS
     /// (a VIDEO_TS folder plays as its DVD, 3.5).</summary>

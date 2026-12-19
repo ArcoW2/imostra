@@ -65,7 +65,9 @@ static class OwnPreview
     {
         var ext = Imostra.Media.MediaTypes.FormatOf(path);   // Imostra: an own extension as the known one it is like (plan 23 3.3)
         return Images.ContainsKey(ext) ? "image"
-            : Videos.ContainsKey(ext) ? "video" : Sounds.ContainsKey(ext) ? "audio"
+            // Imostra: and every other video type, played through ffmpeg (docs/plans/executed/28-PLAN-ffmpeg.md 3.3).
+            : Videos.ContainsKey(ext) || Imostra.Media.MediaTypes.Of(path) == Imostra.Media.MediaTypes.Kind.Video ? "video"
+            : Sounds.ContainsKey(ext) ? "audio"
             : ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
             : Markdowns.Contains(ext) ? "markdown" : Htmls.Contains(ext) ? "html" : Csvs.Contains(ext) ? "csv" : Zips.Contains(ext) ? "zip"
             : Codes.ContainsKey(ext) ? "code" : Texts.Contains(ext) ? "text" : null;

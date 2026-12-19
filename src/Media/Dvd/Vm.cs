@@ -5,7 +5,7 @@ namespace Imostra.Media.Dvd;
 /// in a menu its buttons and the one selected; in a title its chapters' starts within the run, and where in the run
 /// to start (`Start`, seconds: a title entered at a chapter is played as the whole run, wound to that chapter); its
 /// playing time by the disc (`Length`, seconds: how long a run shown as its picture stays before its still). A run without sound (a
-/// still menu) comes as its picture (`Frame`, JPEG): Media Foundation plays no such stream (Still).</summary>
+/// still menu) comes as its picture (`Frame`, JPEG, Still).</summary>
 sealed record Segment(string Path, int Still, bool Menu, Highlight? Highlight, SubPicture? Picture, IReadOnlyList<uint> Palette,
     int Width, int Height, bool Wide, IReadOnlyList<double> Chapters, byte[]? Frame, double Start = 0, double Length = 0);
 

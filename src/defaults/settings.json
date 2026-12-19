@@ -56,7 +56,8 @@
   "fullScreenOverview": true,     // the overview frame (the whole picture, the part shown marked) while the picture does not fit
   "fullScreenOverviewPlace": "bottom-right",   // "top-left", "top-center", "top-right", "bottom-left", "bottom-center" or "bottom-right"
   "fullScreenOverviewSeconds": 3, // ... for this long after a zoom or move (0 to 60; 0: as long as the picture does not fit)
-  "fullScreenInfo": true,         // the information over the picture at start (Alt+Space shows or hides it while Imostra runs)
+  "videoEncoderCard": false,      // a video the player cannot play as it is is made H.264 by the graphics card's encoder when it has one (else OpenH264)
+  "fullScreenInfo": true,        // the information over the picture at start (Alt+Space shows or hides it while Imostra runs)
   "fullScreenInfoFields": [       // the fields in their order: shown or not, with their name or not
     { "id": "name", "show": true, "name": false }, { "id": "number", "show": true, "name": false },
     { "id": "taken", "show": true, "name": true }, { "id": "size", "show": false, "name": true },

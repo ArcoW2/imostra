@@ -254,7 +254,7 @@ static class MediaServers
     }
 
     // A server's video (3.3): the server gives no thumbnail, so its frame 5 seconds in (a shorter one: its middle) is
-    // read from its address in the server's turn, Media Foundation asking only the ranges it needs.
+    // read from its address in the server's turn, ffmpeg asking only the ranges it needs.
     static Read? VideoDetails(Item item)
     {
         if (item.Url is null || !Uri.TryCreate(item.Url, UriKind.Absolute, out var url)) return null;
