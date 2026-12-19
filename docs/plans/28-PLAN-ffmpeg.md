@@ -22,7 +22,8 @@ show, and it fails where it is used:
   type Chromium does not play (`.avi`, `.wmv`, `.mpg`, `.mpeg`, `.3gp` with some codecs, `.mkv` with some codecs), which
   the page lists as videos (`src/web/media.js`).
 - The camcorder files in `\\Opslag\Arco\Film\_VanTim` (`.MOD`, JVC Everio: MPEG-2 in a program stream, as a VOB, with
-  a `.MOI` beside each) cannot be shown either.
+  a `.MOI` beside each) cannot be shown either, nor the camcorder `.MPG` files in `\\Opslag\Arco\Film\_Pa Witter`
+  (`2010-08-18 - 2010-12-22\2010-08-18_14-12-36.MPG`: MPEG-2 in a program stream too).
 - DVD sound needs `SoundPick` and still menus need `Still`, both only to work around Media Foundation's MPEG source.
 
 The user's rule: Imostra does not rely on Media Foundation.
@@ -84,7 +85,8 @@ reader, the DVD and Blu-ray programs, the `.mts` repacking of H.264 and the AC-3
   H.264, HEVC [not yet checked], VP9, AV1; `.mts` through plan 22's repacking), else through the pipeline. Which is
   which comes from ffmpeg's probe of the file's start, kept once a session per file.
 - `.mod` (and `.tod`, its HD sibling) is a video type; its `.moi` is its companion, as a sidecar is.
-- Test folders: `\\Opslag\Arco\Film\DV-tapes` (AVI with DV video), `\\Opslag\Arco\Film\_VanTim` (`.MOD`).
+- Test folders: `\\Opslag\Arco\Film\DV-tapes` (AVI with DV video), `\\Opslag\Arco\Film\_VanTim` (`.MOD`),
+  `\\Opslag\Arco\Film\_Pa Witter\2010-08-18 - 2010-12-22` (`.MPG`).
 
 ### 3.4 Frames
 
