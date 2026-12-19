@@ -950,7 +950,13 @@ sealed class MainForm : Form
                     foreach (var v in viewers) offered.Add(new JsonObject { ["id"] = v.Id, ["name"] = v.Name });
                 }
                 if (previewAsks.GetValueOrDefault(pane) != ask) break;   // another file asked for meanwhile
-                if (Directory.Exists(file))
+                // Imostra: a DVD or Blu-ray (a folder or an image) plays its main title (docs/plans/27-PLAN-iso-and-dvd.md 3.8).
+                if (reachable && await Task.Run(() => Safely(() => Imostra.Media.DiscPreview.Of(file))) is { } disc)
+                {
+                    PreviewOf(pane).Unload();
+                    own = disc;
+                }
+                else if (Directory.Exists(file))
                 {
                     PreviewOf(pane).Unload();
                     if (reachable) own = await Task.Run(() => Shell.OwnPreview.Folder(file));

@@ -6,7 +6,7 @@ Status: partly executed; see Status.
 - 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
 - 2026-12-18: partly executed: DVD tile, DVD titles, DVD menu.
 - 2026-12-19: partly executed: MPEG-2 TS.
-- 2026-12-19: partly executed: Blu-ray tile, Blu-ray program, Blu-ray menu.
+- 2026-12-19: partly executed: Blu-ray tile, Blu-ray program, Blu-ray menu, DVD in preview.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -59,12 +59,12 @@ drawn from their IG stream over the picture, keys and mouse as for a DVD; BD-J (
 | Blu-ray tile | An image or folder holding `BDMV\index.bdmv` one tile, a BD mark, a frame; double-click plays it | 3.11; 6.8 |
 | Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a play item as one video, its marks as chapters | 3.12; 6.8 |
 | Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | 3.12; 6.8 |
+| DVD in preview | The preview pane plays a DVD's or Blu-ray's main title, without menu | 3.8; 6.9 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| DVD in preview | The preview pane shows a DVD's tile frame and plays its main title, without menu | -- | 3.8 |
 | Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
 
 Moved out: the Stardance title's picture (Media Foundation's reader stops at a sequence header change), to plan 28.
@@ -173,7 +173,7 @@ Moved out: the Stardance title's picture (Media Foundation's reader stops at a s
 ### 3.8 Windows
 
 No new window. Full screen (floating) plays a DVD as it plays a video, with the menu drawn in it; the preview pane
-(docked or floating) shows a DVD's tile frame and plays its main title, without menu.
+(docked or floating) plays a DVD's or Blu-ray's main title, without menu, as it plays any video.
 
 ### 3.9 Tests
 
@@ -360,3 +360,12 @@ None.
   the program run to the film and its end, an RLE object).
 - `2010-08-18 tm 2013-08-22 Pa Witter.iso` beside them gets no mark: it holds zeros at every place sampled (start, 1
   MB, 16 MB, 100 MB, 500 MB, 1000 MB, 1500 MB, its last MB), so it is no readable image.
+
+### 6.9 DVD in preview
+
+- `DiscPreview` (src/Media), asked by the frame's preview (`MainForm`, marked Imostra) before a folder's summary or a
+  file's viewer: a DVD or Blu-ray, folder or image, previews as a video of its main title (a DVD's main title, without
+  IFOs its first title set's titles; a Blu-ray's longest playlist's first clip) at the stream server's link. It shows
+  its first frame and plays on Space or the control line, as any video in the preview; no menu.
+- Test copy, on the share: the 1997 DVD image previewed its title 1 (768x576, 374 s, its first frame decoded), the Pa
+  Witter Blu-ray image its film (1920x1080, 1686 s).
