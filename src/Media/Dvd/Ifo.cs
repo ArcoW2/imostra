@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Imostra.Media.Dvd;
 
-/// <summary>A DVD time (docs/plans/27-PLAN-iso-and-dvd.md 3.6): hours, minutes, seconds and frames as the disc
+/// <summary>A DVD time (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6): hours, minutes, seconds and frames as the disc
 /// keeps them (BCD), with its frame rate (25 or 30; 0 when the disc gives none).</summary>
 readonly record struct DvdTime(int Hours, int Minutes, int Seconds, int Frames, int Rate)
 {
@@ -145,7 +145,7 @@ sealed record Vtsi(int Version, uint MenuVobSector, uint TitleVobSector, Attribu
 sealed record DvdTitle(int Number, int Vts, int VtsTitle, TimeSpan Duration, IReadOnlyList<TimeSpan> Chapters, int Angles);
 
 /// <summary>
-/// DVD-Video IFO files read (docs/plans/27-PLAN-iso-and-dvd.md 3.6, 3.7): the video manager (VIDEO_TS.IFO) and the
+/// DVD-Video IFO files read (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6, 3.7): the video manager (VIDEO_TS.IFO) and the
 /// title sets (VTS_xx_0.IFO), bytes in, records out. Tables are found by their sector (2048 bytes) in the file; a table
 /// that is missing or does not fit gives an empty list, a file that is no IFO null.
 /// </summary>

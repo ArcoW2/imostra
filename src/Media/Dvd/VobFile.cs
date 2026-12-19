@@ -10,7 +10,7 @@ namespace Imostra.Media.Dvd;
 
 /// <summary>
 /// A DVD's video (a VOB, or a title's VOBs one after another) played while it is made into H.264 and FLAC
-/// (docs/plans/27-PLAN-iso-and-dvd.md 3.4). The page cannot play MPEG-2, so Media Foundation's source reader unpacks the
+/// (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4). The page cannot play MPEG-2, so Media Foundation's source reader unpacks the
 /// MPEG program stream, decodes the picture (Windows' MPEG-2 decoder) deinterlaced and the sound as PCM; the picture is
 /// encoded again by Windows' H.264 encoder, the sound made FLAC, and both written as the MP4 pieces the `.mts` player
 /// takes (`?mts=info`, `init`, `piece&amp;at=T`, mtsplayer.js), so it winds both ways. Each piece is encoded by an

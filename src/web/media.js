@@ -507,7 +507,7 @@ addEventListener('DOMContentLoaded', () => {
   companionsOf = (view, item) => isGroupLocation(view?.location) || view instanceof ScrapView ? [] : frameCompanions(view, item);
 });
 
-// ---------- DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6) ----------
+// ---------- DVDs (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5, 3.6) ----------
 
 // A folder or disc image holding VIDEO_TS\VIDEO_TS.IFO is a DVD, one holding BDMV\index.bdmv a Blu-ray (3.11; played
 // the same way, `isDvd` true for both): the host says which, for the folders in view after the listing (nothing waits

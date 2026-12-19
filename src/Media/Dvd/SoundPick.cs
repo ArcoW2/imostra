@@ -1,7 +1,7 @@
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// A DVD's video with one of its sounds alone (docs/plans/27-PLAN-iso-and-dvd.md 3.7): Media Foundation's MPEG source
+/// A DVD's video with one of its sounds alone (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7): Media Foundation's MPEG source
 /// shows one sound of a program stream, and not the first (seen: a disc with AC-3 0x80 and 0x81 played 0x81), so the
 /// sound a title plays with (Vm, SPRM1) is renumbered as the first of its kind (AC-3 0x80, DTS 0x88, LPCM 0xA0, MPEG
 /// 0xC0) and the other sounds made padding. Each 2048-byte pack is changed in place, the same length, so winding still

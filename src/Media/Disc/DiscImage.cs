@@ -4,7 +4,7 @@ using System.Text;
 namespace Imostra.Media.Disc;
 
 /// <summary>
-/// A disc image (.iso) read by position (docs/plans/27-PLAN-iso-and-dvd.md 3.1): ISO 9660 (with Joliet names when the
+/// A disc image (.iso) read by position (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.1): ISO 9660 (with Joliet names when the
 /// image has them) or, for an image without ISO 9660, UDF. The whole tree is read on Open (directories only, each in
 /// one read); a file is its extents, so reading it is reading the image at an offset. Nothing is extracted. The read
 /// function gives the bytes at an offset (fewer at the end of the image), so it works for a file on disk, a share or

@@ -233,7 +233,7 @@ function show(i, s = 0) {
   $('zoom').classList.remove('on');
   shown?.line?.dispose();   // the control line of the video shown before
   if (dvd && dvd.item !== item) dvdClose();
-  if (item.dvd) dvdOpen(item);   // a DVD played as a DVD, with its menu (docs/plans/27-PLAN-iso-and-dvd.md 3.7)
+  if (item.dvd) dvdOpen(item);   // a DVD played as a DVD, with its menu (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7)
   else if (played(item.kind)) {
     const v = document.createElement('video');
     v.autoplay = true;
@@ -249,7 +249,7 @@ function show(i, s = 0) {
     // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
     shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio',
       chapters: item.chapters ?? [] });
-    // A DVD's title (docs/plans/27-PLAN-iso-and-dvd.md 3.6): at its end the next title plays.
+    // A DVD's title (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6): at its end the next title plays.
     if (item.chapters && index < items.length - 1) v.addEventListener('ended', () => { if (shown?.el === v) show(index + 1); });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
@@ -298,7 +298,7 @@ function show(i, s = 0) {
   post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
 }
 
-// ---------- A DVD played as a DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.7) ----------
+// ---------- A DVD played as a DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7) ----------
 
 // The host runs the disc's program (src/Media/Dvd/Player.cs) and says what to play: a run of cells as a VOB, the still
 // after it, a menu's buttons and their picture. Here: the video, the buttons' picture over it, and what is done: the
@@ -544,7 +544,7 @@ addEventListener('keydown', e => {
     turnChord = true;
     return void note('Ctrl+E, ... (L, R, U, H, V; Esc: none)', true);
   }
-  // A DVD's menu: its buttons by the keys (docs/plans/27-PLAN-iso-and-dvd.md 3.7).
+  // A DVD's menu: its buttons by the keys (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7).
   if (dvd && dvdKey(e)) return e.preventDefault();
   // A video: its keys from keys.json (video.*: Space, Comma, ., /), on its control line (docs/plans/21-PLAN-video-streaming.md 3.6).
   const videoOp = shown?.line ? videoKeyOp(keyMap, videoKeyStroke(e)) : null;

@@ -1950,7 +1950,7 @@ class ListView {
   // what it still had to do for this pane). Asked again when items in view are not on their way yet.
   askThumbs(shown, bucket) {
     // Imostra: one made of the file as it was before it changed is lacking too (thumbs.js thumbStamp).
-    // Imostra: a DVD's too, a folder or image (docs/plans/27-PLAN-iso-and-dvd.md 3.5; media.js isDvd).
+    // Imostra: a DVD's too, a folder or image (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5; media.js isDvd).
     const lacks = x => (!x.folder || typeof isDvd === 'function' && isDvd(x)) && thumbStore.get(`${bucket}:${x.id.toLowerCase()}`)?.stamp !== thumbStamp(x);
     const first = shown.filter(lacks);
     if (!first.length || (first.every(x => this.thumbsAsked?.has(x.id + '|' + thumbStamp(x))) && this.thumbsBucket === bucket)) return;

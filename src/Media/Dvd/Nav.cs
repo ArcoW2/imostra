@@ -17,7 +17,7 @@ sealed record Highlight(IReadOnlyList<Button> Buttons, IReadOnlyList<byte[]> Sch
 sealed record SubPicture(int X, int Y, int Width, int Height, byte[] Codes, int[] Colours, int[] Contrasts);
 
 /// <summary>
-/// A menu's buttons and their shapes (docs/plans/27-PLAN-iso-and-dvd.md 3.7), read from the VOB of the menu cell: the
+/// A menu's buttons and their shapes (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7), read from the VOB of the menu cell: the
 /// PCI of its first navigation pack (the buttons), the subpicture unit after it (their shapes, run-length coded), and
 /// the picture of both drawn for the page: the button selected (or run) in its scheme's colours, the rest as the
 /// subpicture says. Layouts as documented at dvd.sourceforge.net/dvdinfo (pci_pkt.html, spu.html).

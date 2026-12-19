@@ -4,7 +4,7 @@ using System.Runtime.InteropServices.ComTypes;
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// The parts of Media Foundation a DVD's video is played through (docs/plans/27-PLAN-iso-and-dvd.md 3.4): the source
+/// The parts of Media Foundation a DVD's video is played through (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4): the source
 /// reader (unpacks the MPEG program stream, decodes MPEG-2 with Windows' decoder and the sound, deinterlaces), the
 /// H.264 encoder, and a byte stream over a .NET stream (a VOB on disk, inside a disc image, or a title's VOBs one after
 /// another). Interfaces declared in vtable order; only what is used has its signature.
@@ -51,7 +51,7 @@ static class Mf
 
     public static IMFAttributes Attributes(object o) => (IMFAttributes)o;
 
-    // Transforms found by what they take (a still menu's MPEG-2, docs/plans/27-PLAN-iso-and-dvd.md 3.7).
+    // Transforms found by what they take (a still menu's MPEG-2, docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7).
     public static readonly Guid VideoDecoderCategory = new("d6c02d4b-6833-45b4-971a-05a4b04bab91");
     public static readonly Guid Mpeg2Video = new("e06d8026-db46-11cf-b4d1-00805f6cbbea");
     [StructLayout(LayoutKind.Sequential)] public struct TypeInfo { public Guid Major, Sub; }

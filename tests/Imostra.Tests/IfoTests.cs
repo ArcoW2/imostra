@@ -4,7 +4,7 @@ using Imostra.Media.Dvd;
 
 namespace Imostra.Tests;
 
-// DVD-Video IFO files read (src/Media/Dvd/Ifo.cs, docs/plans/27-PLAN-iso-and-dvd.md 3.6, 3.7), on a VIDEO_TS.IFO and a
+// DVD-Video IFO files read (src/Media/Dvd/Ifo.cs, docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6, 3.7), on a VIDEO_TS.IFO and a
 // VTS_01_0.IFO made here byte by byte. The real discs in ...\1995-2000\iso were read with the same code while it was
 // written (titles, chapters, times as their IFOs give them); nothing here needs them.
 public class IfoTests

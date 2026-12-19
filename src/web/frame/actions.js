@@ -331,7 +331,7 @@ action('map.open', { title: 'Map', hint: 'the pictures of the active pane (its s
 // (Space in a pane: media.js; a typed key: the go-to of search.js). Full screen reads the same keys (fullscreen.js).
 for (const [name, title, op] of [['video.playPause', 'Video: play or pause', 'playPause'], ['video.back', 'Video: back (a frame while paused, 5 s while playing)', 'back'],
   ['video.forward', 'Video: forward (a frame while paused, 5 s while playing)', 'forward'], ['video.mute', 'Video: sound off or on', 'mute'],
-  // Imostra: a DVD title's chapters (docs/plans/27-PLAN-iso-and-dvd.md 3.6).
+  // Imostra: a DVD title's chapters (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6).
   ['video.chapterNext', 'Video: next chapter', 'chapterNext'], ['video.chapterPrevious', 'Video: previous chapter', 'chapterPrevious']])
   action(name, { title, group: 'view', passInPage: true, enabled: () => typeof previewVideo === 'function' && !!previewVideo(), run: () => previewVideo().send({ kind: 'videoKey', op }) });
 // Links (docs/plans/executed/31-PLAN-elevated-helper-tasks.md 3.2; app.js makeLinkTo): a link of a kind to the

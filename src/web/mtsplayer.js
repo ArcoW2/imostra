@@ -9,7 +9,7 @@
 const MtsAhead = 30;
 const MtsBehind = 30;
 
-// A DVD's VOB the same way: the host makes its MPEG-2 into H.264 (docs/plans/27-PLAN-iso-and-dvd.md 3.4, VobFile.cs).
+// A DVD's VOB the same way: the host makes its MPEG-2 into H.264 (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4, VobFile.cs).
 function isMts(url) {
   try { return /\.(mts|m2ts|vob)$/i.test(new URL(url).pathname); } catch { return false; }
 }

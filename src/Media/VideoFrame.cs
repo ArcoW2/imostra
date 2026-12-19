@@ -66,7 +66,7 @@ static class VideoFrame
         }
     }
 
-    /// <summary>The frame of a video read from a stream (a VOB inside a disc image, docs/plans/27-PLAN-iso-and-dvd.md
+    /// <summary>The frame of a video read from a stream (a VOB inside a disc image, docs/plans/executed/27-PLAN-iso-and-dvd.md
     /// 3.4), `name` the name the source resolver goes by (its extension).</summary>
     public static Bitmap? Make(Stream video, string name, int size)
     {

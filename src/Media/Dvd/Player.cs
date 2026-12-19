@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// A DVD or Blu-ray played as a disc in full screen (docs/plans/27-PLAN-iso-and-dvd.md 3.7, 3.12): one session per
+/// A DVD or Blu-ray played as a disc in full screen (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7, 3.12): one session per
 /// disc opened, its program (a DVD's Vm, a Blu-ray's Bluray.Hdmv) kept here, the page told what to play (a run of
 /// cells as a VOB link, a play item's clip), the still after it, a menu's buttons and their picture. The page sends
 /// what happens: the run ended, a key, a button pointed at or clicked, the menu key. Off the window's thread: the

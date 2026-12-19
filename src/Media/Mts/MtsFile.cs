@@ -87,7 +87,7 @@ sealed class MtsFile
     static readonly ConcurrentDictionary<string, Task<bool>> mpeg2 = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the file's picture is MPEG-2 (a Blu-ray's or an HDV recording's), which is not repacked here but
-    /// decoded and encoded again as a VOB is (Dvd.VobFile; docs/plans/27-PLAN-iso-and-dvd.md 3.10). Known once a session.</summary>
+    /// decoded and encoded again as a VOB is (Dvd.VobFile; docs/plans/executed/27-PLAN-iso-and-dvd.md 3.10). Known once a session.</summary>
     public static Task<bool> IsMpeg2(string path) => mpeg2.GetOrAdd(path, async p =>
     {
         try
@@ -325,7 +325,7 @@ sealed class MtsFile
     {
         public static Source Of(string path) =>
             path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? new Web(path)
-            // Inside a disc image: read in place (docs/plans/27-PLAN-iso-and-dvd.md 3.3).
+            // Inside a disc image: read in place (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3).
             : Contained.OpenRead(path) is { } inImage ? new Streamed(inImage) : new Disk(path);
         public abstract Task<long> Length();
         public abstract Task<byte[]> Read(long at, int count);

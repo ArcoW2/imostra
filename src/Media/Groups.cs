@@ -89,7 +89,7 @@ static class Groups
     public static (JsonArray Entries, string Name, string? Error) List(string location)
     {
         var path = PathOf(location);
-        // A file inside a disc image or a 7-Zip archive (docs/plans/27-PLAN-iso-and-dvd.md 3.3): its same-stem files from
+        // A file inside a disc image or a 7-Zip archive (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): its same-stem files from
         // the container's own listing; no folder on disk to look in.
         if (Contained.Is(path) && Archives.ArchiveOf(path) is { } archive && !Archives.ByShell(archive))
         {

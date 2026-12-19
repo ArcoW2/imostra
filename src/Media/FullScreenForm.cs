@@ -321,7 +321,7 @@ sealed class FullScreenForm : Form
             case "details":
                 if (msg["id"]?.GetValue<string>() is { } detailsOf) _ = Details(detailsOf);
                 break;
-            // A DVD played as a DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.7): its program in the host, off this thread.
+            // A DVD played as a DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7): its program in the host, off this thread.
             case "dvd":
             {
                 var req = msg["req"]?.DeepClone();
@@ -554,7 +554,7 @@ static class MediaOps
                     msg["map"]?.GetValue<bool>() == true);
                 return true;
             }
-            // DVDs and Blu-rays (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.11): which folders and images are discs
+            // DVDs and Blu-rays (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5, 3.11): which folders and images are discs
             // (`dvds`: both), which of them Blu-rays (`bluray`); off the window's thread.
             case "dvds":
             {

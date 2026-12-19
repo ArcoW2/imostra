@@ -1,6 +1,6 @@
 namespace Imostra.Media.Dvd;
 
-/// <summary>What the page plays next (docs/plans/27-PLAN-iso-and-dvd.md 3.7): a run of cells of one program chain, read
+/// <summary>What the page plays next (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7): a run of cells of one program chain, read
 /// as one VOB (`Path`, a Disc.SegmentPath); the still after it (0 none, 1 to 254 seconds, 255 until a button is run);
 /// in a menu its buttons and the one selected; in a title its chapters' starts within the run, and where in the run
 /// to start (`Start`, seconds: a title entered at a chapter is played as the whole run, wound to that chapter); its
@@ -10,7 +10,7 @@ sealed record Segment(string Path, int Still, bool Menu, Highlight? Highlight, S
     int Width, int Height, bool Wide, IReadOnlyList<double> Chapters, byte[]? Frame, double Start = 0, double Length = 0);
 
 /// <summary>
-/// The DVD-Video virtual machine (docs/plans/27-PLAN-iso-and-dvd.md 3.7): the disc's program followed as a player
+/// The DVD-Video virtual machine (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7): the disc's program followed as a player
 /// follows it. Sixteen general registers and the system registers; the domains (first play, the video manager's
 /// menus, a title set's menus, titles); a chain's commands run before it, after each cell that names one, and after
 /// it; links, jumps and calls between chains, cells and domains; resume after a call. Command layouts as documented

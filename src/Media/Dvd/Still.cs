@@ -6,7 +6,7 @@ using static Imostra.Media.Dvd.Mf;
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// A still menu's picture (docs/plans/27-PLAN-iso-and-dvd.md 3.7). A still cell has video and subpictures but no sound,
+/// A still menu's picture (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7). A still cell has video and subpictures but no sound,
 /// and Media Foundation's MPEG source opens no stream without sound (seen on the 1995 and 1996 discs: not the cell,
 /// not the menu's whole VOB, not its video alone). So its MPEG-2 video is taken out of the program stream here and
 /// decoded by Windows' MPEG-2 decoder as a transform, the first picture kept, as JPEG, shown by the page as a picture.

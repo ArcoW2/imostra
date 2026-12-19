@@ -138,7 +138,7 @@ static class StreamServer
         {
             if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
             // A VOB made into H.264 while it plays, read in place when it is inside a disc image
-            // (docs/plans/27-PLAN-iso-and-dvd.md 3.4).
+            // (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.4).
             if (Dvd.VobFile.Handles(file.Path))
             {
                 var vob = file.Path;
@@ -167,7 +167,7 @@ static class StreamServer
         Stream stream;
         try
         {
-            // A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): in a disc image read in place, in an
+            // A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): in a disc image read in place, in an
             // archive from its copy.
             if (Contained.Is(file.Path))
                 stream = Contained.OpenRead(file.Path) ?? (await Contained.Local(file.Path) is { } copy

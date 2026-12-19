@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Imostra.Media.Bluray;
 
 /// <summary>
-/// A Blu-ray menu (docs/plans/27-PLAN-iso-and-dvd.md 3.12): the interactive graphics (IG) stream of a clip, PID 0x1400
+/// A Blu-ray menu (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.12): the interactive graphics (IG) stream of a clip, PID 0x1400
 /// to 0x141F. Its first display set read: the interactive composition (pages, button groups, buttons with their place,
 /// neighbours, state pictures and commands), the palettes (Y, Cr, Cb, transparency) and the objects (run-length coded
 /// pictures). A page drawn as one picture at the video's size: in each group the enabled button, the selected one in

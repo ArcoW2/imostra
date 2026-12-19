@@ -46,7 +46,7 @@ function videoTime(s) {
 }
 
 // `audio`: music (docs/plans/executed/22-PLAN-media-server.md 3.5): no turning, mirroring or picture menu; back and forward
-// 5 s also while paused (no frames). `chapters`: a DVD title's chapters, their start in seconds (docs/plans/27-PLAN-iso-and-dvd.md
+// 5 s also while paused (no frames). `chapters`: a DVD title's chapters, their start in seconds (docs/plans/executed/27-PLAN-iso-and-dvd.md
 // 3.6): marks on the position, and chapterNext / chapterPrevious.
 function videoLine(video, host, { layout, id, audio = false, chapters = [] } = {}) {
   const v = video;

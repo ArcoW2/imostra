@@ -49,7 +49,7 @@
   ".": "video.forward",
   "/": "video.mute",
   "Shift+/": "video.mute",          // ?, on the same key
-  "Shift+.": "video.chapterNext",   // >, a DVD title's next chapter (docs/plans/27-PLAN-iso-and-dvd.md 3.6)
+  "Shift+.": "video.chapterNext",   // >, a DVD title's next chapter (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6)
   "Shift+Comma": "video.chapterPrevious",   // <
   "Ctrl+G": "group.toggle",        // the Group pane (docs/plans/17-PLAN-group-pane.md)
   "Ctrl+Alt+Shift+N": "pane.new",

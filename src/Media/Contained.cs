@@ -5,7 +5,7 @@ using Imostra.Media.Disc;
 namespace Imostra.Media;
 
 /// <summary>
-/// A file inside a container (an archive or a disc image shown as a folder, docs/plans/27-PLAN-iso-and-dvd.md 3.3): its
+/// A file inside a container (an archive or a disc image shown as a folder, docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): its
 /// path is the container's plus the path inside it, which is no file on disk. A file in a disc image is read in place
 /// (OpenRead: a stretch of the image); everything that needs a file on disk (a picture decoded, a thumbnail, a file in
 /// an archive) gets a copy extracted once a session (Local). Off the window's thread.

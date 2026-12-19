@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Imostra.Tests;
 
-/// <summary>A DVD's menu (docs/plans/27-PLAN-iso-and-dvd.md 3.7): the buttons of a PCI, a subpicture decoded, the
+/// <summary>A DVD's menu (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7): the buttons of a PCI, a subpicture decoded, the
 /// virtual machine's commands.</summary>
 public class DvdMenuTests
 {

@@ -15,7 +15,7 @@ sealed record Command(uint Op, uint Dst, uint Src)
 }
 
 /// <summary>
-/// The HDMV program of a Blu-ray (docs/plans/27-PLAN-iso-and-dvd.md 3.12): the disc's movie objects run as a player
+/// The HDMV program of a Blu-ray (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.12): the disc's movie objects run as a player
 /// runs them. 4096 general registers and the player registers; branch (goto, break), jump and call objects and titles,
 /// resume; play a playlist (from a play item or a mark), link within it; compare; set (move, arithmetic, bits) and set
 /// system (streams, button and page, enable and disable buttons). An object runs until it plays a playlist; the

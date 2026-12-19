@@ -225,9 +225,9 @@ static class Library
         // A media server's picture (docs/plans/executed/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
         // the item's lasting key in the central store.
         if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
-        // A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3): made once a session, kept in memory.
+        // A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): made once a session, kept in memory.
         if (Contained.Is(path)) return ContainedThumb(path, px);
-        // A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5): a frame of its main title. Only asked of a folder or image the
+        // A DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5): a frame of its main title. Only asked of a folder or image the
         // page found a DVD.
         if (MediaTypes.Of(path) == MediaTypes.Kind.None && Bluray.Bd.Is(path)) return BdThumb(path, px);
         if (MediaTypes.Of(path) == MediaTypes.Kind.None && Dvd.Disc.Is(path)) return DvdThumb(path, px);
@@ -257,10 +257,10 @@ static class Library
         return made;
     }
 
-    // ---------- A file inside a container (docs/plans/27-PLAN-iso-and-dvd.md 3.3) ----------
+    // ---------- A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3) ----------
 
     // A DVD's main title framed as a video is (its cells out of the VOBs, read in place in an image).
-    // Its main menu, where the disc's program first stops (docs/plans/27-PLAN-iso-and-dvd.md 3.5): a moving menu framed
+    // Its main menu, where the disc's program first stops (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5): a moving menu framed
     // as a video is (4 to 6 seconds in, a shorter one near its middle), a still menu its picture; a disc without a
     // menu its main title.
     static MediaStore.Thumb? DvdThumb(string path, int px)
@@ -293,7 +293,7 @@ static class Library
         return made;
     }
 
-    // A Blu-ray (docs/plans/27-PLAN-iso-and-dvd.md 3.11): where its program first stops when that is a menu (a still
+    // A Blu-ray (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.11): where its program first stops when that is a menu (a still
     // menu's picture, a moving menu's clip framed as a video is), else its longest playlist's first clip.
     static MediaStore.Thumb? BdThumb(string path, int px)
     {

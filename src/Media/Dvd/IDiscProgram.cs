@@ -1,6 +1,6 @@
 namespace Imostra.Media.Dvd;
 
-/// <summary>A disc's program as the player runs it (docs/plans/27-PLAN-iso-and-dvd.md 3.7, 3.12): a DVD's (Vm) or a
+/// <summary>A disc's program as the player runs it (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7, 3.12): a DVD's (Vm) or a
 /// Blu-ray's HDMV program (Bluray.Hdmv). Each step gives the segment to play next, or null where the program stays (or
 /// stopped: `Stopped`).</summary>
 interface IDiscProgram

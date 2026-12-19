@@ -5,7 +5,7 @@ using Imostra.Media.Disc;
 namespace Imostra.Media.Bluray;
 
 /// <summary>
-/// A Blu-ray (docs/plans/27-PLAN-iso-and-dvd.md 3.11, 3.12): a disc image or a folder whose BDMV holds index.bdmv. Its
+/// A Blu-ray (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.11, 3.12): a disc image or a folder whose BDMV holds index.bdmv. Its
 /// files read (from the folder, or in place from the image); its index (first playback, top menu, titles), its movie
 /// objects (the HDMV program) and its playlists. Off the window's thread: everything here reads the disk or a share.
 /// </summary>

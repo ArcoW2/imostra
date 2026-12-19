@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Imostra.Tests;
 
-// docs/plans/27-PLAN-iso-and-dvd.md 3.11, 3.12: a Blu-ray's index, movie objects and playlists read, its HDMV program
+// docs/plans/executed/27-PLAN-iso-and-dvd.md 3.11, 3.12: a Blu-ray's index, movie objects and playlists read, its HDMV program
 // run, an IG object decoded. The bytes are those of the Loosduinen disc on the share (one film, no menu) and a menu
 // playlist of the Pa Witter disc.
 public class BlurayTests

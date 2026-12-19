@@ -4,7 +4,7 @@ using Imostra.Media.Disc;
 namespace Imostra.Media.Dvd;
 
 /// <summary>
-/// A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6): a disc image or a folder whose VIDEO_TS holds VIDEO_TS.IFO (or,
+/// A DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5, 3.6): a disc image or a folder whose VIDEO_TS holds VIDEO_TS.IFO (or,
 /// without IFOs, the VOBs of its titles: Loose). Its
 /// files read (from the folder, or in place from the image), its titles from the IFOs, and a title's video as one
 /// stream: its cells, in order, out of the title set's VOBs (VTS_xx_1.VOB on, one stream of sectors). Off the window's

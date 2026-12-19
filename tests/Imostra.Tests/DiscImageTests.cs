@@ -4,7 +4,7 @@ using Imostra.Media.Disc;
 
 namespace Imostra.Tests;
 
-// The disc image reader (src/Media/Disc/DiscImage.cs, docs/plans/27-PLAN-iso-and-dvd.md 3.1) on small images made
+// The disc image reader (src/Media/Disc/DiscImage.cs, docs/plans/executed/27-PLAN-iso-and-dvd.md 3.1) on small images made
 // here: ISO 9660 with and without Joliet names (a folder, a file, a file in two extents, a directory over two sectors),
 // and a UDF-only image (file entry and extended file entry, short, long and embedded allocation, 8 and 16 bit names).
 public class DiscImageTests

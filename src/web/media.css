@@ -1,7 +1,7 @@
 /* Imostra's own look in the main page (docs/plans/01-PLAN-foundation.md 3.6): the marks it adds to thumbnails. */
 .thumb-mark.video { background: rgba(30, 30, 30, .75); }
 .thumb-mark.raw { background: rgba(40, 90, 170, .85); }
-.thumb-mark.dvd { background: rgba(150, 40, 40, .85); }   /* a DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5) */
+.thumb-mark.dvd { background: rgba(150, 40, 40, .85); }   /* a DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5) */
 .thumb-mark.dvd.bd { background: rgba(20, 70, 170, .85); }   /* a Blu-ray (3.11) */
 .thumb-mark.rating { background: rgba(0, 0, 0, .6); color: #ffcc33; }
 .thumb-mark.unread { background: rgba(0, 0, 0, .45); }

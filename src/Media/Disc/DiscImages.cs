@@ -4,7 +4,7 @@ using Microsoft.Win32.SafeHandles;
 namespace Imostra.Media.Disc;
 
 /// <summary>
-/// Disc images (`.iso`) as containers (docs/plans/27-PLAN-iso-and-dvd.md 3.1, 3.2): read by Imostra's own reader
+/// Disc images (`.iso`) as containers (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.1, 3.2): read by Imostra's own reader
 /// (DiscImage), not by 7-Zip, so a file inside is a stretch of the image read in place. Foldex's archives
 /// (Frame/Shell/Archives.cs, marked Imostra) list and extract an image through here; a video inside is read by
 /// range (OpenRead). An image is read once while it is unchanged; a few are kept.

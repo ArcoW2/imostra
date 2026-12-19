@@ -54,7 +54,7 @@ static class Archives
     });
 
     /// <summary>Whether a file of this extension can be shown as a folder: a reader opens it (3.2).</summary>
-    // Imostra: a disc image (.iso) by Imostra's own reader, 7-Zip or not (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+    // Imostra: a disc image (.iso) by Imostra's own reader, 7-Zip or not (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.2).
     public static bool Opens(string extension) => Types.Contains(extension)
         && (Imostra.Media.Disc.DiscImages.Opens(extension) || ShellOpens(extension) || SevenZip.Opens(extension));
 
@@ -79,7 +79,7 @@ static class Archives
         needsPassword = false;
         var stamp = File.GetLastWriteTimeUtc(archive);
         if (read.TryGetValue(archive, out var known) && known.Stamp == stamp) return known.Items;
-        // Imostra: a disc image listed by Imostra's own reader (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+        // Imostra: a disc image listed by Imostra's own reader (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.2).
         var items = Imostra.Media.Disc.DiscImages.Opens(Path.GetExtension(archive)) ? Imostra.Media.Disc.DiscImages.Items(archive)
             : SevenZip.Items(archive, passwords.GetValueOrDefault(archive), out needsPassword);
         if (items is null) return null;
@@ -169,7 +169,7 @@ static class Archives
     }
 
     // Imostra: one file out of an archive the shell does not read: a disc image by Imostra's own reader
-    // (docs/plans/27-PLAN-iso-and-dvd.md 3.2), any other by 7z.dll.
+    // (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.2), any other by 7z.dll.
     static bool ExtractOne(string archive, string inside, string target, out bool needsPassword)
     {
         needsPassword = false;
@@ -199,7 +199,7 @@ static class Archives
     }
 
     /// <summary>Whether a location is at or under an archive whose types the shell reads (or not: the second reader).</summary>
-    // Imostra: a disc image never (docs/plans/27-PLAN-iso-and-dvd.md 3.2).
+    // Imostra: a disc image never (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.2).
     public static bool ByShell(string archive) => !Imostra.Media.Disc.DiscImages.Opens(Path.GetExtension(archive)) && ShellOpens(Path.GetExtension(archive));
 
     /// <summary>Whether a location is an item inside an archive (not the archive itself).</summary>

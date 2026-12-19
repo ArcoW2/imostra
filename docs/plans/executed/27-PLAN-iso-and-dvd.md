@@ -1,12 +1,13 @@
 # Plan 27: Containers as folders, their media played; a DVD played as a DVD, with its menu
 
-Status: partly executed; see Status.
+Status: executed; see Status.
 
 - 2026-12-18: draft.
 - 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
 - 2026-12-18: partly executed: DVD tile, DVD titles, DVD menu.
 - 2026-12-19: partly executed: MPEG-2 TS.
 - 2026-12-19: partly executed: Blu-ray tile, Blu-ray program, Blu-ray menu, DVD in preview.
+- 2026-12-19: executed.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -60,12 +61,12 @@ drawn from their IG stream over the picture, keys and mouse as for a DVD; BD-J (
 | Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a play item as one video, its marks as chapters | 3.12; 6.8 |
 | Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | 3.12; 6.8 |
 | DVD in preview | The preview pane plays a DVD's or Blu-ray's main title, without menu | 3.8; 6.9 |
+| Tests | Unit tests; the test copy with a zip and a 7z of pictures, the DVDs and Blu-rays on the share | 3.9; 6.10 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
 
 Moved out: the Stardance title's picture (Media Foundation's reader stops at a sequence header change), to plan 28.
 
@@ -369,3 +370,12 @@ None.
   its first frame and plays on Space or the control line, as any video in the preview; no menu.
 - Test copy, on the share: the 1997 DVD image previewed its title 1 (768x576, 374 s, its first frame decoded), the Pa
   Witter Blu-ray image its film (1920x1080, 1686 s).
+
+### 6.10 Tests
+
+- Unit: `DiscImageTests`, `IfoTests`, `DvdMenuTests`, `BlurayTests`, `ArchivesTests`; the full run 578 of 578 passed
+  (2026-12-19, before 6.9).
+- Test copy: a zip and a 7z of four pictures made for the test (800x600 JPEGs), each walked into as a folder (its four
+  pictures listed with thumbnails), a picture inside previewed (800x600), two copied out by a copy into a folder (the
+  same sizes as the originals). The zip's thumbnails and preview came later than the 7z's: still icons after 10 s,
+  there after 30 s (Windows' zip folder; not measured closer).
