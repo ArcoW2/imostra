@@ -333,7 +333,7 @@ async function dvdDo(what, more = {}) {
 }
 
 function dvdApply(d, m) {
-  if (m.stop) return note(`${name(d.item)}: the DVD has ended`, true);
+  if (m.stop) return note(`${name(d.item)}: the disc has ended`, true);
   if (m.changed) {
     clearTimeout(d.still);
     d.seg = m;

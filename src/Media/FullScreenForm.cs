@@ -554,13 +554,20 @@ static class MediaOps
                     msg["map"]?.GetValue<bool>() == true);
                 return true;
             }
-            // DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5): which folders and images are DVDs; off the window's thread.
+            // DVDs and Blu-rays (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.11): which folders and images are discs
+            // (`dvds`: both), which of them Blu-rays (`bluray`); off the window's thread.
             case "dvds":
             {
                 var ids = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
-                _ = Task.Run(() => new JsonArray(ids.Where(Dvd.Disc.Is).Select(id => (JsonNode)id).ToArray()))
+                _ = Task.Run(() =>
+                    {
+                        var bd = ids.Where(Bluray.Bd.Is).ToList();
+                        var dvd = ids.Except(bd).Where(Dvd.Disc.Is);
+                        return (Discs: new JsonArray(bd.Concat(dvd).Select(id => (JsonNode)id).ToArray()), Bd: new JsonArray(bd.Select(id => (JsonNode)id).ToArray()));
+                    })
                     .ContinueWith(t => window.BeginInvoke(() => post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(),
-                        ["dvds"] = t.IsCompletedSuccessfully ? t.Result : new JsonArray() })), TaskScheduler.Default);
+                        ["dvds"] = t.IsCompletedSuccessfully ? t.Result.Discs : new JsonArray(),
+                        ["bluray"] = t.IsCompletedSuccessfully ? t.Result.Bd : new JsonArray() })), TaskScheduler.Default);
                 return true;
             }
             // Esc twice in the window (media.js): closed as its close button does.

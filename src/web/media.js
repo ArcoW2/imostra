@@ -509,14 +509,17 @@ addEventListener('DOMContentLoaded', () => {
 
 // ---------- DVDs (docs/plans/27-PLAN-iso-and-dvd.md 3.5, 3.6) ----------
 
-// A folder or disc image holding VIDEO_TS\VIDEO_TS.IFO is a DVD: the host says which, for the folders in view after the
-// listing (nothing waits on it), and for one double-clicked before it is known. Kept for the session.
+// A folder or disc image holding VIDEO_TS\VIDEO_TS.IFO is a DVD, one holding BDMV\index.bdmv a Blu-ray (3.11; played
+// the same way, `isDvd` true for both): the host says which, for the folders in view after the listing (nothing waits
+// on it), and for one double-clicked before it is known. Kept for the session.
 const dvdKnown = new Map();   // id in lower case -> true, false, or the promise of the answer
+const blurays = new Set();   // ids in lower case of the discs that are Blu-rays
 const isDvd = x => x?.folder && dvdKnown.get(x.id.toLowerCase()) === true;
 function askDvds(view, items) {
   const ids = items.filter(x => x.folder && !x.up && !x.server && isDiskPath(x.id) && !dvdKnown.has(x.id.toLowerCase())).map(x => x.id);
   if (!ids.length) return Promise.resolve();
   const asked = askHost({ op: 'dvds', ids }).then(m => {
+    for (const id of m.bluray ?? []) blurays.add(id.toLowerCase());
     const found = new Set((m.dvds ?? []).map(id => id.toLowerCase()));
     for (const id of ids) dvdKnown.set(id.toLowerCase(), found.has(id.toLowerCase()));
     for (const x of view.entries ?? []) if (found.has(x.id.toLowerCase())) x.dvd = true;
@@ -551,7 +554,9 @@ addEventListener('DOMContentLoaded', () => {
       const pic = el.querySelector('.thumb-pic');
       let bar = pic.querySelector('.thumb-marks');
       if (!bar) pic.append(bar = Object.assign(document.createElement('div'), { className: 'thumb-marks' }));
-      bar.append(Object.assign(document.createElement('span'), { className: 'thumb-mark dvd', textContent: 'DVD', title: 'A DVD: double-click plays it; Open as folder shows its files' }));
+      const bd = blurays.has(x.id.toLowerCase());
+      bar.append(Object.assign(document.createElement('span'), { className: bd ? 'thumb-mark dvd bd' : 'thumb-mark dvd', textContent: bd ? 'BD' : 'DVD',
+        title: `${bd ? 'A Blu-ray' : 'A DVD'}: double-click plays it; Open as folder shows its files` }));
     }
   };
   // A double-click (or Enter) on it in a pane without tree plays it; in a tree it opens as a folder (the tree's own).

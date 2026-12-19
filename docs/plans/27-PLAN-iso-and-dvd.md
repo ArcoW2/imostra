@@ -6,6 +6,7 @@ Status: partly executed; see Status.
 - 2026-12-18: partly executed: Foldex 45, image reader, image as folder, media inside, VOB played, VOB frame.
 - 2026-12-18: partly executed: DVD tile, DVD titles, DVD menu.
 - 2026-12-19: partly executed: MPEG-2 TS.
+- 2026-12-19: partly executed: Blu-ray tile, Blu-ray program, Blu-ray menu.
 
 Builds on plan 22 (the `.mts` pipeline: `src/Media/Mts`, MP4 pieces fed to the page's player, AC-3 and LPCM passed
 on as FLAC; `VideoFrame`; the stream server) and carries over Foldex's plan 45, archives as folders
@@ -55,14 +56,14 @@ drawn from their IG stream over the picture, keys and mouse as for a DVD; BD-J (
 | DVD titles | A title as one video of its cells; chapters on the control line, < and > | 3.6; 6.5 |
 | DVD menu | The disc's program run: first play, menus with their buttons, the keys and the mouse; still menus | 3.7; 6.6 |
 | MPEG-2 TS | An `.m2ts` or `.mts` with an MPEG-2 picture made into H.264 as a VOB is | 3.10; 6.7 |
+| Blu-ray tile | An image or folder holding `BDMV\index.bdmv` one tile, a BD mark, a frame; double-click plays it | 3.11; 6.8 |
+| Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a play item as one video, its marks as chapters | 3.12; 6.8 |
+| Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | 3.12; 6.8 |
 
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Blu-ray tile | An image or folder holding `BDMV\index.bdmv` one tile, a BD mark, a frame; double-click plays it | -- | 3.11 |
-| Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a playlist as one video, its marks as chapters | -- | 3.12 |
-| Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | Blu-ray program | 3.12 |
 | DVD in preview | The preview pane shows a DVD's tile frame and plays its main title, without menu | -- | 3.8 |
 | Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
 
@@ -202,8 +203,8 @@ No new window. Full screen (floating) plays a DVD as it plays a video, with the 
   play a playlist, jump and call objects and titles, set streams and buttons), run as the DVD's program is, with
   4096 general registers and the player registers.
 - A playlist (`PLAYLIST\nnnnn.mpls`): its play items (a clip each, in and out times, still mode), its marks (the
-  chapters). Its clips (`STREAM\nnnnn.m2ts`) one after another as one video, served as any `.m2ts` (H.264 repacked,
-  MPEG-2 made into H.264).
+  chapters). Each play item's clip (`STREAM\nnnnn.m2ts`) one video, the items one after another, served as any
+  `.m2ts` (H.264 repacked, MPEG-2 made into H.264).
 - A menu: the clip's IG stream (stream type 0x91): its interactive composition (pages, button groups, buttons with
   their place, neighbours, states and commands), palettes (YCrCb) and objects (run-length pictures). The page's
   buttons drawn as one picture over the menu's video or still, the selected one in its selected state; keys, Tab and
@@ -332,3 +333,30 @@ None.
 - Test copy: the Twinkels Blu-ray's clip (`BDMV\STREAM\00000.m2ts`, MPEG-2 1920x1080 with AC-3) played from inside
   the image on the share: 2958 s long, the time and the decoded frames going up at playing speed. Before: the player
   said it could not open it.
+
+### 6.8 Blu-ray tile, program and menu
+
+- `Bluray/Bd.cs` reads index.bdmv, MovieObject.bdmv and the playlists (folder or image, kept while the disc is
+  unchanged). `Bluray/Hdmv.cs` runs the movie objects (command layout as libbluray reads it); `Bluray/Ig.cs` reads a
+  clip's first IG display set (PID 0x1400 to 0x141F, looked for in the clip's first 2 MB, read from its first 16 MB;
+  both chosen, not measured) and draws a page as one PNG at the menu's size.
+- The DVD player's session takes either program through `Dvd/IDiscProgram.cs` (Vm and Hdmv), so full screen, the keys
+  and the mouse are the DVD's; Tab and Shift+Tab go by the buttons' order, as Blu-ray buttons are not numbered from 1.
+  A BD-J disc says it cannot be played.
+- A play item shorter than a second with a menu (a still menu) comes as its picture: its MPEG-2 picture (PID 0x1011)
+  decoded by `Still` (Media Foundation's reader gives no frame of such a clip), its shape from the sequence header's
+  aspect code; another picture framed by `VideoFrame`. A longer one plays as video with the buttons over it.
+- An auto-action button runs when it is selected, also when a page shows with it selected: each Pa Witter menu's first
+  page is one hidden such button that sets the page to show.
+- The `dvds` answer names the Blu-rays too (`bluray`); their tile has a blue `BD` mark; its thumbnail is where the
+  program first stops when that is a menu, else the longest playlist's first clip.
+- Not built: effects and animations, button sounds, pop-up menus, the user timeout, the default activated button,
+  resume at the place a title was left (it starts its play item again), angles.
+- Test copy, on the share: Pa Witter's Blu-ray starts at its main menu (its still picture, the selected line marked);
+  "2014 vanaf begin" plays the film (frames going up); in the probe, Submenu 1 shows its scenes page (six thumbnails,
+  the next-page arrow), a scene starts the film at its mark (192.2 s, 12 chapters), the menu key goes to the disc's top
+  menu. Twinkels and Loosduinen start their film and end after it. In a pane, the Blu-ray's tile has its BD mark and
+  thumbnail, the DVD beside it its DVD mark. Unit: `BlurayTests` (index, objects and playlists of the Loosduinen disc,
+  the program run to the film and its end, an RLE object).
+- `2010-08-18 tm 2013-08-22 Pa Witter.iso` beside them gets no mark: it holds zeros at every place sampled (start, 1
+  MB, 16 MB, 100 MB, 500 MB, 1000 MB, 1500 MB, its last MB), so it is no readable image.

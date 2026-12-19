@@ -17,9 +17,15 @@ sealed record Segment(string Path, int Still, bool Menu, Highlight? Highlight, S
 /// (dvd.sourceforge.net/dvdinfo/vmi.html: types, opcodes, set and compare operations), the operand bit places as the
 /// players read them, checked on the discs of 6.5. Not here: parental levels, angles, karaoke, the navigation timer.
 /// </summary>
-sealed class Vm(string dvd, Disc.Info info)
+sealed class Vm(string dvd, Disc.Info info) : IDiscProgram
 {
     public enum Domain { FirstPlay, VmgMenu, VtsMenu, Title, Stopped }
+
+    public bool Stopped => domain == Domain.Stopped;
+    public string Place => domain.ToString();
+    public Highlight? Buttons(Segment seg) => seg.Highlight;
+    public byte[]? Overlay(Segment seg) => seg.Picture is { } sp && seg.Highlight is { } hl
+        ? Nav.Overlay(sp, hl, SelectedButton, false, seg.Palette, seg.Width, seg.Height) : null;
 
     readonly ushort[] gprm = new ushort[16];
     readonly ushort[] sprm = Defaults();

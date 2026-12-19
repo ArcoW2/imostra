@@ -15,10 +15,13 @@ static class Still
 {
     /// <summary>The first picture of the MPEG-2 video in `vob` (a program stream), as JPEG; null when there is none or
     /// no decoder.</summary>
-    public static byte[]? Frame(Stream vob, int maxBytes = 4 << 20)
+    public static byte[]? Frame(Stream vob, int maxBytes = 4 << 20) => Started ? FrameOf(Video(vob, maxBytes)) : null;
+
+    /// <summary>The first picture of an MPEG-2 video elementary stream (a Blu-ray still menu's, taken out of its
+    /// transport stream), as JPEG; null when there is none or no decoder.</summary>
+    public static byte[]? FrameOf(byte[] es)
     {
         if (!Started) return null;
-        var es = Video(vob, maxBytes);
         if (Size(es) is not var (w, h)) return null;
         var mft = Decoder();
         if (mft is null) return null;

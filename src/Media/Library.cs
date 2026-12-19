@@ -229,6 +229,7 @@ static class Library
         if (Contained.Is(path)) return ContainedThumb(path, px);
         // A DVD (docs/plans/27-PLAN-iso-and-dvd.md 3.5): a frame of its main title. Only asked of a folder or image the
         // page found a DVD.
+        if (MediaTypes.Of(path) == MediaTypes.Kind.None && Bluray.Bd.Is(path)) return BdThumb(path, px);
         if (MediaTypes.Of(path) == MediaTypes.Kind.None && Dvd.Disc.Is(path)) return DvdThumb(path, px);
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
@@ -284,6 +285,37 @@ static class Library
             made = Reading.Decode(() =>
             {
                 using var bitmap = stream is null ? Scaled(menu!.Frame!, px) : VideoFrame.Make(stream, "dvd.vob", px);
+                if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+            });
+        Thumbs.Put(mem, made);
+        return made;
+    }
+
+    // A Blu-ray (docs/plans/27-PLAN-iso-and-dvd.md 3.11): where its program first stops when that is a menu (a still
+    // menu's picture, a moving menu's clip framed as a video is), else its longest playlist's first clip.
+    static MediaStore.Thumb? BdThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        var bd = Bluray.Bd.Root(path);
+        if (Bluray.Bd.Read(bd) is not { } info) return null;
+        var first = info.FirstPlayback is { Java: true } || info.TopMenu is { Java: true } ? null : new Bluray.Hdmv(bd, info).Start();
+        var menu = first is { Menu: true } ? first : null;
+        Stream? stream = null;
+        if (menu?.Frame is null)
+        {
+            var clip = menu is not null ? Path.GetFileNameWithoutExtension(menu.Path)
+                : info.Playlists.Values.OrderByDescending(p => p.Seconds).FirstOrDefault()?.Items.FirstOrDefault()?.Clip;
+            if (clip is null || (stream = Bluray.Bd.Open(bd, $@"STREAM\{clip}.m2ts")) is null) return null;
+        }
+        Interlocked.Increment(ref reads);
+        MediaStore.Thumb made;
+        using (stream)
+            made = Reading.Decode(() =>
+            {
+                using var bitmap = stream is null ? Scaled(menu!.Frame!, px) : VideoFrame.Make(stream, "bd.m2ts", px);
                 if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
                 var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
                 return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
