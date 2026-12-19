@@ -63,9 +63,10 @@ drawn from their IG stream over the picture, keys and mouse as for a DVD; BD-J (
 | Blu-ray tile | An image or folder holding `BDMV\index.bdmv` one tile, a BD mark, a frame; double-click plays it | -- | 3.11 |
 | Blu-ray program | index.bdmv, MovieObject.bdmv, playlists and their clips; HDMV commands; a playlist as one video, its marks as chapters | -- | 3.12 |
 | Blu-ray menu | The IG stream: pages, buttons, their pictures and commands; drawn over the menu clip; keys and mouse | Blu-ray program | 3.12 |
-| Sequence change | A title whose MPEG-2 sequence header gains a display extension after its first GOP (the Stardance disc): Media Foundation's reader gives no picture after it | Open question 1 | 6.6 |
 | DVD in preview | The preview pane shows a DVD's tile frame and plays its main title, without menu | -- | 3.8 |
 | Tests | Unit tests built (6.2, 6.6); the test copy with a zip and a 7z of pictures not yet run | -- | 3.9 |
+
+Moved out: the Stardance title's picture (Media Foundation's reader stops at a sequence header change), to plan 28.
 
 ## 3. Details
 
@@ -213,13 +214,7 @@ No new window. Full screen (floating) plays a DVD as it plays a video, with the 
 
 ## 4. Open questions
 
-1. The Stardance disc's title 2 (`2013 Stardance-Het Regenboog Mysterie.iso`, the Voorstelling button) plays black:
-   Media Foundation's MPEG reader gives the frames of the first GOP (0.36 to 0.84 s), reports a changed picture type
-   where the sequence header gains a display extension, and then gives no more frames while it reads on through the
-   file. A seek lands back at the start. Setting the output type again does not help. Ways out: (a) take the display
-   extensions out of the stream as it is read, so the picture's type never changes; (b) decode the MPEG-2 picture
-   ourselves with Windows' decoder as a transform (as `Still` does for still menus), the program stream unpacked by
-   Imostra, so the reader's demuxer is not used for the picture. Which one, or another?
+None.
 
 ## 6. As built
 
@@ -321,7 +316,8 @@ No new window. Full screen (floating) plays a DVD as it plays a video, with the 
   and sound 1 of that disc differ; unit tests for SetSTN and a pack.
 - Not built: the action colours shown while a button runs; the navigation timer; parental levels; angles.
 - The Stardance disc's program runs right (its 30 s intro, the still menu with two buttons, Voorstelling to title 2,
-  4419 s), but title 2 plays black: see open question 1.
+  4419 s), but title 2 plays black: Media Foundation's MPEG reader gives no frame after the first GOP, where the
+  sequence header gains a display extension. Plan 28 replaces Media Foundation with ffmpeg, which fixes it there.
 - Test copy, on the share: 1997 moving menu with its 8 buttons, Tab, Shift+Tab and the arrows moving the highlight,
   the menu looping, a click on button 4 playing title 2, Backspace back to the menu; 1995 still menu with its 2
   buttons, Tab and Enter playing title 1 (28:55). Unit: `DvdMenuTests` (a PCI's buttons, a subpicture decoded, the
