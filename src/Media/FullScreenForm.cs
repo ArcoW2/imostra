@@ -365,7 +365,10 @@ sealed class FullScreenForm : Form
         {
             e.Cancel = true;
             Hide();
-            if (owner is null) ExplorerShow.Closed(app, "escape", null);   // Alt+F4, the taskbar: as Escape (plan 23 3.11)
+            // Alt+F4, the taskbar: as Escape. The page closes too (its "close" hides this window again and tells the
+            // owner or Explorer, plan 23 3.11), so a video or a DVD stops; it played on, hidden, before.
+            if (loaded) Send(new JsonObject { ["event"] = "close" });
+            else if (owner is null) ExplorerShow.Closed(app, "escape", null);
             return;
         }
         base.OnFormClosing(e);
