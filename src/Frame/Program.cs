@@ -38,6 +38,7 @@ static class Program
         }
 
         var app = new AppHost();
+        Shell.Archives.CleanUp(atStart: true);   // extractions left by a Foldex that ended without cleaning up (plan 45 3.7)
         app.Launch(paths, shift, show, open);
 #if !DEBUG
         // Imostra: the commands registered for Explorer follow the exe (a new publish moved it; plan 23 3.4).
@@ -46,6 +47,7 @@ static class Program
 #endif
         if (owner) app.Listen(name);
         Application.Run(app);
+        Shell.Archives.CleanUp(atStart: false);
         if (owner) mutex.ReleaseMutex();
     }
 

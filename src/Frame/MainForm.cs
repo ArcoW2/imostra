@@ -522,7 +522,12 @@ sealed class MainForm : Form
             }
             case "dragOut":
             {
-                var (effect, error, source) = ShellDrag.Start(this, ids);
+                // Out of an archive read by 7-Zip (plan 45 3.9): extracted first, off this thread, and those copies
+                // dragged (with the mouse still down: a large item makes the drag start late).
+                var (paths, notCopied) = await Task.Run(() => Shell.Archives.CopiesFor(ids));
+                if (notCopied is not null) { Post(new JsonObject { ["event"] = "dragDone", ["effect"] = 0, ["error"] = notCopied, ["source"] = null }); break; }
+                var fromArchive = !paths!.SequenceEqual(ids);
+                var (effect, error, source) = ShellDrag.Start(this, paths!, copyOnly: fromArchive);
                 Post(new JsonObject { ["event"] = "dragDone", ["effect"] = effect, ["error"] = error, ["source"] = source });
                 break;
             }
@@ -549,13 +554,17 @@ sealed class MainForm : Form
                     ["event"] = "dropped", ["count"] = files.Length,
                     ["types"] = msg["types"]?.DeepClone(), ["target"] = msg["target"]?.DeepClone(),
                 });
-                if (files.Length > 0 && msg["target"]?.GetValue<string>() is { } target)
+                if (files.Length > 0 && msg["target"]?.GetValue<string>() is { } target && !RefusedReadOnly(target))
                     app.FileOps.Start("copy", files, target, Handle, false);
                 break;
             case "clipboard":
                 // Copy and cut as Explorer puts them on the clipboard: the files, and whether a paste moves them.
-                Post(new JsonObject { ["event"] = "clipboardDone", ["error"] = ShellClipboard.Put(ids, msg["kind"]!.GetValue<string>() == "cut") });
+            {
+                // Out of an archive read by 7-Zip (plan 45 3.9): extracted first, off this thread, and those copies put.
+                var (paths, notCopied) = await Task.Run(() => Shell.Archives.CopiesFor(ids));
+                Post(new JsonObject { ["event"] = "clipboardDone", ["error"] = notCopied ?? ShellClipboard.Put(paths!, msg["kind"]!.GetValue<string>() == "cut") });
                 break;
+            }
             case "entries":
                 await Entries(ids, msg["req"]);
                 break;
@@ -673,6 +682,10 @@ sealed class MainForm : Form
             {
                 var (onClipboard, move) = ShellClipboard.Take();
                 if (onClipboard.Count == 0) Post(new JsonObject { ["event"] = "clipboardDone", ["error"] = "no files on the clipboard" });
+                else if (RefusedReadOnly(msg["target"]!.GetValue<string>())) { }
+                // Out of an archive a cut copies (3.6): the archive is never emptied by a paste.
+                else if (move && onClipboard.Any(f => Shell.Archives.ArchiveOf(f) is { } a && !f.Equals(a, StringComparison.OrdinalIgnoreCase)))
+                    app.FileOps.Start("copy", onClipboard, msg["target"]!.GetValue<string>(), Handle, false);
                 else app.FileOps.Start(move ? "move" : "copy", onClipboard, msg["target"]!.GetValue<string>(), Handle, false);
                 break;
             }
@@ -720,6 +733,24 @@ sealed class MainForm : Form
                 var path = msg["path"]!.GetValue<string>();
                 var owner = Handle;
                 var ok = await Task.Run(() => NetLogon.LogOn(owner, path));
+                Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["ok"] = ok });
+                break;
+            }
+            case "archivePassword":
+            {
+                // An archive read by 7z.dll that wants a password (Foldex docs/plans/executed/45-PLAN-archives-as-folders.md 3.8):
+                // asked as a share's log-on is, kept for the session; the pane then lists or previews it again.
+                var path = msg["path"]!.GetValue<string>();
+                var ok = false;
+                if (Shell.Archives.ArchiveOf(path) is { } archive)
+                {
+                    var (answer, typed) = AskForm.AskSecret(app, this, new AskForm.Question
+                    {
+                        Heading = Path.GetFileName(archive), Text = "This archive wants a password. Password:", Secret = true,
+                        Buttons = [("ok", "OK", null), (null, "Cancel", null)],
+                    });
+                    if (answer is not null && typed.Length > 0) { Shell.Archives.SetPassword(archive, typed); ok = true; }
+                }
                 Post(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["ok"] = ok });
                 break;
             }
@@ -859,25 +890,81 @@ sealed class MainForm : Form
                     break;
                 }
                 var reachable = await NetworkGuard.Reachable(path);
-                var viewers = new List<Shell.Viewers.Viewer>();
-                if (reachable && File.Exists(path))
+                // A file inside an archive (Foldex docs/plans/executed/45-PLAN-archives-as-folders.md 3.7): read from a copy
+                // extracted to Temp on a thread of its own, shown by its path in the archive. Up to the size set (`archiveKB`)
+                // at once; a larger one (or one whose size is not known) first says so, with Show preview (`extract`).
+                var file = path;
+                if (Shell.Archives.Inside(path))
                 {
-                    var windows = Shell.PreviewHost.HandlerFor(path);
+                    if (msg["extract"]?.GetValue<bool>() != true)
+                    {
+                        var unpacked = await StaWorker.Once("archiveSize", () => SizeInArchive(path));
+                        if (previewAsks.GetValueOrDefault(pane) != ask) break;
+                        if (unpacked is null || unpacked > (msg["archiveKB"]?.GetValue<int>() ?? 100) * 1024L)
+                        {
+                            PreviewOf(pane).Unload();
+                            Shell.Archives.Release(pane);
+                            Post(new JsonObject { ["event"] = "previewShown", ["pane"] = pane, ["path"] = path, ["error"] = null,
+                                ["own"] = new JsonObject { ["kind"] = "archived", ["name"] = path, ["size"] = unpacked }, ["viewers"] = new JsonArray() });
+                            break;
+                        }
+                    }
+                    PreviewOf(pane).Unload();
+                    // Extract with password... (`password`, 3.8): an archive the shell reads, with Windows' own dialogs so
+                    // the shell asks for it; one 7z.dll reads, with the password asked here first and kept.
+                    var withPassword = msg["password"]?.GetValue<bool>() == true;
+                    var bySevenZip = Shell.Archives.ArchiveOf(path) is { } inArchive && !Shell.Archives.ByShell(inArchive);
+                    if (withPassword && bySevenZip)
+                    {
+                        var (answer, typed) = AskForm.AskSecret(app, this, new AskForm.Question
+                        {
+                            Heading = Path.GetFileName(Shell.Archives.ArchiveOf(path)), Text = "This file wants a password. Password:", Secret = true,
+                            Buttons = [("ok", "OK", null), (null, "Cancel", null)],
+                        });
+                        if (answer is null || typed.Length == 0) withPassword = false;
+                        else Shell.Archives.SetPassword(Shell.Archives.ArchiveOf(path)!, typed);
+                    }
+                    var owner = withPassword && !bySevenZip ? Handle : IntPtr.Zero;
+                    var (copy, needsPassword) = await StaWorker.Once("extract", () => (Shell.Archives.Extract(path, pane, owner), Shell.Archives.WantedPassword));
+                    if (previewAsks.GetValueOrDefault(pane) != ask) break;   // another file meanwhile: this copy let go with it
+                    if (copy is null)
+                    {
+                        // Silent and failed: most likely a password (the shell does not say; 7z.dll does); asked again.
+                        Post(new JsonObject { ["event"] = "previewShown", ["pane"] = pane, ["path"] = path, ["error"] = null,
+                            ["own"] = !bySevenZip && owner == IntPtr.Zero || bySevenZip && needsPassword
+                                ? new JsonObject { ["kind"] = "protected", ["name"] = path }
+                                : new JsonObject { ["kind"] = "locked", ["name"] = path, ["error"] = "it could not be extracted from the archive" },
+                            ["viewers"] = new JsonArray() });
+                        break;
+                    }
+                    file = copy;
+                }
+                else Shell.Archives.Release(pane);
+                var viewers = new List<Shell.Viewers.Viewer>();
+                if (reachable && File.Exists(file))
+                {
+                    var windows = Shell.PreviewHost.HandlerFor(file);
                     var lexPen = windows is Guid clsid && Shell.LexPenHandler.Is(clsid);
-                    viewers = await Task.Run(() => Shell.Viewers.For(path, windows, lexPen));
-                    viewer = Shell.Viewers.Pick(viewers, msg["viewer"]?.GetValue<string>(), msg["kept"] as JsonObject, path);
+                    viewers = await Task.Run(() => Shell.Viewers.For(file, windows, lexPen));
+                    viewer = Shell.Viewers.Pick(viewers, msg["viewer"]?.GetValue<string>(), msg["kept"] as JsonObject, file);
                     foreach (var v in viewers) offered.Add(new JsonObject { ["id"] = v.Id, ["name"] = v.Name });
                 }
                 if (previewAsks.GetValueOrDefault(pane) != ask) break;   // another file asked for meanwhile
-                if (Directory.Exists(path))
+                // Imostra: a DVD or Blu-ray (a folder or an image) plays its main title (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.8).
+                if (reachable && await Task.Run(() => Safely(() => Imostra.Media.DiscPreview.Of(file))) is { } disc)
                 {
                     PreviewOf(pane).Unload();
-                    if (reachable) own = await Task.Run(() => Shell.OwnPreview.Folder(path));
+                    own = disc;
+                }
+                else if (Directory.Exists(file))
+                {
+                    PreviewOf(pane).Unload();
+                    if (reachable) own = await Task.Run(() => Shell.OwnPreview.Folder(file));
                 }
                 else if (!reachable || viewer == Shell.Viewers.Imostra)
                 {
                     PreviewOf(pane).Unload();
-                    if (reachable) own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download)));
+                    if (reachable) own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(file, textBytes, download)));
                 }
                 else
                 {
@@ -888,20 +975,20 @@ sealed class MainForm : Form
                         web.Focus();
                         Post(new JsonObject { ["event"] = "previewEscape", ["pane"] = pane });
                     }
-                    (handler, error) = PreviewOf(pane).Show(path, area, Escape);
+                    (handler, error) = PreviewOf(pane).Show(file, area, Escape);
                     // LexPen that fails says why under the bar (another viewer one click away); Windows' as before.
                     plugged = viewer is Shell.Viewers.LexPen;
-                    if (error is not null && reachable && File.Exists(path) && !plugged)
+                    if (error is not null && reachable && File.Exists(file) && !plugged)
                     {
-                        own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download, hex: false)));
+                        own = await Task.Run(() => Safely(() => Shell.OwnPreview.Read(file, textBytes, download, hex: false)));
                         // Imostra: Windows' picture turned by the file's sidecar (a RAW), as the thumbnails (RawOrientation.Make).
-                        if (own is null && !Shell.OwnPreview.Placeholder(path)
-                            && await StaWorker.Once("previewPicture", () => Imostra.Media.RawOrientation.Picture(path, PictureSize)) is { } picture)
+                        if (own is null && !Shell.OwnPreview.Placeholder(file)
+                            && await StaWorker.Once("previewPicture", () => Imostra.Media.RawOrientation.Picture(file, PictureSize)) is { } picture)
                         {
                             own = new JsonObject { ["kind"] = "image", ["url"] = picture.Url };
                             // Imostra: the picture's own size, so the preview's zoom is a true percentage (this one is smaller).
                             // Stored as the file has it, not turned: swapped when the picture shown stands the other way.
-                            var dims = await StaWorker.Once("previewSize", () => Shell.ShellProps.Values([path], ["System.Image.HorizontalSize", "System.Image.VerticalSize"])[path] as JsonObject);
+                            var dims = await StaWorker.Once("previewSize", () => Shell.ShellProps.Values([file], ["System.Image.HorizontalSize", "System.Image.VerticalSize"])[file] as JsonObject);
                             if (dims?["System.Image.HorizontalSize"]?[1] is JsonValue w && dims["System.Image.VerticalSize"]?[1] is JsonValue h
                                 && w.TryGetValue<double>(out var wd) && h.TryGetValue<double>(out var hd))
                             {
@@ -910,10 +997,10 @@ sealed class MainForm : Form
                                 own["height"] = swap ? wd : hd;
                             }
                         }
-                        own ??= await Task.Run(() => Safely(() => Shell.OwnPreview.Read(path, textBytes, download)));
+                        own ??= await Task.Run(() => Safely(() => Shell.OwnPreview.Read(file, textBytes, download)));
                     }
                 }
-                if (own is null && error is not null && reachable && File.Exists(path) && !plugged) own = await Task.Run(() => Safely(() => Shell.OwnPreview.Properties(path)));
+                if (own is null && error is not null && reachable && File.Exists(file) && !plugged) own = await Task.Run(() => Safely(() => Shell.OwnPreview.Properties(file)));
                 if (own is not null) own["lexPen"] = LexPenExe() is not null;   // the bar's Open in LexPen only when it is installed
                 Post(new JsonObject { ["event"] = "previewShown", ["pane"] = pane, ["path"] = path, ["handler"] = handler, ["error"] = error, ["own"] = own,
                     ["viewers"] = offered, ["viewer"] = viewer });
@@ -981,6 +1068,7 @@ sealed class MainForm : Form
                 var pane = msg["pane"]?.GetValue<string>() ?? "";
                 if (floating.TryGetValue(pane, out var f)) f.Preview.Unload();
                 else if (previews.TryGetValue(pane, out var host)) host.Unload();
+                Shell.Archives.Release(pane);
                 break;
             }
             case "nativeList":
@@ -991,6 +1079,9 @@ sealed class MainForm : Form
 
     // The listing running per channel (a pane, a tree node); a new one on the same channel stops it.
     readonly Dictionary<string, CancellationTokenSource> listings = [];
+
+    // The unpacked size of a file inside an archive, as the shell gives it (System.Size); null when it gives none.
+    static double? SizeInArchive(string path) => Shell.Archives.SizeOf(path);
 
     // On a thread of its own: a slow location never holds up the next one; what is read so far comes in batches.
     // A listing from the folder cache or the place cache (Network and its machines), alike.
@@ -1073,6 +1164,8 @@ sealed class MainForm : Form
             ["entries"] = r.Entries, ["error"] = r.Error, ["denied"] = r.Denied, ["enumMs"] = r.Milliseconds, ["iconMs"] = r.IconMs,
             ["target"] = r.Target,
         };
+        // In an archive that takes no changes (Foldex plan 45 3.6): the pane marks it, its commands that change it greyed out.
+        if (Shell.Archives.ArchiveOf(location) is not null && !Shell.Archives.Writable(location)) answer["readOnly"] = true;
         answer["hostMs"] = clock.ElapsedMilliseconds;
         Post(answer);
         // Imostra: a media server's folder (docs/plans/executed/22-PLAN-media-server.md 3.4): the names of its folders from the
@@ -1110,6 +1203,14 @@ sealed class MainForm : Form
                 Post(new JsonObject { ["event"] = "locationTrail", ["location"] = location, ["trail"] = trail });
                 if (trail.All(t => t!["name"]!.GetValue<string>() != t["id"]!.GetValue<string>())) break;
             }
+    }
+
+    // A paste or drop into an archive that takes no changes (Foldex plan 45 3.6): refused, the page told why.
+    bool RefusedReadOnly(string target)
+    {
+        if (Shell.Archives.ArchiveOf(target) is null || Shell.Archives.Writable(target)) return false;
+        Post(new JsonObject { ["event"] = "clipboardDone", ["error"] = $"{Path.GetFileName(Shell.Archives.ArchiveOf(target))} is a read-only archive" });
+        return true;
     }
 
     // Entries for items by their parsing names (a scrap, plan 06 3.1), answered to the page's request.

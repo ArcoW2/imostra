@@ -56,7 +56,8 @@
   "fullScreenOverview": true,     // the overview frame (the whole picture, the part shown marked) while the picture does not fit
   "fullScreenOverviewPlace": "bottom-right",   // "top-left", "top-center", "top-right", "bottom-left", "bottom-center" or "bottom-right"
   "fullScreenOverviewSeconds": 3, // ... for this long after a zoom or move (0 to 60; 0: as long as the picture does not fit)
-  "fullScreenInfo": true,         // the information over the picture at start (Alt+Space shows or hides it while Imostra runs)
+  "videoEncoderCard": false,      // a video the player cannot play as it is is made H.264 by the graphics card's encoder when it has one (else OpenH264)
+  "fullScreenInfo": true,        // the information over the picture at start (Alt+Space shows or hides it while Imostra runs)
   "fullScreenInfoFields": [       // the fields in their order: shown or not, with their name or not
     { "id": "name", "show": true, "name": false }, { "id": "number", "show": true, "name": false },
     { "id": "taken", "show": true, "name": true }, { "id": "size", "show": false, "name": true },
@@ -99,6 +100,8 @@
   "showExtensions": true,          // a file's extension shown in the Name column and the icon views
   "renameSelect": "name",          // renaming one file (F2) selects: "name" (without the extension) or "all"
   "showHidden": false,           // hidden and system files and folders shown (Ctrl+H, View > Hidden items)
+  "archivesAsFolders": true,     // archives (zip, cab, rar, 7z, tar, gz) and disc images shown and opened as folders (Imostra: on by default, plan 27 3.2)
+  "archivePreviewKB": 100,       // a file inside an archive up to this size (KB) previewed at once; larger: Show preview first (0: always)
   "paneBgFocused": 100,           // the background of the pane with the keyboard, in %: 100 the theme's, 0 black, 200 white
   "paneBgBranch": 100,            // the background of the other panes in its branch (its parents, its children), the same way
   "paneBgOther": 100,             // the background of the other panes, the same way

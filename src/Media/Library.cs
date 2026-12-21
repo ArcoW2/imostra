@@ -225,6 +225,12 @@ static class Library
         // A media server's picture (docs/plans/executed/22-PLAN-media-server.md 3.3): made from what the server serves, kept by
         // the item's lasting key in the central store.
         if (MediaServers.Of(path) is { } served) return ServerThumb(served, px);
+        // A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): made once a session, kept in memory.
+        if (Contained.Is(path)) return ContainedThumb(path, px);
+        // A DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5): a frame of its main title. Only asked of a folder or image the
+        // page found a DVD.
+        if (MediaTypes.Of(path) == MediaTypes.Kind.None && Bluray.Bd.Is(path)) return BdThumb(path, px);
+        if (MediaTypes.Of(path) == MediaTypes.Kind.None && Dvd.Disc.Is(path)) return DvdThumb(path, px);
         var info = new FileInfo(path);
         if (!info.Exists) return Availability.RootThere(path) ? null : KeptThumb(path, px);
         var (size, changed) = (info.Length, Stamp(path, info.LastWriteTimeUtc.Ticks));
@@ -248,6 +254,109 @@ static class Library
             var id = s.Upsert(path, size, changed, print ?? known?.Entry.Print);
             s.PutThumb(id, px, made);
         });
+        return made;
+    }
+
+    // ---------- A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3) ----------
+
+    // A DVD's main title framed as a video is (its cells out of the VOBs, read in place in an image).
+    // Its main menu, where the disc's program first stops (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5): a moving menu framed
+    // as a video is (4 to 6 seconds in, a shorter one near its middle), a still menu its picture; a disc without a
+    // menu its main title.
+    static MediaStore.Thumb? DvdThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        // Its VIDEO_TS: the DVD's; a DVD without IFOs: its first title set's titles.
+        var dvd = Dvd.Disc.Root(path);
+        var info = Dvd.Disc.Read(dvd);
+        var menu = info is not null && new Dvd.Vm(dvd, info).Start() is { Menu: true } m ? m : null;
+        Stream? stream = null;
+        if (menu?.Frame is null)
+        {
+            stream = menu is not null ? Dvd.Disc.OpenVirtual(menu.Path)
+                : info is null ? Dvd.Disc.Loose(dvd) is { Count: > 0 } runs ? Dvd.Disc.OpenVirtual(runs[0]) : null
+                : Dvd.Ifo.MainTitle(info.Titles) is { } main ? Dvd.Disc.OpenTitle(dvd, main.Number) : null;
+            if (stream is null) return null;
+        }
+        Interlocked.Increment(ref reads);
+        MediaStore.Thumb made;
+        using (stream)
+            made = Reading.Decode(() =>
+            {
+                using var bitmap = stream is null ? Scaled(menu!.Frame!, px) : VideoFrame.Make(stream, "dvd.vob", px);
+                if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+            });
+        Thumbs.Put(mem, made);
+        return made;
+    }
+
+    // A Blu-ray (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.11): where its program first stops when that is a menu (a still
+    // menu's picture, a moving menu's clip framed as a video is), else its longest playlist's first clip.
+    static MediaStore.Thumb? BdThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        var bd = Bluray.Bd.Root(path);
+        if (Bluray.Bd.Read(bd) is not { } info) return null;
+        var first = info.FirstPlayback is { Java: true } || info.TopMenu is { Java: true } ? null : new Bluray.Hdmv(bd, info).Start();
+        var menu = first is { Menu: true } ? first : null;
+        Stream? stream = null;
+        if (menu?.Frame is null)
+        {
+            var clip = menu is not null ? Path.GetFileNameWithoutExtension(menu.Path)
+                : info.Playlists.Values.OrderByDescending(p => p.Seconds).FirstOrDefault()?.Items.FirstOrDefault()?.Clip;
+            if (clip is null || (stream = Bluray.Bd.Open(bd, $@"STREAM\{clip}.m2ts")) is null) return null;
+        }
+        Interlocked.Increment(ref reads);
+        MediaStore.Thumb made;
+        using (stream)
+            made = Reading.Decode(() =>
+            {
+                using var bitmap = stream is null ? Scaled(menu!.Frame!, px) : VideoFrame.Make(stream, "bd.m2ts", px);
+                if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+            });
+        Thumbs.Put(mem, made);
+        return made;
+    }
+
+    // A still menu's picture at most `px` on its longer side.
+    static Bitmap Scaled(byte[] jpeg, int px)
+    {
+        using var source = new Bitmap(new MemoryStream(jpeg));
+        var f = Math.Min(1.0, (double)px / Math.Max(source.Width, source.Height));
+        var result = new Bitmap(Math.Max(1, (int)(source.Width * f)), Math.Max(1, (int)(source.Height * f)));
+        using var g = Graphics.FromImage(result);
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        g.DrawImage(source, 0, 0, result.Width, result.Height);
+        return result;
+    }
+
+    // A video inside a disc image: its frame read in place (a VOB is a gigabyte); anything else from its copy.
+    static MediaStore.Thumb? ContainedThumb(string path, int px)
+    {
+        var mem = MemoryKey(path, 0, 0, px);
+        if (Thumbs.Get(mem) is { } kept) return kept;
+        MediaStore.Thumb made;
+        if (MediaTypes.Of(path) == MediaTypes.Kind.Video && Contained.OpenRead(path) is { } stream)
+        {
+            Interlocked.Increment(ref reads);
+            using (stream)
+                made = Reading.Decode(() =>
+                {
+                    using var bitmap = VideoFrame.Make(stream, path, px);
+                    if (bitmap is null) return new MediaStore.Thumb("", 0, 0, null);
+                    var (data, ext) = Frame.Shell.Thumbnails.Encode(bitmap);
+                    return new MediaStore.Thumb(ext == ".png" ? "image/png" : "image/jpeg", bitmap.Width, bitmap.Height, data);
+                });
+        }
+        else if (Contained.LocalNow(path) is { } copy) made = Make(copy, px);
+        else return null;
+        Thumbs.Put(mem, made);
         return made;
     }
 

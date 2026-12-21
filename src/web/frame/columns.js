@@ -137,7 +137,7 @@ function naturalCompare(a, b) {
 
 // The value of an item's column to sort by: a number (sizes, dates, numbers, a property's raw value), a text, or null.
 function sortValue(x, id, kind) {
-  if (id === 'size' && x.folder) return null;
+  if (id === 'size' && x.folder && !x.archive) return null;   // an archive shown as a folder keeps its file's size (Foldex plan 45 3.3)
   if (id.includes('.')) {
     const v = x.props?.[id];
     return v ? (v[1] ?? v[0]) : null;
@@ -291,7 +291,7 @@ function columnText(x, id) {
   if (id === 'git') return x.git ? GitWords[x.git] ?? x.git : '';
   if (id === 'gps') return hasGps(x) ? 'GPS' : '';
   if (id === 'gpsLocation') return gpsText(x);
-  if (id === 'size' && x.folder) return '';
+  if (id === 'size' && x.folder && !x.archive) return '';
   const v = x[id];
   if (v == null || v === '') return '';
   if (c.kind === 'size') return shownSize(v);
@@ -334,7 +334,7 @@ function columnCell(c, k, x, sorted) {
 
 // A size cell's tooltip: its bytes and the larger units.
 function sizeTitle(c, x) {
-  if (c.kind === 'size' && typeof x[c.id] === 'number' && !x.folder) return sizeLines(x[c.id]);
+  if (c.kind === 'size' && typeof x[c.id] === 'number' && (!x.folder || x.archive)) return sizeLines(x[c.id]);
   return '';
 }
 
@@ -347,6 +347,15 @@ function columnValue(cell, k, text) {
 }
 
 const linkMark = () => Object.assign(document.createElement('span'), { className: 'link', textContent: 'link' });
+
+// An archive shown as a folder (docs/plans/executed/45-PLAN-archives-as-folders.md 3.3): a small box with a zip after its name,
+// in every view, so it is not taken for a folder on disk.
+const ArchiveMarkWidth = 16;
+function archiveMark() {
+  const mark = Object.assign(document.createElement('span'), { className: 'archive-mark', title: 'Archive shown as a folder' });
+  mark.innerHTML = '<svg viewBox="0 0 16 16"><path d="M2 3h12v11H2zm1.5 1.5v8h9v-8zM7 4.5h2v1H7zm0 2h2v1H7zm0 2h2v1H7zm-.5 2h3v2h-3z"/></svg>';
+  return mark;
+}
 
 // ---------- Fitting (plan 28 3.6) ----------
 

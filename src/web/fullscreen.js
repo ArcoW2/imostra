@@ -232,7 +232,9 @@ function show(i, s = 0) {
   $('paused').style.display = 'none';
   $('zoom').classList.remove('on');
   shown?.line?.dispose();   // the control line of the video shown before
-  if (played(item.kind)) {
+  if (dvd && dvd.item !== item) dvdClose();
+  if (item.dvd) dvdOpen(item);   // a DVD played as a DVD, with its menu (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7)
+  else if (played(item.kind)) {
     const v = document.createElement('video');
     v.autoplay = true;
     v.poster = item.thumb;
@@ -245,7 +247,10 @@ function show(i, s = 0) {
     placeVideo(v, 16 * 100, 9 * 100);
     stage.replaceChildren(v);
     // Its control line (docs/plans/21-PLAN-video-streaming.md 3.6), in place of the browser's controls.
-    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio' });
+    shown.line = videoLine(v, stage, { layout: () => placeVideo(v, shown.width || 1600, shown.height || 900), id: item.id, audio: item.kind === 'audio',
+      chapters: item.chapters ?? [] });
+    // A DVD's title (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6): at its end the next title plays.
+    if (item.chapters && index < items.length - 1) v.addEventListener('ended', () => { if (shown?.el === v) show(index + 1); });
   } else {
     // At once: the thumbnail, fitted to the screen meanwhile; at the picture's own size once that is known.
     const img = new Image();
@@ -293,6 +298,144 @@ function show(i, s = 0) {
   post({ op: 'seen', id: item.id });   // read ahead in the host: seen now (plan 07 3.2)
 }
 
+// ---------- A DVD played as a DVD (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7) ----------
+
+// The host runs the disc's program (src/Media/Dvd/Player.cs) and says what to play: a run of cells as a VOB, the still
+// after it, a menu's buttons and their picture. Here: the video, the buttons' picture over it, and what is done: the
+// run's end; in a menu the arrow keys (the disc's own neighbours), Tab and Shift+Tab (the buttons in their order),
+// Enter and Space (the selected one run), the mouse (the button under it selected, a click runs it); Backspace the
+// title set's menu, Shift+Backspace the disc's title menu.
+let dvd = null;   // { item, session, seg, v, url, overlay, still }
+
+async function dvdOpen(item) {
+  const d = dvd = { item, session: null, seg: null, v: null, url: null, overlay: null, still: 0 };
+  shown = { item, el: null, width: 16, height: 9 };
+  stage.replaceChildren();
+  const m = await ask({ op: 'dvd', do: 'start', path: item.id });
+  if (dvd !== d) { if (m.session) post({ op: 'dvd', do: 'close', session: m.session }); return; }
+  if (m.error) return note(`${name(item)}: ${m.error}`, true);
+  d.session = m.session;
+  dvdApply(d, m);
+}
+
+function dvdClose() {
+  if (!dvd) return;
+  if (dvd.session) post({ op: 'dvd', do: 'close', session: dvd.session });
+  clearTimeout(dvd.still);
+  dvd = null;
+}
+
+async function dvdDo(what, more = {}) {
+  const d = dvd;
+  if (!d?.session) return;
+  const m = await ask({ op: 'dvd', do: what, session: d.session, ...more });
+  if (dvd === d && !m.error) dvdApply(d, m);
+}
+
+function dvdApply(d, m) {
+  if (m.stop) return note(`${name(d.item)}: the disc has ended`, true);
+  if (m.changed) {
+    clearTimeout(d.still);
+    d.seg = m;
+    if (m.frame) dvdFrame(d, m);
+    else if (d.v instanceof HTMLVideoElement && d.url === m.url) { d.v.currentTime = m.start ?? 0; d.v.play().catch(() => { }); }
+    else dvdVideo(d, m);
+  } else d.seg = { ...d.seg, selected: m.selected, overlay: m.overlay };
+  dvdOverlay(d);
+}
+
+function dvdVideo(d, m) {
+  shown?.line?.dispose();
+  const v = document.createElement('video');
+  v.autoplay = true;
+  v.crossOrigin = 'anonymous';
+  d.v = v;
+  d.url = m.url;
+  playSource(v, m.url);
+  const fit = () => { placeVideo(v, shown?.width || 1600, shown?.height || 900); dvdOverlay(d); };
+  v.addEventListener('loadedmetadata', () => { if (shown?.el === v && v.videoWidth) { shown.width = v.videoWidth; shown.height = v.videoHeight; fit(); } });
+  // A title entered at a chapter: the run is the whole title, wound to the chapter.
+  if (m.start > 0) v.addEventListener('loadedmetadata', () => { v.currentTime = m.start; }, { once: true });
+  v.addEventListener('error', () => note(`${name(d.item)}: cannot be played here`));
+  for (const ev of ['play', 'pause']) v.addEventListener(ev, () => { if (shown?.el === v) $('paused').style.display = v.paused && !d.seg?.buttons ? 'block' : 'none'; });
+  // Its end: held while the still is 255 (a menu waiting for a button), else after the still the program goes on.
+  v.addEventListener('ended', () => {
+    if (dvd !== d || d.v !== v) return;
+    const still = d.seg?.still ?? 0;
+    if (still === 255) return;
+    d.still = setTimeout(() => { if (dvd === d && d.v === v) dvdDo('ended'); }, still * 1000);
+  });
+  shown = { item: d.item, el: v, width: 16, height: 9 };
+  placeVideo(v, 1600, 900);
+  stage.replaceChildren(v, dvdOverlayImg(d));
+  shown.line = videoLine(v, stage, { layout: fit, id: d.item.id, chapters: m.chapters ?? [] });
+}
+
+// The picture of the buttons, made anew with each run: the mouse over it selects, a click runs.
+function dvdOverlayImg(d) {
+  const img = d.overlay = Object.assign(document.createElement('img'), { className: 'dvd-overlay', draggable: false, alt: '' });
+  img.addEventListener('pointermove', e => {
+    const b = dvdButtonAt(d, e);
+    if (b && b.n !== d.seg.selected) { d.seg.selected = b.n; dvdDo('select', { button: b.n }); }
+    img.style.cursor = b ? 'pointer' : '';
+  });
+  img.addEventListener('click', e => {
+    const b = dvdButtonAt(d, e);
+    if (!b) return;
+    e.stopPropagation();
+    dvdDo('activate', { button: b.n });
+  });
+  img.addEventListener('dblclick', e => { if (dvdButtonAt(d, e)) e.stopPropagation(); });
+  return img;
+}
+
+// A still menu (no sound: the host sends its picture, Still.cs): the picture at the disc's shape, its buttons over it;
+// after its still the program goes on (255: until a button is run).
+function dvdFrame(d, m) {
+  shown?.line?.dispose();
+  const pic = Object.assign(document.createElement('img'), { draggable: false, alt: '' });
+  d.v = pic;
+  d.url = m.url;
+  const w = m.height * (m.wide ? 16 / 9 : 4 / 3), h = m.height;
+  shown = { item: d.item, el: pic, width: w, height: h };
+  pic.onload = () => { placeVideo(pic, w, h); dvdOverlay(d); };
+  pic.src = m.frame;
+  placeVideo(pic, w, h);
+  stage.replaceChildren(pic, dvdOverlayImg(d));
+  $('paused').style.display = 'none';
+  // Shown as long as the run plays by the disc (at least a second), then its still.
+  if (m.still !== 255) d.still = setTimeout(() => { if (dvd === d && d.v === pic) dvdDo('ended'); }, (Math.max(1, m.length ?? 0) + (m.still ?? 0)) * 1000);
+}
+
+// The buttons' picture over the video, its size and place; shown in a menu only.
+function dvdOverlay(d) {
+  const img = d.overlay, v = d.v;
+  if (!img || !v) return;
+  Object.assign(img.style, { left: v.style.left, top: v.style.top, width: v.style.width, height: v.style.height });
+  img.hidden = !d.seg?.buttons?.length;
+  if (d.seg?.overlay) { if (img.src !== d.seg.overlay) img.src = d.seg.overlay; }
+  else img.removeAttribute('src');
+}
+
+// The button under the mouse, in the disc's picture's pixels.
+function dvdButtonAt(d, e) {
+  const r = d.overlay.getBoundingClientRect(), s = d.seg;
+  if (!s?.buttons?.length || !r.width) return null;
+  const x = (e.clientX - r.left) / r.width * s.width, y = (e.clientY - r.top) / r.height * s.height;
+  return s.buttons.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) ?? null;
+}
+
+// A key for the DVD; true when it took it.
+function dvdKey(e) {
+  if (e.key === 'Backspace' && !e.ctrlKey && !e.altKey) return dvdDo('menu', { title: e.shiftKey }), true;
+  if (!dvd.seg?.buttons?.length || e.ctrlKey || e.altKey) return false;
+  const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (keys[e.key] && !e.shiftKey) return dvdDo('key', { key: keys[e.key] }), true;
+  if (e.key === 'Tab') return dvdDo('key', { key: e.shiftKey ? 'previous' : 'next' }), true;
+  if ((e.key === 'Enter' || e.key === ' ') && !e.shiftKey) return dvdDo('activate'), true;
+  return false;
+}
+
 // The picture's own pixels from its details (HEIC, RAW: the host's picture is smaller); null when not known. Stored
 // as the file has them, not turned (a RAW turned by its sidecar): swapped when `pic`, the picture shown, stands the
 // other way.
@@ -334,6 +477,7 @@ function close(how = 'escape') {
   document.body.classList.remove('map-mode');
   hoverHide?.();
   stage.querySelector('video')?.pause();
+  dvdClose();
   shown?.line?.dispose();
   stage.replaceChildren();
   shown = null;
@@ -400,6 +544,8 @@ addEventListener('keydown', e => {
     turnChord = true;
     return void note('Ctrl+E, ... (L, R, U, H, V; Esc: none)', true);
   }
+  // A DVD's menu: its buttons by the keys (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7).
+  if (dvd && dvdKey(e)) return e.preventDefault();
   // A video: its keys from keys.json (video.*: Space, Comma, ., /), on its control line (docs/plans/21-PLAN-video-streaming.md 3.6).
   const videoOp = shown?.line ? videoKeyOp(keyMap, videoKeyStroke(e)) : null;
   if (videoOp) { e.preventDefault(); return void shown.line[videoOp](); }

@@ -89,6 +89,17 @@ static class Groups
     public static (JsonArray Entries, string Name, string? Error) List(string location)
     {
         var path = PathOf(location);
+        // A file inside a disc image or a 7-Zip archive (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): its same-stem files from
+        // the container's own listing; no folder on disk to look in.
+        if (Contained.Is(path) && Archives.ArchiveOf(path) is { } archive && !Archives.ByShell(archive))
+        {
+            var stem = Path.GetFileNameWithoutExtension(path);
+            var (all, error, _) = Archives.ListBySevenZip(Path.GetDirectoryName(path)!, false, false);
+            var own = new JsonArray(all.OfType<JsonObject>().Where(e => e["folder"]?.GetValue<bool>() != true
+                && string.Equals(Path.GetFileNameWithoutExtension(e["name"]!.GetValue<string>()), stem, StringComparison.OrdinalIgnoreCase))
+                .Select(e => (JsonNode)e.DeepClone()).ToArray());
+            return (own, $"{stem} ({own.Count} file{(own.Count == 1 ? "" : "s")})", error ?? (own.Count == 0 ? "The picture is not there any more." : null));
+        }
         try
         {
             var set = Parts(location).Set;

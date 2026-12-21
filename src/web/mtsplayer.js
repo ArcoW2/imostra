@@ -9,14 +9,27 @@
 const MtsAhead = 30;
 const MtsBehind = 30;
 
+// Every other video the page's player does not play the same way: ffmpeg in the host makes it H.264 and FLAC
+// (docs/plans/executed/28-PLAN-ffmpeg.md 3.2, 3.3; src/Media/Ff/Transcoded.cs): a DVD's VOB, AVI (DV tapes), Windows Media,
+// MPEG (camcorders' .mpg and .mod), and the like.
 function isMts(url) {
-  try { return /\.(mts|m2ts)$/i.test(new URL(url).pathname); } catch { return false; }
+  try {
+    return /\.(mts|m2ts|m2t|ts|vob|mpg|mpeg|mpe|m2v|mp2v|mod|tod|avi|dv|dif|asf|wmv|wm|dvr-ms|wtv|flv|3gp|3gpp|3g2|3gp2|rm|rmvb|mxf|ogv)$/i
+      .test(new URL(url).pathname);
+  } catch { return false; }
 }
 
-// The player's source: an .mts through Media Source, anything else as it is.
+// The player's source: a video it cannot play through Media Source, anything else as it is. One it was given as it
+// is and then could not play (a codec in an MP4, MOV or MKV it does not have) goes through Media Source after all.
 function playSource(v, url) {
-  if (isMts(url) && window.MediaSource) mtsPlay(v, url);
-  else v.src = url;
+  v.playSourceUrl = url;
+  if (isMts(url) && window.MediaSource) { mtsPlay(v, url); return; }
+  v.src = url;
+  if (!window.MediaSource) return;
+  v.addEventListener('error', () => {
+    // MEDIA_ERR_DECODE (3) or MEDIA_ERR_SRC_NOT_SUPPORTED (4), on this source still.
+    if (v.playSourceUrl === url && v.error && v.error.code >= 3) mtsPlay(v, url);
+  }, { once: true });
 }
 
 function mtsPlay(v, url) {
@@ -34,7 +47,7 @@ function mtsPlay(v, url) {
   // was loaded was removed first); a piece in a new one starts without what needs the GOP before.
   function open(at) {
     if (current) { current.dead = true; current.ctrl?.abort(); }
-    const s = current = { ms: new MediaSource(), sb: null, ctrl: null, busy: false, again: false, atEnd: false, dead: false };
+    const s = current = { ms: new MediaSource(), sb: null, ctrl: null, busy: false, again: false, atEnd: false, dead: false, starts: [] };
     const old = v.src;
     v.src = URL.createObjectURL(s.ms);
     if (old.startsWith('blob:')) URL.revokeObjectURL(old);
@@ -61,6 +74,22 @@ function mtsPlay(v, url) {
   });
   const append = async (s, buf) => { if (s.sb.updating) await wait(s); s.sb.appendBuffer(buf); await wait(s); };
   const remove = async (s, a, b) => { if (b <= a) return; if (s.sb.updating) await wait(s); s.sb.remove(a, b); await wait(s); };
+  // A piece appended. A full player (QuotaExceededError; seen on a 1080p AVCHD camera file: full after two 25 MB
+  // pieces, 20 s) lets go of the pieces before the one playing and, when there are none, waits for the
+  // position to move on, then appends again. A piece's only key frame is its first, and a removal takes the frames up
+  // to the next key frame with it, so only whole pieces go: up to the start of the piece playing.
+  const fill = async (s, buf, from) => {
+    for (;;) {
+      if (s.sb.updating) await wait(s);
+      s.sb.abort();
+      try { s.sb.appendBuffer(buf); await wait(s); s.starts.push(from); return; }
+      catch (e) { if (e.name !== 'QuotaExceededError') throw e; }
+      const t = v.currentTime, start = Math.max(0, ...s.starts.filter(x => x <= t)) - 0.1;
+      if (s.sb.buffered.length && s.sb.buffered.start(0) < start - 0.1) await remove(s, 0, start);
+      else await new Promise(ok => setTimeout(ok, 1000));
+      if (!live(s)) return;
+    }
+  };
   // The end of the loaded stretch the position is in; null when it is in none.
   const loadedTo = (s, t) => {
     const b = s.sb.buffered;
@@ -84,7 +113,11 @@ function mtsPlay(v, url) {
         if (!live(s)) break;
         const behind = v.currentTime - MtsBehind;
         if (behind > 0 && s.sb.buffered.length && s.sb.buffered.start(0) < behind) await remove(s, 0, behind);
-        if (buf.byteLength) await append(s, buf);
+        // Each piece a coded frame group of its own (abort() starts one; a piece starts on a key frame): appended as
+        // one run, Chrome stopped decoding every second piece after its first frames, the sound playing on (seen on
+        // DVD titles: a piece fine alone and after the one before it, but not once the one after it came).
+        if (buf.byteLength) await fill(s, buf, to ?? t);
+        if (!live(s)) break;
         if (next === 'end') {
           s.atEnd = true;
           if (s.ms.readyState === 'open' && !s.sb.updating) s.ms.endOfStream();

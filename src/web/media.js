@@ -14,7 +14,7 @@
 let mediaTypes = Object.fromEntries([
   ...['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.heic', '.heif', '.avif', '.ico', '.jxr', '.wdp']
     .map(e => [e, 'image']),
-  ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.3gp'].map(e => [e, 'video']),
+  ...['.mp4', '.m4v', '.mov', '.avi', '.wmv', '.mkv', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.vob', '.3gp'].map(e => [e, 'video']),
 ]);
 let mediaTypesKnown = false;
 // The extensions whose Show is off in the file types list (docs/plans/executed/23-PLAN-open-from-explorer.md 3.3): a group of files
@@ -505,6 +505,79 @@ addEventListener('DOMContentLoaded', () => {
   // F2 in a group's pane: the file alone, whatever the companions setting (rename.js).
   const frameCompanions = companionsOf;
   companionsOf = (view, item) => isGroupLocation(view?.location) || view instanceof ScrapView ? [] : frameCompanions(view, item);
+});
+
+// ---------- DVDs (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.5, 3.6) ----------
+
+// A folder or disc image holding VIDEO_TS\VIDEO_TS.IFO is a DVD, one holding BDMV\index.bdmv a Blu-ray (3.11; played
+// the same way, `isDvd` true for both): the host says which, for the folders in view after the listing (nothing waits
+// on it), and for one double-clicked before it is known. Kept for the session.
+const dvdKnown = new Map();   // id in lower case -> true, false, or the promise of the answer
+const blurays = new Set();   // ids in lower case of the discs that are Blu-rays
+const isDvd = x => x?.folder && dvdKnown.get(x.id.toLowerCase()) === true;
+function askDvds(view, items) {
+  const ids = items.filter(x => x.folder && !x.up && !x.server && isDiskPath(x.id) && !dvdKnown.has(x.id.toLowerCase())).map(x => x.id);
+  if (!ids.length) return Promise.resolve();
+  const asked = askHost({ op: 'dvds', ids }).then(m => {
+    for (const id of m.bluray ?? []) blurays.add(id.toLowerCase());
+    const found = new Set((m.dvds ?? []).map(id => id.toLowerCase()));
+    for (const id of ids) dvdKnown.set(id.toLowerCase(), found.has(id.toLowerCase()));
+    for (const x of view.entries ?? []) if (found.has(x.id.toLowerCase())) x.dvd = true;
+    if (found.size && views.get(view.id) === view) { view.thumbsAsked = null; view.render(); }
+  });
+  for (const id of ids) dvdKnown.set(id.toLowerCase(), asked);
+  return asked;
+}
+
+// Open as folder: the focused DVD walked into, in any pane.
+if (typeof action === 'function') action('dvd.openAsFolder', { title: 'Open as folder', group: 'items',
+  hint: "the focused DVD's files (VIDEO_TS), as a folder's, instead of playing it",
+  enabled: () => !!activePane && !!layout.state(activePane)?.focus, run: () => goTo(activePane, layout.state(activePane).focus) });
+if (typeof PageActions !== 'undefined') PageActions.add('dvd.openAsFolder');
+
+// A DVD played in full screen as a DVD (3.7): the disc's program, its menus and titles; run by the host, shown and
+// steered in full screen (fullscreen.js dvdOpen).
+function playDvd(paneId, item) {
+  post({ op: 'fullScreen', pane: paneId, index: 0, items: [{ id: item.id, kind: 'video', dvd: true, name: item.name, changed: item.modified }] });
+}
+
+addEventListener('DOMContentLoaded', () => {
+  // Its tile: the frame of its main title (thumbs.js asks a DVD's thumbnail as a file's), a DVD mark.
+  const before = ListView.prototype.renderThumbs;
+  ListView.prototype.renderThumbs = function () {
+    before.call(this);
+    const shown = [...this.rows.querySelectorAll('.thumb')].map(el => this.entries[+el.dataset.index]).filter(Boolean);
+    askDvds(this, shown);
+    for (const el of this.rows.querySelectorAll('.thumb')) {
+      const x = this.entries[+el.dataset.index];
+      if (!isDvd(x)) continue;
+      const pic = el.querySelector('.thumb-pic');
+      let bar = pic.querySelector('.thumb-marks');
+      if (!bar) pic.append(bar = Object.assign(document.createElement('div'), { className: 'thumb-marks' }));
+      const bd = blurays.has(x.id.toLowerCase());
+      bar.append(Object.assign(document.createElement('span'), { className: bd ? 'thumb-mark dvd bd' : 'thumb-mark dvd', textContent: bd ? 'BD' : 'DVD',
+        title: `${bd ? 'A Blu-ray' : 'A DVD'}: double-click plays it; Open as folder shows its files` }));
+    }
+  };
+  // A double-click (or Enter) on it in a pane without tree plays it; in a tree it opens as a folder (the tree's own).
+  const frameExecute = execute;
+  execute = function (paneId, item) {
+    const v = views.get(paneId);
+    if (!item?.folder || item.up || item.openAsFolder || !(v instanceof ListView) || !isDiskPath(item.id) || item.server)
+      return frameExecute(paneId, item);
+    const known = dvdKnown.get(item.id.toLowerCase());
+    if (known === false) return frameExecute(paneId, item);
+    if (known === true) return playDvd(paneId, item);
+    (known ?? askDvds(v, [item])).then(() => isDvd(item) ? playDvd(paneId, item) : frameExecute(paneId, item));
+  };
+  // Its menu (Windows' menu, in its Imostra part): Open as folder, which walks into it in any pane.
+  const frameItemMenu = itemMenu;
+  itemMenu = msg => {
+    const id = msg?.ids?.length === 1 ? msg.ids[0] : null;
+    if (id && dvdKnown.get(id.toLowerCase()) === true)
+      msg = { ...msg, imostraOwn: [{ label: 'Open as folder', action: 'dvd.openAsFolder' }, ...msg.imostraOwn ?? []] };
+    return frameItemMenu(msg);
+  };
 });
 
 // ---------- Show individual images (3.6) ----------

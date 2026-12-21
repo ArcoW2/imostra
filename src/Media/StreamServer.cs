@@ -137,7 +137,22 @@ static class StreamServer
         if (request.QueryString["mts"] is { } op)
         {
             if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
-            await Mts.MtsFile.Serve(file.Path, op, request, response);
+            var path = file.Path;
+            var http = path.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+            // An .mts or .m2ts with H.264: repacked as it is (plan 22). One with an MPEG-2 picture (a Blu-ray's,
+            // docs/plans/executed/27-PLAN-iso-and-dvd.md 3.10) and every other video the page cannot play goes through
+            // ffmpeg (docs/plans/executed/28-PLAN-ffmpeg.md 3.2, 3.3).
+            if (Path.GetExtension(path).ToLowerInvariant() is ".mts" or ".m2ts" && (http || !await Mts.MtsFile.IsMpeg2(path)))
+            {
+                await Mts.MtsFile.Serve(path, op, request, response);
+                return;
+            }
+            // A VOB, read in place when it is inside a disc image; a DVD's title or run of cells (Disc.TitlePath,
+            // SegmentPath) out of its VOBs as one stream, with the sound the DVD's program chose (27 3.6, 3.7).
+            Func<Ff.Input> open = http ? () => Ff.Input.Of(path)
+                : () => Ff.Input.Of(Dvd.Disc.OpenVirtual(path) ?? Contained.OpenRead(path) ?? File.OpenRead(path));
+            var sound = Dvd.Disc.IsSegment(path) ? Dvd.Disc.SoundOf(path) : -1;
+            await Ff.Transcoded.Serve(path, open, op, request, response, sound);
             return;
         }
         if (file.Path.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
@@ -147,8 +162,17 @@ static class StreamServer
             return;
         }
         if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
-        FileStream stream;
-        try { stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true); }
+        Stream stream;
+        try
+        {
+            // A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): in a disc image read in place, in an
+            // archive from its copy.
+            if (Contained.Is(file.Path))
+                stream = Contained.OpenRead(file.Path) ?? (await Contained.Local(file.Path) is { } copy
+                    ? new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true)
+                    : throw new IOException("not extracted"));
+            else stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, true);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { response.StatusCode = 404; return; }
         await using (stream)
         {

@@ -15,6 +15,10 @@
 .vl-speed { min-width: 36px; }
 .vl-slider { margin: 0 4px; accent-color: var(--accent, #58a6ff); }
 .vl-position { flex: 1; min-width: 60px; }
+/* A DVD title's chapters (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.6): the position with a mark at each chapter's start. */
+.vl-track { flex: 1; min-width: 60px; display: flex; align-items: center; position: relative; }
+.vl-track .vl-position { width: 100%; }
+.vl-chapter { position: absolute; top: 50%; width: 2px; height: 10px; margin: -5px 0 0 -1px; background: currentColor; opacity: .7; pointer-events: none; }
 .vl-time { flex: none; padding: 0 4px; color: var(--fg-dim, #8b929c); font-variant-numeric: tabular-nums; }
 .vl-more { display: none; }
 .vl-line.no-time .vl-time { display: none; }

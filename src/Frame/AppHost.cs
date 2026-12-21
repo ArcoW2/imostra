@@ -155,6 +155,7 @@ sealed class AppHost : ApplicationContext
         var mb = values?["folderCacheMB"]?.GetValue<double>() ?? 256;
         Cache.BudgetBytes = (long)(Math.Clamp(mb, 16, 4096) * 1024 * 1024);
         Cache.CacheNetwork = values?["cacheNetwork"]?.GetValue<bool>() != false;
+        Shell.Archives.On = values?["archivesAsFolders"]?.GetValue<bool>() == true;
         Cache.Trim(false);
         Imostra.Media.Library.Configure(DataDir, values);   // Imostra: the media store's settings
     }
