@@ -19,9 +19,9 @@ SoundFont), which is not part of Windows in a form a program can read for that.
 MIDI files become sound files to Imostra: listed, previewed and played full screen with the same player as other
 sound. The host turns a MIDI file into PCM with MeltySynth (MIT, managed C#, no native DLL) and a SoundFont, in the
 background, and serves the result through the media server as a WAV, so the page plays and winds it as any sound
-file. The SoundFont is one the user has (a setting with its path); when none is set, Imostra looks in its own
-`soundfonts` folder, and with none there the pane says so, with a link to the GeneralUser GS page to download one and
-a button to pick the file.
+file. Imostra ships the SoundFont GeneralUser GS (its license allows it). The user can set another one (a setting
+with its path). When the one set is not found, the pane asks for one: a button to point to a SoundFont file, and a
+link to the GeneralUser GS page to download one.
 
 ## Status
 
@@ -36,7 +36,7 @@ a button to pick the file.
 | Kind | `.mid`, `.midi`, `.rmi`, `.kar` as sound: listed, filtered, previewed | -- | 3.1 |
 | Synth | MeltySynth from NuGet; a MIDI file rendered to PCM off the window thread, kept while needed | -- | 3.2 |
 | Serving | the rendered sound as `audio/wav` through the media server, with ranges | Synth | 3.3 |
-| SoundFont | the setting, the own folder, the message with the download link and the pick button | Q1 | 3.4 |
+| SoundFont | GeneralUser GS shipped (fetched by a script, pinned by hash); the setting; not found: the pick button and the download link | -- | 3.4 |
 | Tests | rendering, serving, no SoundFont | Synth; Serving | 3.6 |
 
 ## 3. Details
@@ -66,15 +66,20 @@ thread); the player shows that it is loading as it does for a slow network file.
 
 ### 3.4 The SoundFont
 
-- A setting `midiSoundFont` (Media), the path of an `.sf2` file, with a pick button.
-- Not set or not there: the first `.sf2` in `<data>\soundfonts`.
-- None found: the preview and full screen show a message instead of the player: that a SoundFont is needed, a link
-  to the GeneralUser GS page (S. Christian Collins: https://schristiancollins.com/generaluser.php, or its GitHub
-  repository), and a button that picks the file and sets the setting. Its author asks that his download files are not
-  linked to directly, so the link goes to the page, not the file.
-- GeneralUser GS v2.0.3 license (its `documentation/LICENSE.txt`): "Please feel free to use it in your software
-  projects, and to modify the SoundFont bank or its packaging to suit your needs." So shipping it with Imostra is
-  allowed too; whether to is question 1.
+- Shipped: GeneralUser GS v2.0.3, `GeneralUser-GS.sf2` (32,319,396 bytes, from the GitHub API for the file in
+  `mrbumpy409/GeneralUser-GS`), in `soundfonts\` beside the exe, with its license text in `licenses\generaluser-gs`.
+  For comparison: the ffmpeg DLLs are 162,714,030 bytes and a whole build 211,388,998 (measured on 2026-12-21). It is
+  not kept in git: `tools/fetch-soundfont.ps1` fetches it once after a clone, pinned to a commit and checked by its
+  SHA-256 [not yet checked], as `tools/fetch-ffmpeg.ps1` does for ffmpeg.
+- Its license (`documentation/LICENSE.txt`, v2.0): "Please feel free to use it in your software projects, and to
+  modify the SoundFont bank or its packaging to suit your needs." Its author asks that his download files are not
+  linked to directly: the fetch script takes the file from the repository, not his web site, and the link in the
+  pane goes to his page, not the file.
+- A setting `midiSoundFont` (Media > Sound), the path of an `.sf2` file, with a pick button; empty: the shipped one.
+- The one set not found (a file moved, a share away, the shipped one taken out): the preview and full screen show a
+  message instead of the player: that a SoundFont is needed, a button that picks an `.sf2` file and sets the setting,
+  and a link to the GeneralUser GS page (S. Christian Collins: https://schristiancollins.com/generaluser.php) to
+  download one.
 - Windows has its own General MIDI bank (`C:\Windows\System32\drivers\gm.dls`, there on this PC), but it is a DLS
   file, which MeltySynth does not read, and it is only Windows' to use; it is not used.
 
@@ -91,11 +96,10 @@ thread); the player shows that it is loading as it does for a slow network file.
 - A small MIDI file made in the test (a few notes) renders to PCM of the expected length and is not silent.
 - A `.rmi` renders as its MIDI data.
 - The stream link answers a WAV with ranges.
-- No SoundFont: the answer the page shows the message for.
+- The SoundFont set not found: the answer the page shows the message for.
 
 ## 4. Open questions
 
-1. The SoundFont: ship GeneralUser GS with Imostra (its size [not yet checked]; allowed by its license), or only link
-   to its page and let the user download and pick it?
+None.
 
 ## 5. (not used)
