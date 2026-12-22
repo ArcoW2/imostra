@@ -189,6 +189,16 @@ function groupValuesOf(view, ids) {
 }
 
 
+// All files (docs/plans/executed/32-PLAN-all-files.md): the pane's own choice, off unless set; kept with the pane in the layout.
+const paneAllFiles = id => !!layout.pane(id)?.allFiles;
+function setPaneAllFiles(id, on) {
+  const pane = layout.pane(id), v = views.get(id);
+  if (!pane || !(v instanceof ListView)) return;
+  pane.allFiles = on || undefined;
+  v.searchChanged();   // filtered again from what it read, the folder not read again
+  tellLayout();
+}
+
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
@@ -209,6 +219,9 @@ ListView.prototype.passes = function () {
     post({ op: 'findKind', path: x.id });
   }
   // A media server's items: all of them, whatever they are (plan 22 3.1), but for those behind a stack's face.
+  // All files (docs/plans/executed/32-PLAN-all-files.md): every file, also one Imostra cannot show or whose type the file types
+  // list hides, but for those behind a stack's face (they are in its stack).
+  if (paneAllFiles(this.id)) return x => frame(x) && (x.up || x.folder || !hidden.has(x.id));
   return x => frame(x) && (x.up || x.folder || (x.server ? !hidden.has(x.id) : !!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
 

@@ -109,6 +109,8 @@ const RIBBON_ICONS = (() => {
     // Imostra: the Group pane (docs/plans/17-PLAN-group-pane.md): a picture with its files behind it, in a pane.
     'group.toggle': ['Group pane', '<rect x="1.5" y="1.5" width="13" height="13" rx="1"/>' + p('M4 5h5v5H4zM6.5 10v2.5h5v-5H9')],
     'hidden.toggle': ['Hidden items', `<path d="${page}" stroke-dasharray="2 1.6"/>` + p('M6 11.5h3') + dot(12, 12)],
+    // Imostra: All files (docs/plans/executed/32-PLAN-all-files.md): three sheets, one behind the other.
+    'files.all': ['All files', `<path d="${page}"/>` + p('M1.5 4v10.5h9') + p('M3.5 2v10.5')],
     'columns.fit': ['Fit all columns', win + p('M8 2.5v3M8 10.5v3M4 8h8M5.5 6.5L4 8l1.5 1.5M10.5 6.5L12 8l-1.5 1.5')],
     'columns.fitName': ['Fit columns', win + p('M8 2.5v3M8 10.5v3M4 8h8M5.5 6.5L4 8l1.5 1.5M10.5 6.5L12 8l-1.5 1.5')],
     // Projects and layouts

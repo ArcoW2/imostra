@@ -275,6 +275,10 @@ action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane
 action('hidden.toggle', { title: 'Hidden items', hint: 'hidden and system files and folders in the active pane (its own choice; the setting is for the others)',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView),
   checked: () => !!activePane && showsHidden(activePane), run: () => setPaneHidden(activePane, !showsHidden(activePane)) });
+// Imostra: All files (docs/plans/executed/32-PLAN-all-files.md, media.js): also the files Imostra cannot show, in the active list pane.
+action('files.all', { title: 'All files', hint: 'every file in the active pane, also those Imostra cannot show (its own choice, off until set)',
+  group: 'view', enabled: () => !!activePane && views.get(activePane) instanceof ListView,
+  checked: () => !!activePane && paneAllFiles(activePane), run: () => setPaneAllFiles(activePane, !paneAllFiles(activePane)) });
 // Imostra: removed filter sets (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Esc in a pane: the typed text that filters it emptied (search.js). Kept under its name, so Esc keeps its key and a
 // pane's page still hands Esc to the window (media.js: Esc twice closes the window).
