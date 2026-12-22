@@ -170,16 +170,23 @@ static class StreamServer
             var soundFont = await Task.Run(Midi.SoundFont);
             if (request.QueryString["midi"] == "check")
             {
-                var body = System.Text.Encoding.UTF8.GetBytes(new System.Text.Json.Nodes.JsonObject { ["ready"] = soundFont is not null }.ToJsonString());
+                // { ready, problem }: no SoundFont where the setting says; or why the SoundFont or the file cannot be read.
+                var problem = soundFont is null ? null : await Midi.Problem(file.Path, soundFont);
+                var body = System.Text.Encoding.UTF8.GetBytes(new System.Text.Json.Nodes.JsonObject { ["ready"] = soundFont is not null, ["problem"] = problem }.ToJsonString());
                 response.ContentType = "application/json";
                 response.ContentLength64 = body.Length;
                 await response.OutputStream.WriteAsync(body);
                 return;
             }
             if (soundFont is null) { response.StatusCode = 503; return; }
-            try { stream = new MemoryStream(await Task.Run(() => Midi.Wav(file.Path, soundFont)), false); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException
-                or InvalidOperationException or IndexOutOfRangeException or NotSupportedException)
+            // Served while it is made: only the SoundFont and the file are waited for (their length gives the WAV's).
+            try
+            {
+                var sound = await Task.Run(() => Midi.Start(file.Path, soundFont));
+                await sound.Ready;
+                stream = sound.Open();
+            }
+            catch (Exception ex) when (Midi.Unreadable(ex))
             {
                 response.StatusCode = 502;
                 return;

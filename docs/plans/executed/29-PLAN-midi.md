@@ -53,17 +53,18 @@ the type's icon, as for other sound.
 ### 3.2 Rendering
 
 MeltySynth (NuGet `MeltySynth` 2.4.1, MIT, .NET Standard 2.1, no dependencies) reads SF2 SoundFonts and has a MIDI
-file sequencer that renders into float buffers. The host renders the whole file once, on a background thread, at
-44100 Hz stereo [chosen, not measured], into 16-bit PCM. A sequencer only plays forward, so winding needs the whole
-render; how long a render takes is [not yet measured]. The renders of the last few files
+file sequencer that renders into float buffers. The host renders the file on a background thread, at 44100 Hz
+stereo [chosen, not measured], into 16-bit PCM, from the start (a sequencer only plays forward), and the page plays
+while it is made: winding ahead waits for the render to get there. The renders of the last few files
 are kept in memory, per file, its change date and size and the SoundFont, the oldest dropped first. A `.rmi` is a RIFF wrapper around a MIDI
 file: the `data` chunk is read out first. A `.kar` is a MIDI file with lyrics: played as one.
 
 ### 3.3 Serving
 
 The media server answers the stream link with a WAV header and the PCM, with ranges, so the page's audio element
-plays, shows the length and winds. The first request waits for the render (in the background, never the window
-thread); the player shows that it is loading as it does for a slow network file.
+plays, shows the length and winds. The WAV's length is known once the SoundFont and the file are read, so the
+first request waits only for that (in the background, never the window thread); a read of a part not made yet waits
+for it.
 
 ### 3.4 The SoundFont
 
@@ -146,3 +147,19 @@ None.
   button and link.
 - Not tried live: the preview pane's notice and its button, the settings row's Browse, a real-world MIDI or KAR file,
   and how long a long song takes to render.
+
+### 6.4 Playing while made; SoundFonts MeltySynth refuses
+
+- `Midi.Rendering`: the WAV's bytes, its length known from the start, filled from the front by a background task;
+  `Ready` once the SoundFont and the file are read; `Open()` a seekable stream whose reads wait for the part asked.
+  The stream server serves that stream with ranges, so playing starts with the first block. `Wav` (Convert, tests)
+  waits for the whole.
+- A SoundFont MeltySynth refuses for an instrument or preset without a zone (Timbres of Heaven 4.00's instrument
+  'Heart Beat') is read again through `SoundFontRepair`: the index (`pdta`) rebuilt in memory with one empty zone for
+  each, the samples read from the file in place; the file is not changed. Such an instrument stays silent.
+- `?midi=check` also answers `problem`: why the SoundFont or the MIDI file cannot be read; the player's notice then
+  says that, with the button to choose another SoundFont.
+- Tested: `MidiTests` (a stream read while made equals the whole; a SoundFont that is no SoundFont said why; the index
+  repair on a made index; `IMOSTRA_TEST_SOUNDFONT`, when set, a SoundFont of your own loads and plays: passed with
+  Timbres of Heaven 4.00). In the app (scratchpad `midisong.ps1`): a song of 4:16 with Timbres of Heaven played after
+  1.3 s and went on.

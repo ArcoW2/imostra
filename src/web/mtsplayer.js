@@ -158,16 +158,17 @@ function midiPlay(v, url) {
   v.src = url;
   v.addEventListener('error', async () => {
     if (v.playSourceUrl !== url) return;
-    let ready = true;
-    try { ready = !!(await (await fetch(`${url}?midi=check`)).json()).ready; } catch { }
-    if (ready || v.playSourceUrl !== url || !v.isConnected) return;
-    midiNotice(v);
+    let check = { ready: true };
+    try { check = await (await fetch(`${url}?midi=check`)).json(); } catch { }
+    if (check.ready && !check.problem || v.playSourceUrl !== url || !v.isConnected) return;
+    midiNotice(v, check.ready ? check.problem : null);
   }, { once: true });
 }
-function midiNotice(v) {
+// `problem`: why the SoundFont or the MIDI file cannot be read (the host's words); none: the SoundFont set is not there.
+function midiNotice(v, problem = null) {
   const box = Object.assign(document.createElement('div'), { className: 'midi-notice' });
   box.append(Object.assign(document.createElement('div'), {
-    textContent: 'A MIDI file holds notes, not sound: it is played with a SoundFont (a bank of instruments), and the one set is not there.' }));
+    textContent: problem ? `${problem}.` : 'A MIDI file holds notes, not sound: it is played with a SoundFont (a bank of instruments), and the one set is not there.' }));
   const pick = Object.assign(document.createElement('button'), { textContent: 'Choose a SoundFont file...' });
   pick.addEventListener('click', () => (window.midiPick ?? (() => toWindow({ kind: 'midiPick' })))());
   const link = Object.assign(document.createElement('a'), { href: MidiSoundFontPage, target: '_blank', rel: 'noopener',

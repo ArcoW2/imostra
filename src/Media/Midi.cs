@@ -3,8 +3,9 @@ using MeltySynth;
 
 namespace Imostra.Media;
 
-/// <summary>MIDI files made sound (docs/plans/executed/29-PLAN-midi.md): rendered whole with MeltySynth and a SoundFont into a
-/// WAV, which the stream server serves with ranges, so the page plays and winds it as any sound file.</summary>
+/// <summary>MIDI files made sound (docs/plans/executed/29-PLAN-midi.md): rendered with MeltySynth and a SoundFont into a
+/// WAV in the background, served by the stream server while it is made (the page plays from the first block on), with
+/// ranges, so the page plays and winds it as any sound file.</summary>
 static class Midi
 {
     // The sound made: CD's rate, stereo, 16 bits [chosen, not measured]; and what is kept rendered: the last few files,
@@ -39,35 +40,69 @@ static class Midi
     }
 
     static readonly Lock gate = new();
-    static (string Path, SoundFont Font)? font;
-    static readonly LinkedList<(string Key, byte[] Wav)> rendered = [];
+    static (string Path, Task<SoundFont> Font)? font;
+    static readonly LinkedList<(string Key, Rendering Sound)> rendered = [];
 
-    /// <summary>The MIDI file as a WAV, rendered with `soundFont` (or found in what was rendered last).</summary>
-    public static byte[] Wav(string path, string soundFont)
+    /// <summary>Why `path` (a MIDI file) cannot be played with `soundFont`, or null when it can: the SoundFont or the
+    /// MIDI file not readable. Waits for the SoundFont to load (once: it is kept).</summary>
+    public static async Task<string?> Problem(string path, string soundFont)
+    {
+        try
+        {
+            await Font(soundFont);
+        }
+        catch (Exception ex) when (Unreadable(ex)) { return $"The SoundFont {Path.GetFileName(soundFont)} cannot be read: {ex.Message}"; }
+        try
+        {
+            await Task.Run(() => Read(path));
+            return null;
+        }
+        catch (Exception ex) when (Unreadable(ex)) { return $"This MIDI file cannot be read: {ex.Message}"; }
+    }
+
+    internal static bool Unreadable(Exception ex) => ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException
+        or InvalidOperationException or IndexOutOfRangeException or NotSupportedException or OverflowException or EndOfStreamException;
+
+    /// <summary>The MIDI file being made sound with `soundFont`, started now or found among the last few.</summary>
+    public static Rendering Start(string path, string soundFont)
     {
         var info = new FileInfo(path);
         var key = $"{path}|{info.LastWriteTimeUtc.Ticks}|{info.Length}|{soundFont}";
         lock (gate)
-            foreach (var r in rendered)
-                if (r.Key == key) return r.Wav;
-        var wav = Render(Read(path), Font(soundFont));
-        lock (gate)
         {
-            rendered.AddFirst((key, wav));
+            foreach (var r in rendered)
+                if (r.Key == key && r.Sound.Failed is null) return r.Sound;
+            var sound = new Rendering(path, soundFont);
+            rendered.AddFirst((key, sound));
             while (rendered.Count > Kept) rendered.RemoveLast();
+            return sound;
         }
-        return wav;
     }
 
-    // The SoundFont read once (it is large) and kept while it is the one used.
-    static SoundFont Font(string path)
+    /// <summary>The MIDI file as a whole WAV, rendered with `soundFont` (Convert, the tests).</summary>
+    public static byte[] Wav(string path, string soundFont) => Start(path, soundFont).Whole();
+
+    // The SoundFont read once (it is large) and kept while it is the one used; loading it runs in the background.
+    static Task<SoundFont> Font(string path)
     {
         lock (gate)
         {
-            if (font is { } f && f.Path == path) return f.Font;
-            var loaded = new SoundFont(path);
-            font = (path, loaded);
-            return loaded;
+            if (font is { } f && f.Path == path && !f.Font.IsFaulted) return f.Font;
+            var loading = Task.Run(() => LoadFont(path));
+            font = (path, loading);
+            return loading;
+        }
+    }
+
+    // Read as it is; a SoundFont MeltySynth refuses for an instrument or preset without a zone (Timbres of Heaven 4.00's
+    // 'Heart Beat') read again with that index repaired in memory: the file is not changed.
+    static SoundFont LoadFont(string path)
+    {
+        try { return new SoundFont(path); }
+        catch (InvalidDataException ex) when (ex.Message.Contains("has no zone", StringComparison.Ordinal))
+        {
+            using var repaired = SoundFontRepair.Open(path);
+            return new SoundFont(repaired);
         }
     }
 
@@ -93,30 +128,112 @@ static class Midi
     static bool Tag(byte[] b, int at, string tag) =>
         b[at] == tag[0] && b[at + 1] == tag[1] && b[at + 2] == tag[2] && b[at + 3] == tag[3];
 
-    // The whole file rendered, from the start (a sequencer only plays forward), into 16-bit stereo PCM with a WAV header.
-    internal static byte[] Render(MidiFile midi, SoundFont font)
+    /// <summary>A MIDI file being made sound: the whole WAV's bytes (its length known from the start), filled from the
+    /// front by a background task; what is written so far can be read while the rest is made.</summary>
+    public sealed class Rendering
     {
-        var synth = new Synthesizer(font, Rate);
-        var sequencer = new MidiFileSequencer(synth);
-        sequencer.Play(midi, false);
-        var frames = (int)Math.Ceiling((midi.Length + Tail).TotalSeconds * Rate);
-        var wav = new byte[44 + frames * 4];
-        Header(wav, frames);
-        const int Block = 4096;
-        var left = new float[Block];
-        var right = new float[Block];
-        for (var done = 0; done < frames; done += Block)
+        byte[] data = [];
+        long written;                                   // bytes of `data` filled so far
+        readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        readonly TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Why it failed, or null.</summary>
+        public Exception? Failed { get; private set; }
+
+        /// <summary>Done when the WAV's length is known and its header written (the SoundFont and the MIDI file read);
+        /// faulted when either cannot be read.</summary>
+        public Task Ready => ready.Task;
+
+        public long Length => data.Length;
+        public long Written => Interlocked.Read(ref written);
+
+        public Rendering(string path, string soundFont) => _ = Task.Run(() => Make(path, soundFont));
+
+        async Task Make(string path, string soundFont)
         {
-            var n = Math.Min(Block, frames - done);
-            sequencer.Render(left.AsSpan(0, n), right.AsSpan(0, n));
-            var at = 44 + done * 4;
-            for (var i = 0; i < n; i++, at += 4)
+            try
             {
-                BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(at), Sample(left[i]));
-                BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(at + 2), Sample(right[i]));
+                var f = await Font(soundFont);
+                var midi = Read(path);
+                var synth = new Synthesizer(f, Rate);
+                var sequencer = new MidiFileSequencer(synth);
+                sequencer.Play(midi, false);
+                var frames = (int)Math.Ceiling((midi.Length + Tail).TotalSeconds * Rate);
+                data = new byte[44 + frames * 4L];
+                Header(data, frames);
+                Interlocked.Exchange(ref written, 44);
+                ready.TrySetResult();
+                const int Block = 4096;
+                var left = new float[Block];
+                var right = new float[Block];
+                for (var made = 0; made < frames; made += Block)
+                {
+                    var n = Math.Min(Block, frames - made);
+                    sequencer.Render(left.AsSpan(0, n), right.AsSpan(0, n));
+                    var at = 44 + made * 4;
+                    for (var i = 0; i < n; i++, at += 4)
+                    {
+                        BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(at), Sample(left[i]));
+                        BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(at + 2), Sample(right[i]));
+                    }
+                    Interlocked.Exchange(ref written, at);
+                }
+                done.TrySetResult();
+            }
+            catch (Exception ex) when (Unreadable(ex))
+            {
+                Failed = ex;
+                ready.TrySetException(ex);
+                done.TrySetException(ex);
             }
         }
-        return wav;
+
+        /// <summary>The whole WAV, once made; throws what made it fail.</summary>
+        public byte[] Whole()
+        {
+            done.Task.GetAwaiter().GetResult();
+            return data;
+        }
+
+        /// <summary>The WAV as a seekable stream that waits, on a read, for the part being read to be made.</summary>
+        public Stream Open() => new Reader(this);
+
+        sealed class Reader(Rendering r) : Stream
+        {
+            long position;
+            public override bool CanRead => true;
+            public override bool CanSeek => true;
+            public override bool CanWrite => false;
+            public override long Length => r.Length;
+            public override long Position { get => position; set => position = Math.Clamp(value, 0, Length); }
+            public override long Seek(long offset, SeekOrigin origin) => Position = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => position + offset,
+                _ => Length + offset,
+            };
+
+            public override int Read(byte[] buffer, int offset, int count) => ReadAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+
+            public override async ValueTask<int> ReadAsync(Memory<byte> into, CancellationToken token = default)
+            {
+                if (position >= Length || into.Length == 0) return 0;
+                // Not made yet: wait for it (the render runs much faster than it plays) [the wait's step: chosen, not measured].
+                while (r.Written <= position)
+                {
+                    if (r.Failed is { } failed) throw new IOException("the MIDI file's sound could not be made", failed);
+                    await Task.Delay(20, token);
+                }
+                var n = (int)Math.Min(into.Length, r.Written - position);
+                r.data.AsMemory((int)position, n).CopyTo(into);
+                position += n;
+                return n;
+            }
+
+            public override void Flush() { }
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
     }
 
     static short Sample(float v) => (short)Math.Clamp(MathF.Round(v * 32767f), short.MinValue, short.MaxValue);

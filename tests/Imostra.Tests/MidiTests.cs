@@ -87,4 +87,80 @@ public sealed class MidiTests : IDisposable
             Assert.Equal(MediaTypes.Kind.Audio, MediaTypes.Codec[ext]);
         }
     }
+
+    [Fact]
+    public async Task TheSoundIsReadWhileItIsMadeTheSameAsWhole()
+    {
+        var path = Make("stream.mid", Song);
+        var sound = Midi.Start(path, SoundFont());
+
+        await sound.Ready;
+        using var stream = sound.Open();
+        var head = new byte[44];
+        await stream.ReadExactlyAsync(head);   // at once: the header is there before the sound
+        var rest = new MemoryStream();
+        await stream.CopyToAsync(rest);
+
+        Assert.Equal(sound.Whole(), head.Concat(rest.ToArray()).ToArray());
+        Assert.Equal(44 + Frames * 4, sound.Length);
+    }
+
+    [Fact]
+    public async Task ASoundFontThatCannotBeReadIsSaidWhy()
+    {
+        var bad = Make("bad.sf2", "RIFF\0\0\0\0sfbk"u8.ToArray());
+
+        var problem = await Midi.Problem(Make("song.mid", Song), bad);
+
+        Assert.StartsWith("The SoundFont bad.sf2 cannot be read: ", problem);
+    }
+
+    // An index of two instruments, the first without a zone (as Timbres of Heaven 4.00's 'Heart Beat'), and the list's end.
+    [Fact]
+    public void AnInstrumentWithoutAZoneGetsAnEmptyOne()
+    {
+        static byte[] Record(int size, int field, int bag)
+        {
+            var r = new byte[size];
+            BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(field), (ushort)bag);
+            return r;
+        }
+        static byte[] Bag(int gen) { var b = new byte[4]; BinaryPrimitives.WriteUInt16LittleEndian(b, (ushort)gen); return b; }
+        static byte[] Chunk(string id, byte[] data) => [.. System.Text.Encoding.ASCII.GetBytes(id), .. BitConverter.GetBytes(data.Length), .. data];
+        byte[] inst = [.. Record(22, 20, 0), .. Record(22, 20, 0), .. Record(22, 20, 1)];   // empty, one zone, end
+        byte[] ibag = [.. Bag(0), .. Bag(2)];                                               // one zone (generators 0-1), end
+        byte[] phdr = [.. Record(38, 24, 0), .. Record(38, 24, 1)];
+        byte[] pbag = [.. Bag(0), .. Bag(1)];
+        byte[] index = [.. Chunk("phdr", phdr), .. Chunk("pbag", pbag), .. Chunk("pmod", []), .. Chunk("pgen", new byte[8]),
+            .. Chunk("inst", inst), .. Chunk("ibag", ibag), .. Chunk("imod", []), .. Chunk("igen", new byte[12]), .. Chunk("shdr", new byte[92])];
+
+        var repaired = SoundFontRepair.Repaired(index);
+
+        byte[] Part(string id)
+        {
+            for (var at = 0; ; )
+            {
+                var size = BinaryPrimitives.ReadInt32LittleEndian(repaired.AsSpan(at + 4));
+                if (System.Text.Encoding.ASCII.GetString(repaired, at, 4) == id) return repaired.AsSpan(at + 8, size).ToArray();
+                at += 8 + size;
+            }
+        }
+        var newInst = Part("inst");
+        var newBag = Part("ibag");
+        Assert.Equal([0, 1, 2], new[] { 0, 1, 2 }.Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(newInst.AsSpan(i * 22 + 20))));
+        Assert.Equal([0, 0, 2], new[] { 0, 1, 2 }.Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(newBag.AsSpan(i * 4))));   // the empty zone: no generators
+        Assert.Equal(phdr, Part("phdr"));
+    }
+
+    // A SoundFont of your own, named by IMOSTRA_TEST_SOUNDFONT (not in git): it loads, repaired where it must be, and plays.
+    [Fact]
+    public void AnOwnSoundFontPlays()
+    {
+        var own = Environment.GetEnvironmentVariable("IMOSTRA_TEST_SOUNDFONT");
+        if (string.IsNullOrEmpty(own) || !File.Exists(own)) return;
+
+        var wav = Midi.Wav(Make("own.mid", Song), own);
+
+        Assert.Equal(44 + Frames * 4, wav.Length);
+    }
 }
