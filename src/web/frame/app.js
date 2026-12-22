@@ -2705,6 +2705,8 @@ class PreviewView {
     if (m.kind === 'status') status(m.text, m.warn);   // its find bar's word (previewfind.js)
     if (m.kind === 'viewer') this.choose(m.id);   // the bar's drop-down (plan 33 3.1)
     if (m.kind === 'tools') this.headTools(m);   // Imostra: docked, the own preview's controls in the head
+    // Imostra: a MIDI file without a SoundFont (docs/plans/executed/29-PLAN-midi.md 3.4): one chosen, the preview shown again.
+    if (m.kind === 'midiPick') askHost({ op: 'midiSoundFontPick' }).then(a => { if (a.file && this.path) this.ask({}); });
     // That drop-down open over a native viewer: the native window hidden meanwhile (a picture of it, as for the
     // window's own menus, would lie over the pane's page and so over the drop-down too).
     if (m.kind === 'menuOver' && this.native) post({ op: 'previewHide', pane: this.id, hidden: m.on });

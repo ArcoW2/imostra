@@ -189,6 +189,16 @@ function groupValuesOf(view, ids) {
 }
 
 
+// All files (docs/plans/executed/32-PLAN-all-files.md): the pane's own choice, off unless set; kept with the pane in the layout.
+const paneAllFiles = id => !!layout.pane(id)?.allFiles;
+function setPaneAllFiles(id, on) {
+  const pane = layout.pane(id), v = views.get(id);
+  if (!pane || !(v instanceof ListView)) return;
+  pane.allFiles = on || undefined;
+  v.searchChanged();   // filtered again from what it read, the folder not read again
+  tellLayout();
+}
+
 const framePasses = ListView.prototype.passes;
 ListView.prototype.passes = function () {
   const frame = framePasses.call(this);
@@ -209,6 +219,9 @@ ListView.prototype.passes = function () {
     post({ op: 'findKind', path: x.id });
   }
   // A media server's items: all of them, whatever they are (plan 22 3.1), but for those behind a stack's face.
+  // All files (docs/plans/executed/32-PLAN-all-files.md): every file, also one Imostra cannot show or whose type the file types
+  // list hides, but for those behind a stack's face (they are in its stack).
+  if (paneAllFiles(this.id)) return x => frame(x) && (x.up || x.folder || !hidden.has(x.id));
   return x => frame(x) && (x.up || x.folder || (x.server ? !hidden.has(x.id) : !!mediaKind(x.name) && !hidden.has(x.id) && typeShown(this, x)));
 };
 
@@ -459,12 +472,35 @@ post = function (msg) {
   if (PairOps.has(msg?.op) && Array.isArray(msg.ids)) {
     const v = activeView(), stacks = v?.mediaStacks, sidecars = v?.mediaSidecars;
     if ((stacks?.size || sidecars?.size) && !isGroupLocation(v.location)) {
-      const more = msg.ids.flatMap(id => [...(stacks?.get(id) ?? []), ...(sidecars?.get(id) ?? [])]);
+      // A delete of a stack's front picture only (deleteStack, docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.5): the
+      // pictures behind it stay, and so do the sidecars of a name one of them still has.
+      const frontOnly = msg.op === 'fileOp' && msg.frontOnly;
+      const stem = id => id.slice(0, id.length - extOf(id).length).toLowerCase();
+      const own = id => (sidecars?.get(id) ?? []).filter(s => stem(s) === stem(id) && !(stacks?.get(id) ?? []).some(m => stem(m) === stem(id)));
+      const more = msg.ids.flatMap(id => frontOnly && stacks?.get(id)?.length ? own(id) : [...(stacks?.get(id) ?? []), ...(sidecars?.get(id) ?? [])]);
       if (more.length) msg = { ...msg, ids: [...msg.ids, ...more.filter(id => !msg.ids.includes(id))] };
     }
   }
   return framePost(msg);
 };
+
+// What Delete takes of the stacks among `ids` (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.5; actions.js deleteItems):
+// { frontOnly, asked }, or null when the question was cancelled. The setting deleteStack: the front picture only (the
+// default), the whole stack, or asked once for all of them; `asked`: that question was the confirmation too.
+async function deleteStackChoice(ids, permanent) {
+  const v = activeView();
+  const any = !isGroupLocation(v?.location) && ids.some(id => v?.mediaStacks?.get(id)?.length);
+  if (!any) return { frontOnly: false, asked: false };
+  const how = settings.deleteStack ?? 'frontOnly';
+  if (how !== 'ask') return { frontOnly: how !== 'wholeStack', asked: false };
+  const m = await askHost({ op: 'choose',
+    text: permanent ? 'Delete permanently the front picture only, or the whole stack? This cannot be undone.'
+      : 'Move the front picture only, or the whole stack, to the Recycle Bin?',
+    lines: ids.length > 1 ? [`${ids.length} items are selected; this goes for every stack among them.`] : [],
+    buttons: [['front', 'Front picture only'], ['whole', 'Whole stack'], [null, 'Cancel']] });
+  activeView()?.body.focus();
+  return m.choice ? { frontOnly: m.choice === 'front', asked: true } : null;
+}
 
 // ---------- Renaming a stack (docs/plans/executed/12-PLAN-accompanying-images.md 3.10) ----------
 
@@ -533,7 +569,13 @@ function askDvds(view, items) {
 if (typeof action === 'function') action('dvd.openAsFolder', { title: 'Open as folder', group: 'items',
   hint: "the focused DVD's files (VIDEO_TS), as a folder's, instead of playing it",
   enabled: () => !!activePane && !!layout.state(activePane)?.focus, run: () => goTo(activePane, layout.state(activePane).focus) });
-if (typeof PageActions !== 'undefined') PageActions.add('dvd.openAsFolder');
+// Run in the page of the active pane (pagedviews.js PageActions, which loads after this file: added once all are
+// loaded). Deleting too (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.5): its stacks are known there, so Delete takes the
+// front picture, the whole stack or asks (deleteStackChoice, the PairOps in post).
+addEventListener('DOMContentLoaded', () => {
+  if (typeof PageActions === 'undefined') return;
+  for (const name of ['dvd.openAsFolder', 'item.delete', 'item.deleteDisk', 'item.deletePermanent']) PageActions.add(name);
+});
 
 // A DVD played in full screen as a DVD (3.7): the disc's program, its menus and titles; run by the host, shown and
 // steered in full screen (fullscreen.js dvdOpen).

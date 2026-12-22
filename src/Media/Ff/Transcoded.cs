@@ -146,6 +146,13 @@ sealed class Transcoded
         return session;
     }
 
+    /// <summary>The video under `key` let go of and forgotten, its session closed, so its file can be deleted
+    /// (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.6); one asked for again opens anew.</summary>
+    internal static void Forget(string key)
+    {
+        if (opened.TryRemove(key, out var task) && task.IsCompletedSuccessfully) task.Result.Release();
+    }
+
     /// <summary>The open session closed (its file let go); the next piece opens it again.</summary>
     internal void Release()
     {

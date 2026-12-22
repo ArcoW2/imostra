@@ -34,6 +34,7 @@
   "Ctrl+R": "columns.fitName",
   "Ctrl+Shift+R": "columns.fit",
   "Ctrl+H": "hidden.toggle",
+  "Ctrl+Shift+H": "files.all",      // every file, also those Imostra cannot show (docs/plans/executed/32-PLAN-all-files.md)
   "Alt+P": "preview.toggle",
   "F3": "preview.float",
   "Alt+I": "info.toggle",

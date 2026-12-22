@@ -20,6 +20,7 @@ From the top folder:
 
 ```powershell
 pwsh tools\fetch-ffmpeg.ps1                    # once after a clone: ffmpeg's LGPL DLLs into src\lib\ffmpeg (not in git)
+pwsh tools\fetch-soundfont.ps1                 # once after a clone: the SoundFont for MIDI files into src\lib\soundfonts (not in git)
 dotnet build                                   # debug build (Imostra and its tests)
 dotnet run --project src -- D:\Photos          # run, optionally with a folder
 dotnet test                                    # unit tests (tests\Imostra.Tests)

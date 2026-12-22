@@ -9,7 +9,7 @@ namespace Imostra.Tests;
 /// <summary>ffmpeg's pipeline (docs/plans/executed/28-PLAN-ffmpeg.md 3.7) on short clips made here by libavformat: an MPEG-2
 /// program stream (as a VOB, a camcorder's .MPG or .MOD), an MPEG-2 transport stream with AC-3 (a Blu-ray's or HDV
 /// .m2ts) and DV in AVI (the DV tapes).</summary>
-public sealed unsafe class FfTests : IDisposable
+public sealed unsafe partial class FfTests : IDisposable
 {
     const int Rate = 25, Seconds = 12;
     readonly string folder = Directory.CreateTempSubdirectory("imostra-ff-").FullName;

@@ -35,6 +35,8 @@ static class OwnPreview
     {
         [".mp3"] = "audio/mpeg", [".wav"] = "audio/wav", [".ogg"] = "audio/ogg", [".oga"] = "audio/ogg", [".opus"] = "audio/ogg",
         [".m4a"] = "audio/mp4", [".aac"] = "audio/aac", [".flac"] = "audio/flac", [".weba"] = "audio/webm",
+        // Imostra: MIDI, made sound with a SoundFont and served as a WAV (docs/plans/executed/29-PLAN-midi.md 3.2, 3.3).
+        [".mid"] = "audio/wav", [".midi"] = "audio/wav", [".rmi"] = "audio/wav", [".kar"] = "audio/wav",
     };
     // Imostra: the sounds the page plays, Imostra's music (docs/plans/executed/22-PLAN-media-server.md 3.5).
     public static IEnumerable<string> SoundTypes => Sounds.Keys;

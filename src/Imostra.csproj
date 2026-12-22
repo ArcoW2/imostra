@@ -47,6 +47,14 @@
          exe, native, so outside the single file; its license and where its source is in licenses\ffmpeg. -->
     <Content Include="lib\ffmpeg\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="lib\ffmpeg\LICENSE.txt;lib\ffmpeg\SOURCE.txt" Link="licenses\ffmpeg\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The SoundFont MIDI files are played with, fetched by tools\fetch-soundfont.ps1 (docs/plans/executed/29-PLAN-midi.md 3.4):
+         in soundfonts\ next to the exe, its license in licenses\generaluser-gs. -->
+    <Content Include="lib\soundfonts\*.sf2" Link="soundfonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="lib\soundfonts\LICENSE.txt;lib\soundfonts\SOURCE.txt" Link="licenses\generaluser-gs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- The MIT notices of FFmpeg.AutoGen and MeltySynth, from their packages, in licenses\ next to the exe
+         (docs/plans/executed/28-PLAN-ffmpeg.md, docs/plans/executed/29-PLAN-midi.md). -->
+    <Content Include="$(NuGetPackageRoot)ffmpeg.autogen\8.1.0\LICENSE.txt" Link="licenses\FFmpeg.AutoGen\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="$(NuGetPackageRoot)meltysynth\2.4.1\LICENSE.txt" Link="licenses\MeltySynth\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="Imostra.Tests" />
     <InternalsVisibleTo Include="measure-reading" />
     <InternalsVisibleTo Include="dupe-set" />
@@ -58,6 +66,7 @@
     <!-- Made for ffmpeg 8.1, the branch of lib\ffmpeg (docs/plans/executed/28-PLAN-ffmpeg.md 3.1). -->
     <PackageReference Include="FFmpeg.AutoGen" Version="8.1.0" />
     <PackageReference Include="Magick.NET-Q16-x64" Version="15.1.1" />
+    <PackageReference Include="MeltySynth" Version="2.4.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
     <PackageReference Include="System.IO.Hashing" Version="10.0.0" />

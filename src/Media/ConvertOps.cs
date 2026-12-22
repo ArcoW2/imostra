@@ -117,8 +117,60 @@ static class ConvertOps
         var id = Guid.NewGuid().ToString("N");
         var run = new Run { Total = jobs.Count };
         runs[id] = run;
-        _ = Go(app, run, jobs, how);
+        // Sound and video (docs/plans/executed/30-PLAN-convert-sound-video.md 3.5): by ffmpeg, not on an STA thread.
+        if (msg["how"]?["media"] is JsonObject) _ = Task.Run(() => GoMedia(app, run, jobs, MediaConverting.From((JsonObject)msg["how"]!)));
+        else _ = Go(app, run, jobs, how);
         return new JsonObject { ["run"] = id };
+    }
+
+    // Each file in turn, its progress by the time written against its length; Stop also stops the file being written
+    // (removed, nothing left of it).
+    static void GoMedia(AppHost app, Run run, List<(string Source, string Dest, string IfThere)> jobs, MediaConverting.How how)
+    {
+        var replaced = new List<string>();
+        try
+        {
+            foreach (var (source, dest0, ifThere) in jobs)
+            {
+                if (run.Cancel.IsCancellationRequested) break;
+                var name = Path.GetFileName(source.TrimEnd('\\'));
+                run.Current = name;
+                var result = new JsonObject { ["source"] = source };
+                try
+                {
+                    var dest = dest0;
+                    var there = File.Exists(dest);
+                    if (there && ifThere == "number") { dest = Numbered(dest); there = false; }
+                    if (there && ifThere == "skip") result["skipped"] = $"{Path.GetFileName(dest)} is there already";
+                    else
+                    {
+                        var done = MediaConverting.Write(new Converting.Job(source, dest, there && ifThere == "replace"), how,
+                            p => run.Current = $"{name}: {(int)(p * 100)} %", run.Cancel.Token);
+                        result["written"] = new JsonArray([.. done.Written.Select(w => (JsonNode)w)]);
+                        if (there && done.Error is null) { result["replaced"] = true; replaced.Add(dest); }
+                        if (done.Note is not null) result["note"] = done.Note;
+                        if (done.Error is not null) result["error"] = done.Error;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+                {
+                    result["error"] = ex.Message;
+                }
+                run.Results.Enqueue(result);
+                Interlocked.Increment(ref run.Done);
+            }
+        }
+        finally
+        {
+            run.Current = null;
+            run.Finished = true;
+            if (replaced.Count > 0)
+            {
+                foreach (var r in replaced) MediaServer.Bump(r);
+                var changed = new JsonObject { ["event"] = "mediaChanged", ["ids"] = new JsonArray([.. replaced.Select(r => (JsonNode)r)]) };
+                foreach (var w in app.Windows.ToList()) w.BeginInvoke(() => w.Tell((JsonObject)changed.DeepClone()));
+            }
+        }
     }
 
     static async Task Go(AppHost app, Run run, List<(string Source, string Dest, string IfThere)> jobs, Converting.How how)

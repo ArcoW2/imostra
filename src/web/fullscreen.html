@@ -19,6 +19,14 @@
       background: rgba(0, 0, 0, .7); color: #ddd; font: 14px "Segoe UI", sans-serif; opacity: 0; transition: opacity .3s;
       pointer-events: none; white-space: nowrap; }
     #note { bottom: 32px; }
+    /* A question over the picture (Delete, docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4): answered by its keys or buttons. */
+    #ask { position: fixed; left: calc((100% - var(--panel-w, 0px)) / 2); top: 40%; transform: translate(-50%, -50%); z-index: 3000;
+      padding: 16px 22px; border-radius: 8px; background: rgba(20, 20, 20, .92); color: #eee; font: 15px "Segoe UI", sans-serif;
+      max-width: 70vw; box-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
+    #ask[hidden] { display: none; }
+    #ask .ask-keys { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    #ask button { font: 14px "Segoe UI", sans-serif; padding: 4px 12px; border-radius: 4px; border: 1px solid #666; background: #333; color: #eee; cursor: pointer; }
+    #ask button:hover { background: #444; }
     /* A stack's mark (docs/plans/executed/25-PLAN-fullscreen-stack.md 3.2): where the picture shown is in it. */
     #stack { position: fixed; top: 12px; left: 12px; padding: 3px 9px; border-radius: 4px; background: rgba(0, 0, 0, 0.55);
       color: #fff; font: 13px system-ui, sans-serif; pointer-events: none; z-index: 5; }
@@ -102,6 +110,7 @@
   <div id="info" hidden></div>
   <div id="zoom"></div>
   <div id="note"></div>
+  <div id="ask" hidden></div>
   <div id="stack" hidden></div>
   <div id="paused">Paused</div>
   <div id="panel" hidden></div>

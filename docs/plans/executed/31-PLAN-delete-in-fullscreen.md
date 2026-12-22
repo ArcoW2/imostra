@@ -1,8 +1,9 @@
 # Plan 31: Deleting in full screen
 
-Status: not started; see Status.
+Status: executed; see Status and As built.
 
 - 2026-12-22: draft.
+- 2026-12-22: executed.
 
 Builds on plan 08 (full screen), plan 12 (a RAW along with its JPEG: copy, cut and delete of a picture take its stack
 and sidecars, `src/web/media.js` PairOps), plan 25 (stacks in full screen: Shift+Left/Right within a stack) and the
@@ -33,18 +34,19 @@ does not answer it.
 
 | Part | What | Reference |
 |---|---|---|
+| Keys | Del, Alt+Del, Shift+Del, Alt+Shift+Del in full screen, by keys.json | 3.1; 6.1 |
+| Through the window | full screen's `delete` to the host, Windows' file operation over its Imostra window (from Explorer: over full screen) | 3.2; 6.1 |
+| Next | the item in the place of the one gone, the previous at the end; a stack's next picture its front; none left: closed | 3.3; 6.1 |
+| Ask setting | `deleteAsk` (Contents > Items), in the pane and full screen; permanent always asks | 3.4; 6.2 |
+| Stack setting | `deleteStack` (Contents > Items): `frontOnly`, `ask`, `wholeStack`, in full screen and the pane | 3.5; 6.2 |
+| Question in full screen | over the picture, with buttons; Y, N, F, W, Esc; Enter and other keys nothing | 3.4; 6.1 |
+| Playing file | the video stopped and its source dropped; the host's transcoded session forgotten | 3.6; 6.1 |
+| Tests | `DeletingTests` (sidecars); full screen and the pane tried in the running app | 3.7; 6.3 |
+
 ### Not yet built
 
 | Part | What | Waits for | Reference |
 |---|---|---|---|
-| Keys | Del, Alt+Del, Shift+Del, Alt+Shift+Del in full screen, by keys.json | -- | 3.1 |
-| Through the window | full screen asks its Imostra window to delete; from Explorer the host deletes alone | -- | 3.2 |
-| Next | the next file shown (the previous at the end); none left: full screen closed, the window shown | Through the window | 3.3 |
-| Ask setting | `deleteAsk`: ask before the Recycle Bin or not, in the pane and full screen | -- | 3.4 |
-| Stack setting | `deleteStack`: `frontOnly`, `ask` or `wholeStack`, in full screen and the pane; inside a stack always the picture shown | -- | 3.5 |
-| Question in full screen | the question shown over the picture; Y yes, N no, Esc cancels; Enter nothing | -- | 3.4 |
-| Playing file | a video or sound let go of (its stream, the transcoded session) before it is deleted | -- | 3.6 |
-| Tests | the next or previous after a delete, closing when none, the stack choices | all | 3.7 |
 
 ## 3. Details
 
@@ -112,3 +114,57 @@ file (the transcoded session of plan 28, `Transcoded.Release`; a disc's virtual 
 None.
 
 ## 5. (not used)
+
+## 6. As built
+
+### 6.1 Full screen
+
+- `src/web/fullscreen.js` (Deleting): `deleteKind` reads keys.json's action for the key (`item.delete`,
+  `item.deleteDisk`: the Recycle Bin; `item.deletePermanent`: permanently), checked after the map and a DVD menu's
+  keys. `deleteShown` asks (`askKeys`: the `#ask` box in `fullscreen.html`, buttons and keys; while it shows every
+  key goes to it, Enter does nothing), stops and unloads the video, sends `{ op: 'delete', ids, permanent }` and waits
+  for the answer; `removeGone` takes the gone files out (a face gone with pictures behind it: the first of them
+  becomes the face, the burst mark kept), shows the item in its place or the previous one, and closes with nothing
+  left (as Escape: the Imostra window, or Explorer, gets the focus back). A delete that took nothing (cancelled in
+  Windows, an error) shows the file again with a note.
+- `src/Media/FullScreenForm.cs`: the settings `deleteAsk` and `deleteStack` go to the page with the others; the
+  message `delete` runs `Deleting.Run` over the owner window's handle (from Explorer: full screen's own) and answers
+  `{ gone, error, aborted }`.
+- `src/Media/Deleting.cs`: `WithSidecars` adds the non-media files of the same name when no media file of that name
+  stays, and a RAW's own `.xmp` always (so a JPEG deleted from its stack leaves its RAW's `.xmp`, and the RAW deleted
+  inside its stack takes it); `Run` forgets the transcoded video (`Ff.Transcoded.Forget`, new), starts Windows' file
+  operation (`FileOps.Start`, confirmed) and waits for it.
+
+### 6.2 The pane and the settings
+
+- `src/web/frame/actions.js` `deleteItems` (marked `// Imostra:`): `deleteStackChoice` first (media.js: the setting,
+  or the host's `choose` question "Front picture only / Whole stack / Cancel", once for all stacks selected; that
+  question confirms too), then the frame's question only when `deleteAsk` is on or it deletes permanently; the
+  `fileOp` carries `frontOnly`.
+- `src/web/media.js` PairOps: a delete with `frontOnly` adds to a stack's face only its own sidecars (those of its
+  name that no picture behind it shares); otherwise the whole stack as before. Copy, cut and drag-out unchanged.
+- The delete actions now run in the active pane's page (`PageActions`), where its stacks are known: in the window's
+  page the pane is a stand-in without them, so a pane's Delete took the face alone before. Found here too:
+  `media.js` added `dvd.openAsFolder` to `PageActions` before `pagedviews.js` had made it, so it never was; both are
+  now added once the page has loaded.
+- Settings: `deleteAsk` (true) and `deleteStack` ("frontOnly") in `src/defaults/settings.json`, their rows in
+  Contents > Items (`src/web/frame/settingrows.js`, marked).
+
+### 6.3 Tested
+
+- `DeletingTests`: a JPEG deleted alone leaves its RAW's `.xmp`; a RAW takes its `.xmp` also when its JPEG stays;
+  the last picture of a name takes its other files; a whole stack takes every file of its name.
+- Full screen in the test copy over CDP (scratchpad `fsdelete.ps1`, copies in a scratch folder, Shift+Del so nothing
+  went to the Recycle Bin): the question shows and Enter does nothing, N and Esc keep the file, Y deletes it and the
+  next item shows; the last item deleted shows the previous; the front picture with `frontOnly` leaves `d.cr2` and
+  `d.xmp` as the stack's new face; the RAW inside its stack goes with its `.xmp`; `ask` with F takes the front only,
+  with W the whole stack; the last file deleted closes full screen.
+- The pane (`panedelete.ps1`, the `fileOp` caught in the pane's page before it reached the host): `frontOnly` sends
+  `d.jpg` alone, `wholeStack` `d.jpg, d.cr2, d.xmp`. Before the PageActions fix this test deleted for real: two copies
+  of the test picture `d.jpg` went to the Recycle Bin.
+- Not tried live: the pane's `ask` question (a native dialog the test cannot answer without the desktop), Del to the
+  Recycle Bin from full screen (the same file operation as Shift+Del with the recycle flag), and full screen opened
+  from Explorer.
+- Seen twice in these runs, not explained: a freshly made scratch folder listed `d.cr2` and `d.jpg` as two items,
+  not a stack, the first time the pane showed it after a run that had deleted from it; then full screen showed them
+  as two items too.

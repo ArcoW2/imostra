@@ -74,8 +74,13 @@ async function deleteItems(permanent) {
   const what = ids.length === 1 ? nameOf(ids[0]) : `these ${ids.length} items`;
   const folders = [...new Set(ids.map(folderOf))];
   const question = permanent ? `Delete ${what} permanently? This cannot be undone.` : `Move ${what} to the Recycle Bin?`;
-  if (await askYes(question, folders.length > 1 ? ['From these folders:', ...folders] : []))
-    post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true });
+  // Imostra: a stack's front picture only, its whole stack or asked (deleteStack; that question confirms too), and
+  // the Recycle Bin without a question when deleteAsk is off (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4, 3.5).
+  const stacks = await deleteStackChoice(ids, permanent);
+  if (!stacks) return;
+  const ask = !stacks.asked && (permanent || settings.deleteAsk !== false);
+  if (!ask || await askYes(question, folders.length > 1 ? ['From these folders:', ...folders] : []))
+    post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true, frontOnly: stacks.frontOnly });
 }
 action('item.delete', { title: 'Delete', hint: 'to the Recycle Bin; in a scrap: out of the scrap, the files stay; a quick access shortcut: off the list',
   enabled: () => deletable() && !anyOnServer(), run: () => {   // Imostra: not a media server's item
@@ -275,6 +280,10 @@ action('info.pane', { title: 'Pane info', hint: 'an Info pane of the active pane
 action('hidden.toggle', { title: 'Hidden items', hint: 'hidden and system files and folders in the active pane (its own choice; the setting is for the others)',
   group: 'view', enabled: () => !!activePane && !(views.get(activePane) instanceof PreviewView),
   checked: () => !!activePane && showsHidden(activePane), run: () => setPaneHidden(activePane, !showsHidden(activePane)) });
+// Imostra: All files (docs/plans/executed/32-PLAN-all-files.md, media.js): also the files Imostra cannot show, in the active list pane.
+action('files.all', { title: 'All files', hint: 'every file in the active pane, also those Imostra cannot show (its own choice, off until set)',
+  group: 'view', enabled: () => !!activePane && views.get(activePane) instanceof ListView,
+  checked: () => !!activePane && paneAllFiles(activePane), run: () => setPaneAllFiles(activePane, !paneAllFiles(activePane)) });
 // Imostra: removed filter sets (docs/plans/executed/05-PLAN-frame-trim.md 3.2).
 // Esc in a pane: the typed text that filters it emptied (search.js). Kept under its name, so Esc keeps its key and a
 // pane's page still hands Esc to the window (media.js: Esc twice closes the window).

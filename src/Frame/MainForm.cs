@@ -363,6 +363,11 @@ sealed class MainForm : Form
                     ["libjpegTurbo"] = Imostra.Media.LosslessJpeg.Version,
                     // Imostra: Magick.NET, every format read and written the same on every PC (docs/plans/19-PLAN-convert.md 3.11).
                     ["magick"] = Imostra.Media.Codecs.Version,
+                    // Imostra: ffmpeg for video (docs/plans/executed/28-PLAN-ffmpeg.md), MeltySynth and GeneralUser GS for MIDI
+                    // (docs/plans/executed/29-PLAN-midi.md): the versions built against, nothing read from disk here.
+                    ["ffmpeg"] = $"8.1 (FFmpeg.AutoGen {typeof(FFmpeg.AutoGen.ffmpeg).Assembly.GetName().Version!.ToString(3)})",
+                    ["meltySynth"] = typeof(MeltySynth.Synthesizer).Assembly.GetName().Version!.ToString(3),
+                    ["soundFont"] = "2.0.3",
                 });
                 break;
             }
@@ -1090,6 +1095,15 @@ sealed class MainForm : Form
     delegate ShellListing.Result ListFn(string location, Action<JsonArray>? batch, CancellationToken cancel, bool foldersOnly, bool tree,
         Action<int, bool>? count);
 
+    // Imostra: work done on another thread handed to the window thread, unless the window is closed meanwhile (a listing
+    // still reading when Imostra closes threw "Invoke or BeginInvoke cannot be called on a control until the window
+    // handle has been created" there).
+    void Later(Action work)
+    {
+        try { BeginInvoke(work); }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { }
+    }
+
     async Task List(string location, int req, string channel, bool foldersOnly, bool tree = false, bool treePath = false)   // Imostra: treePath
     {
         if (listings.Remove(channel, out var before)) before.Cancel();
@@ -1112,7 +1126,7 @@ sealed class MainForm : Form
         void Count(int count, bool cached)
         {
             if (!cancel.IsCancellationRequested)
-                BeginInvoke(() => Post(new JsonObject { ["event"] = "listCount", ["req"] = req, ["channel"] = channel, ["count"] = count, ["cached"] = cached }));
+                Later(() => Post(new JsonObject { ["event"] = "listCount", ["req"] = req, ["channel"] = channel, ["count"] = count, ["cached"] = cached }));   // Imostra: Later
         }
         // A share is checked first, off this thread with a time limit (plan 24 3.8); when it does not answer, what the
         // cache has of the folder, marked as not current, or at once that it is not reachable.
@@ -1146,7 +1160,7 @@ sealed class MainForm : Form
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             });
         ShellListing.Result Listing() => (Shell.PlaceCache.Handles(location) ? (ListFn)app.Places.List : app.Cache.List)(location,
-            part => BeginInvoke(() => Post(new JsonObject { ["event"] = "listing", ["req"] = req, ["channel"] = channel, ["entries"] = part })),
+            part => Later(() => Post(new JsonObject { ["event"] = "listing", ["req"] = req, ["channel"] = channel, ["entries"] = part })),   // Imostra: Later
             cancel.Token, foldersOnly, tree, Count);
         // Imostra: a tree's folder on a drive or a share is read by that source's pool, after what is in view (docs/plans/
         // 06-PLAN-reading-priorities.md 3.1, 3.4); a pane's own listing and the shell's places keep a thread of their own.

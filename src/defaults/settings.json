@@ -25,6 +25,7 @@
   "preloadNetwork": true,         // read ahead on network drives and shares
   "preloadRemovable": true,       // read ahead on removable drives
   "rawChanges": "xmp",            // a RAW's information: "xmp" (a sidecar beside it) or "raw" (in the RAW itself: Windows writes none)
+  "midiSoundFont": "",            // the SoundFont (.sf2) MIDI files are played with; "": GeneralUser GS, shipped (docs/plans/executed/29-PLAN-midi.md 3.4)
   // How each kind of file is turned (docs/plans/executed/13-PLAN-rotate.md 3.11): "image", "orientation", "sidecar" or "ask", as its row offers.
   "turnJpegExif": "image",
   "turnJpegNoExif": "image",
@@ -100,6 +101,8 @@
   "showExtensions": true,          // a file's extension shown in the Name column and the icon views
   "renameSelect": "name",          // renaming one file (F2) selects: "name" (without the extension) or "all"
   "showHidden": false,           // hidden and system files and folders shown (Ctrl+H, View > Hidden items)
+  "deleteAsk": true,             // Delete (to the Recycle Bin) asks first, in a pane and full screen; deleting permanently always asks
+  "deleteStack": "frontOnly",    // Delete on a stack's front picture takes: "frontOnly", "ask" or "wholeStack"
   "archivesAsFolders": true,     // archives (zip, cab, rar, 7z, tar, gz) and disc images shown and opened as folders (Imostra: on by default, plan 27 3.2)
   "archivePreviewKB": 100,       // a file inside an archive up to this size (KB) previewed at once; larger: Show preview first (0: always)
   "paneBgFocused": 100,           // the background of the pane with the keyboard, in %: 100 the theme's, 0 black, 200 white

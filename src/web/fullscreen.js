@@ -525,8 +525,116 @@ function copyPath() {
   note(`Copied ${id}`);
 }
 
+// A MIDI file without a SoundFont (docs/plans/executed/29-PLAN-midi.md 3.4; mtsplayer.js midiNotice): one chosen, it plays.
+window.midiPick = async () => {
+  const m = await ask({ op: 'midiSoundFontPick' });
+  if (m.file && items.length) show(index, sub);
+};
+
+// ---------- Deleting (docs/plans/executed/31-PLAN-delete-in-fullscreen.md) ----------
+
+// The question shown (3.4): { keys: { y: { value, label } }, done }. Answered by its keys or buttons alone; Esc
+// cancels (null); Enter and every other key do nothing while it shows.
+let asking = null, deleting = false;
+function askKeys(text, keys) {
+  const el = $('ask');
+  const answer = value => {
+    el.hidden = true;
+    const done = asking?.done;
+    asking = null;
+    done?.(value);
+  };
+  const buttons = Object.entries(keys).map(([k, a]) =>
+    Object.assign(document.createElement('button'), { textContent: `${a.label} (${k.toUpperCase()})`, onclick: () => answer(a.value) }));
+  buttons.push(Object.assign(document.createElement('button'), { textContent: 'Cancel (Esc)', onclick: () => answer(null) }));
+  el.replaceChildren(Object.assign(document.createElement('div'), { textContent: text }),
+    Object.assign(document.createElement('div'), { className: 'ask-keys' }));
+  el.lastChild.append(...buttons);
+  el.hidden = false;
+  return new Promise(done => { asking = { keys, done, answer }; });
+}
+function askKey(e) {
+  e.preventDefault();
+  const k = e.key.toLowerCase();
+  if (k === 'escape') return asking.answer(null);
+  if (k in asking.keys && !e.ctrlKey && !e.altKey) asking.answer(asking.keys[k].value);
+}
+
+// Del, Alt+Del (to the Recycle Bin) or Shift+Del (permanently) by keys.json, as in a pane: true for permanently,
+// false for the Recycle Bin, null for another key.
+function deleteKind(e) {
+  const call = keyMap?.[videoKeyStroke(e)];
+  const name = Array.isArray(call) ? call[0] : call;
+  return name === 'item.delete' || name === 'item.deleteDisk' ? false : name === 'item.deletePermanent' ? true : null;
+}
+
+// The file shown deleted (3.2 - 3.6): on a stack's face as deleteStack says, inside a stack the picture alone; asked
+// first as deleteAsk says (deleting permanently always asks); then the next one shown, the previous at the end, and
+// with nothing left full screen closed.
+async function deleteShown(permanent) {
+  const item = current();
+  if (!item || item.dvd || deleting) return;   // a DVD played as a DVD is a folder: not deleted here
+  const face = sub === 0 && stackOf(index).length > 0;
+  let whole = false, asked = false;
+  if (face) {
+    const how = fs.deleteStack ?? 'frontOnly';
+    if (how === 'ask') {
+      const a = await askKeys(permanent ? 'Delete permanently the front picture only, or the whole stack? This cannot be undone.'
+        : 'Move the front picture only, or the whole stack, to the Recycle Bin?',
+        { f: { value: 'front', label: 'Front picture only' }, w: { value: 'whole', label: 'Whole stack' } });
+      if (!a) return;
+      whole = a === 'whole';
+      asked = true;
+    } else whole = how === 'wholeStack';
+  }
+  if (!asked && (permanent || fs.deleteAsk !== false)) {
+    const what = whole ? `${name(item)} and the rest of its stack` : name(item);
+    const a = await askKeys(permanent ? `Delete ${what} permanently? This cannot be undone.` : `Move ${what} to the Recycle Bin?`,
+      { y: { value: 'yes', label: 'Yes' }, n: { value: 'no', label: 'No' } });
+    if (a !== 'yes') return;
+  }
+  const ids = whole ? [items[index].id, ...stackOf(index).map(x => x.id)] : [item.id];
+  // A video or sound let go of first (3.6), so Windows can delete its file.
+  for (const v of stage.querySelectorAll('video')) { v.pause(); v.removeAttribute('src'); v.load(); }
+  deleting = true;
+  note('Deleting...', true);
+  const m = await ask({ op: 'delete', ids, permanent });
+  deleting = false;
+  noteHide();
+  const gone = new Set((m.gone ?? []).map(id => id.toLowerCase()));
+  if (!gone.size) {
+    show(index, sub);   // as it was (a video started again)
+    return void note(m.error ? `Not deleted: ${m.error}` : 'Not deleted', true);
+  }
+  removeGone(gone);
+}
+
+// The files deleted taken out of the list (3.3): a stack's next picture becomes its front; the item in the place of the
+// one gone shows, the previous one when it was the last; nothing left: full screen closes.
+function removeGone(gone) {
+  const isGone = x => gone.has(x.id.toLowerCase());
+  const at = index, atSub = sub;
+  let stackLeft = 0;
+  const next = [];
+  items.forEach((it, i) => {
+    const rest = (it.stack ?? []).filter(x => !isGone(x));
+    if (i === at) stackLeft = rest.length;
+    if (!isGone(it)) next.push(rest.length === (it.stack?.length ?? 0) ? it : { ...it, stack: rest });
+    else if (rest.length) next.push({ ...rest[0], burst: it.burst, stack: rest.slice(1) });
+  });
+  if (!next.length) {
+    items = [];
+    return close('escape');
+  }
+  const kept = next.length === items.length;   // the item there stays, its stack the shorter
+  items = next;
+  readAhead();
+  show(kept ? at : Math.min(at, items.length - 1), kept ? Math.min(atSub, stackLeft) : 0);
+}
+
 addEventListener('keydown', e => {
   const k = e.key;
+  if (asking) return askKey(e);   // a question shows: its keys alone
   // Ctrl+Alt+C, as in a pane (item.copyPathsLine): the full path of the picture shown (on the map: the focused one)
   // to the clipboard.
   if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyC') { e.preventDefault(); return copyPath(); }
@@ -547,6 +655,9 @@ addEventListener('keydown', e => {
   }
   // A DVD's menu: its buttons by the keys (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.7).
   if (dvd && dvdKey(e)) return e.preventDefault();
+  // Delete (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.1): the file shown, by the keys a pane has for it.
+  const permanent = deleteKind(e);
+  if (permanent !== null) { e.preventDefault(); return void deleteShown(permanent); }
   // A video: its keys from keys.json (video.*: Space, Comma, ., /), on its control line (docs/plans/21-PLAN-video-streaming.md 3.6).
   const videoOp = shown?.line ? videoKeyOp(keyMap, videoKeyStroke(e)) : null;
   if (videoOp) { e.preventDefault(); return void shown.line[videoOp](); }

@@ -53,6 +53,14 @@ sealed class FullScreenForm : Form
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         WebFiles.Serve(core);
+        // A link to the web (a MIDI file's SoundFont page, docs/plans/executed/29-PLAN-midi.md 3.4) opens in the browser, as in the
+        // main window; never a window of WebView2's own.
+        core.NewWindowRequested += (_, n) =>
+        {
+            n.Handled = true;
+            if (Uri.TryCreate(n.Uri, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host != WebFiles.Host)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        };
         core.WebMessageReceived += (_, m) =>
         {
             var json = m.WebMessageAsJson;
@@ -199,6 +207,9 @@ sealed class FullScreenForm : Form
         ["infoWidth"] = Number(values, "infoPanelWidth", 420, 260, 1600),
         ["infoKeepDates"] = Bool(values, "infoKeepDates", true),
         ["infoUnsaved"] = Choice(values, "infoUnsaved", "ask", "ask", "save"),
+        // Delete (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4, 3.5).
+        ["deleteAsk"] = Bool(values, "deleteAsk", true),
+        ["deleteStack"] = Choice(values, "deleteStack", "frontOnly", "frontOnly", "ask", "wholeStack"),
     };
 
     /// <summary>What the information shows of a picture (plan 08 3.6): Windows' property values, from the media store
@@ -334,6 +345,27 @@ sealed class FullScreenForm : Form
                 }), TaskScheduler.Default);
                 break;
             }
+            // Delete (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.2): the files shown, deleted as the Imostra window it came
+            // from deletes them (Windows' file operation over that window; from Explorer over this one); the page told
+            // which are gone.
+            case "delete":
+            {
+                var req = msg["req"]?.DeepClone();
+                var list = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
+                var over = owner is { IsHandleCreated: true, IsDisposed: false } ? owner.Handle : Handle;
+                _ = Deleting.Run(app, over, list, msg["permanent"]?.GetValue<bool>() == true).ContinueWith(t => BeginInvoke(() =>
+                {
+                    var answer = t.IsCompletedSuccessfully ? t.Result : new JsonObject { ["error"] = t.Exception?.InnerException?.Message ?? "the delete failed" };
+                    answer["event"] = "answer";
+                    answer["req"] = req;
+                    Send(answer);
+                }), TaskScheduler.Default);
+                break;
+            }
+            // A SoundFont for MIDI files chosen (docs/plans/executed/29-PLAN-midi.md 3.4).
+            case "midiSoundFontPick":
+                Send(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["file"] = Midi.Pick(app, this) });
+                break;
             case "locations":
                 if (msg["ids"] is JsonArray ids) _ = Locations(ids.Select(n => n?.GetValue<string>()).OfType<string>().ToList());
                 break;
@@ -447,6 +479,11 @@ static class MediaOps
             case "convertTypes":
                 _ = ConvertOps.Types().ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
                 return true;
+            // Sound and video (docs/plans/executed/30-PLAN-convert-sound-video.md 3.2): what ffmpeg's build writes, read once.
+            case "convertMediaTypes":
+                _ = Task.Run(MediaConverting.Types).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result
+                    : new JsonObject { ["why"] = t.Exception?.InnerException?.Message ?? "ffmpeg's types cannot be read" }))), TaskScheduler.Default);
+                return true;
             case "convertCheck":
                 _ = ConvertOps.Check(msg).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
                 return true;
@@ -475,6 +512,10 @@ static class MediaOps
                 post(Answer(msg, new JsonObject { ["shown"] = file is not null }));
                 return true;
             }
+            // A SoundFont for MIDI files chosen (docs/plans/executed/29-PLAN-midi.md 3.4): from a preview's notice or Settings.
+            case "midiSoundFontPick":
+                post(Answer(msg, new JsonObject { ["file"] = Midi.Pick(app, window) }));
+                return true;
             case "convertStop":
                 ConvertOps.Stop(msg);
                 post(Answer(msg, new JsonObject()));

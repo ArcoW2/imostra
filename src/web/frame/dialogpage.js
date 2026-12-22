@@ -135,9 +135,12 @@ function aboutHere(info) {
   // Imostra: libjpeg-turbo, for lossless JPEG turns (docs/plans/executed/13-PLAN-rotate.md 3.4); its licenses ask for the IJG line.
   // Imostra: Magick.NET (ImageMagick), every picture format read and written (docs/plans/19-PLAN-convert.md 3.11).
   section('Included', [['WebView2 SDK', info.webView2Sdk], ['libjpeg-turbo (lossless JPEG turns)', info.libjpegTurbo],
-    ['Magick.NET (picture formats)', info.magick]]);
+    ['Magick.NET (picture formats)', info.magick],
+    // Imostra: ffmpeg (docs/plans/executed/28-PLAN-ffmpeg.md), MeltySynth and GeneralUser GS (docs/plans/executed/29-PLAN-midi.md).
+    ['ffmpeg (video)', info.ffmpeg], ['MeltySynth (MIDI)', info.meltySynth], ['GeneralUser GS (MIDI instruments)', info.soundFont]]);
   const credits = text('p', 'about-credits', 'This software is based in part on the work of the Independent JPEG Group. '
-    + 'It uses Magick.NET (Apache License 2.0) and ImageMagick (ImageMagick License) with the libraries they hold. '
+    + 'It uses Magick.NET (Apache License 2.0) and ImageMagick (ImageMagick License) with the libraries they hold, '
+    + 'ffmpeg (LGPL version 3) through FFmpeg.AutoGen (MIT), MeltySynth (MIT) and the SoundFont GeneralUser GS by S. Christian Collins. '
     + 'Their licenses are in the folder licenses, next to Imostra.exe.');
   const form = Object.assign(document.createElement('form'), { method: 'dialog' });
   const buttons = Object.assign(document.createElement('div'), { className: 'ask-buttons' });
