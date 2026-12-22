@@ -74,8 +74,13 @@ async function deleteItems(permanent) {
   const what = ids.length === 1 ? nameOf(ids[0]) : `these ${ids.length} items`;
   const folders = [...new Set(ids.map(folderOf))];
   const question = permanent ? `Delete ${what} permanently? This cannot be undone.` : `Move ${what} to the Recycle Bin?`;
-  if (await askYes(question, folders.length > 1 ? ['From these folders:', ...folders] : []))
-    post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true });
+  // Imostra: a stack's front picture only, its whole stack or asked (deleteStack; that question confirms too), and
+  // the Recycle Bin without a question when deleteAsk is off (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4, 3.5).
+  const stacks = await deleteStackChoice(ids, permanent);
+  if (!stacks) return;
+  const ask = !stacks.asked && (permanent || settings.deleteAsk !== false);
+  if (!ask || await askYes(question, folders.length > 1 ? ['From these folders:', ...folders] : []))
+    post({ op: 'fileOp', kind: permanent ? 'deletePermanent' : 'delete', ids, confirmed: true, frontOnly: stacks.frontOnly });
 }
 action('item.delete', { title: 'Delete', hint: 'to the Recycle Bin; in a scrap: out of the scrap, the files stay; a quick access shortcut: off the list',
   enabled: () => deletable() && !anyOnServer(), run: () => {   // Imostra: not a media server's item

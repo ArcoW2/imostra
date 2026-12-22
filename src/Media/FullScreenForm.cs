@@ -199,6 +199,9 @@ sealed class FullScreenForm : Form
         ["infoWidth"] = Number(values, "infoPanelWidth", 420, 260, 1600),
         ["infoKeepDates"] = Bool(values, "infoKeepDates", true),
         ["infoUnsaved"] = Choice(values, "infoUnsaved", "ask", "ask", "save"),
+        // Delete (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4, 3.5).
+        ["deleteAsk"] = Bool(values, "deleteAsk", true),
+        ["deleteStack"] = Choice(values, "deleteStack", "frontOnly", "frontOnly", "ask", "wholeStack"),
     };
 
     /// <summary>What the information shows of a picture (plan 08 3.6): Windows' property values, from the media store
@@ -328,6 +331,23 @@ sealed class FullScreenForm : Form
                 _ = Task.Run(() => Dvd.Player.Handle(msg)).ContinueWith(t => BeginInvoke(() =>
                 {
                     var answer = t.IsCompletedSuccessfully ? t.Result : new JsonObject { ["error"] = t.Exception?.InnerException?.Message ?? "failed" };
+                    answer["event"] = "answer";
+                    answer["req"] = req;
+                    Send(answer);
+                }), TaskScheduler.Default);
+                break;
+            }
+            // Delete (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.2): the files shown, deleted as the Imostra window it came
+            // from deletes them (Windows' file operation over that window; from Explorer over this one); the page told
+            // which are gone.
+            case "delete":
+            {
+                var req = msg["req"]?.DeepClone();
+                var list = msg["ids"]?.AsArray().Select(n => n?.GetValue<string>()).OfType<string>().ToList() ?? [];
+                var over = owner is { IsHandleCreated: true, IsDisposed: false } ? owner.Handle : Handle;
+                _ = Deleting.Run(app, over, list, msg["permanent"]?.GetValue<bool>() == true).ContinueWith(t => BeginInvoke(() =>
+                {
+                    var answer = t.IsCompletedSuccessfully ? t.Result : new JsonObject { ["error"] = t.Exception?.InnerException?.Message ?? "the delete failed" };
                     answer["event"] = "answer";
                     answer["req"] = req;
                     Send(answer);

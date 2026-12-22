@@ -78,6 +78,12 @@ const SETTING_ROWS = [
     hint: 'In points, 4 to 36. Also Ctrl+mouse wheel over a pane: every pane alike.' },
   { tab: 'Contents', group: 'Items', name: 'showHidden', kind: 'toggle', title: 'Hidden items',
     hint: 'Hidden and system files and folders shown (Ctrl+H, View > Hidden items).' },
+  // Imostra: deleting (docs/plans/executed/31-PLAN-delete-in-fullscreen.md 3.4, 3.5).
+  { tab: 'Contents', group: 'Items', name: 'deleteAsk', kind: 'toggle', title: 'Ask before deleting',
+    hint: 'On: Delete asks before it moves files to the Recycle Bin, in a pane and in full screen. Off: they go at once. Deleting permanently (Shift+Del) always asks.' },
+  { tab: 'Contents', group: 'Items', name: 'deleteStack', kind: 'choice', title: "Delete on a stack's front picture",
+    options: [['frontOnly', 'The front picture only'], ['ask', 'Ask every time'], ['wholeStack', 'The whole stack']],
+    hint: 'What Delete takes when the focused item is a stack (a picture with its RAW, a burst): its front picture only (the next one becomes the front), the whole stack, or a question. A picture inside a stack (full screen, Shift+Left/Right) is always deleted alone.' },
   { tab: 'Contents', group: 'Items', name: 'archivesAsFolders', kind: 'toggle', title: 'Archives as folders',
     hint: 'Archives (zip, cab, rar, 7z, tar, gz and the other types Windows opens) shown as folders: opened in the pane, walked in a tree. Their right-click menu stays the file\'s own, so Open with and 7-Zip still work.' },
   { tab: 'Contents', group: 'Items', name: 'showExtensions', kind: 'toggle', title: 'Extensions in the name',
