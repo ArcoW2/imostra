@@ -137,7 +137,7 @@ function mtsPlay(v, url) {
     const playing = !v.paused, rate = v.playbackRate;
     open(v.currentTime);
     v.playbackRate = rate;
-    if (playing) v.play().catch(() => { });
+    if (playing && v.isConnected) v.play().catch(() => { });   // never one taken out of the page: it would play unseen
   });
   v.addEventListener('timeupdate', () => { if (current && !current.busy && !current.atEnd) pump(current); });
   open(0);

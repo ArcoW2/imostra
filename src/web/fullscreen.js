@@ -476,7 +476,8 @@ function close(how = 'escape') {
   fromMap = false;
   document.body.classList.remove('map-mode');
   hoverHide?.();
-  stage.querySelector('video')?.pause();
+  // Every video let go of: stopped and its source dropped, so nothing of it plays on once it is out of the page.
+  for (const v of stage.querySelectorAll('video')) { v.pause(); v.removeAttribute('src'); v.load(); }
   dvdClose();
   shown?.line?.dispose();
   stage.replaceChildren();
@@ -793,6 +794,9 @@ window.chrome?.webview?.addEventListener('message', e => {
     return;
   }
   if (m.event === 'toggleInfo') return shown && toggleInfo();  if (m.event === 'locations') return mapLocations(m.found ?? {});
+  // The window closed by Windows (Alt+F4, the taskbar): closed here as by Escape, so a video or DVD stops with it
+  // (it played on, hidden, until full screen opened again).
+  if (m.event === 'close') return shown || mapMode ? close('escape') : undefined;
   if (m.event === 'turned') return turned(m);
   if (m.event === 'sidecarChanged') return sidecarChanged(m);
   if (m.event === 'gone') {

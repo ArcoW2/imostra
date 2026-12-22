@@ -241,11 +241,28 @@ function pathBox() {
   input.title = 'The folder of the active pane; Enter goes there';
   input.value = shownLocation(barLocation);
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && activePane) goTo(activePane, typedLocation(input.value.trim()));
+    if (e.key === 'Enter' && activePane) goToTyped(activePane, typedLocation(input.value.trim()));   // Imostra: a file too
   });
   // Left: the location as it is again (shown by name), not what was typed.
   input.addEventListener('blur', () => { input.value = shownLocation(barLocation); });
   return input;
+}
+
+// Imostra: a typed path that is a file goes to its folder with the file focused there, as a bookmark to a file opens
+// (a tree that shows files: to the file itself); the shell listed it as a folder and the pane showed its COM error.
+// A file shown as a folder (an archive, a disc image) is gone into.
+async function goToTyped(paneId, path) {
+  if (onDiskPath(path)) {
+    const check = await askHost({ op: 'bookmarkCheck', location: path, item: false });
+    if (check.isFile && !check.opens) {
+      const folder = folderOf(path);
+      const view = views.get(paneId);
+      if (view instanceof TreeView && view.showsFiles()) return goTo(paneId, path);
+      focusItemWhenListed(folder, path);
+      return goTo(paneId, folder);
+    }
+  }
+  return goTo(paneId, path);
 }
 
 // A location as the path shows it: a folder on disk as its path; a shell folder (This PC, Network, the Recycle Bin)

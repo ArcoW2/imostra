@@ -607,6 +607,8 @@ sealed class MainForm : Form
                         answer["state"] = folderThere || isFile ? "there" : "gone";
                         answer["itemThere"] = itemThere;
                         answer["isFile"] = isFile;
+                        // Imostra: a file shown as a folder (an archive, a disc image): the address bar goes into it, not to its folder.
+                        answer["opens"] = isFile && Archives.Is(new FileInfo(location));
                     }
                     answer["server"] = NetworkGuard.IsNetwork(folder) ? NetworkGuard.Server(folder) : null;
                 }
