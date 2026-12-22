@@ -133,6 +133,7 @@ function control(def) {
   // Imostra: the File types dialog and the project for files from Explorer (filetypes.js; docs/plans/executed/23-PLAN-open-from-explorer.md 3.1, 3.6).
   if (def.kind === 'fileTypes') return fileTypesControl(def);
   if (def.kind === 'project') return projectControl(def);
+  if (def.kind === 'soundFont') return soundFontControl(def);   // Imostra: docs/plans/executed/29-PLAN-midi.md 3.4
   // A text: written when the box is left or Enter.
   if (def.kind === 'text') {
     const input = Object.assign(document.createElement('input'), { type: 'text', spellcheck: false });

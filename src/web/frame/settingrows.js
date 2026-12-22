@@ -140,6 +140,9 @@ const SETTING_ROWS = [
     hint: 'What remains of a shot when duplicates are removed or folded, unless a folder says otherwise (its menu, RAW and JPEG). Where a folder keeps its RAWs is found by looking: a subfolder named as in rawSubfolders, a pair of base folders in rawBases (settings file), else beside the JPEGs.' },
   // Imostra: what a burst is: each grouping's Same burst line says it (Manage groupings; groupings.js groupingBurstRule).
   // Imostra: where a RAW's changes go (docs/plans/executed/13-PLAN-rotate.md 3.6, docs/plans/executed/14-PLAN-raw-sidecar.md 3.1).
+  // Imostra: the SoundFont MIDI files are played with (docs/plans/executed/29-PLAN-midi.md 3.4; filetypes.js soundFontControl).
+  { tab: 'Media', group: 'Files', name: 'midiSoundFont', kind: 'soundFont', title: 'SoundFont for MIDI files',
+    hint: 'A MIDI file holds notes, not sound: Imostra plays it with a SoundFont, a bank of instruments (.sf2). Empty: GeneralUser GS, which comes with Imostra. Browse to use another one.' },
   { tab: 'Media', group: 'Files', name: 'rawChanges', kind: 'choice', title: 'RAW changes',
     options: [['xmp', 'In a .xmp sidecar'], ['raw', 'In the RAW itself']],
     hint: "Where a RAW's information goes (title, description, tags, authors, copyright, rating, GPS). A sidecar: name.xmp beside it, as RAW editors keep it; Imostra shows it, Explorer does not. The RAW itself: Windows writes no RAW, so such a change is refused. Its orientation: Media > Rotating, RAW." },

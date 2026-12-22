@@ -23,6 +23,7 @@ function isMts(url) {
 // is and then could not play (a codec in an MP4, MOV or MKV it does not have) goes through Media Source after all.
 function playSource(v, url) {
   v.playSourceUrl = url;
+  if (isMidi(url)) return midiPlay(v, url);
   if (isMts(url) && window.MediaSource) { mtsPlay(v, url); return; }
   v.src = url;
   if (!window.MediaSource) return;
@@ -142,3 +143,38 @@ function mtsPlay(v, url) {
   v.addEventListener('timeupdate', () => { if (current && !current.busy && !current.atEnd) pump(current); });
   open(0);
 }
+
+// ---------- MIDI (docs/plans/executed/29-PLAN-midi.md 3.3, 3.4) ----------
+
+// A MIDI file: the host makes it sound with a SoundFont and serves it as a WAV. When it cannot (no SoundFont where the
+// setting says, or the shipped one taken out) the player says so instead, with a button to choose a SoundFont file and
+// a link to a page to download one. The button asks the page's host: `midiPick` (full screen sets it; a preview's page
+// asks its window, which shows the preview again once one is chosen).
+const MidiSoundFontPage = 'https://schristiancollins.com/generaluser.php';
+function isMidi(url) {
+  try { return /\.(mid|midi|rmi|kar)$/i.test(new URL(url).pathname); } catch { return false; }
+}
+function midiPlay(v, url) {
+  v.src = url;
+  v.addEventListener('error', async () => {
+    if (v.playSourceUrl !== url) return;
+    let ready = true;
+    try { ready = !!(await (await fetch(`${url}?midi=check`)).json()).ready; } catch { }
+    if (ready || v.playSourceUrl !== url || !v.isConnected) return;
+    midiNotice(v);
+  }, { once: true });
+}
+function midiNotice(v) {
+  const box = Object.assign(document.createElement('div'), { className: 'midi-notice' });
+  box.append(Object.assign(document.createElement('div'), {
+    textContent: 'A MIDI file holds notes, not sound: it is played with a SoundFont (a bank of instruments), and the one set is not there.' }));
+  const pick = Object.assign(document.createElement('button'), { textContent: 'Choose a SoundFont file...' });
+  pick.addEventListener('click', () => (window.midiPick ?? (() => toWindow({ kind: 'midiPick' })))());
+  const link = Object.assign(document.createElement('a'), { href: MidiSoundFontPage, target: '_blank', rel: 'noopener',
+    textContent: 'Download one: GeneralUser GS (free)' });
+  const row = Object.assign(document.createElement('div'), { className: 'midi-notice-row' });
+  row.append(pick, link);
+  box.append(row);
+  v.after(box);
+}
+

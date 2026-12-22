@@ -525,6 +525,12 @@ function copyPath() {
   note(`Copied ${id}`);
 }
 
+// A MIDI file without a SoundFont (docs/plans/executed/29-PLAN-midi.md 3.4; mtsplayer.js midiNotice): one chosen, it plays.
+window.midiPick = async () => {
+  const m = await ask({ op: 'midiSoundFontPick' });
+  if (m.file && items.length) show(index, sub);
+};
+
 // ---------- Deleting (docs/plans/executed/31-PLAN-delete-in-fullscreen.md) ----------
 
 // The question shown (3.4): { keys: { y: { value, label } }, done }. Answered by its keys or buttons alone; Esc

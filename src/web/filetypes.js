@@ -28,6 +28,22 @@ function projectControl(def) {
   return { el: select, show: v => { value = Number(v) || 0; fill(); } };
 }
 
+// ---------- The SoundFont for MIDI files (docs/plans/executed/29-PLAN-midi.md 3.4) ----------
+
+// Its path typed (written when the box is left or Enter; empty: the shipped one) or chosen by Browse (the host's dialog
+// sets the setting, which comes back here).
+function soundFontControl(def) {
+  const box = Object.assign(document.createElement('span'), { className: 'st-soundfont' });
+  const input = Object.assign(document.createElement('input'), { type: 'text', spellcheck: false, placeholder: 'GeneralUser GS (comes with Imostra)' });
+  input.addEventListener('change', () => fileTypesHost.postMessage({ op: 'setSetting', name: def.name, value: input.value.trim() }));
+  const browse = Object.assign(document.createElement('button'), { textContent: 'Browse...' });
+  browse.addEventListener('click', () => fileTypesHost.postMessage({ op: 'midiSoundFontPick' }));
+  box.style.cssText = 'display: inline-flex; gap: 8px; align-items: center';
+  input.style.width = '22em';
+  box.append(input, browse);
+  return { el: box, show: v => { input.value = v ?? ''; } };
+}
+
 // ---------- The File types dialog (3.1) ----------
 
 function fileTypesControl() {

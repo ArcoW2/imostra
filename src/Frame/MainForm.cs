@@ -363,6 +363,11 @@ sealed class MainForm : Form
                     ["libjpegTurbo"] = Imostra.Media.LosslessJpeg.Version,
                     // Imostra: Magick.NET, every format read and written the same on every PC (docs/plans/19-PLAN-convert.md 3.11).
                     ["magick"] = Imostra.Media.Codecs.Version,
+                    // Imostra: ffmpeg for video (docs/plans/executed/28-PLAN-ffmpeg.md), MeltySynth and GeneralUser GS for MIDI
+                    // (docs/plans/executed/29-PLAN-midi.md): the versions built against, nothing read from disk here.
+                    ["ffmpeg"] = $"8.1 (FFmpeg.AutoGen {typeof(FFmpeg.AutoGen.ffmpeg).Assembly.GetName().Version!.ToString(3)})",
+                    ["meltySynth"] = typeof(MeltySynth.Synthesizer).Assembly.GetName().Version!.ToString(3),
+                    ["soundFont"] = "2.0.3",
                 });
                 break;
             }

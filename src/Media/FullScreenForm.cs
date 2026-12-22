@@ -53,6 +53,14 @@ sealed class FullScreenForm : Form
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         WebFiles.Serve(core);
+        // A link to the web (a MIDI file's SoundFont page, docs/plans/executed/29-PLAN-midi.md 3.4) opens in the browser, as in the
+        // main window; never a window of WebView2's own.
+        core.NewWindowRequested += (_, n) =>
+        {
+            n.Handled = true;
+            if (Uri.TryCreate(n.Uri, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host != WebFiles.Host)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        };
         core.WebMessageReceived += (_, m) =>
         {
             var json = m.WebMessageAsJson;
@@ -354,6 +362,10 @@ sealed class FullScreenForm : Form
                 }), TaskScheduler.Default);
                 break;
             }
+            // A SoundFont for MIDI files chosen (docs/plans/executed/29-PLAN-midi.md 3.4).
+            case "midiSoundFontPick":
+                Send(new JsonObject { ["event"] = "answer", ["req"] = msg["req"]?.DeepClone(), ["file"] = Midi.Pick(app, this) });
+                break;
             case "locations":
                 if (msg["ids"] is JsonArray ids) _ = Locations(ids.Select(n => n?.GetValue<string>()).OfType<string>().ToList());
                 break;
@@ -495,6 +507,10 @@ static class MediaOps
                 post(Answer(msg, new JsonObject { ["shown"] = file is not null }));
                 return true;
             }
+            // A SoundFont for MIDI files chosen (docs/plans/executed/29-PLAN-midi.md 3.4): from a preview's notice or Settings.
+            case "midiSoundFontPick":
+                post(Answer(msg, new JsonObject { ["file"] = Midi.Pick(app, window) }));
+                return true;
             case "convertStop":
                 ConvertOps.Stop(msg);
                 post(Answer(msg, new JsonObject()));

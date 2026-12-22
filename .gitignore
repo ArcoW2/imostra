@@ -437,3 +437,5 @@ FodyWeavers.xsd
 
 # ffmpeg, fetched by tools/fetch-ffmpeg.ps1 (docs/plans/executed/28-PLAN-ffmpeg.md 3.1)
 src/lib/ffmpeg/
+# GeneralUser GS, fetched by tools/fetch-soundfont.ps1 (docs/plans/executed/29-PLAN-midi.md 3.4)
+src/lib/soundfonts/

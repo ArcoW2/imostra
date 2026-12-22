@@ -163,7 +163,29 @@ static class StreamServer
         }
         if (NetworkGuard.IsNetwork(file.Path) && !await NetworkGuard.Reachable(file.Path)) { response.StatusCode = 503; return; }
         Stream stream;
-        try
+        // A MIDI file (docs/plans/executed/29-PLAN-midi.md 3.3): made sound with the SoundFont and served as a WAV; `?midi=check`
+        // answers whether there is a SoundFont, so the page asks for one when there is none.
+        if (Midi.Is(file.Path))
+        {
+            var soundFont = await Task.Run(Midi.SoundFont);
+            if (request.QueryString["midi"] == "check")
+            {
+                var body = System.Text.Encoding.UTF8.GetBytes(new System.Text.Json.Nodes.JsonObject { ["ready"] = soundFont is not null }.ToJsonString());
+                response.ContentType = "application/json";
+                response.ContentLength64 = body.Length;
+                await response.OutputStream.WriteAsync(body);
+                return;
+            }
+            if (soundFont is null) { response.StatusCode = 503; return; }
+            try { stream = new MemoryStream(await Task.Run(() => Midi.Wav(file.Path, soundFont)), false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException
+                or InvalidOperationException or IndexOutOfRangeException or NotSupportedException)
+            {
+                response.StatusCode = 502;
+                return;
+            }
+        }
+        else try
         {
             // A file inside a container (docs/plans/executed/27-PLAN-iso-and-dvd.md 3.3): in a disc image read in place, in an
             // archive from its copy.
