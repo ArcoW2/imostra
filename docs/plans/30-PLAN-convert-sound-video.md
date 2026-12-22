@@ -62,6 +62,9 @@ One window: plan 19's dialog, with its list and destination, as is.
   destination's container. The Video group switched off: only the sound is written, to a sound type (the sound of a
   video saved, the video not). The Sound group switched off: a video without sound. Both off: nothing to write,
   Convert disabled.
+- **Only the video's own sound.** The Sound group takes the sound of the video being converted, nothing else. Sound
+  from another file joined into a video is not offered: that needs shifting, fading in and out and more, which is the
+  work of an editing tool, not of Imostra.
 
 ### 3.2 Formats
 
@@ -112,8 +115,6 @@ streams, length and size as asked; a part in time has the expected length within
 
 ## 4. Open questions
 
-1. The Sound group of a video: does it take only the video's own sound (as now in 3.1), or can it also take the sound
-   from another file (a music track, a separately edited sound file) to join into the destination instead of, or
-   beside, the video's own?
+None.
 
 ## 5. (not used)
