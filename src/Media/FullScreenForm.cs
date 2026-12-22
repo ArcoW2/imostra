@@ -479,6 +479,11 @@ static class MediaOps
             case "convertTypes":
                 _ = ConvertOps.Types().ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
                 return true;
+            // Sound and video (docs/plans/executed/30-PLAN-convert-sound-video.md 3.2): what ffmpeg's build writes, read once.
+            case "convertMediaTypes":
+                _ = Task.Run(MediaConverting.Types).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result
+                    : new JsonObject { ["why"] = t.Exception?.InnerException?.Message ?? "ffmpeg's types cannot be read" }))), TaskScheduler.Default);
+                return true;
             case "convertCheck":
                 _ = ConvertOps.Check(msg).ContinueWith(t => window.BeginInvoke(() => post(Answer(msg, t.IsCompletedSuccessfully ? t.Result : new JsonObject()))), TaskScheduler.Default);
                 return true;

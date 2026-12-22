@@ -17,7 +17,35 @@ const ConvertDefaults = {
   info: { on: false, what: 'all', where: 'file', place: { on: false, field: 'comment', mode: 'append' } },
   dates: { on: false },
   preview: false,   // the preview pane shown (not a conversion setting: a preset picked leaves it)
+  // Sound and video (docs/plans/executed/30-PLAN-convert-sound-video.md 3.1), each kind its own; a coder '' is the container's own.
+  mediaVideo: { type: 'mp4', video: { on: true, coder: '', quality: 'auto', kbps: 4000, crf: 23, longOn: false, long: 1920, fpsOn: false, fps: 25, deinterlace: true },
+    sound: { on: true, coder: '', kbps: 192, rateOn: false, rate: 48000, channels: 0 }, part: { on: false, from: '', to: '' }, tags: true },
+  mediaSound: { type: 'mp3', video: { on: false }, sound: { on: true, coder: '', kbps: 192, rateOn: false, rate: 48000, channels: 0 },
+    part: { on: false, from: '', to: '' }, tags: true },
 };
+const ConvertSampleRates = [22050, 32000, 44100, 48000, 96000];
+
+// A time typed as seconds, m:ss or h:mm:ss (a fraction allowed): seconds, or NaN.
+function convertSeconds(text) {
+  const t = String(text ?? '').trim();
+  if (!t) return 0;
+  if (!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(t)) return NaN;
+  return t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+}
+
+// The settings for the host (MediaConverting.From): the container, the picture and the sound, the part, the tags.
+function convertMediaHow(st, m) {
+  const v = m.video, a = m.sound;
+  return {
+    type: m.type, datesNow: !!st.dates.on,
+    media: {
+      video: { on: !!v.on, coder: v.coder || null, kbps: v.quality === 'kbps' ? Number(v.kbps) || 0 : 0, crf: v.quality === 'crf' ? Number(v.crf) : null,
+        longSide: v.longOn ? Number(v.long) || 0 : 0, fps: v.fpsOn ? Number(v.fps) || 0 : 0, deinterlace: v.deinterlace !== false },
+      sound: { on: !!a.on, coder: a.coder || null, kbps: Number(a.kbps) || 0, sampleRate: a.rateOn ? Number(a.rate) || 0 : 0, channels: Number(a.channels) || 0, track: Number(a.track) || 0 },
+      from: m.part.on ? convertSeconds(m.part.from) || 0 : 0, to: m.part.on ? convertSeconds(m.part.to) || 0 : 0, tags: m.tags !== false,
+    },
+  };
+}
 const ConvertPreviewWidth = 380;   // the preview pane's width, px [chosen, not measured]
 const ConvertLossy = new Set(['JPEG', 'WebP', 'AVIF', 'HEIC', 'JPEG XL']);
 const ConvertShapes = ['1:1', '4:3', '3:2', '16:9'];
@@ -230,6 +258,66 @@ function convertHere(a) {
   const [infoOn, infoBox] = box('Information', st.info.on, line(el('label', { textContent: 'What' }), infoWhat), placeBox, whereLine);
   const [datesOn, datesLabel] = check('Dates: now (off: the original\'s)', st.dates.on);
 
+  // Sound and video (docs/plans/executed/30-PLAN-convert-sound-video.md 3.1): the container, then a group per part written, only
+  // those for the kind selected; Video off writes the sound alone.
+  const media = a.mediaKind === 'video' || a.mediaKind === 'audio';
+  const mk = a.mediaKind === 'video' ? 'mediaVideo' : 'mediaSound';
+  const containers = a.containers ?? [];
+  const coders = new Map((a.coders ?? []).map(c => [c.name, c]));
+  const m0 = st[mk];
+  const mType = el('select');
+  const mTypeLine = line(text('Type'), mType);
+  const vCoder = el('select');
+  const vQuality = select([['auto', 'For its size'], ['kbps', 'Bit rate'], ['crf', 'Constant quality']], m0.video.quality ?? 'auto');
+  const vKbps = num(m0.video.kbps ?? 4000, 1), vCrf = num(m0.video.crf ?? 23, 0, 63);
+  const vKbpsText = text('kb/s'), vCrfText = text('(lower: better and larger)');
+  const [vLongOn, vLongLabel] = check('Long side at most', m0.video.longOn);
+  const vLong = num(m0.video.long ?? 1920, 16);
+  const [vFpsOn, vFpsLabel] = check('Frame rate', m0.video.fpsOn);
+  const vFps = num(m0.video.fps ?? 25, 1, 120);
+  const [vDeint, vDeintLabel] = check('Deinterlaced (only interlaced pictures)', m0.video.deinterlace !== false);
+  const [vOn, vBox] = box('Video', m0.video.on, line(text('Encoder'), vCoder), line(text('Quality'), vQuality, vKbps, vKbpsText, vCrf, vCrfText),
+    line(vLongLabel, vLong, text('px, never larger')), line(vFpsLabel, vFps, text('a second')), line(vDeintLabel));
+  const sCoder = el('select');
+  const sKbps = num(m0.sound.kbps ?? 192, 8, 1536);
+  const sKbpsLine = line(text('Bit rate'), sKbps, text('kb/s'));
+  const [sRateOn, sRateLabel] = check('Sample rate', m0.sound.rateOn);
+  const sRate = select(ConvertSampleRates.map(r => [String(r), `${r} Hz`]), String(m0.sound.rate ?? 48000));
+  const sChannels = select([['0', 'As they are'], ['1', 'Mono'], ['2', 'Stereo']], String(m0.sound.channels ?? 0));
+  const sTrack = select([['0', 'The main one'], ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), `Track ${n}`])], String(m0.sound.track ?? 0));
+  const [sOn, sBox] = box('Sound', m0.sound.on, line(text('Encoder'), sCoder), sKbpsLine, line(sRateLabel, sRate), line(text('Channels'), sChannels),
+    line(text('Sound track'), sTrack, text('(a DVD\'s by its number; none such: the main one)')));
+  const pFrom = el('input', { value: m0.part.from ?? '', placeholder: 'start', spellcheck: false, style: 'width: 7em' });
+  const pTo = el('input', { value: m0.part.to ?? '', placeholder: 'end', spellcheck: false, style: 'width: 7em' });
+  const [pOn, pBox] = box('Part', m0.part.on, line(text('From'), pFrom, text('to'), pTo, text('(h:mm:ss)')));
+  const [tagsOn, tagsLabel] = check('Tags (title, artist, album, date) copied', m0.tags !== false);
+  const mediaNote = el('div', { className: 'cv-note', hidden: true });
+  const mediaLines = [mTypeLine, vBox, sBox, pBox, line(tagsLabel), mediaNote];
+  // The lists follow the container: its types, its encoders (its own first), copy (as it is) last.
+  const coderOptions = (s, names, kept) => {
+    const own = s === vCoder ? containers.find(c => c.name === mType.value)?.defaultVideo : containers.find(c => c.name === mType.value)?.defaultAudio;
+    s.replaceChildren(el('option', { value: '', textContent: own ? `Its own: ${own}` : 'Its own' }),
+      ...names.map(n => el('option', { value: n, textContent: `${n}: ${coders.get(n)?.title ?? n}` })),
+      el('option', { value: 'copy', textContent: 'As it is (copied, if it fits)' }));
+    s.value = [...s.options].some(o => o.value === kept) ? kept : '';
+  };
+  const fillMedia = (m = null) => {
+    if (!media) return;
+    const videoOn = m ? m.video.on : vOn.checked;
+    const kept = m?.type ?? mType.value;
+    const fits = containers.filter(c => videoOn ? c.video.length : c.audio.length);
+    // Two of one description (ASF's two muxers) told apart by their names.
+    const twice = t => fits.filter(c => c.title === t).length > 1;
+    mType.replaceChildren(...fits.map(c => el('option', { value: c.name, textContent: `${c.title} (${c.ext})${twice(c.title) ? ` [${c.name}]` : ''}` })));
+    mType.value = fits.some(c => c.name === kept) ? kept : fits[0]?.name ?? '';
+    const c = containers.find(x => x.name === mType.value);
+    coderOptions(vCoder, c?.video ?? [], m ? m.video.coder : vCoder.value);
+    coderOptions(sCoder, c?.audio ?? [], m ? m.sound.coder : sCoder.value);
+  };
+  fillMedia(m0);
+  vOn.addEventListener('change', () => fillMedia());
+  mType.addEventListener('change', () => fillMedia());
+
   // The conversion preview (3.12): the focused row as it will be written, right of the settings.
   const previewToggle = el('button', { type: 'button', className: 'cv-toggle', textContent: 'Preview', title: 'Show or hide the focused picture as it will be written' });
   const pic = el('div', { className: 'cv-pic', title: 'Click: 100 % and back; drag to move it' });
@@ -272,12 +360,12 @@ function convertHere(a) {
     line(el('label', { textContent: 'Folder' }), folderSameLabel), folderLine, folderNote, folders,
     line(el('label', { textContent: 'Filename' }), fileSameLabel), fileLine, fileNote,
     line(el('label', { textContent: 'If it is there' }), ifThere),
-    el('div', { className: 'cv-section', textContent: 'How to convert' }),
+    el('div', { className: 'cv-section', textContent: 'How to convert' }), ...mediaLines,
     qualityLine, subLine, progLine, pngLine, pngIntLine, tiffLine, rawBox, groupBox, cutBox, sizeBox, infoBox, line(datesLabel), shapes);
   const form = el('form', { method: 'dialog' },
     el('div', { className: 'cv-main' }, left, split, right, previewPane),
     el('div', { className: 'ask-buttons' }, preset, savePreset, deletePreset, el('span', { className: 'find-gap' }), ok, cancel));
-  const others = a.others ? el('div', { className: 'cv-count', textContent: `${a.others} other item${a.others > 1 ? 's' : ''} left out: no pictures.` }) : null;
+  const others = a.others ? el('div', { className: 'cv-count', textContent: `${a.others} other item${a.others > 1 ? 's' : ''} left out: ${{ video: 'no video files', audio: 'no sound files' }[a.mediaKind] ?? 'no pictures'}.` }) : null;
   const dialog = el('dialog', { className: 'find convert resizable' }, el('div', { className: 'find-title', textContent: 'Convert' }), form);
   if (others) left.prepend(others);
   const kept = Array.isArray(a.size) ? a.size : null;
@@ -309,6 +397,13 @@ function convertHere(a) {
       place: { on: placeOn.checked, field: placeField.value, mode: placeMode.value } },
     dates: { on: datesOn.checked },
     preview: !previewPane.hidden,
+    ...media ? { [mk]: {
+      type: mType.value,
+      video: { on: vOn.checked, coder: vCoder.value, quality: vQuality.value, kbps: Number(vKbps.value), crf: Number(vCrf.value),
+        longOn: vLongOn.checked, long: Number(vLong.value), fpsOn: vFpsOn.checked, fps: Number(vFps.value), deinterlace: vDeint.checked },
+      sound: { on: sOn.checked, coder: sCoder.value, kbps: Number(sKbps.value), rateOn: sRateOn.checked, rate: Number(sRate.value), channels: Number(sChannels.value), track: Number(sTrack.value) },
+      part: { on: pOn.checked, from: pFrom.value.trim(), to: pTo.value.trim() }, tags: tagsOn.checked,
+    } } : {},
   });
   const fill = s => {
     toSame.checked = s.toSame; type.value = types.some(t => t.name === s.type) ? s.type : type.value;
@@ -325,11 +420,21 @@ function convertHere(a) {
     infoOn.checked = s.info.on; infoWhat.value = s.info.what; infoWhere.value = s.info.where;
     placeOn.checked = s.info.place.on; placeField.value = s.info.place.field; placeMode.value = s.info.place.mode;
     datesOn.checked = s.dates.on;
+    if (media) {
+      const m = s[mk];
+      vOn.checked = m.video.on; vQuality.value = m.video.quality ?? 'auto'; vKbps.value = m.video.kbps ?? 4000; vCrf.value = m.video.crf ?? 23;
+      vLongOn.checked = !!m.video.longOn; vLong.value = m.video.long ?? 1920; vFpsOn.checked = !!m.video.fpsOn; vFps.value = m.video.fps ?? 25;
+      vDeint.checked = m.video.deinterlace !== false;
+      sOn.checked = m.sound.on; sKbps.value = m.sound.kbps ?? 192; sRateOn.checked = !!m.sound.rateOn; sRate.value = String(m.sound.rate ?? 48000);
+      sChannels.value = String(m.sound.channels ?? 0); sTrack.value = String(m.sound.track ?? 0);
+      pOn.checked = m.part.on; pFrom.value = m.part.from ?? ''; pTo.value = m.part.to ?? ''; tagsOn.checked = m.tags !== false;
+      fillMedia(m);
+    }
     for (const c of form.querySelectorAll('fieldset.cv-box > legend input')) c.dispatchEvent(new Event('change'));
   };
   // The settings the window's page works out the rows from.
   const rowSettings = s => ({
-    type: s.toSame ? null : s.type, folder: s.folderSame ? null : s.folder, file: s.fileSame ? null : s.file,
+    type: media ? s[mk].type : s.toSame ? null : s.type, soundOnly: media && !(a.mediaKind === 'video' && s[mk].video.on), folder: s.folderSame ? null : s.folder, file: s.fileSame ? null : s.file,
     group: s.group.on && (a.groupKinds ?? []).length ? (s.group.value === 'type' ? `type:${s.group.kind}` : s.group.value) : 'main',
     raw: s.raw.on ? s.raw.value : 'developed', rawPostfix: s.raw.postfix || '_preview',
   });
@@ -531,6 +636,36 @@ function convertHere(a) {
       + (there ? `, ${there} there already` : '') + (skipped ? `, ${skipped} skipped` : '') + '.'
       + (writing.some(r => r.type === 'GIF') ? ' GIF holds 256 colours.' : '') + (writing.some(r => r.type === 'BMP') ? ' BMP holds no information.' : '')
       + (writing.some(r => r.type === 'HEIC') && !(s.info.on && s.info.what === 'none') ? ' A HEIC\'s information goes into a sidecar.' : '');
+    // Sound and video: only their own groups; the picture's settings and the preview not.
+    for (const e of [toSameLabel.parentElement, typeLine, rawNote, qualityLine, subLine, progLine, pngLine, pngIntLine, tiffLine, rawBox, groupBox, cutBox, sizeBox, infoBox])
+      if (media) e.hidden = true;
+    for (const e of mediaLines) e.hidden = !media;
+    previewToggle.hidden = media;
+    if (media) {
+      const m = s[mk];
+      vBox.hidden = a.mediaKind !== 'video';
+      const vc = coders.get(m.video.coder || containers.find(c => c.name === m.type)?.defaultVideo);
+      const copyV = m.video.coder === 'copy', copyS = m.sound.coder === 'copy';
+      if (vc && !vc.crf && vQuality.value === 'crf') vQuality.value = 'kbps';
+      vQuality.querySelector('option[value=crf]').disabled = !vc?.crf;
+      vKbps.hidden = vKbpsText.hidden = m.video.quality !== 'kbps';
+      vCrf.hidden = vCrfText.hidden = m.video.quality !== 'crf';
+      for (const e of [vQuality, vLong, vLongOn, vFps, vFpsOn, vDeint]) e.disabled = copyV;
+      vLong.disabled ||= !m.video.longOn;
+      vFps.disabled ||= !m.video.fpsOn;
+      const sc = coders.get(m.sound.coder || containers.find(c => c.name === m.type)?.defaultAudio);
+      sKbpsLine.hidden = !!sc?.lossless || copyS;
+      for (const e of [sRate, sRateOn, sChannels]) e.disabled = copyS;
+      sRate.disabled ||= !m.sound.rateOn;
+      const nothing = !(a.mediaKind === 'video' && m.video.on) && !m.sound.on;
+      const from = convertSeconds(m.part.from), to = convertSeconds(m.part.to);
+      if (nothing) wrong.media = 'Video and Sound both off: nothing to write';
+      else if (m.part.on && (Number.isNaN(from) || Number.isNaN(to))) wrong.media = 'a time is seconds, m:ss or h:mm:ss';
+      else if (m.part.on && to > 0 && to <= from) wrong.media = 'the part ends before it starts';
+      else if (!m.type) wrong.media = 'no type to write';
+      mediaNote.hidden = !wrong.media;
+      mediaNote.textContent = wrong.media ? `${wrong.media}.` : '';
+    }
     ok.disabled = !!running || !write.length || Object.keys(wrong).length > 0;
   };
 
@@ -640,7 +775,7 @@ function convertHere(a) {
     if (!s.folderSame && s.folder) askWindow({ folderUsed: s.folder });
     const jobs = write.map(r => ({ source: r.source, dest: r.dest,
       ifThere: r.original ? 'replace' : r.twice ? 'number' : ifThere_ === 'ask' ? 'skip' : ifThere_ }));
-    const how = convertHow(s, applies);
+    const how = media ? convertMediaHow(s, s[mk]) : convertHow(s, applies);
     for (const r of rows) r.result = null;
     running = { id: null, stop: false };
     right.inert = true;
@@ -702,10 +837,10 @@ function convertHere(a) {
   ok.disabled = true;
   showApplying();
   // The preview pane as it was when the dialog last closed (the kept size has its width in it).
-  showPreview(!!st.preview, false);
+  showPreview(!media && !!st.preview, false);
   // Shown at once; the rows follow when the window's page has them (a folder on a slow share can take a while).
   drawRows();
-  list.append(el('div', { className: 'cv-wait', textContent: 'Reading the pictures...' }));
+  list.append(el('div', { className: 'cv-wait', textContent: media ? 'Reading the files...' : 'Reading the pictures...' }));
   dialog.showModal();
   list.focus();
   update();
