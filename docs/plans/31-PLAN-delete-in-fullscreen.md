@@ -21,8 +21,8 @@ which is one question too many for some users.
 Del in full screen deletes the file shown through the Imostra window it came from, as the pane's Delete does (Del,
 Alt+Del to the Recycle Bin, Shift+Del permanently), then shows the next file, or the previous one when it was the
 last; with nothing left, full screen closes and the Imostra window shows. A new setting says whether deleting to the
-Recycle Bin asks first, in the pane and in full screen alike (permanent deleting always asks). On a stack's face, a
-second setting `deleteStack` says what goes: `frontOnly` (the default), `ask` or `wholeStack`; while browsing inside
+Recycle Bin asks first, in the pane and in full screen alike (permanent deleting always asks). On a stack's face, in full screen and in the
+pane alike, a second setting `deleteStack` says what goes: `frontOnly` (the default), `ask` or `wholeStack`; while browsing inside
 a stack (Shift+Left/Right) it is always the picture shown alone. A question in full screen shows in full screen
 itself, since the Imostra window is behind it, and is answered by keys: Y yes, N no, Esc cancels (a no too); Enter
 does not answer it.
@@ -41,7 +41,7 @@ does not answer it.
 | Through the window | full screen asks its Imostra window to delete; from Explorer the host deletes alone | -- | 3.2 |
 | Next | the next file shown (the previous at the end); none left: full screen closed, the window shown | Through the window | 3.3 |
 | Ask setting | `deleteAsk`: ask before the Recycle Bin or not, in the pane and full screen | -- | 3.4 |
-| Stack setting | `deleteStack`: `frontOnly`, `ask` or `wholeStack`; inside a stack always the picture shown | -- | 3.5 |
+| Stack setting | `deleteStack`: `frontOnly`, `ask` or `wholeStack`, in full screen and the pane; inside a stack always the picture shown | -- | 3.5 |
 | Question in full screen | the question shown over the picture; Y yes, N no, Esc cancels; Enter nothing | -- | 3.4 |
 | Playing file | a video or sound let go of (its stream, the transcoded session) before it is deleted | -- | 3.6 |
 | Tests | the next or previous after a delete, closing when none, the stack choices | all | 3.7 |
@@ -89,8 +89,10 @@ and active.
 - Browsing inside the stack (a picture behind the face shown, Shift+Left/Right): always the picture shown alone,
   whatever the setting; that is cleaning up a stack.
 - The file's own sidecar (its `.xmp`) goes with it in every case: it describes only that file.
-- The pane's Delete of a stack is unchanged (the whole stack); whether `deleteStack` should apply in the pane too is
-  question 1.
+- The pane's Delete follows `deleteStack` too (media.js PairOps: a `fileOp` delete takes the rest of a stack only
+  with `wholeStack`, or with W answered). Several items selected, some of them stacks: one question for all of them.
+  In a group's pane (plan 12 3.5) every file stands alone already: always the file. Copy, cut and dragging out still
+  take the whole stack.
 
 ### 3.6 A file playing
 
@@ -107,7 +109,6 @@ file (the transcoded session of plan 28, `Transcoded.Release`; a disc's virtual 
 
 ## 4. Open questions
 
-1. `deleteStack` in the pane too (Delete on a stack's face in a pane then takes the front picture only by default),
-   or only in full screen, the pane keeping the whole stack?
+None.
 
 ## 5. (not used)
